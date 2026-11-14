@@ -97,6 +97,13 @@
       box-shadow: 0 0 0 2px #FC7133;
     }
     
+    .dossier-tab.active {
+      background: #FC7133;
+      color: #FFFFFF;
+      border-color: #FC7133;
+      box-shadow: 0 4px 14px rgba(252, 113, 51, 0.25);
+    }
+
     .tier-pill.active {
       background: #FC7133;
       color: #FFFFFF;
@@ -112,13 +119,6 @@
     .roadmap-filter.active {
       background: #7DC1B1;
       color: #0C2822;
-      font-weight: 700;
-    }
-
-    .pill-select-item.active {
-      background: #FC7133;
-      color: #FFFFFF;
-      border-color: #FC7133;
       font-weight: 700;
     }
     
@@ -143,7 +143,7 @@
   <!-- Floating Toast Notifications -->
   <div id="toast-container" class="fixed bottom-24 right-6 z-50 flex flex-col space-y-2.5 pointer-events-none"></div>
 
-  <!-- ==================== 1. TOP HEADER BRAND & OPERATIONAL METRICS ==================== -->
+  <!-- ==================== 1. TOP HEADER BRAND & OPERATIONAL STRIP ==================== -->
   <header class="bg-white/95 backdrop-blur-md border-b border-[#E5DCD4] sticky top-0 z-40">
     
     <!-- Operational Metrics Strip (Section 15) -->
@@ -191,46 +191,51 @@
         </div>
       </div>
 
-      <!-- Counselor Persona & Actions -->
+      <!-- Counselor Persona & Mode Controls -->
       <div class="flex items-center space-x-3">
         <div class="hidden sm:flex items-center space-x-2 text-xs bg-[#FAF6F2] border border-[#E5DCD4] px-3.5 py-1.5 rounded-full text-stone-700">
           <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-          <span>Admissions Advisor: <strong class="text-stone-900 font-semibold">Priya Sharma</strong> (Bangalore Central)</span>
+          <span>Advisor: <strong class="text-stone-900 font-semibold">Priya Sharma</strong> (Bangalore Central)</span>
+        </div>
+
+        <div id="header-mode-badge" class="hidden md:flex items-center space-x-1.5 text-xs bg-[#FAF6F2] border border-[#E5DCD4] px-3 py-1.5 rounded-full text-stone-700">
+          <span class="w-2 h-2 rounded-full bg-[#FC7133]"></span>
+          <span id="header-mode-text" class="font-bold">Intake Desk</span>
         </div>
         
-        <button onclick="scrollToForm()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer">
+        <button id="header-btn-stage" onclick="handleHeaderStageClick()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
           </svg>
-          <span>New Consultation</span>
+          <span id="header-btn-text">+ New Consultation</span>
         </button>
       </div>
 
     </div>
   </header>
 
-  <!-- ==================== 2. MAIN CONSULTATION WORKSPACE ==================== -->
-  <main class="max-w-[1560px] mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-10">
+  <!-- ==================== 2. MAIN WORKSPACE CONTAINER ==================== -->
+  <main class="max-w-[1560px] mx-auto px-4 sm:px-6 py-8 w-full flex-1">
 
-    <!-- ==================== SECTION 1: ELEGANT CONSULTATION INTAKE ==================== -->
-    <section id="section-form" class="space-y-5">
+    <!-- ==================== STAGE 1: CLEAN CONSULTATION INTAKE DESK ==================== -->
+    <div id="stage-intake" class="space-y-6">
       
-      <!-- Section Title & Narrative -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5DCD4] pb-3">
+      <!-- Stage 1 Title & Description -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5DCD4] pb-4">
         <div>
-          <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Stage 1 • Student Consultation & Profiling</span>
-          <h2 class="text-2xl font-black text-stone-900 tracking-tight">Candidate Consultation Intake</h2>
-          <p class="text-xs text-stone-600 mt-0.5">Click an archetype below for instant evaluation, or configure candidate parameters. One click reveals complete admissions, SWOT, and financial intelligence.</p>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Stage 1 • Student Consultation & Intake Desk</span>
+          <h2 class="text-2xl font-black text-stone-900 tracking-tight">Student Consultation Intake Desk</h2>
+          <p class="text-xs text-stone-600 mt-0.5">Select a pre-configured candidate case file below or enter live consultation details. One click triggers deterministic university matching, SWOT assessment, and strategic financial planning.</p>
         </div>
         <div class="shrink-0 flex items-center space-x-2">
-          <span class="text-xs text-stone-500 font-bold uppercase tracking-wider text-[10px]">1-Click Candidate Archetypes:</span>
+          <span class="text-xs text-stone-500 font-bold uppercase tracking-wider text-[10px]">1-Click Candidate Case Files:</span>
         </div>
       </div>
 
       <!-- 1-Click Consultation Archetypes Bar (Tactile Cards) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        <button type="button" onclick="selectArchetype('tech')" id="arch-tech" class="archetype-btn active lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+        <button type="button" onclick="selectArchetype('tech', true)" id="arch-tech" class="archetype-btn active lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
           <div class="flex items-center space-x-3 mb-2">
             <div class="w-9 h-9 rounded-xl bg-[#FC7133] text-white font-black text-xs flex items-center justify-center shrink-0">DK</div>
             <div>
@@ -246,7 +251,7 @@
           <span class="text-[11px] text-[#FC7133] font-bold block">MSc Data Science & AI • UK</span>
         </button>
 
-        <button type="button" onclick="selectArchetype('mech')" id="arch-mech" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+        <button type="button" onclick="selectArchetype('mech', true)" id="arch-mech" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
           <div class="flex items-center space-x-3 mb-2">
             <div class="w-9 h-9 rounded-xl bg-[#3B5C82] text-white font-black text-xs flex items-center justify-center shrink-0">AM</div>
             <div>
@@ -262,7 +267,7 @@
           <span class="text-[11px] text-[#FC7133] font-bold block">MSc Automotive Systems • Germany</span>
         </button>
 
-        <button type="button" onclick="selectArchetype('ivy')" id="arch-ivy" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+        <button type="button" onclick="selectArchetype('ivy', true)" id="arch-ivy" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
           <div class="flex items-center space-x-3 mb-2">
             <div class="w-9 h-9 rounded-xl bg-[#246B5C] text-white font-black text-xs flex items-center justify-center shrink-0">AS</div>
             <div>
@@ -278,7 +283,7 @@
           <span class="text-[11px] text-[#FC7133] font-bold block">MSc Computing & ML • Oxbridge/UK</span>
         </button>
 
-        <button type="button" onclick="selectArchetype('borderline')" id="arch-borderline" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+        <button type="button" onclick="selectArchetype('borderline', true)" id="arch-borderline" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
           <div class="flex items-center space-x-3 mb-2">
             <div class="w-9 h-9 rounded-xl bg-[#F9D440] text-stone-900 font-black text-xs flex items-center justify-center shrink-0">RV</div>
             <div>
@@ -296,7 +301,7 @@
 
       </div>
 
-      <!-- Sophisticated 2-Column Consultation Case Deck (Generous Spacing, Zero Clutter) -->
+      <!-- 2-Column Consultation Case Deck (Generous Spacing, High Visual Ergonomics) -->
       <form id="intake-form" onsubmit="handleFormSubmit(event)" class="lo-card rounded-3xl p-6 sm:p-8 space-y-6">
         
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -532,24 +537,24 @@
 
       </form>
 
-    </section>
+    </div>
 
-    <!-- ==================== SECTION 2: THE REVEALED RESULTS & INTELLIGENCE DOSSIER ==================== -->
-    <div id="section-results" class="space-y-8">
+    <!-- ==================== STAGE 2: EXECUTIVE ADVISORY STUDIO (REVEALED IN 1 CLICK) ==================== -->
+    <div id="stage-dossier" class="hidden space-y-6">
       
-      <!-- ==================== 2A. STUDENT EXECUTIVE PASSPORT ==================== -->
-      <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-6">
+      <!-- ==================== 2A. COMPACT EXECUTIVE PASSPORT BAR ==================== -->
+      <section class="lo-card rounded-3xl p-5 sm:p-6 space-y-4">
         
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-b border-[#E5DCD4] pb-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-4">
           
-          <!-- Candidate Identity -->
+          <!-- Candidate Identity & Quick Specs -->
           <div class="flex items-center space-x-4">
-            <div id="res-avatar" class="w-16 h-16 rounded-2xl bg-[#FC7133] text-white font-black text-2xl flex items-center justify-center shadow-lg shadow-[#FC7133]/20 shrink-0">
+            <div id="res-avatar" class="w-14 h-14 rounded-2xl bg-[#FC7133] text-white font-black text-xl flex items-center justify-center shadow-md shadow-[#FC7133]/20 shrink-0">
               DK
             </div>
             <div>
               <div class="flex items-center space-x-2.5 flex-wrap">
-                <h1 id="res-name" class="text-2xl font-black text-stone-900 tracking-tight">Dishik Kumar</h1>
+                <h1 id="res-name" class="text-xl font-black text-stone-900 tracking-tight">Dishik Kumar</h1>
                 <span id="res-status-badge" class="text-xs font-bold px-3 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">
                   Admissions Certified
                 </span>
@@ -562,162 +567,108 @@
                 <span class="text-stone-400">•</span>
                 <span>Destination: <strong id="res-target-country" class="text-[#FC7133] font-bold">United Kingdom</strong></span>
                 <span class="text-stone-400">•</span>
-                <span>Intake: <strong class="text-stone-900 font-semibold">Fall 2027</strong></span>
+                <span>Academic: <strong id="passport-ug" class="font-mono text-stone-900">78.5%</strong> (UG)</span>
+                <span class="text-stone-400">•</span>
+                <span>English: <strong id="passport-ielts" class="font-mono text-[#FC7133]">7.0 Band</strong></span>
+                <span class="text-stone-400">•</span>
+                <span>Budget: <strong id="passport-budget" class="font-mono text-[#246b5c]">₹45.0 Lakhs</strong></span>
               </p>
             </div>
           </div>
 
-          <!-- Quick Actions: PDF & Sign-Off -->
-          <div class="flex items-center space-x-3 shrink-0">
-            <button onclick="downloadOfficialPDF()" class="lo-card hover:border-[#FC7133] text-stone-900 text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center space-x-2 cursor-pointer shadow-sm">
-              <svg class="w-4 h-4 text-[#FC7133]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <!-- Quick Actions: Edit, Tuner, PDF & Sign-Off -->
+          <div class="flex items-center space-x-2.5 shrink-0 flex-wrap gap-2">
+            
+            <button onclick="goToStage('INTAKE')" class="lo-card hover:border-[#FC7133] text-stone-800 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-sm">
+              <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+              </svg>
+              <span>✎ Edit Profile</span>
+            </button>
+
+            <button onclick="toggleTunerDrawer(true)" class="lo-card hover:border-[#FC7133] text-stone-800 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-sm">
+              <svg class="w-3.5 h-3.5 text-[#FC7133]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+              </svg>
+              <span>⚙ Live What-If Tuner</span>
+            </button>
+
+            <button onclick="downloadOfficialPDF()" class="lo-card hover:border-[#FC7133] text-stone-900 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-sm">
+              <svg class="w-3.5 h-3.5 text-[#FC7133]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
               </svg>
-              <span>Download Official PDF Action Plan</span>
+              <span>⬇ Export PDF</span>
             </button>
-            <button id="btn-certify-top" onclick="openSignOffModal()" class="bg-[#7DC1B1] hover:bg-[#6cb4a3] text-stone-950 text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-md shadow-[#7DC1B1]/20 flex items-center space-x-2 cursor-pointer">
-              <span>Certify Shortlist</span>
+
+            <button id="btn-certify-top" onclick="openSignOffModal()" class="bg-[#7DC1B1] hover:bg-[#6cb4a3] text-stone-950 text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-md shadow-[#7DC1B1]/20 flex items-center space-x-1.5 cursor-pointer">
+              <span>✓ Certify Shortlist</span>
             </button>
           </div>
 
         </div>
 
         <!-- 4 Diagnostic Metric Pods -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4]">
+          <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
             <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-semibold block">Undergrad Marks</span>
             <div class="flex items-baseline space-x-1.5 mt-1">
-              <strong id="metric-ug" class="text-xl font-extrabold text-stone-900 font-mono">78.5%</strong>
-              <span id="metric-backlogs" class="text-xs text-stone-500 font-medium">0 Backlogs</span>
+              <strong id="metric-ug" class="text-lg font-extrabold text-stone-900 font-mono">78.5%</strong>
+              <span id="metric-backlogs" class="text-[11px] text-stone-500 font-medium">0 Backlogs</span>
             </div>
-            <span class="text-[10px] text-[#246b5c] font-semibold mt-1 block">Tier-1 Direct Cutoff Met</span>
+            <span class="text-[10px] text-[#246b5c] font-semibold mt-0.5 block">Tier-1 Direct Cutoff Met</span>
           </div>
 
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4]">
+          <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
             <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-semibold block">English Proficiency</span>
             <div class="flex items-baseline space-x-1.5 mt-1">
-              <strong id="metric-ielts" class="text-xl font-extrabold text-[#FC7133] font-mono">7.0 Band</strong>
-              <span class="text-xs text-stone-500 font-medium">IELTS</span>
+              <strong id="metric-ielts" class="text-lg font-extrabold text-[#FC7133] font-mono">7.0 Band</strong>
+              <span class="text-[11px] text-stone-500 font-medium">IELTS</span>
             </div>
-            <span class="text-[10px] text-[#246b5c] font-semibold mt-1 block">All Sub-Scores >= 6.5</span>
+            <span class="text-[10px] text-[#246b5c] font-semibold mt-0.5 block">All Sub-Scores >= 6.5</span>
           </div>
 
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4]">
+          <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
             <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-semibold block">Family Budget</span>
             <div class="flex items-baseline space-x-1.5 mt-1">
-              <strong id="metric-budget" class="text-xl font-extrabold text-stone-900 font-mono">₹45.0 Lakhs</strong>
+              <strong id="metric-budget" class="text-lg font-extrabold text-stone-900 font-mono">₹45.0 Lakhs</strong>
             </div>
-            <span id="metric-budget-cov" class="text-[10px] text-[#246b5c] font-semibold mt-1 block">93.5% Year-1 Covered</span>
+            <span id="metric-budget-cov" class="text-[10px] text-[#246b5c] font-semibold mt-0.5 block">93.5% Year-1 Covered</span>
           </div>
 
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4]">
+          <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
             <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-semibold block">Admissions Confidence</span>
             <div class="flex items-baseline space-x-1.5 mt-1">
-              <strong id="metric-confidence" class="text-xl font-extrabold text-[#FC7133] font-mono">92% Match</strong>
+              <strong id="metric-confidence" class="text-lg font-extrabold text-[#FC7133] font-mono">92% Match</strong>
             </div>
-            <span class="text-[10px] text-[#246b5c] font-semibold mt-1 block">4 Safe • 6 Target Programs</span>
+            <span class="text-[10px] text-[#246b5c] font-semibold mt-0.5 block">4 Safe • 6 Target Programs</span>
           </div>
 
         </div>
 
       </section>
 
-      <!-- ==================== 2B. AI COUNSELLOR INTELLIGENCE & SWOT ANALYSIS (SECTION 7) ==================== -->
-      <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-5">
+      <!-- ==================== 2B. 4-TAB WORKSPACE NAVIGATION ==================== -->
+      <div class="flex items-center space-x-2 border-b border-[#E5DCD4] pb-4 overflow-x-auto">
+        <button id="dossier-tab-matches" onclick="switchDossierTab('matches')" class="dossier-tab active px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer shrink-0">
+          <span>1. University Matches & Remediation</span>
+          <span id="tab-badge-matches" class="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold bg-white/20 text-white">14</span>
+        </button>
+        <button id="dossier-tab-swot" onclick="switchDossierTab('swot')" class="dossier-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition text-stone-700 bg-white border border-[#E5DCD4] hover:border-[#FC7133] flex items-center space-x-2 cursor-pointer shrink-0">
+          <span>2. Counselor SWOT & Risk Diagnosis</span>
+        </button>
+        <button id="dossier-tab-finances" onclick="switchDossierTab('finances')" class="dossier-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition text-stone-700 bg-white border border-[#E5DCD4] hover:border-[#FC7133] flex items-center space-x-2 cursor-pointer shrink-0">
+          <span>3. Financial Feasibility & Lending Desk</span>
+        </button>
+        <button id="dossier-tab-roadmap" onclick="switchDossierTab('roadmap')" class="dossier-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition text-stone-700 bg-white border border-[#E5DCD4] hover:border-[#FC7133] flex items-center space-x-2 cursor-pointer shrink-0">
+          <span>4. 20-Stage Dynamic Roadmap & Certification</span>
+        </button>
+      </div>
+
+      <!-- ==================== TAB 1 PANEL: UNIVERSITY MATCHES & SECTION 6B ==================== -->
+      <div id="dossier-panel-matches" class="space-y-6">
         
-        <div class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Counsellor Decision Intelligence</span>
-            <h3 class="text-lg font-extrabold text-stone-900">Student Profile Assessment & SWOT Analysis Matrix</h3>
-            <p class="text-xs text-stone-600 mt-0.5">Automated multi-factor evaluation summarizing strengths, weaknesses, admission opportunities, and compliance risk factors.</p>
-          </div>
-          <span class="text-xs font-mono text-[#246b5c] bg-[#eff8f6] border border-[#7DC1B1]/40 px-3 py-1 rounded-full font-bold">
-            Audit Trail Active
-          </span>
-        </div>
-
-        <!-- Student Overview Narrative -->
-        <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Executive Candidate Summary</h4>
-          <p id="counsellor-overview-text" class="text-xs text-stone-700 leading-relaxed">
-            Dishik Kumar holds a Bachelor of Technology in Computer Science & Engineering with an undergraduate score of 78.5%. Language proficiency status: IELTS 7.0 (all sub-scores >= 6.5). Work experience: 18 months in industry. Declared liquid budget is ₹45.0 Lakhs with approved loan collateral.
-          </p>
-        </div>
-
-        <!-- 4 SWOT Matrix Pods -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
-          <!-- Strengths (Green) -->
-          <div class="p-4 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/50 space-y-2">
-            <div class="flex items-center space-x-2 text-[#246b5c]">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-              <h4 class="text-xs font-extrabold uppercase tracking-wider">Candidate Strengths</h4>
-            </div>
-            <ul id="swot-strengths-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
-              <li>• Consistent academic profile with 78.5% UG exceeding standard Russell Group cutoff (65%).</li>
-              <li>• High language competence: IELTS band 7.0 satisfies direct entry criteria without presessional English.</li>
-              <li>• 18 months of software engineering experience provides competitive edge for master's programs.</li>
-              <li>• Property collateral available for low-interest nationalized bank education loan (SBI 9.15%).</li>
-            </ul>
-          </div>
-
-          <!-- Weaknesses (Coral) -->
-          <div class="p-4 rounded-2xl bg-[#FFF2EB] border border-[#FC7133]/40 space-y-2">
-            <div class="flex items-center space-x-2 text-[#FC7133]">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-              <h4 class="text-xs font-extrabold uppercase tracking-wider">Identified Weaknesses & Gaps</h4>
-            </div>
-            <ul id="swot-weaknesses-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
-              <li>• Target GRE quantitative score not yet finalized for German public university route.</li>
-              <li>• Moderate funding deficit for full 2-year duration without partner bank loan disbursement.</li>
-            </ul>
-          </div>
-
-          <!-- Opportunities (Blue) -->
-          <div class="p-4 rounded-2xl bg-[#f3f7fb] border border-[#BBCDE2]/70 space-y-2">
-            <div class="flex items-center space-x-2 text-[#3b5c82]">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-              <h4 class="text-xs font-extrabold uppercase tracking-wider">Admissions & Career Opportunities</h4>
-            </div>
-            <ul id="swot-opportunities-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
-              <li>• Qualifies for 4 Safe direct-entry programs and 6 Target programs across the UK, Ireland, and Germany.</li>
-              <li>• High scholarship potential: Manchester Global Futures (£6,000) and Trinity Excellence (€5,000).</li>
-              <li>• 2-year post-study work visa rights in the UK (Graduate Route) and Ireland (Stamp 1G).</li>
-            </ul>
-          </div>
-
-          <!-- Risks (Yellow) -->
-          <div class="p-4 rounded-2xl bg-[#fef9e8] border border-[#F9D440]/70 space-y-2">
-            <div class="flex items-center space-x-2 text-[#7a5e00]">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-              <h4 class="text-xs font-extrabold uppercase tracking-wider">Compliance & Living Risks</h4>
-            </div>
-            <ul id="swot-risks-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
-              <li>• Cost of living escalation in London/Manchester: Requires strict adherence to UKVI maintenance funds rule.</li>
-              <li>• Currency fluctuation risk: GBP/INR exchange rate movement may expand Year-2 tuition liabilities.</li>
-            </ul>
-          </div>
-
-        </div>
-
-        <!-- Prioritized Counsellor Next Steps -->
-        <div class="p-4 rounded-2xl bg-white border border-[#E5DCD4] space-y-2">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-900">Prioritized Counsellor Action Items</h4>
-          <div id="counsellor-next-steps-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-stone-700">
-            <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">1. Finalize SOP focusing on undergraduate machine learning capstone project.</div>
-            <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">2. Issue loan document checklist for SBI Global Ed-Vantage pre-sanction.</div>
-            <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">3. Submit Round-1 applications for University of Manchester and Sheffield.</div>
-            <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">4. Procure 2 academic letters of recommendation on college letterhead.</div>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- ==================== 2C. UNIVERSITY MATCHING ENGINE (SECTION 6A & 6B) ==================== -->
-      <section class="space-y-4">
-        
-        <!-- Filter Bar -->
+        <!-- Filter Controls Bar -->
         <div class="lo-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           
           <!-- Tier Filter Tabs -->
@@ -846,419 +797,460 @@
           </div>
         </div>
 
-      </section>
+      </div>
 
-      <!-- ==================== 2D. WHAT-IF LIVE PROFILE TUNER ==================== -->
-      <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-6">
+      <!-- ==================== TAB 2 PANEL: COUNSELOR SWOT & RISK DIAGNOSIS (SECTION 7) ==================== -->
+      <div id="dossier-panel-swot" class="hidden space-y-6">
         
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5DCD4] pb-4">
-          <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Interactive Consultation Engine</span>
-            <h3 class="text-lg font-extrabold text-stone-900">What-If Live Profile Tuner</h3>
-            <p class="text-xs text-stone-600 mt-0.5">Tweak marks, test scores, and budget dynamically during the consultation call to demonstrate how improved scores unlock higher-tier universities.</p>
-          </div>
-          <button onclick="resetTuner()" class="text-xs font-semibold text-stone-500 hover:text-[#FC7133] transition cursor-pointer">
-            Reset to Official Transcripts
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-5">
           
-          <!-- Slider 1: Undergrad % -->
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <span class="font-semibold text-stone-700">Simulated Undergrad Marks:</span>
-              <strong id="tuner-val-ug" class="font-mono text-[#FC7133] font-extrabold text-sm">78.5%</strong>
-            </div>
-            <input type="range" id="tuner-slider-ug" min="50" max="95" step="0.5" value="78.5" oninput="onTunerChange()" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
-            <div class="flex justify-between text-[10px] text-stone-500 font-mono">
-              <span>50%</span>
-              <span>65% (Tier 2)</span>
-              <span>75% (Russell Group)</span>
-              <span>95%</span>
-            </div>
-          </div>
-
-          <!-- Slider 2: IELTS Band -->
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <span class="font-semibold text-stone-700">Simulated IELTS Band:</span>
-              <strong id="tuner-val-ielts" class="font-mono text-[#246b5c] font-extrabold text-sm">7.0 Band</strong>
-            </div>
-            <input type="range" id="tuner-slider-ielts" min="5.5" max="8.5" step="0.5" value="7.0" oninput="onTunerChange()" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
-            <div class="flex justify-between text-[10px] text-stone-500 font-mono">
-              <span>5.5</span>
-              <span>6.0 (Min Standard)</span>
-              <span>6.5 (Direct Admit)</span>
-              <span>8.0+</span>
-            </div>
-          </div>
-
-          <!-- Slider 3: Budget -->
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <span class="font-semibold text-stone-700">Simulated Family Budget:</span>
-              <strong id="tuner-val-budget" class="font-mono text-stone-900 font-extrabold text-sm">₹45.0 Lakhs</strong>
-            </div>
-            <input type="range" id="tuner-slider-budget" min="1500000" max="8000000" step="100000" value="4500000" oninput="onTunerChange()" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
-            <div class="flex justify-between text-[10px] text-stone-500 font-mono">
-              <span>₹15L</span>
-              <span>₹35L</span>
-              <span>₹50L</span>
-              <span>₹80L</span>
-            </div>
-          </div>
-
-        </div>
-
-        <div id="tuner-insight-banner" class="p-4 rounded-2xl bg-[#FFF5EE] border border-[#FC7133]/30 text-xs text-stone-800 flex items-start space-x-3">
-          <svg class="w-5 h-5 text-[#FC7133] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          <div>
-            <strong class="text-[#FC7133] font-bold block mb-0.5">Live Profile Simulation Insight:</strong>
-            <span id="tuner-insight-text">With 78.5% and IELTS 7.0 Band, the student qualifies directly for 4 Tier-1 Safe programs and 6 Target programs with zero academic gap restrictions.</span>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- ==================== 2E. FINANCIAL FEASIBILITY & PARTNER LOAN RADAR ==================== -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Left: Cost of Attendance Breakdown (5 cols) -->
-        <div class="lg:col-span-5 lo-card rounded-3xl p-6 space-y-5">
-          <div class="border-b border-[#E5DCD4] pb-3 flex justify-between items-center">
+          <div class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span class="text-[10px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Financial Reality</span>
-              <h3 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">Year-1 Cost of Attendance</h3>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Counsellor Decision Intelligence</span>
+              <h3 class="text-lg font-extrabold text-stone-900">Student Profile Assessment & SWOT Analysis Matrix</h3>
+              <p class="text-xs text-stone-600 mt-0.5">Automated multi-factor evaluation summarizing strengths, weaknesses, admission opportunities, and compliance risk factors.</p>
             </div>
-            <strong id="fin-coa-total" class="font-mono text-base font-extrabold text-stone-900">₹48,10,360</strong>
+            <span class="text-xs font-mono text-[#246b5c] bg-[#eff8f6] border border-[#7DC1B1]/40 px-3 py-1 rounded-full font-bold">
+              Audit Trail Active
+            </span>
           </div>
 
-          <!-- Stacked Progress Bar -->
-          <div class="space-y-2">
-            <div class="flex justify-between text-xs">
-              <span class="text-stone-600">Funded Coverage:</span>
-              <span id="fin-coverage-pct" class="font-mono text-[#246b5c] font-bold">93.5% Covered</span>
-            </div>
-            <div class="w-full h-3.5 bg-stone-200 rounded-full overflow-hidden flex border border-[#E5DCD4]">
-              <div id="fin-bar-family" class="bg-[#7DC1B1] h-full w-[94%]" title="Family Funds"></div>
-              <div id="fin-bar-loan" class="bg-[#BBCDE2] h-full w-[6%]" title="Loan Shortfall"></div>
-            </div>
-            <div class="flex justify-between text-[11px] text-stone-600 pt-0.5 font-medium">
-              <span>Family: <strong id="fin-lbl-family" class="text-[#246b5c]">₹45.0L</strong></span>
-              <span>Shortfall: <strong id="fin-lbl-loan" class="text-[#3b5c82]">₹3.1L</strong></span>
-            </div>
+          <!-- Student Overview Narrative -->
+          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">Executive Candidate Summary</h4>
+            <p id="counsellor-overview-text" class="text-xs text-stone-700 leading-relaxed">
+              Dishik Kumar holds a Bachelor of Technology in Computer Science & Engineering with an undergraduate score of 78.5%. Language proficiency status: IELTS 7.0 (all sub-scores >= 6.5). Work experience: 18 months in industry. Declared liquid budget is ₹45.0 Lakhs with approved loan collateral.
+            </p>
           </div>
 
-          <!-- Itemized Breakdown -->
-          <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2 text-xs">
-            <div class="flex justify-between">
-              <span class="text-stone-600">1. Tuition Fees:</span>
-              <strong class="font-mono text-stone-900">₹34,65,000</strong>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-stone-600">2. Living & Accommodation:</span>
-              <strong class="font-mono text-stone-900">₹11,50,000</strong>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-stone-600">3. Health Surcharge (UK NHS):</span>
-              <strong class="font-mono text-stone-900">₹85,360</strong>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-stone-600">4. Flight Tickets & Visa:</span>
-              <strong class="font-mono text-stone-900">₹1,10,000</strong>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/40 text-xs text-[#246b5c]">
-            <strong class="block font-bold mb-0.5">Financial Advisory Verdict:</strong>
-            Student has healthy liquid funds covering 93.5% of total Year-1 expenses. A modest partner education loan of ₹3L–₹10L easily provides official proof of funds for visa clearance.
-          </div>
-        </div>
-
-        <!-- Right: Partner Banking Rate Cards & EMI Calculator (7 cols) -->
-        <div class="lg:col-span-7 lo-card rounded-3xl p-6 space-y-5">
-          <div class="border-b border-[#E5DCD4] pb-3 flex justify-between items-center">
-            <div>
-              <span class="text-[10px] font-mono uppercase tracking-wider text-[#246b5c] font-bold">Approved Lending Desk</span>
-              <h3 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">Partner Bank Rate Cards & EMI Calculator</h3>
-            </div>
-            <span class="text-xs text-stone-500 font-mono">CSIS Subsidy Eligible</span>
-          </div>
-
-          <!-- Loan Principal Slider -->
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <span class="font-semibold text-stone-700">Desired Education Loan Amount:</span>
-              <strong id="emi-slider-val" class="font-mono text-[#FC7133] font-extrabold text-sm">₹10.0 Lakhs</strong>
-            </div>
-            <input type="range" id="slider-loan-amt" min="300000" max="5000000" step="100000" value="1000000" oninput="onLoanSliderChange(this.value)" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
-            <div class="flex justify-between text-[10px] text-stone-500 font-mono">
-              <span>₹3L (Contingency)</span>
-              <span>₹15L</span>
-              <span>₹30L</span>
-              <span>₹50L (Max Unsecured)</span>
-            </div>
-          </div>
-
-          <!-- 4 Bank Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+          <!-- 4 SWOT Matrix Pods -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             
-            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
-              <div class="flex justify-between items-start">
-                <div>
-                  <strong class="text-stone-900 font-bold block">SBI Global Ed-Vantage</strong>
-                  <span class="text-[10px] text-stone-500">Secured • Property Collateral</span>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">9.15%</span>
+            <!-- Strengths (Green) -->
+            <div class="p-4 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/50 space-y-2">
+              <div class="flex items-center space-x-2 text-[#246b5c]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                <h4 class="text-xs font-extrabold uppercase tracking-wider">Candidate Strengths</h4>
               </div>
-              <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
-                <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
-                <strong id="emi-sbi" class="font-mono text-[#246b5c] font-bold text-sm">~₹10,230/mo</strong>
-              </div>
-              <p class="text-[10px] text-stone-500">15 Yr Tenure • 6 Mo Moratorium • CSIS Subsidy</p>
+              <ul id="swot-strengths-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
+                <li>• Consistent academic profile with 78.5% UG exceeding standard Russell Group cutoff (65%).</li>
+                <li>• High language competence: IELTS band 7.0 satisfies direct entry criteria without presessional English.</li>
+                <li>• 18 months of software engineering experience provides competitive edge for master's programs.</li>
+                <li>• Property collateral available for low-interest nationalized bank education loan (SBI 9.15%).</li>
+              </ul>
             </div>
 
-            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
-              <div class="flex justify-between items-start">
-                <div>
-                  <strong class="text-stone-900 font-bold block">HDFC Credila</strong>
-                  <span class="text-[10px] text-stone-500">Custom NBFC • Fast Sanction</span>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">10.25%</span>
+            <!-- Weaknesses (Coral) -->
+            <div class="p-4 rounded-2xl bg-[#FFF2EB] border border-[#FC7133]/40 space-y-2">
+              <div class="flex items-center space-x-2 text-[#FC7133]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <h4 class="text-xs font-extrabold uppercase tracking-wider">Identified Weaknesses & Gaps</h4>
               </div>
-              <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
-                <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
-                <strong id="emi-credila" class="font-mono text-[#3b5c82] font-bold text-sm">~₹11,640/mo</strong>
-              </div>
-              <p class="text-[10px] text-stone-500">12 Yr Tenure • Unsecured up to ₹45L</p>
+              <ul id="swot-weaknesses-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
+                <li>• Target GRE quantitative score not yet finalized for German public university route.</li>
+                <li>• Moderate funding deficit for full 2-year duration without partner bank loan disbursement.</li>
+              </ul>
             </div>
 
-            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
-              <div class="flex justify-between items-start">
-                <div>
-                  <strong class="text-stone-900 font-bold block">Avanse Financial</strong>
-                  <span class="text-[10px] text-stone-500">Pre-Visa Sanction Letter</span>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">11.00%</span>
+            <!-- Opportunities (Blue) -->
+            <div class="p-4 rounded-2xl bg-[#f3f7fb] border border-[#BBCDE2]/70 space-y-2">
+              <div class="flex items-center space-x-2 text-[#3b5c82]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <h4 class="text-xs font-extrabold uppercase tracking-wider">Admissions & Career Opportunities</h4>
               </div>
-              <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
-                <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
-                <strong id="emi-avanse" class="font-mono text-[#7a5e00] font-bold text-sm">~₹12,420/mo</strong>
-              </div>
-              <p class="text-[10px] text-stone-500">10 Yr Tenure • 72-Hour Sanction Guarantee</p>
+              <ul id="swot-opportunities-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
+                <li>• Qualifies for 4 Safe direct-entry programs and 6 Target programs across the UK, Ireland, and Germany.</li>
+                <li>• High scholarship potential: Manchester Global Futures (£6,000) and Trinity Excellence (€5,000).</li>
+                <li>• 2-year post-study work visa rights in the UK (Graduate Route) and Ireland (Stamp 1G).</li>
+              </ul>
             </div>
 
-            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
-              <div class="flex justify-between items-start">
-                <div>
-                  <strong class="text-stone-900 font-bold block">Prodigy Finance</strong>
-                  <span class="text-[10px] text-stone-500">USD/GBP No-Cosigner Loan</span>
-                </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/40">11.50%</span>
+            <!-- Risks (Yellow) -->
+            <div class="p-4 rounded-2xl bg-[#fef9e8] border border-[#F9D440]/70 space-y-2">
+              <div class="flex items-center space-x-2 text-[#7a5e00]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <h4 class="text-xs font-extrabold uppercase tracking-wider">Compliance & Living Risks</h4>
               </div>
-              <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
-                <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
-                <strong id="emi-prodigy" class="font-mono text-[#FC7133] font-bold text-sm">~₹12,980/mo</strong>
-              </div>
-              <p class="text-[10px] text-stone-500">No Collateral • Disburses direct to University</p>
+              <ul id="swot-risks-list" class="text-xs text-stone-700 space-y-1.5 pl-1">
+                <li>• Cost of living escalation in London/Manchester: Requires strict adherence to UKVI maintenance funds rule.</li>
+                <li>• Currency fluctuation risk: GBP/INR exchange rate movement may expand Year-2 tuition liabilities.</li>
+              </ul>
             </div>
 
           </div>
-        </div>
 
-      </section>
+          <!-- Prioritized Counsellor Next Steps -->
+          <div class="p-4 rounded-2xl bg-white border border-[#E5DCD4] space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-900">Prioritized Counsellor Action Items</h4>
+            <div id="counsellor-next-steps-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-stone-700">
+              <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">1. Finalize SOP focusing on undergraduate machine learning capstone project.</div>
+              <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">2. Issue loan document checklist for SBI Global Ed-Vantage pre-sanction.</div>
+              <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">3. Submit Round-1 applications for University of Manchester and Sheffield.</div>
+              <div class="p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">4. Procure 2 academic letters of recommendation on college letterhead.</div>
+            </div>
+          </div>
 
-      <!-- ==================== 2F. ADDITIONAL INTELLIGENCE MODULES (SECTION 9) ==================== -->
-      <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-5">
+        </section>
+
+      </div>
+
+      <!-- ==================== TAB 3 PANEL: FINANCIAL FEASIBILITY & BANKING DESK (SECTION 8 & 9) ==================== -->
+      <div id="dossier-panel-finances" class="hidden space-y-6">
         
-        <div class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Section 9 Intelligence Dossiers</span>
-            <h3 class="text-lg font-extrabold text-stone-900">Country Living, Employment, Immigration & Government Schemes</h3>
-            <p class="text-xs text-stone-600 mt-0.5">Authoritative data on post-study work permits, student part-time work limits, rent benchmarks, and Indian government subsidies.</p>
-          </div>
+        <!-- Section 8: Cost of Attendance & Partner Banking -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
-          <!-- Intelligence Tabs Switcher -->
-          <div class="flex items-center space-x-1.5 bg-[#FAF6F2] p-1 rounded-2xl border border-[#E5DCD4] text-xs font-bold overflow-x-auto">
-            <button onclick="switchIntelTab('imm')" id="tab-imm" class="intel-tab active px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
-              Immigration & Stay-Back
-            </button>
-            <button onclick="switchIntelTab('work')" id="tab-work" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
-              Part-Time Work Rights
-            </button>
-            <button onclick="switchIntelTab('acc')" id="tab-acc" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
-              Accommodation Benchmarks
-            </button>
-            <button onclick="switchIntelTab('gov')" id="tab-gov" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
-              Government Schemes (India)
-            </button>
-          </div>
-        </div>
-
-        <!-- Intel Panel 1: Immigration & Stay-Back (Default) -->
-        <div id="panel-imm" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <div class="flex justify-between items-center">
-              <strong class="text-stone-900 font-bold">United Kingdom</strong>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">2-Year Route</span>
+          <!-- Left: Cost of Attendance Breakdown (5 cols) -->
+          <div class="lg:col-span-5 lo-card rounded-3xl p-6 space-y-5">
+            <div class="border-b border-[#E5DCD4] pb-3 flex justify-between items-center">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Financial Reality</span>
+                <h3 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">Year-1 Cost of Attendance</h3>
+              </div>
+              <strong id="fin-coa-total" class="font-mono text-base font-extrabold text-stone-900">₹48,10,360</strong>
             </div>
-            <p class="text-stone-700"><strong>Visa Category:</strong> Student Visa (formerly Tier 4)</p>
-            <p class="text-stone-700"><strong>Post-Study Work Permit:</strong> Graduate Route Visa (2 Years for Master's, 3 Years for PhD)</p>
-            <p class="text-[11px] text-stone-500">Unrestricted employment rights; employer sponsorship not required during 2-year window.</p>
-            <a href="https://www.gov.uk/graduate-visa" target="_blank" class="text-[11px] text-[#FC7133] hover:underline font-semibold block pt-1">gov.uk/graduate-visa →</a>
-          </div>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <div class="flex justify-between items-center">
-              <strong class="text-stone-900 font-bold">Germany</strong>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">18 Months</span>
+            <!-- Stacked Progress Bar -->
+            <div class="space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-stone-600">Funded Coverage:</span>
+                <strong id="fin-coverage-pct" class="font-mono text-[#246b5c] font-bold">93.5% Covered</strong>
+              </div>
+              <div class="h-3 w-full bg-[#E5DCD4] rounded-full overflow-hidden flex">
+                <div id="fin-bar-family" style="width: 93.5%;" class="h-full bg-[#7DC1B1]" title="Family Liquid Budget"></div>
+                <div id="fin-bar-loan" style="width: 6.5%;" class="h-full bg-[#FC7133]" title="Required Loan Coverage"></div>
+              </div>
+              <div class="flex justify-between text-[11px] font-mono text-stone-500 pt-1">
+                <span class="flex items-center space-x-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
+                  <span>Family Funds: <strong id="fin-lbl-family" class="text-stone-900">₹45,00,000</strong></span>
+                </span>
+                <span class="flex items-center space-x-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#FC7133]"></span>
+                  <span>Deficit / Loan: <strong id="fin-lbl-loan" class="text-stone-900">₹3,10,360</strong></span>
+                </span>
+              </div>
             </div>
-            <p class="text-stone-700"><strong>Visa Category:</strong> National Visa for Study (AufenthG)</p>
-            <p class="text-stone-700"><strong>Post-Study Work Permit:</strong> 18-Month Job-Seeking Residence Permit (Section 20 (3) No. 1)</p>
-            <p class="text-[11px] text-stone-500">Can work full-time in any role while seeking qualified employment; fast-track EU Blue Card eligibility.</p>
-            <a href="https://www.make-it-in-germany.com" target="_blank" class="text-[11px] text-[#FC7133] hover:underline font-semibold block pt-1">make-it-in-germany.com →</a>
-          </div>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <div class="flex justify-between items-center">
-              <strong class="text-stone-900 font-bold">Ireland</strong>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">24 Months</span>
+            <!-- Itemized Expenses -->
+            <div class="space-y-2 text-xs border-t border-[#E5DCD4] pt-3">
+              <div class="flex justify-between text-stone-700">
+                <span>Tuition Fees (Year 1):</span>
+                <strong class="font-mono text-stone-900">£28,000 (~₹30,52,000)</strong>
+              </div>
+              <div class="flex justify-between text-stone-700">
+                <span>UKVI Maintenance (Manchester):</span>
+                <strong class="font-mono text-stone-900">£10,224 (~₹11,14,416)</strong>
+              </div>
+              <div class="flex justify-between text-stone-700">
+                <span>Immigration Health Surcharge (IHS):</span>
+                <strong class="font-mono text-stone-900">£1,552 (~₹1,69,168)</strong>
+              </div>
+              <div class="flex justify-between text-stone-700">
+                <span>Student Visa & TB Screening:</span>
+                <strong class="font-mono text-stone-900">£510 (~₹55,590)</strong>
+              </div>
+              <div class="flex justify-between text-stone-700">
+                <span>Flight & Initial Settlement:</span>
+                <strong class="font-mono text-stone-900">₹1,50,000</strong>
+              </div>
             </div>
-            <p class="text-stone-700"><strong>Visa Category:</strong> Stamp 2 Student Permission</p>
-            <p class="text-stone-700"><strong>Post-Study Work Permit:</strong> Third Level Graduate Programme (Stamp 1G)</p>
-            <p class="text-[11px] text-stone-500">24 months for Level 9 Master's graduates to work 40 hrs/wk in major tech hubs (Dublin, Cork).</p>
-            <a href="https://www.irishimmigration.ie" target="_blank" class="text-[11px] text-[#FC7133] hover:underline font-semibold block pt-1">irishimmigration.ie →</a>
-          </div>
-        </div>
 
-        <!-- Intel Panel 2: Part-Time Work Rights (Hidden by default) -->
-        <div id="panel-work" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <strong class="text-stone-900 font-bold block text-sm">United Kingdom Part-Time Work Rules</strong>
-            <p class="text-stone-700"><strong>Term-Time Hours:</strong> Maximum 20 Hours / Week</p>
-            <p class="text-stone-700"><strong>Vacation Hours:</strong> Full-Time (Up to 40 Hours / Week)</p>
-            <p class="text-stone-700"><strong>National Living Wage:</strong> £11.44 / hour (age 21+)</p>
-            <p class="text-stone-700"><strong>Estimated Monthly Earnings:</strong> ₹75,000 - ₹95,000 / month</p>
-            <p class="text-[11px] text-[#FC7133] font-semibold bg-[#FFF2EB] p-2 rounded-lg">
-              Statutory Restriction: Self-employment, freelancing, and gig-economy contract work are strictly prohibited under UKVI rules.
-            </p>
+            <div class="p-3.5 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/40 text-xs text-stone-700">
+              <strong class="text-[#246b5c] block mb-0.5">Financial Advisory Verdict:</strong>
+              Student has healthy liquid funds covering 93.5% of total Year-1 expenses. A modest partner education loan of ₹3L–₹10L easily provides official proof of funds for visa clearance.
+            </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <strong class="text-stone-900 font-bold block text-sm">Germany Part-Time Work Rules</strong>
-            <p class="text-stone-700"><strong>Annual Allowance:</strong> 140 Full Days or 280 Half Days per calendar year</p>
-            <p class="text-stone-700"><strong>Term-Time Working:</strong> Up to 20 Hours / Week</p>
-            <p class="text-stone-700"><strong>Statutory Minimum Wage:</strong> €12.41 / hour</p>
-            <p class="text-stone-700"><strong>Werkstudent Jobs:</strong> Highly favored; student engineers earn €14 - €18 / hour in tech/automotive.</p>
-            <p class="text-[11px] text-[#246b5c] font-semibold bg-[#eff8f6] p-2 rounded-lg">
-              Market Reality: B1/B2 German language proficiency drastically improves student hiring rates.
-            </p>
+          <!-- Right: Partner Banking Rate Cards & EMI Calculator (7 cols) -->
+          <div class="lg:col-span-7 lo-card rounded-3xl p-6 space-y-5">
+            <div class="border-b border-[#E5DCD4] pb-3 flex justify-between items-center">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-[#246b5c] font-bold">Approved Lending Desk</span>
+                <h3 class="text-sm font-extrabold text-stone-900 uppercase tracking-wider">Partner Bank Rate Cards & EMI Calculator</h3>
+              </div>
+              <span class="text-xs text-stone-500 font-mono">CSIS Subsidy Eligible</span>
+            </div>
+
+            <!-- Loan Principal Slider -->
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-semibold text-stone-700">Desired Education Loan Amount:</span>
+                <strong id="emi-slider-val" class="font-mono text-[#FC7133] font-extrabold text-sm">₹10.0 Lakhs</strong>
+              </div>
+              <input type="range" id="slider-loan-amt" min="300000" max="5000000" step="100000" value="1000000" oninput="onLoanSliderChange(this.value)" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
+              <div class="flex justify-between text-[10px] text-stone-500 font-mono">
+                <span>₹3L (Contingency)</span>
+                <span>₹15L</span>
+                <span>₹30L</span>
+                <span>₹50L (Max Unsecured)</span>
+              </div>
+            </div>
+
+            <!-- 4 Bank Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+              
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <strong class="text-stone-900 font-bold block">SBI Global Ed-Vantage</strong>
+                    <span class="text-[10px] text-stone-500">Secured • Property Collateral</span>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">9.15%</span>
+                </div>
+                <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
+                  <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
+                  <strong id="emi-sbi" class="font-mono text-[#246b5c] font-bold text-sm">~₹10,230/mo</strong>
+                </div>
+                <p class="text-[10px] text-stone-500">15 Yr Tenure • 6 Mo Moratorium • CSIS Subsidy</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <strong class="text-stone-900 font-bold block">HDFC Credila</strong>
+                    <span class="text-[10px] text-stone-500">Custom NBFC • Fast Sanction</span>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">10.25%</span>
+                </div>
+                <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
+                  <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
+                  <strong id="emi-credila" class="font-mono text-[#3b5c82] font-bold text-sm">~₹11,640/mo</strong>
+                </div>
+                <p class="text-[10px] text-stone-500">12 Yr Tenure • Unsecured up to ₹45L</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <strong class="text-stone-900 font-bold block">Avanse Financial</strong>
+                    <span class="text-[10px] text-stone-500">Pre-Visa Sanction Letter</span>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">11.00%</span>
+                </div>
+                <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
+                  <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
+                  <strong id="emi-avanse" class="font-mono text-[#7a5e00] font-bold text-sm">~₹12,420/mo</strong>
+                </div>
+                <p class="text-[10px] text-stone-500">10 Yr Tenure • 72-Hour Sanction Guarantee</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1.5 hover:border-[#FC7133] transition">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <strong class="text-stone-900 font-bold block">Prodigy Finance</strong>
+                    <span class="text-[10px] text-stone-500">USD/GBP No-Cosigner Loan</span>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/40">11.50%</span>
+                </div>
+                <div class="border-t border-[#E5DCD4] pt-2 flex justify-between items-baseline">
+                  <span class="text-stone-500 text-[11px]">Est. Monthly EMI:</span>
+                  <strong id="emi-prodigy" class="font-mono text-[#FC7133] font-bold text-sm">~₹12,980/mo</strong>
+                </div>
+                <p class="text-[10px] text-stone-500">No Collateral • Disburses direct to University</p>
+              </div>
+
+            </div>
           </div>
-        </div>
 
-        <!-- Intel Panel 3: Accommodation Benchmarks (Hidden by default) -->
-        <div id="panel-acc" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <strong class="text-stone-900 font-bold block text-sm">London & Outer London (UK)</strong>
-            <p class="text-stone-700"><strong>University Halls:</strong> £800 - £1,100 / month (Bills included)</p>
-            <p class="text-stone-700"><strong>Private PBSA:</strong> £950 - £1,350 / month (Studio/En-suite)</p>
-            <p class="text-stone-700"><strong>Shared House (Flatshare):</strong> £650 - £850 / month</p>
-            <p class="text-[11px] text-stone-500">Commute distance: 20-35 mins via Underground Zones 2/3.</p>
+        </section>
+
+        <!-- Section 9: Additional Intelligence Modules -->
+        <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-5">
+          
+          <div class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Section 9 Intelligence Dossiers</span>
+              <h3 class="text-lg font-extrabold text-stone-900">Country Living, Employment, Immigration & Government Schemes</h3>
+              <p class="text-xs text-stone-600 mt-0.5">Authoritative data on post-study work permits, student part-time work limits, rent benchmarks, and Indian government subsidies.</p>
+            </div>
+            
+            <!-- Intelligence Tabs Switcher -->
+            <div class="flex items-center space-x-1.5 bg-[#FAF6F2] p-1 rounded-2xl border border-[#E5DCD4] text-xs font-bold overflow-x-auto">
+              <button onclick="switchIntelTab('imm')" id="tab-imm" class="intel-tab active px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
+                Immigration & Stay-Back
+              </button>
+              <button onclick="switchIntelTab('work')" id="tab-work" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
+                Part-Time Work Rights
+              </button>
+              <button onclick="switchIntelTab('acc')" id="tab-acc" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
+                Accommodation Benchmarks
+              </button>
+              <button onclick="switchIntelTab('gov')" id="tab-gov" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
+                Government Schemes (India)
+              </button>
+            </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <strong class="text-stone-900 font-bold block text-sm">Manchester & Northern UK</strong>
-            <p class="text-stone-700"><strong>University Halls:</strong> £550 - £750 / month</p>
-            <p class="text-stone-700"><strong>Private PBSA:</strong> £650 - £900 / month</p>
-            <p class="text-stone-700"><strong>Shared Apartment:</strong> £450 - £600 / month</p>
-            <p class="text-[11px] text-[#246b5c] font-semibold">High ROI: 35% lower cost of living compared to London.</p>
+          <!-- Intel Panel 1: Immigration & Stay-Back (Default) -->
+          <div id="panel-imm" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <div class="flex justify-between items-center">
+                <strong class="text-stone-900 font-bold">United Kingdom</strong>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">2-Year Route</span>
+              </div>
+              <p class="text-stone-700"><strong>Visa Category:</strong> Student Visa (formerly Tier 4)</p>
+              <p class="text-stone-700"><strong>Post-Study Work Permit:</strong> Graduate Route Visa (2 Years for Master's, 3 Years for PhD)</p>
+              <p class="text-[11px] text-stone-500">Unrestricted employment rights; employer sponsorship not required during 2-year window.</p>
+              <a href="https://www.gov.uk/graduate-visa" target="_blank" class="text-[11px] text-[#FC7133] hover:underline font-semibold block pt-1">gov.uk/graduate-visa →</a>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <div class="flex justify-between items-center">
+                <strong class="text-stone-900 font-bold">Germany</strong>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">18 Months</span>
+              </div>
+              <p class="text-stone-700"><strong>Visa Category:</strong> National Visa for Study (AufenthG)</p>
+              <p class="text-stone-700"><strong>Post-Study Work Permit:</strong> 18-Month Jobseeker Visa (§20 AufenthG)</p>
+              <p class="text-[11px] text-stone-500">Can work full-time in any role while seeking permanent qualification-aligned job. Path to EU Blue Card in 21 months.</p>
+              <a href="https://www.make-it-in-germany.com" target="_blank" class="text-[11px] text-[#FC7133] hover:underline font-semibold block pt-1">make-it-in-germany.com →</a>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <div class="flex justify-between items-center">
+                <strong class="text-stone-900 font-bold">Ireland</strong>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">2-Year Stamp 1G</span>
+              </div>
+              <p class="text-stone-700"><strong>Visa Category:</strong> Stamp 2 (Study Visa)</p>
+              <p class="text-stone-700"><strong>Post-Study Work Permit:</strong> Third Level Graduate Programme (Stamp 1G - 24 Months)</p>
+              <p class="text-[11px] text-stone-500">Dublin tech hub access (Google, Meta, Apple EMEA HQs) with transition to Critical Skills Employment Permit.</p>
+              <a href="https://www.irishimmigration.ie" target="_blank" class="text-[11px] text-[#FC7133] hover:underline font-semibold block pt-1">irishimmigration.ie →</a>
+            </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <strong class="text-stone-900 font-bold block text-sm">Munich & Aachen (Germany)</strong>
-            <p class="text-stone-700"><strong>Studentenwerk Dormitory:</strong> €300 - €450 / month (High waitlist)</p>
-            <p class="text-stone-700"><strong>Private WG (Shared Flat):</strong> €550 - €800 / month</p>
-            <p class="text-stone-700"><strong>Private Studio:</strong> €750 - €1,050 / month</p>
-            <p class="text-[11px] text-stone-500">Apply for Studentenwerk immediately upon receiving admission letter.</p>
+          <!-- Intel Panel 2: Part-Time Work Rights (Hidden by default) -->
+          <div id="panel-work" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <strong class="text-stone-900 font-bold block">United Kingdom</strong>
+              <p class="text-stone-700"><strong>Term-Time Limit:</strong> 20 Hours / Week</p>
+              <p class="text-stone-700"><strong>Vacation Limit:</strong> Full-Time (40 Hours / Week)</p>
+              <p class="text-stone-700"><strong>National Living Wage (2026):</strong> £11.44 / hour (~₹1,245/hr)</p>
+              <p class="text-[11px] text-stone-500">Est. monthly student earnings at 20 hrs/week: £850–£950 (~₹92,000–₹1,03,000), offsetting local living expenses.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <strong class="text-stone-900 font-bold block">Germany</strong>
+              <p class="text-stone-700"><strong>Annual Limit:</strong> 140 Full Days or 280 Half Days per Year</p>
+              <p class="text-stone-700"><strong>Statutory Minimum Wage:</strong> €12.41 / hour (~₹1,116/hr)</p>
+              <p class="text-stone-700"><strong>Werkstudent Privileges:</strong> Up to 20 hrs/week with reduced social security deductions.</p>
+              <p class="text-[11px] text-stone-500">Minijob limit: €538/month tax-free. HiWi (academic assistant) contracts exempt from day limits.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <strong class="text-stone-900 font-bold block">Ireland</strong>
+              <p class="text-stone-700"><strong>Term-Time Limit:</strong> 20 Hours / Week</p>
+              <p class="text-stone-700"><strong>Vacation Limit:</strong> 40 Hours / Week (June–September & Dec 15–Jan 15)</p>
+              <p class="text-stone-700"><strong>National Minimum Wage:</strong> €12.70 / hour (~₹1,143/hr)</p>
+              <p class="text-[11px] text-stone-500">Average student monthly income: €900–€1,100, providing vital support for Dublin rental costs.</p>
+            </div>
           </div>
-        </div>
 
-        <!-- Intel Panel 4: Government Schemes (India) (Hidden by default) -->
-        <div id="panel-gov" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">Central Government</span>
-            <strong class="text-stone-900 font-bold block">CSIS Interest Subsidy Scheme</strong>
-            <p class="text-stone-600">Full interest subsidy during study & 1-year moratorium on education loans up to ₹7.5L - ₹10L for EWS candidates (family income < ₹4.5L/yr).</p>
-            <span class="text-[10px] text-stone-500 block">Ministry of Education, Govt. of India</span>
+          <!-- Intel Panel 3: Accommodation Benchmarks (Hidden by default) -->
+          <div id="panel-acc" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <strong class="text-stone-900 font-bold block">UK (Manchester / Sheffield)</strong>
+              <p class="text-stone-700"><strong>University Hall (Catered):</strong> £600 - £850 / month</p>
+              <p class="text-stone-700"><strong>PBSA En-Suite:</strong> £650 - £900 / month</p>
+              <p class="text-stone-700"><strong>Shared House (Private):</strong> £450 - £600 / month</p>
+              <p class="text-[11px] text-stone-500">London campuses incur ~40% premium (£950–£1,400/month).</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <strong class="text-stone-900 font-bold block">Ireland (Dublin / Cork)</strong>
+              <p class="text-stone-700"><strong>On-Campus Hall:</strong> €800 - €1,100 / month</p>
+              <p class="text-stone-700"><strong>PBSA Studio:</strong> €950 - €1,300 / month</p>
+              <p class="text-stone-700"><strong>Shared Apartment:</strong> €650 - €850 / month</p>
+              <p class="text-[11px] text-stone-500">Severe accommodation bottleneck in Dublin; book PBSA 6 months in advance.</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <strong class="text-stone-900 font-bold block">Germany (Munich / Aachen)</strong>
+              <p class="text-stone-700"><strong>Studentenwerk Dormitory:</strong> €300 - €450 / month</p>
+              <p class="text-stone-700"><strong>WG (Shared Flat):</strong> €450 - €700 / month</p>
+              <p class="text-stone-700"><strong>Private Studio:</strong> €750 - €1,050 / month</p>
+              <p class="text-[11px] text-stone-500">Apply for Studentenwerk immediately upon receiving admission letter.</p>
+            </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">Merit & Need</span>
-            <strong class="text-stone-900 font-bold block">National Overseas Scholarship (NOS)</strong>
-            <p class="text-stone-600">Covers 100% tuition fees, annual maintenance allowance (USD 15,400 / GBP 9,900), visa fees, and economy airfare for qualifying students.</p>
-            <span class="text-[10px] text-stone-500 block">Ministry of Social Justice & Empowerment</span>
+          <!-- Intel Panel 4: Government Schemes (India) (Hidden by default) -->
+          <div id="panel-gov" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">Central Government</span>
+              <strong class="text-stone-900 font-bold block">CSIS Interest Subsidy Scheme</strong>
+              <p class="text-stone-600">Full interest subsidy during study & 1-year moratorium on education loans up to ₹7.5L - ₹10L for EWS candidates (family income < ₹4.5L/yr).</p>
+              <span class="text-[10px] text-stone-500 block">Ministry of Education, Govt. of India</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">Merit & Need</span>
+              <strong class="text-stone-900 font-bold block">National Overseas Scholarship (NOS)</strong>
+              <p class="text-stone-600">Covers 100% tuition fees, annual maintenance allowance (USD 15,400 / GBP 9,900), visa fees, and economy airfare for qualifying students.</p>
+              <span class="text-[10px] text-stone-500 block">Ministry of Social Justice & Empowerment</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">State Domicile</span>
+              <strong class="text-stone-900 font-bold block">Ambedkar Overseas Vidya Nidhi</strong>
+              <p class="text-stone-600">State grant of up to ₹20 Lakhs plus one-way airfare for students pursuing Master's programs in recognized overseas universities.</p>
+              <span class="text-[10px] text-stone-500 block">State Welfare Departments</span>
+            </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">State Domicile</span>
-            <strong class="text-stone-900 font-bold block">Ambedkar Overseas Vidya Nidhi</strong>
-            <p class="text-stone-600">State grant of up to ₹20 Lakhs plus one-way airfare for students pursuing Master's programs in recognized overseas universities.</p>
-            <span class="text-[10px] text-stone-500 block">State Welfare Departments</span>
-          </div>
-        </div>
+        </section>
 
-      </section>
+      </div>
 
-      <!-- ==================== 2G. DYNAMIC 20-STAGE ROADMAP & TASK OWNERSHIP (SECTION 10) ==================== -->
-      <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-6">
+      <!-- ==================== TAB 4 PANEL: 20-STAGE ROADMAP & CERTIFICATION (SECTION 10) ==================== -->
+      <div id="dossier-panel-roadmap" class="hidden space-y-6">
         
-        <!-- Header & Ownership Filter -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5DCD4] pb-4">
-          <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">20-Stage Dynamic Execution Plan</span>
-            <h3 class="text-lg font-extrabold text-stone-900">Study-Abroad Roadmap & Milestone Timeline</h3>
-            <p class="text-xs text-stone-600 mt-0.5">Chronologically structured roadmap detailing ownership between student deliverables and counselor application workflows.</p>
-          </div>
+        <section class="lo-card rounded-3xl p-6 sm:p-7 space-y-6">
           
-          <div class="flex items-center space-x-2">
-            <!-- Filter by Owner -->
-            <div class="flex items-center bg-[#FAF6F2] border border-[#E5DCD4] rounded-xl p-0.5 text-xs">
-              <button onclick="filterRoadmap('ALL')" id="rm-filter-all" class="roadmap-filter active px-2.5 py-1 rounded-lg text-stone-800 transition cursor-pointer">
-                All 20 Tasks
-              </button>
-              <button onclick="filterRoadmap('Student')" id="rm-filter-student" class="roadmap-filter px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 transition cursor-pointer">
-                Student Deliverables
-              </button>
-              <button onclick="filterRoadmap('Counselor')" id="rm-filter-counselor" class="roadmap-filter px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 transition cursor-pointer">
-                Counselor Actions
+          <!-- Header & Ownership Filter -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5DCD4] pb-4">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">20-Stage Dynamic Execution Plan</span>
+              <h3 class="text-lg font-extrabold text-stone-900">Study-Abroad Roadmap & Milestone Timeline</h3>
+              <p class="text-xs text-stone-600 mt-0.5">Chronologically structured roadmap detailing ownership between student deliverables and counselor application workflows.</p>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+              <!-- Filter by Owner -->
+              <div class="flex items-center bg-[#FAF6F2] border border-[#E5DCD4] rounded-xl p-0.5 text-xs">
+                <button onclick="filterRoadmap('ALL')" id="rm-filter-all" class="roadmap-filter active px-2.5 py-1 rounded-lg text-stone-800 transition cursor-pointer">
+                  All 20 Tasks
+                </button>
+                <button onclick="filterRoadmap('Student')" id="rm-filter-student" class="roadmap-filter px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 transition cursor-pointer">
+                  Student Deliverables
+                </button>
+                <button onclick="filterRoadmap('Counselor')" id="rm-filter-counselor" class="roadmap-filter px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 transition cursor-pointer">
+                  Counselor Actions
+                </button>
+              </div>
+
+              <button onclick="downloadOfficialPDF()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md shadow-[#FC7133]/25 flex items-center space-x-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <span>Download PDF</span>
               </button>
             </div>
-
-            <button onclick="downloadOfficialPDF()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md shadow-[#FC7133]/25 flex items-center space-x-1.5 cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-              </svg>
-              <span>Download PDF</span>
-            </button>
           </div>
-        </div>
 
-        <!-- 20 Tasks Container -->
-        <div id="roadmap-phases-container" class="space-y-4">
-          <!-- Dynamically populated phases -->
-        </div>
+          <!-- 20 Tasks Container -->
+          <div id="roadmap-phases-container" class="space-y-4">
+            <!-- Dynamically populated phases -->
+          </div>
 
-      </section>
+        </section>
+
+      </div>
 
     </div>
 
   </main>
 
   <!-- ==================== 3. PERSISTENT COUNSELOR SHORTLIST DOCK ==================== -->
-  <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5DCD4] py-3.5 shadow-2xl">
+  <div id="persistent-dock" class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5DCD4] py-3.5 shadow-2xl hidden">
     <div class="max-w-[1560px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       
       <div class="flex items-center space-x-4">
@@ -1277,8 +1269,8 @@
       </div>
 
       <div class="flex items-center space-x-3 shrink-0">
-        <button onclick="scrollToForm()" class="text-xs px-3.5 py-2 rounded-xl bg-[#FAF6F2] hover:bg-[#F3EAE3] text-stone-700 font-semibold border border-[#E5DCD4] transition cursor-pointer">
-          ↑ Edit Form
+        <button onclick="goToStage('INTAKE')" class="text-xs px-3.5 py-2 rounded-xl bg-[#FAF6F2] hover:bg-[#F3EAE3] text-stone-700 font-semibold border border-[#E5DCD4] transition cursor-pointer">
+          ✎ Edit Profile
         </button>
         <button id="dock-btn-signoff" onclick="openSignOffModal()" class="text-xs px-4 py-2 rounded-xl bg-[#7DC1B1] hover:bg-[#6cb4a3] text-stone-950 font-bold transition shadow-sm cursor-pointer">
           ✓ Certify Plan
@@ -1291,7 +1283,101 @@
     </div>
   </div>
 
-  <!-- ==================== 4. SIGN-OFF MODAL ==================== -->
+  <!-- ==================== 4. SLIDE-OUT WHAT-IF TUNER DRAWER ==================== -->
+  <div id="tuner-backdrop" onclick="toggleTunerDrawer(false)" class="fixed inset-0 bg-stone-900/30 backdrop-blur-xs z-50 hidden transition-opacity"></div>
+  
+  <div id="tuner-drawer" class="fixed inset-y-0 right-0 w-full sm:w-[480px] bg-white border-l border-[#E5DCD4] shadow-2xl z-50 transform translate-x-full transition-transform duration-300 p-6 flex flex-col justify-between overflow-y-auto">
+    <div class="space-y-6">
+      
+      <!-- Drawer Header -->
+      <div class="flex justify-between items-center border-b border-[#E5DCD4] pb-4">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Interactive Consultation Engine</span>
+          <h3 class="text-base font-extrabold text-stone-900">Live What-If Profile Tuner</h3>
+        </div>
+        <button onclick="toggleTunerDrawer(false)" class="text-stone-400 hover:text-stone-900 text-2xl font-bold cursor-pointer p-1">&times;</button>
+      </div>
+
+      <p class="text-xs text-stone-600">
+        Tweak academic marks, IELTS bands, and family budget during live consultation calls to demonstrate how improved scores unlock higher-tier universities.
+      </p>
+
+      <!-- Sliders -->
+      <div class="space-y-5">
+        
+        <!-- Slider 1: Undergrad % -->
+        <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-semibold text-stone-700">Simulated Undergrad Marks:</span>
+            <strong id="tuner-val-ug" class="font-mono text-[#FC7133] font-extrabold text-sm">78.5%</strong>
+          </div>
+          <input type="range" id="tuner-slider-ug" min="50" max="95" step="0.5" value="78.5" oninput="onTunerChange()" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
+          <div class="flex justify-between text-[10px] text-stone-500 font-mono">
+            <span>50%</span>
+            <span>65% (Tier 2)</span>
+            <span>75% (Russell Group)</span>
+            <span>95%</span>
+          </div>
+        </div>
+
+        <!-- Slider 2: IELTS Band -->
+        <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-semibold text-stone-700">Simulated IELTS Band:</span>
+            <strong id="tuner-val-ielts" class="font-mono text-[#246b5c] font-extrabold text-sm">7.0 Band</strong>
+          </div>
+          <input type="range" id="tuner-slider-ielts" min="5.5" max="8.5" step="0.5" value="7.0" oninput="onTunerChange()" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
+          <div class="flex justify-between text-[10px] text-stone-500 font-mono">
+            <span>5.5</span>
+            <span>6.0 (Min Standard)</span>
+            <span>6.5 (Direct Admit)</span>
+            <span>8.0+</span>
+          </div>
+        </div>
+
+        <!-- Slider 3: Budget -->
+        <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2">
+          <div class="flex justify-between items-center text-xs">
+            <span class="font-semibold text-stone-700">Simulated Family Budget:</span>
+            <strong id="tuner-val-budget" class="font-mono text-stone-900 font-extrabold text-sm">₹45.0 Lakhs</strong>
+          </div>
+          <input type="range" id="tuner-slider-budget" min="1500000" max="8000000" step="100000" value="4500000" oninput="onTunerChange()" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
+          <div class="flex justify-between text-[10px] text-stone-500 font-mono">
+            <span>₹15L</span>
+            <span>₹35L</span>
+            <span>₹50L</span>
+            <span>₹80L</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Live Dynamic Insight Box -->
+      <div id="tuner-insight-banner" class="p-4 rounded-2xl bg-[#FFF5EE] border border-[#FC7133]/30 text-xs text-stone-800 flex items-start space-x-3">
+        <svg class="w-5 h-5 text-[#FC7133] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <div>
+          <strong class="text-[#FC7133] font-bold block mb-0.5">Live Profile Simulation Insight:</strong>
+          <span id="tuner-insight-text">With 78.5% and IELTS 7.0 Band, the student qualifies directly for 4 Tier-1 Safe programs and 6 Target programs with zero academic gap restrictions.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Drawer Footer Actions -->
+    <div class="pt-6 border-t border-[#E5DCD4] flex items-center justify-between gap-3">
+      <button onclick="resetTuner()" class="text-xs font-bold text-stone-600 hover:text-[#FC7133] transition cursor-pointer">
+        Reset to Official Transcripts
+      </button>
+      <button onclick="toggleTunerDrawer(false)" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-md shadow-[#FC7133]/20 cursor-pointer">
+        Apply & Close
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ==================== 5. SIGN-OFF MODAL ==================== -->
   <dialog id="modal-signoff" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-md w-full bg-white text-stone-900">
     <div class="p-6 space-y-4">
       <div class="flex justify-between items-center border-b border-[#E5DCD4] pb-3">
@@ -1303,29 +1389,29 @@
       </div>
 
       <p class="text-xs text-stone-600 leading-relaxed">
-        You are certifying the shortlist and financial plan for <strong id="modal-signoff-name" class="text-stone-900">Dishik Kumar</strong>.
-        This locks the counselor audit trail and unlocks the official dynamic roadmap.
+        You are certifying the university portfolio and financial readiness for <strong id="modal-signoff-name" class="text-stone-900 font-bold">Student</strong>. This confirms that all entry criteria, visa requirements, and tuition proof have been counselled.
       </p>
 
-      <div>
-        <label class="block text-xs font-semibold text-stone-700 mb-1">Counselor Audit Notes</label>
-        <textarea id="modal-signoff-notes" rows="3" class="lo-input w-full p-2.5 rounded-xl text-xs outline-none">Candidate credentials, academic transcripts, and financial sponsor capacity verified. Approved for Fall 2027 shortlisting.</textarea>
+      <div class="space-y-1.5">
+        <label class="block text-xs font-bold text-stone-700">Senior Counsellor Advisory Notes:</label>
+        <textarea id="modal-signoff-notes" rows="3" class="lo-input w-full p-2.5 rounded-xl text-xs" placeholder="Candidate verified for Round-1 submission. Proof of liquid funds inspected..."></textarea>
       </div>
 
-      <div class="flex justify-end space-x-3 pt-2 border-t border-[#E5DCD4]">
-        <button onclick="document.getElementById('modal-signoff').close()" class="text-xs px-4 py-2 text-stone-500 hover:text-stone-900 font-semibold cursor-pointer">
+      <div class="pt-3 border-t border-[#E5DCD4] flex justify-end space-x-2.5">
+        <button onclick="document.getElementById('modal-signoff').close()" class="text-xs px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 transition cursor-pointer">
           Cancel
         </button>
-        <button onclick="executeSignOff()" class="text-xs px-5 py-2.5 bg-[#7DC1B1] hover:bg-[#6cb4a3] text-stone-950 font-bold rounded-xl shadow transition cursor-pointer">
+        <button onclick="executeSignOff()" class="text-xs px-5 py-2 rounded-xl bg-[#7DC1B1] hover:bg-[#6cb4a3] text-stone-950 font-extrabold transition shadow-md cursor-pointer">
           Confirm Sign-Off
         </button>
       </div>
     </div>
   </dialog>
 
-  <!-- ==================== 5. JAVASCRIPT LOGIC ==================== -->
+  <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
   <script>
     // Global State
+    let currentStage = 'INTAKE'; // 'INTAKE' or 'DOSSIER'
     let currentStudentId = null;
     let currentStudent = null;
     let allRecommendations = [];
@@ -1448,11 +1534,64 @@
       };
     }
 
-    function scrollToForm() {
-      document.getElementById('section-form').scrollIntoView({ behavior: 'smooth' });
+    // ==================== STAGE & WORKSPACE MANAGEMENT ====================
+    function goToStage(stage) {
+      currentStage = stage;
+      if (stage === 'INTAKE') {
+        document.getElementById('stage-intake').classList.remove('hidden');
+        document.getElementById('stage-dossier').classList.add('hidden');
+        document.getElementById('persistent-dock').classList.add('hidden');
+        document.getElementById('header-mode-text').innerText = 'Intake Desk';
+        document.getElementById('header-btn-text').innerText = '+ New Consultation';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (stage === 'DOSSIER') {
+        document.getElementById('stage-intake').classList.add('hidden');
+        document.getElementById('stage-dossier').classList.remove('hidden');
+        document.getElementById('persistent-dock').classList.remove('hidden');
+        const name = currentStudent ? `${currentStudent.first_name} ${currentStudent.last_name}` : 'Dishik Kumar';
+        document.getElementById('header-mode-text').innerText = `Active Dossier: ${name}`;
+        document.getElementById('header-btn-text').innerText = '✎ Edit Intake';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
 
-    // Archetype Selection
+    function handleHeaderStageClick() {
+      if (currentStage === 'DOSSIER') {
+        goToStage('INTAKE');
+      } else {
+        document.getElementById('inp_first_name').focus();
+        showToast('Consultation Intake', 'Enter student vectors or select a case file.');
+      }
+    }
+
+    function switchDossierTab(tab) {
+      const tabs = ['matches', 'swot', 'finances', 'roadmap'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`dossier-tab-${t}`);
+        const panel = document.getElementById(`dossier-panel-${t}`);
+        if (t === tab) {
+          btn.className = 'dossier-tab active px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer shrink-0';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'dossier-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition text-stone-700 bg-white border border-[#E5DCD4] hover:border-[#FC7133] flex items-center space-x-2 cursor-pointer shrink-0';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function toggleTunerDrawer(open) {
+      const drawer = document.getElementById('tuner-drawer');
+      const backdrop = document.getElementById('tuner-backdrop');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('translate-x-full');
+      } else {
+        drawer.classList.add('translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    // ==================== ARCHETYPE & FORM INGESTION ====================
     async function selectArchetype(type, autoSubmit = true) {
       document.querySelectorAll('.archetype-btn').forEach(b => b.classList.remove('active'));
       const activeBtn = document.getElementById(`arch-${type}`);
@@ -1487,13 +1626,11 @@
       document.getElementById('inp_housing').value = data.housing;
       document.getElementById('budget-hint').innerText = `${formatINR(data.budget)} available`;
 
-      // In ONE CLICK: Execute full intake and reveal recommendations!
       if (autoSubmit) {
         await executeConsultation(data);
       }
     }
 
-    // Form Submit Handler
     async function handleFormSubmit(e) {
       e.preventDefault();
       const data = {
@@ -1533,7 +1670,6 @@
       submitBtn.innerHTML = `<span>Processing Profile...</span>`;
 
       try {
-        // Build Full Normalized Superleap Webhook Payload (Section 4 Stage 2)
         const payload = {
           crm_lead_id: data.lead,
           student: {
@@ -1618,10 +1754,9 @@
           showToast('Profile Ingested', 'Generated admissions fit matrix, SWOT report, and financial plan.');
           await loadStudentDetails(currentStudentId, data);
           
-          // Smooth scroll to results
-          setTimeout(() => {
-            document.getElementById('section-results').scrollIntoView({ behavior: 'smooth' });
-          }, 150);
+          // Switch to Stage 2: Dossier
+          goToStage('DOSSIER');
+          switchDossierTab('matches');
         } else {
           const errData = await res.json().catch(() => ({}));
           console.error('Webhook response error:', res.status, errData);
@@ -1637,14 +1772,14 @@
       }
     }
 
-    // Load All Student Details & Render All 6 Core Sections
+    // Load Student Details & Update All Components
     async function loadStudentDetails(studentId, initialData) {
       try {
         const res = await fetch(`/api/v1/students/${studentId}`, { headers: getAuthHeaders() });
         if (!res.ok) return;
         currentStudent = await res.json();
 
-        // 1. Update Passport
+        // 1. Update Compact Passport Bar
         const fullName = `${currentStudent.first_name} ${currentStudent.last_name}`;
         document.getElementById('res-name').innerText = fullName;
         document.getElementById('res-lead-id').innerText = currentStudent.crm_lead_id;
@@ -1666,16 +1801,25 @@
           document.getElementById('dock-btn-signoff').classList.remove('hidden');
         }
 
-        // Metrics
+        // Metrics & Passport Subline
         const acad = currentStudent.academics || {};
         const fin = currentStudent.financials || {};
         const exams = currentStudent.examinations || [];
         const ielts = exams.find(e => e.exam_type === 'IELTS')?.overall_score || initialData.ug;
 
-        document.getElementById('metric-ug').innerText = (acad.undergraduate_percentage || initialData.ug) + '%';
+        const ugVal = (acad.undergraduate_percentage || initialData.ug) + '%';
+        const ieltsVal = (ielts || initialData.ielts) + ' Band';
+        const budgetVal = formatINR(fin.total_family_budget_inr || initialData.budget);
+
+        document.getElementById('metric-ug').innerText = ugVal;
         document.getElementById('metric-backlogs').innerText = `${acad.total_backlogs_history || 0} Backlogs`;
-        document.getElementById('metric-ielts').innerText = (ielts || initialData.ielts) + ' Band';
-        document.getElementById('metric-budget').innerText = formatINR(fin.total_family_budget_inr || initialData.budget);
+        document.getElementById('metric-ielts').innerText = ieltsVal;
+        document.getElementById('metric-budget').innerText = budgetVal;
+        
+        document.getElementById('passport-ug').innerText = ugVal;
+        document.getElementById('passport-ielts').innerText = ieltsVal;
+        document.getElementById('passport-budget').innerText = budgetVal;
+
         document.getElementById('dock-student-name').innerText = `(${fullName})`;
 
         // Sync Tuner State
@@ -1717,7 +1861,7 @@
         }
         updateShortlistDock();
 
-        // Render Cards & Profile Improvement Remediation Dossier
+        // Render Cards & Remediation
         renderCards();
 
         // 4. Financial Calculations
@@ -1823,6 +1967,7 @@
       document.getElementById('count-mod').innerText = mod;
       document.getElementById('count-reach').innerText = reach;
       document.getElementById('count-boost').innerText = boost;
+      document.getElementById('tab-badge-matches').innerText = evaluated.length;
 
       // Filter
       const filtered = evaluated.filter(r => {
@@ -1850,97 +1995,72 @@
         const isReach = r.calculatedCat === 'COMPETITIVE';
         const isBoost = r.calculatedCat === 'BOOST';
 
-        const tierBadge = isSafe ? 'bg-[#eff8f6] text-[#246b5c] border-[#7DC1B1]/50' :
-                          isMod ? 'bg-[#f3f7fb] text-[#3b5c82] border-[#BBCDE2]/70' :
-                          isReach ? 'bg-[#fef9e8] text-[#7a5e00] border-[#F9D440]/70' :
-                          'bg-[#FFF2EB] text-[#FC7133] border-[#FC7133]/50';
+        const tierBadgeClass = isSafe ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40' :
+                              isMod ? 'bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60' :
+                              isReach ? 'bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60' :
+                              'bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/40';
 
-        const tierText = isSafe ? 'Safe • Direct Admit' :
-                         isMod ? 'Target • Strong Match' :
-                         isReach ? 'Reach • Ambitious' :
-                         'Profile Boost Needed';
+        const tierLabel = isSafe ? 'Safe Match' : isMod ? 'Target Match' : isReach ? 'Reach / Ambitious' : 'Profile Boost Needed';
+        const isShortlisted = shortlistedIds.has(r.id);
 
-        const isShort = shortlistedIds.has(r.id);
-
-        // Fee display
-        const feeINR = r.annual_tuition_fee_inr || 3200000;
-        const rate = (r.currency === 'GBP' ? 108 : r.currency === 'EUR' ? 92.5 : 86.5);
-        const feeForeign = Math.round(feeINR / rate);
-        const feeText = currentCurrency === 'INR' ? formatINR(feeINR) + '/yr' : formatForeign(feeForeign, r.currency || 'GBP') + '/yr';
+        const feeFormatted = currentCurrency === 'INR' ? formatINR(r.annual_tuition_fee_inr) : formatForeign(r.annual_tuition_fee, r.tuition_fee_currency);
+        const livingFormatted = currentCurrency === 'INR' ? formatINR(r.estimated_living_cost_inr) : formatForeign(r.estimated_living_cost, r.tuition_fee_currency);
 
         const card = document.createElement('div');
-        card.className = "lo-card lo-card-hover rounded-3xl p-5 flex flex-col justify-between space-y-4 transition duration-200";
+        card.className = `lo-card rounded-3xl p-5 space-y-4 transition duration-200 hover:border-[#FC7133] flex flex-col justify-between ${isShortlisted ? 'ring-2 ring-[#7DC1B1] bg-gradient-to-b from-[#f7fbf9] to-white' : ''}`;
 
         card.innerHTML = `
           <div class="space-y-3">
-            
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${tierBadge}">
-                ${tierText}
+            <div class="flex justify-between items-start gap-2">
+              <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${tierBadgeClass}">
+                ${tierLabel}
               </span>
-              <span class="text-xs font-mono text-stone-600 bg-[#FAF6F2] border border-[#E5DCD4] px-2 py-0.5 rounded-lg">
-                QS #${r.qs_ranking || 'N/A'}
+              <span class="text-xs font-mono font-bold text-stone-500">
+                ${r.country} • QS #${r.qs_ranking || 'N/A'}
               </span>
             </div>
 
             <div>
-              <div class="flex items-center space-x-2 text-xs text-stone-500 mb-1">
-                <span class="font-bold text-[#FC7133]">${r.country}</span>
-                <span>•</span>
-                <span>${r.city}</span>
-              </div>
-              <h3 class="text-base font-extrabold text-stone-900 leading-snug">${r.course_name}</h3>
-              <p class="text-xs text-stone-600 font-medium mt-0.5">${r.university_name}</p>
+              <h4 class="text-sm font-extrabold text-stone-900 group-hover:text-[#FC7133] transition">${r.university_name}</h4>
+              <p class="text-xs text-[#FC7133] font-semibold mt-0.5">${r.course_name}</p>
+              <span class="text-[11px] text-stone-500">${r.city} • ${r.duration_months} Months</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 bg-[#FAF6F2] rounded-2xl p-3 border border-[#E5DCD4] text-xs">
+            <!-- Financials Strip -->
+            <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs">
               <div>
-                <span class="text-[10px] uppercase font-mono text-stone-500 block">Tuition Fee</span>
-                <strong class="font-mono text-stone-900 text-xs">${feeText}</strong>
+                <span class="text-[10px] text-stone-500 block">Annual Tuition:</span>
+                <strong class="font-mono text-stone-900 font-bold">${feeFormatted}</strong>
               </div>
-              <div class="text-right">
-                <span class="text-[10px] uppercase font-mono text-stone-500 block">Acceptance Chance</span>
-                <strong class="font-mono ${isSafe ? 'text-[#246b5c]' : isMod ? 'text-[#3b5c82]' : isReach ? 'text-[#7a5e00]' : 'text-[#FC7133]'} font-extrabold text-xs">
-                  ${r.chance}% Direct
-                </strong>
+              <div>
+                <span class="text-[10px] text-stone-500 block">Est. Living:</span>
+                <strong class="font-mono text-stone-900 font-bold">${livingFormatted}</strong>
               </div>
             </div>
 
-            <div class="space-y-1.5 text-[11px] pt-1 text-stone-600">
-              <div class="flex items-center justify-between">
-                <span>Marks: <strong>${userUG}%</strong> (Req: ${r.min_ug_percentage || 65}%)</span>
-                <span class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'} font-bold">
-                  ${userUG >= (r.min_ug_percentage || 65) ? '✓ Met' : '⚠️ Deficit'}
-                </span>
+            <!-- Admission Criteria Match -->
+            <div class="space-y-1 text-[11px] text-stone-600">
+              <div class="flex items-center space-x-1.5">
+                <span class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'} font-bold">✓</span>
+                <span>Min UG Marks: <strong>${r.min_ug_percentage || 65}%</strong> (You: ${userUG}%)</span>
               </div>
-              <div class="flex items-center justify-between">
-                <span>IELTS: <strong>${userIELTS}</strong> (Req: ${r.min_ielts_overall || 6.5})</span>
-                <span class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'} font-bold">
-                  ${userIELTS >= (r.min_ielts_overall || 6.5) ? '✓ Met' : '⚠️ Deficit'}
-                </span>
+              <div class="flex items-center space-x-1.5">
+                <span class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'} font-bold">✓</span>
+                <span>Min Language: <strong>IELTS ${r.min_ielts_overall || 6.5}</strong> (You: ${userIELTS})</span>
               </div>
             </div>
-
-            ${isBoost ? `
-              <div class="p-2.5 rounded-xl bg-[#FFF2EB] border border-[#FC7133]/30 text-[11px] text-[#FC7133]">
-                <strong>Boost Advice:</strong> Target test score improvement (+0.5 band) unlocks direct offer letter.
-              </div>
-            ` : ''}
-
           </div>
 
-          <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between gap-3">
-            <a href="${r.source_url}" target="_blank" class="text-xs text-[#FC7133] hover:underline font-semibold flex items-center space-x-1">
-              <span>Brochure</span>
-              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-            </a>
-
-            <button onclick="toggleShortlist('${r.id}')" class="text-xs px-3.5 py-1.5 rounded-xl font-bold transition cursor-pointer ${isShort ? 'bg-[#7DC1B1] text-stone-950 shadow-sm' : 'bg-[#FAF6F2] hover:bg-[#F3EAE3] text-stone-800 border border-[#E5DCD4]'}">
-              <span>${isShort ? '✓ Shortlisted' : '+ Shortlist'}</span>
+          <!-- Card Actions -->
+          <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between">
+            <span class="text-[11px] font-mono text-stone-500">
+              Confidence: <strong class="text-stone-900">${r.chance}%</strong>
+            </span>
+            <button onclick="toggleShortlist('${r.id}')" class="text-xs font-bold px-3.5 py-1.5 rounded-xl transition ${isShortlisted ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]' : 'bg-[#FAF6F2] hover:bg-[#FC7133] hover:text-white border border-[#E5DCD4] text-stone-700'} cursor-pointer">
+              ${isShortlisted ? '✓ Shortlisted' : '+ Shortlist'}
             </button>
           </div>
         `;
-
         container.appendChild(card);
       });
     }
@@ -2258,17 +2378,22 @@
       renderCards();
     }
 
-    // Initial Startup: Hydrate Dishik Kumar on page load
+    // Initial Startup: Hydrate Stage 1 (First the form!)
     window.addEventListener('DOMContentLoaded', async () => {
       await initAuth();
+      // Start in Stage 1 Intake Desk by default
+      goToStage('INTAKE');
+      
       try {
         const stRes = await fetch('/api/v1/students', { headers: getAuthHeaders() });
         if (stRes.ok) {
           const students = await stRes.json();
           const dishik = students.find(s => s.crm_lead_id === 'LEAD-2027-DISHIK-01');
           if (dishik) {
+            // Pre-fill form without auto-transitioning, so counselor sees clean intake first
             await selectArchetype('tech', false);
             currentStudentId = dishik.id;
+            // Pre-fetch in background for instant 1-click reveal
             await loadStudentDetails(currentStudentId, ARCHETYPES.tech);
             return;
           }
@@ -2276,8 +2401,7 @@
       } catch (e) {
         console.warn('Initial student lookup:', e);
       }
-      // Fallback
-      await selectArchetype('tech', true);
+      await selectArchetype('tech', false);
     });
   </script>
 
