@@ -14,6 +14,7 @@ router = APIRouter()
 
 
 @router.get("", summary="List All Student Profiles (Counsellor Dashboard)")
+@router.get("/", summary="List All Student Profiles (Counsellor Dashboard)")
 async def list_students(
     status_filter: Optional[str] = None,
     db: AsyncSession = Depends(get_db),

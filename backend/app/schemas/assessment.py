@@ -27,4 +27,4 @@ class CounsellorSignOffRequest(BaseModel):
     student_id: str
     action: str = Field(..., description="APPROVE or REQUEST_REVISION")
     counsellor_notes: Optional[str] = None
-    confirmed_recommendation_ids: List[str] = Field(..., min_length=1, description="Approved course list")
+    confirmed_recommendation_ids: List[str] = Field(default_factory=list, description="Approved course list")

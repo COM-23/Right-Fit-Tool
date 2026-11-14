@@ -199,6 +199,101 @@ class CatalogService:
                         "loan_eligibility_status": "PRE_APPROVED",
                         "has_property_collateral": True
                     }
+                },
+                {
+                    "crm_lead_id": "LEAD-2027-ANANYA-03",
+                    "student": {
+                        "first_name": "Ananya",
+                        "last_name": "Sen",
+                        "email": "ananya.sen@example.com",
+                        "phone": "+919876599887",
+                        "nationality": "Indian",
+                        "current_city": "Delhi"
+                    },
+                    "academics": {
+                        "highest_qualification": "B.Tech Computer Science & Mathematics",
+                        "completion_year": 2025,
+                        "stream_specialisation": "Machine Learning & Algorithms",
+                        "undergraduate_percentage": 91.2,
+                        "active_backlogs": 0,
+                        "total_backlogs_history": 0,
+                        "academic_gap_years": 0.0,
+                        "work_experience_months": 12
+                    },
+                    "examinations": [
+                        {
+                            "exam_type": "IELTS",
+                            "status": "COMPLETED",
+                            "overall_score": 8.0,
+                            "score_sub_reading": 8.5,
+                            "score_sub_writing": 7.5,
+                            "score_sub_listening": 8.5,
+                            "score_sub_speaking": 8.0
+                        },
+                        {
+                            "exam_type": "GRE",
+                            "status": "COMPLETED",
+                            "score_sub_quant": 169
+                        }
+                    ],
+                    "preferences": {
+                        "preferred_course": "MSc Computing & Machine Learning",
+                        "target_intake_season": "FALL",
+                        "target_intake_year": 2027,
+                        "preferred_countries": ["United Kingdom", "United States", "Ireland"]
+                    },
+                    "financials": {
+                        "total_family_budget_inr": 6500000.0,
+                        "annual_budget_inr": 4500000.0,
+                        "loan_required": False,
+                        "loan_eligibility_status": "ELIGIBLE",
+                        "has_property_collateral": True
+                    }
+                },
+                {
+                    "crm_lead_id": "LEAD-2027-ROHAN-04",
+                    "student": {
+                        "first_name": "Rohan",
+                        "last_name": "Verma",
+                        "email": "rohan.verma@example.com",
+                        "phone": "+919876511223",
+                        "nationality": "Indian",
+                        "current_city": "Hyderabad"
+                    },
+                    "academics": {
+                        "highest_qualification": "B.Tech Information Technology",
+                        "completion_year": 2024,
+                        "stream_specialisation": "Software Systems",
+                        "undergraduate_percentage": 59.5,
+                        "active_backlogs": 0,
+                        "total_backlogs_history": 2,
+                        "academic_gap_years": 1.0,
+                        "work_experience_months": 18
+                    },
+                    "examinations": [
+                        {
+                            "exam_type": "IELTS",
+                            "status": "COMPLETED",
+                            "overall_score": 6.0,
+                            "score_sub_reading": 6.0,
+                            "score_sub_writing": 5.5,
+                            "score_sub_listening": 6.5,
+                            "score_sub_speaking": 6.0
+                        }
+                    ],
+                    "preferences": {
+                        "preferred_course": "MSc Applied Computer Science",
+                        "target_intake_season": "FALL",
+                        "target_intake_year": 2027,
+                        "preferred_countries": ["Germany", "Ireland", "United Kingdom"]
+                    },
+                    "financials": {
+                        "total_family_budget_inr": 2200000.0,
+                        "annual_budget_inr": 1500000.0,
+                        "loan_required": True,
+                        "loan_eligibility_status": "ELIGIBLE",
+                        "has_property_collateral": False
+                    }
                 }
             ]
 

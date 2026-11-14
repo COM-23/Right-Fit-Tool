@@ -217,12 +217,17 @@ class AICounsellorService:
         if action == "APPROVE":
             assessment.approval_status = "APPROVED"
             # Mark selected recommendations as approved
-            recs_query = await db.execute(
-                select(Recommendation).where(
-                    Recommendation.student_id == student_id,
-                    Recommendation.id.in_(confirmed_recommendation_ids)
+            if confirmed_recommendation_ids:
+                recs_query = await db.execute(
+                    select(Recommendation).where(
+                        Recommendation.student_id == student_id,
+                        Recommendation.id.in_(confirmed_recommendation_ids)
+                    )
                 )
-            )
+            else:
+                recs_query = await db.execute(
+                    select(Recommendation).where(Recommendation.student_id == student_id)
+                )
             for rec in recs_query.scalars().all():
                 rec.is_counsellor_approved = True
 
