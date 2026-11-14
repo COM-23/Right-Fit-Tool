@@ -126,10 +126,40 @@ class PDFService:
             ('RIGHTPADDING', (0, 0), (-1, -1), 8),
         ]))
         elements.append(student_table)
-        elements.append(Spacer(1, 15))
+        elements.append(Spacer(1, 12))
 
-        # 2. Confirmed University Recommendations
-        elements.append(Paragraph("1. Approved University & Program Shortlist", section_heading))
+        # 2. Counsellor SWOT & Strategic Profile Synthesis
+        if assessment:
+            elements.append(Paragraph("1. Counsellor Intelligence & Profile Evaluation", section_heading))
+            elements.append(Spacer(1, 4))
+            
+            str_items = assessment.strengths_analysis if isinstance(assessment.strengths_analysis, list) else []
+            opp_items = assessment.opportunities_analysis if isinstance(assessment.opportunities_analysis, list) else []
+            risk_items = assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else []
+            
+            swot_text = ""
+            if str_items:
+                swot_text += "<b>Key Candidate Strengths:</b><br/>" + "<br/>".join([f"• {s}" for s in str_items[:3]]) + "<br/><br/>"
+            if opp_items:
+                swot_text += "<b>Strategic Opportunities:</b><br/>" + "<br/>".join([f"• {o}" for o in opp_items[:2]]) + "<br/><br/>"
+            if risk_items:
+                swot_text += "<b>Risk Factors & Mitigation:</b><br/>" + "<br/>".join([f"• {r}" for r in risk_items[:2]])
+            
+            if swot_text:
+                swot_table = Table([[Paragraph(swot_text, body_text)]], colWidths=[540])
+                swot_table.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#FAF6F2")),
+                    ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#7DC1B1")),
+                    ('TOPPADDING', (0, 0), (-1, -1), 6),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+                    ('LEFTPADDING', (0, 0), (-1, -1), 10),
+                    ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+                ]))
+                elements.append(swot_table)
+                elements.append(Spacer(1, 12))
+
+        # 3. Confirmed University Recommendations
+        elements.append(Paragraph("2. Approved University & Program Shortlist", section_heading))
         elements.append(Spacer(1, 6))
 
         uni_headers = [
