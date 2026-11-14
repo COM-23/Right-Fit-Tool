@@ -1,0 +1,35 @@
+from typing import List
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "Right Fit AI Assistant"
+    API_V1_STR: str = "/api/v1"
+    SECRET_KEY: str = "SUPER_SECRET_PRODUCTION_KEY_LEARN_OVERSEAS_2026_CHANGE_IN_PROD"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
+    ALGORITHM: str = "HS256"
+    
+    # Superleap CRM Webhook Security
+    SUPERLEAP_WEBHOOK_SECRET: str = "superleap_whsec_learnoverseas_secret_key_prod_2026"
+    SUPERLEAP_API_BASE_URL: str = "https://api.superleapcrm.com/v1"
+    SUPERLEAP_API_KEY: str = "dummy_superleap_key_for_testing"
+    
+    # Database
+    DATABASE_URL: str = "sqlite+aiosqlite:///./rightfit.db"
+    
+    # CORS
+    BACKEND_CORS_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://localhost:8000",
+        "https://counsellor.learnoverseas.com",
+    ]
+    
+    # AI Engine Settings
+    AI_PROVIDER: str = "deterministic_with_llm_fallback"
+    LLM_API_KEY: str = "mock_or_env_provided_key"
+    LLM_MODEL: str = "fable-5.1"
+    
+    model_config = SettingsConfigDict(case_sensitive=True, env_file=".env")
+
+
+settings = Settings()

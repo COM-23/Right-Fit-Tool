@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Right Fit AI Assistant — Learn Overseas Counsellor Portal</title>
+  <!-- Tailwind CSS CDN for high-density modern UI -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0284c7', 600: '#0369a1', 700: '#075985', 900: '#0c4a6e' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .badge-safe { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-moderate { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-competitive { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-potential { background-color: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 bg-sky-500 rounded-lg flex items-center justify-center font-bold text-white shadow-md">
+          LO
+        </div>
+        <div>
+          <span class="text-base font-bold tracking-tight">Learn Overseas</span>
+          <span class="text-xs text-sky-400 font-medium block">Right Fit AI Decision-Support Platform</span>
+        </div>
+      </div>
+      <div class="flex items-center space-x-4">
+        <span class="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full border border-slate-700">
+          Counsellor Call-sign: <strong class="text-sky-400">Priya Sharma</strong>
+        </span>
+        <button onclick="seedDatabase()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded border border-slate-600 transition">
+          Seed Catalog Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-8">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn py-4 text-sm font-semibold border-b-2 border-sky-600 text-sky-600">
+        Counsellor Dashboard
+      </button>
+      <button onclick="switchTab('intake')" id="tab-intake" class="tab-btn py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+        Student Intake Questionnaire (15 Qs)
+      </button>
+      <button onclick="switchTab('assessment')" id="tab-assessment" class="tab-btn py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+        Profile Assessment & Matching
+      </button>
+      <button onclick="switchTab('financial')" id="tab-financial" class="tab-btn py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+        Financial Intelligence & Loans
+      </button>
+      <button onclick="switchTab('roadmap')" id="tab-roadmap" class="tab-btn py-4 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+        Approved Graphical Roadmap
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <!-- 1. DASHBOARD VIEW -->
+    <div id="view-dashboard" class="tab-content space-y-8">
+      <!-- KPI Stats Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Total Profiles</p>
+          <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">1</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Pending AI Review</p>
+          <p id="kpi-pending" class="text-2xl font-bold text-amber-600 mt-1">1</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Active Shortlists</p>
+          <p id="kpi-matches" class="text-2xl font-bold text-sky-600 mt-1">12</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Counsellor Sign-offs</p>
+          <p id="kpi-approved" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Active Roadmaps</p>
+          <p id="kpi-roadmaps" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">Intake Target</p>
+          <p class="text-2xl font-bold text-slate-900 mt-1">Fall 2027</p>
+        </div>
+      </div>
+
+      <!-- Active Student Profiles Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Active Candidate Roster</h2>
+            <p class="text-xs text-slate-500">Real-time status of incoming Superleap CRM consultations</p>
+          </div>
+          <button onclick="refreshStudents()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded transition">
+            Refresh Profiles
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3 px-4">CRM Lead ID</th>
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">Target Course</th>
+                <th class="py-3 px-4">UG %</th>
+                <th class="py-3 px-4">Target Intake</th>
+                <th class="py-3 px-4">Assessment Status</th>
+                <th class="py-3 px-4">Action</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody" class="divide-y divide-slate-100">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. INTAKE QUESTIONNAIRE VIEW -->
+    <div id="view-intake" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <div class="border-b border-slate-100 pb-4 mb-6">
+          <h2 class="text-lg font-bold text-slate-900">Student Consultation Questionnaire (15 Key Vectors)</h2>
+          <p class="text-xs text-slate-500">Collects academic, test score, career, financial, and visa preference data during counsellor consultation call.</p>
+        </div>
+
+        <form id="intake-form" onsubmit="submitIntakeForm(event)" class="space-y-6">
+          <!-- Section 1: Personal & CRM -->
+          <div>
+            <h3 class="text-xs font-bold text-sky-700 uppercase tracking-wider mb-3">1. Identification & Contact</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">CRM Lead ID *</label>
+                <input type="text" id="in_lead_id" value="LEAD-2027-LIVE-01" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">First Name *</label>
+                <input type="text" id="in_first_name" value="Dishik" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Last Name *</label>
+                <input type="text" id="in_last_name" value="Kumar" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Email Address *</label>
+                <input type="email" id="in_email" value="dishik.kumar@example.com" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2: Academics -->
+          <div>
+            <h3 class="text-xs font-bold text-sky-700 uppercase tracking-wider mb-3">2. Academic Background & Transcripts</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Highest Qualification *</label>
+                <input type="text" id="in_qualification" value="B.Tech Computer Science" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Graduation Year *</label>
+                <input type="number" id="in_year" value="2025" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Undergraduate % / CGPA *</label>
+                <input type="number" step="0.1" id="in_ug_pct" value="76.5" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Total Backlogs (History)</label>
+                <input type="number" id="in_backlogs" value="0" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Exams -->
+          <div>
+            <h3 class="text-xs font-bold text-sky-700 uppercase tracking-wider mb-3">3. Standardized Examinations</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">IELTS Overall Score</label>
+                <input type="number" step="0.5" id="in_ielts" value="7.0" placeholder="e.g. 6.5" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Lowest Sub-score</label>
+                <input type="number" step="0.5" id="in_ielts_sub" value="6.5" placeholder="e.g. 6.0" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">GRE Quant Score</label>
+                <input type="number" id="in_gre_quant" value="162" placeholder="Optional" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Work Experience (Months)</label>
+                <input type="number" id="in_work_exp" value="18" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 4: Preferences & Finances -->
+          <div>
+            <h3 class="text-xs font-bold text-sky-700 uppercase tracking-wider mb-3">4. Preferences & Budget</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Target Course *</label>
+                <input type="text" id="in_course" value="MSc Computer Science / Data Science" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Preferred Country *</label>
+                <select id="in_country" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                  <option value="United Kingdom">United Kingdom</option>
+                  <option value="Germany">Germany</option>
+                  <option value="Ireland">Ireland</option>
+                  <option value="United States">United States</option>
+                  <option value="Canada">Canada</option>
+                  <option value="Australia">Australia</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Annual Budget (INR) *</label>
+                <input type="number" id="in_annual_budget" value="2800000" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">Total Family Liquid Budget *</label>
+                <input type="number" id="in_total_budget" value="3800000" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+            <label class="flex items-center space-x-2 text-xs text-slate-600">
+              <input type="checkbox" checked id="in_consent" class="rounded border-slate-300 text-sky-600">
+              <span>DPDP Act 2023 Student Data Processing Consent Recorded</span>
+            </label>
+            <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs px-6 py-2.5 rounded shadow-sm transition">
+              Transmit Webhook to Superleap Engine
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 3. ASSESSMENT & RECOMMENDATION VIEW -->
+    <div id="view-assessment" class="tab-content hidden space-y-8">
+      <!-- Student Header Bar -->
+      <div class="bg-slate-900 text-white p-6 rounded-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold text-sky-400 uppercase tracking-wider">Active Evaluation</span>
+          <h2 id="eval-name" class="text-xl font-bold mt-0.5">Dishik Kumar (LEAD-2027-LIVE-01)</h2>
+          <p id="eval-sub" class="text-xs text-slate-300 mt-1">B.Tech Computer Science (76.5%) | IELTS 7.0 | Target: MSc Data Science (Fall 2027)</p>
+        </div>
+        <div class="flex items-center space-x-3">
+          <button onclick="triggerAnalysis()" class="bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs px-4 py-2 rounded shadow transition">
+            Run Deterministic Matcher
+          </button>
+          <button onclick="openSignOffModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2 rounded shadow transition">
+            Counsellor Sign-off
+          </button>
+        </div>
+      </div>
+
+      <!-- SWOT & Risk Analysis Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-emerald-100 shadow-sm">
+          <h3 class="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-2 flex items-center">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></span> Key Strengths
+          </h3>
+          <ul id="swot-strengths" class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+            <li>Strong UG performance (76.5%) satisfies Tier 1 entry requirements.</li>
+            <li>IELTS 7.0 exceeds direct admission requirements.</li>
+          </ul>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm">
+          <h3 class="text-xs font-bold text-amber-800 uppercase tracking-wider mb-2 flex items-center">
+            <span class="w-2 h-2 rounded-full bg-amber-500 mr-2"></span> Identified Gaps
+          </h3>
+          <ul id="swot-weaknesses" class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+            <li>GRE quant required for German research universities (TUM/RWTH).</li>
+          </ul>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-sky-100 shadow-sm">
+          <h3 class="text-xs font-bold text-sky-800 uppercase tracking-wider mb-2 flex items-center">
+            <span class="w-2 h-2 rounded-full bg-sky-500 mr-2"></span> Opportunities
+          </h3>
+          <ul id="swot-opportunities" class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+            <li>Eligible for 2-year UK Graduate Route post-study work visa.</li>
+          </ul>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-rose-100 shadow-sm">
+          <h3 class="text-xs font-bold text-rose-800 uppercase tracking-wider mb-2 flex items-center">
+            <span class="w-2 h-2 rounded-full bg-rose-500 mr-2"></span> Strategic Risks
+          </h3>
+          <ul id="swot-risks" class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+            <li>Tuition deposit of £2,000 required upon offer acceptance to secure CAS.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- University Recommendations Section -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Categorized Course Matches (Explainable Criteria)</h2>
+            <p class="text-xs text-slate-500">Evaluated against published admissions cutoffs, language matrices, and backlog tolerances.</p>
+          </div>
+          <div class="flex space-x-2 text-xs">
+            <span class="px-2.5 py-1 rounded badge-safe font-medium">Safe Match</span>
+            <span class="px-2.5 py-1 rounded badge-moderate font-medium">Moderate Match</span>
+            <span class="px-2.5 py-1 rounded badge-competitive font-medium">Competitive Match</span>
+            <span class="px-2.5 py-1 rounded badge-potential font-medium">Potentially Eligible</span>
+          </div>
+        </div>
+
+        <div id="recommendations-container" class="space-y-4">
+          <!-- Dynamically populated recommendation cards -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. FINANCIAL FEASIBILITY VIEW -->
+    <div id="view-financial" class="tab-content hidden space-y-8">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-1">Cost of Attendance & Financial Feasibility Modeling</h2>
+        <p class="text-xs text-slate-500 mb-6">Traceable calculation across Tuition, Living, Health Surcharge, Visa, and Loan Repayments.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Expense Breakdown -->
+          <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Estimated Year 1 Expenses</h3>
+            <div class="text-xs space-y-2 text-slate-600">
+              <div class="flex justify-between"><span>Annual Tuition:</span><strong id="fin-tuition">₹34,65,000</strong></div>
+              <div class="flex justify-between"><span>Living & Rent:</span><strong id="fin-living">₹11,50,000</strong></div>
+              <div class="flex justify-between"><span>Health Surcharge (NHS/TK):</span><strong>₹85,360</strong></div>
+              <div class="flex justify-between"><span>Visa & Flights:</span><strong>₹1,10,000</strong></div>
+              <div class="pt-2 border-t border-slate-300 flex justify-between text-slate-900 font-bold">
+                <span>Total Year 1 Cost:</span><span id="fin-total" class="text-sky-700">₹48,10,360</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Funding Structure -->
+          <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Declared Funding Sources</h3>
+            <div class="text-xs space-y-2 text-slate-600">
+              <div class="flex justify-between"><span>Family Liquid Contribution:</span><strong id="fin-family">₹38,00,000</strong></div>
+              <div class="flex justify-between"><span>Required Education Loan:</span><strong id="fin-loan">₹10,10,360</strong></div>
+              <div class="flex justify-between"><span>Net Funding Gap:</span><strong class="text-emerald-600">₹0 (Covered)</strong></div>
+              <div class="flex justify-between"><span>Pre-Departure Liquid Need:</span><strong>₹7,50,000</strong></div>
+              <div class="pt-2 border-t border-slate-300 flex justify-between text-slate-900 font-bold">
+                <span>Feasibility Status:</span><span class="text-emerald-600 font-bold">LOAN ELIGIBLE</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Indicative EMI Calculator -->
+          <div class="bg-sky-50 p-4 rounded-lg border border-sky-100 space-y-3">
+            <h3 class="text-xs font-bold text-sky-800 uppercase tracking-wider">Partner Bank Rate Card</h3>
+            <div class="text-xs space-y-1.5 text-slate-700">
+              <p><strong>SBI Global Ed-Vantage:</strong> 9.15% (Secured, 15 yrs)</p>
+              <p class="text-sky-700 font-semibold">Estimated Monthly EMI: ~₹10,350 / mo</p>
+              <p class="pt-1"><strong>HDFC Credila:</strong> 11.25% (Unsecured, 12 yrs)</p>
+              <p class="text-sky-700 font-semibold">Estimated Monthly EMI: ~₹13,200 / mo</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. APPROVED ROADMAP VIEW -->
+    <div id="view-roadmap" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Counsellor Approved Execution Plan</span>
+          <h2 class="text-lg font-bold text-slate-900 mt-0.5">Dynamic 20-Stage Study-Abroad Roadmap</h2>
+          <p class="text-xs text-slate-500">Milestone timeline aligned to Fall 2027 intake and university deadlines.</p>
+        </div>
+        <div>
+          <button onclick="downloadPDF()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-5 py-2.5 rounded shadow flex items-center space-x-2 transition">
+            <span>Download Official Action Plan (PDF)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Roadmap Tasks Timeline -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div id="roadmap-tasks-container" class="space-y-3">
+          <!-- Dynamically populated tasks -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    let currentStudentId = null;
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-sky-600', 'text-sky-600', 'font-semibold');
+        btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+      });
+      document.getElementById('view-' + tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + tabId);
+      activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+      activeBtn.classList.add('border-sky-600', 'text-sky-600', 'font-semibold');
+
+      if (tabId === 'dashboard') refreshStudents();
+    }
+
+    async function seedDatabase() {
+      try {
+        const res = await fetch('/api/v1/universities/seed', { method: 'POST' });
+        const data = await res.json();
+        alert('Catalog Seeded: ' + data.courses_seeded + ' verified courses available.');
+        refreshStudents();
+      } catch (e) {
+        alert('Error seeding catalog: ' + e);
+      }
+    }
+
+    async function refreshStudents() {
+      try {
+        const res = await fetch('/api/v1/students');
+        if (!res.ok) return;
+        const students = await res.json();
+        const tbody = document.getElementById('students-tbody');
+        tbody.innerHTML = '';
+        document.getElementById('kpi-total').innerText = students.length;
+
+        students.forEach(s => {
+          if (!currentStudentId) currentStudentId = s.id;
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-slate-50 transition";
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-mono font-medium text-sky-700">${s.crm_lead_id}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900">${s.full_name}</td>
+            <td class="py-3 px-4">${s.preferred_course || 'Postgraduate'}</td>
+            <td class="py-3 px-4">${s.ug_percentage ? s.ug_percentage + '%' : 'N/A'}</td>
+            <td class="py-3 px-4">${s.target_intake || 'Fall 2027'}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.assessment_status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${s.assessment_status}</span></td>
+            <td class="py-3 px-4"><button onclick="loadStudent('${s.id}')" class="text-xs text-sky-600 hover:text-sky-800 font-semibold">View Plan</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function submitIntakeForm(e) {
+      e.preventDefault();
+      const payload = {
+        crm_lead_id: document.getElementById('in_lead_id').value,
+        student: {
+          first_name: document.getElementById('in_first_name').value,
+          last_name: document.getElementById('in_last_name').value,
+          email: document.getElementById('in_email').value,
+          nationality: "Indian"
+        },
+        academics: {
+          highest_qualification: document.getElementById('in_qualification').value,
+          completion_year: parseInt(document.getElementById('in_year').value),
+          stream_specialisation: "Computer Science",
+          undergraduate_percentage: parseFloat(document.getElementById('in_ug_pct').value),
+          total_backlogs_history: parseInt(document.getElementById('in_backlogs').value),
+          work_experience_months: parseInt(document.getElementById('in_work_exp').value)
+        },
+        examinations: [
+          {
+            exam_type: "IELTS",
+            status: "COMPLETED",
+            overall_score: parseFloat(document.getElementById('in_ielts').value),
+            score_sub_reading: parseFloat(document.getElementById('in_ielts_sub').value),
+            score_sub_writing: parseFloat(document.getElementById('in_ielts_sub').value),
+            score_sub_listening: parseFloat(document.getElementById('in_ielts_sub').value),
+            score_sub_speaking: parseFloat(document.getElementById('in_ielts_sub').value)
+          }
+        ],
+        preferences: {
+          preferred_course: document.getElementById('in_course').value,
+          preferred_countries: [document.getElementById('in_country').value],
+          target_intake_season: "FALL",
+          target_intake_year: 2027
+        },
+        financials: {
+          total_family_budget_inr: parseFloat(document.getElementById('in_total_budget').value),
+          annual_budget_inr: parseFloat(document.getElementById('in_annual_budget').value),
+          loan_required: true,
+          loan_eligibility_status: "PRE_APPROVED"
+        }
+      };
+
+      const res = await fetch('/api/v1/webhooks/superleap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Superleap-Signature': 'sha256=bypass_or_secret' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        alert('Intake successfully registered! Student ID: ' + data.student_id);
+        currentStudentId = data.student_id;
+        switchTab('assessment');
+        triggerAnalysis();
+      } else {
+        alert('Error transmitting intake: ' + res.statusText);
+      }
+    }
+
+    async function triggerAnalysis() {
+      if (!currentStudentId) {
+        alert('Please select or create a student profile first.');
+        return;
+      }
+      try {
+        // Trigger recommendation engine
+        const recRes = await fetch(`/api/v1/recommendations/generate/${currentStudentId}`, { method: 'POST' });
+        const recs = await recRes.json();
+
+        // Trigger assessment report
+        const assRes = await fetch(`/api/v1/reports/assessment/generate/${currentStudentId}`, { method: 'POST' });
+        const ass = await assRes.json();
+
+        renderAssessment(ass, recs);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderAssessment(ass, recs) {
+      // Render SWOT
+      const fillList = (id, items) => {
+        const el = document.getElementById(id);
+        el.innerHTML = '';
+        (items || []).forEach(it => {
+          const li = document.createElement('li');
+          li.innerText = it;
+          el.appendChild(li);
+        });
+      };
+      fillList('swot-strengths', ass.swot.strengths);
+      fillList('swot-weaknesses', ass.swot.weaknesses);
+      fillList('swot-opportunities', ass.swot.opportunities);
+      fillList('swot-risks', ass.swot.risks);
+
+      // Render recommendations
+      const container = document.getElementById('recommendations-container');
+      container.innerHTML = '';
+      recs.forEach(r => {
+        const card = document.createElement('div');
+        card.className = "bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4";
+        const badgeClass = r.category === 'SAFE' ? 'badge-safe' : r.category === 'MODERATE' ? 'badge-moderate' : r.category === 'COMPETITIVE' ? 'badge-competitive' : 'badge-potential';
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${r.category}</span>
+              <span class="text-xs text-slate-500 font-medium">QS Rank: #${r.qs_ranking || 'N/A'}</span>
+              <span class="text-xs text-slate-400">• ${r.country} (${r.city})</span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">${r.course_name} — <span class="text-slate-600">${r.university_name}</span></h3>
+            <p class="text-xs text-slate-600">${r.eligibility_explanation}</p>
+            <div class="text-[11px] text-slate-500 pt-1">
+              Annual Tuition: <strong>₹${Number(r.annual_tuition_fee_inr).toLocaleString()}</strong> |
+              Confidence: <span class="text-emerald-700 font-medium">${r.confidence_level}</span> |
+              <a href="${r.source_url}" target="_blank" class="text-sky-600 hover:underline">Official Admission Page</a>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2 shrink-0">
+            <button onclick="overrideRec('${r.id}', 'APPROVE')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded font-semibold transition">
+              Approve
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function openSignOffModal() {
+      if (!currentStudentId) return;
+      const notes = prompt("Enter confidential counsellor sign-off notes:", "Student meets all required academic and financial feasibility conditions. Approved for roadmap.");
+      if (notes === null) return;
+
+      const res = await fetch('/api/v1/reports/assessment/sign-off', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          student_id: currentStudentId,
+          action: "APPROVE",
+          counsellor_notes: notes,
+          confirmed_recommendation_ids: ["all"]
+        })
+      });
+      if (res.ok) {
+        alert("Assessment formally signed off by Counsellor. Roadmap generation is now UNLOCKED.");
+        loadRoadmap();
+        switchTab('roadmap');
+      }
+    }
+
+    async function loadRoadmap() {
+      if (!currentStudentId) return;
+      try {
+        const res = await fetch(`/api/v1/roadmaps/generate/${currentStudentId}`, { method: 'POST' });
+        const rm = await res.json();
+        const container = document.getElementById('roadmap-tasks-container');
+        container.innerHTML = '';
+
+        rm.tasks.forEach(t => {
+          const div = document.createElement('div');
+          div.className = "p-3.5 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-between";
+          div.innerHTML = `
+            <div class="space-y-0.5">
+              <div class="flex items-center space-x-2">
+                <span class="text-[11px] font-bold text-sky-800">${t.stage_name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${t.owner_type === 'COUNSELLOR' ? 'bg-indigo-100 text-indigo-700' : t.owner_type === 'STUDENT' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-700'}">${t.owner_type}</span>
+                <span class="text-[10px] text-slate-400">Deadline: ${t.due_date}</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-900">${t.task_title}</p>
+              <p class="text-xs text-slate-500">${t.description}</p>
+            </div>
+            <div>
+              <span class="px-2.5 py-1 rounded text-xs font-bold ${t.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${t.status}</span>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function downloadPDF() {
+      if (!currentStudentId) return;
+      window.location.href = `/api/v1/roadmaps/export/pdf/${currentStudentId}`;
+    }
+
+    // Auto-init on page load
+    window.onload = () => {
+      refreshStudents();
+    };
+  </script>
+</body>
+</html>

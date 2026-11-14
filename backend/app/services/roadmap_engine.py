@@ -1,0 +1,402 @@
+from datetime import date, datetime, timedelta, timezone
+from typing import List, Dict, Any, Optional
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.models.student import Student
+from app.models.recommendation import Recommendation
+from app.models.assessment import CounsellorAssessment
+from app.models.roadmap import Roadmap, RoadmapTask
+from app.models.audit import AuditLog
+from app.schemas.roadmap import RoadmapResponse, RoadmapTaskResponse
+
+
+class RoadmapEngine:
+    @staticmethod
+    async def generate_student_roadmap(
+        student_id: str,
+        db: AsyncSession
+    ) -> RoadmapResponse:
+        """
+        Generates an intake-aligned 20-stage dynamic roadmap.
+        MANDATORY GATE: Requires that the student's assessment has been APPROVED by a counsellor.
+        """
+        # Fetch student and assessment
+        query = await db.execute(
+            select(Student)
+            .options(
+                selectinload(Student.preferences),
+                selectinload(Student.examinations),
+                selectinload(Student.assessment),
+                selectinload(Student.recommendations),
+                selectinload(Student.roadmap).selectinload(Roadmap.tasks)
+            )
+            .where(Student.id == student_id)
+        )
+        student = query.scalars().first()
+        if not student:
+            raise ValueError(f"Student {student_id} not found.")
+
+        # Gate Check: Is assessment approved?
+        if not student.assessment or student.assessment.approval_status != "APPROVED":
+            raise PermissionError(
+                "Cannot generate student roadmap: Counsellor review and sign-off is mandatory. "
+                "Current assessment status: "
+                f"{student.assessment.approval_status if student.assessment else 'NOT_GENERATED'}."
+            )
+
+        prefs = student.preferences
+        target_intake_season = prefs.target_intake_season if prefs else "FALL"
+        target_year = prefs.target_intake_year if prefs else 2027
+
+        # Determine departure date based on intake
+        if target_intake_season == "FALL":
+            departure_date = date(target_year, 9, 1)  # September 1
+        elif target_intake_season == "SPRING":
+            departure_date = date(target_year, 1, 15) # January 15
+        elif target_intake_season == "SUMMER":
+            departure_date = date(target_year, 5, 15) # May 15
+        else:
+            departure_date = date(target_year, 9, 1)
+
+        # Baseline start date is today
+        today = date.today()
+
+        # If roadmap already exists, remove prior tasks for re-generation
+        existing_rm_q = await db.execute(select(Roadmap).where(Roadmap.student_id == student.id))
+        roadmap = existing_rm_q.scalars().first()
+        if not roadmap:
+            roadmap = Roadmap(
+                student_id=student.id,
+                target_intake=f"{target_intake_season} {target_year}",
+                target_departure_date=departure_date,
+                overall_progress_percent=5.0,
+                is_active=True
+            )
+            db.add(roadmap)
+            await db.flush()
+        else:
+            # Delete old tasks
+            old_tasks_q = await db.execute(select(RoadmapTask).where(RoadmapTask.roadmap_id == roadmap.id))
+            for old_t in old_tasks_q.scalars().all():
+                await db.delete(old_t)
+            roadmap.target_intake = f"{target_intake_season} {target_year}"
+            roadmap.target_departure_date = departure_date
+            await db.flush()
+
+        # Generate Tailored 20-Stage Tasks
+        tasks_spec = [
+            # Stage 1: Profiling & Intake
+            {
+                "stage": "1. Student Profiling",
+                "title": "Initial Profile Assessment & Strategy Call",
+                "desc": "Review academic transcripts, test history, budget, and career goals with senior counsellor.",
+                "owner": "SHARED",
+                "priority": "HIGH",
+                "days_from_start": 0,
+                "duration_days": 3,
+                "docs": ["Academic marksheets (10th, 12th, UG)", "Resume / CV", "ID proof (Passport)"],
+                "status": "COMPLETED"
+            },
+            # Stage 2: Shortlisting
+            {
+                "stage": "2. University Shortlisting",
+                "title": "Finalize 3-Tier University Shortlist",
+                "desc": "Counsellor curates Safe, Moderate, and Ambitious universities matching student profile.",
+                "owner": "COUNSELLOR",
+                "priority": "CRITICAL",
+                "days_from_start": 4,
+                "duration_days": 7,
+                "docs": ["Right Fit University Recommendation Report"],
+                "status": "COMPLETED"
+            },
+            # Stage 3 & 4: Exam Prep & Test
+            {
+                "stage": "3. Examination Preparation",
+                "title": "Language & Standardized Test Training",
+                "desc": "Complete mock tests and intensive training modules for IELTS / PTE / GRE requirements.",
+                "owner": "STUDENT",
+                "priority": "CRITICAL",
+                "days_from_start": 10,
+                "duration_days": 35,
+                "docs": ["Diagnostic test scorecard", "Study schedule"],
+                "status": "IN_PROGRESS"
+            },
+            {
+                "stage": "4. Examination Completion",
+                "title": "Official Test Date & Score Reporting",
+                "desc": "Appear for official examination and dispatch TRF / score reports to shortlisted universities.",
+                "owner": "STUDENT",
+                "priority": "CRITICAL",
+                "days_from_start": 45,
+                "duration_days": 5,
+                "docs": ["Official IELTS / PTE Test Report Form (TRF)"],
+                "status": "PENDING"
+            },
+            # Stage 5 & 6: Docs & SOP
+            {
+                "stage": "5. Document Collection",
+                "title": "Academic Transcripts & Letters of Recommendation (LOR)",
+                "desc": "Procure sealed official transcripts and 2 academic/professional recommendation letters.",
+                "owner": "STUDENT",
+                "priority": "HIGH",
+                "days_from_start": 30,
+                "duration_days": 25,
+                "docs": ["Official University Transcripts", "2 Signed LORs on institutional letterhead"],
+                "status": "PENDING"
+            },
+            {
+                "stage": "6. SOP Drafting & Review",
+                "title": "Statement of Purpose Tailoring",
+                "desc": "Draft program-specific SOP; counsellor editorial review for technical depth and motivation.",
+                "owner": "SHARED",
+                "priority": "CRITICAL",
+                "days_from_start": 40,
+                "duration_days": 18,
+                "docs": ["Draft SOP", "Approved Final SOP Document"],
+                "status": "PENDING"
+            },
+            # Stage 7 & 8: Applications
+            {
+                "stage": "7. Application Submission",
+                "title": "Submit University Applications (Round 1)",
+                "desc": "Complete direct portal applications, pay application fees, and upload verified credentials.",
+                "owner": "COUNSELLOR",
+                "priority": "CRITICAL",
+                "days_from_start": 60,
+                "duration_days": 10,
+                "docs": ["Application submission acknowledgments", "Student Portal Login credentials"],
+                "status": "PENDING"
+            },
+            {
+                "stage": "8. Application Tracking",
+                "title": "Admissions Portal Monitoring & Follow-up",
+                "desc": "Track department review progress, resolve queries, and supply supplementary documents.",
+                "owner": "COUNSELLOR",
+                "priority": "MEDIUM",
+                "days_from_start": 70,
+                "duration_days": 40,
+                "docs": ["Portal status confirmation logs"],
+                "status": "PENDING"
+            },
+            # Stage 9: Offer Letters
+            {
+                "stage": "9. Offer Letter Evaluation",
+                "title": "Review Conditional / Unconditional Offers",
+                "desc": "Audit offer conditions, course prerequisites, and fee payment deadlines across offers.",
+                "owner": "SHARED",
+                "priority": "CRITICAL",
+                "days_from_start": 110,
+                "duration_days": 15,
+                "docs": ["Official Offer Letters"],
+                "status": "PENDING"
+            },
+            # Stage 10: Scholarships
+            {
+                "stage": "10. Scholarship Filing",
+                "title": "Submit Merit & Departmental Scholarship Applications",
+                "desc": "Apply for university international student merit scholarships and fee waivers.",
+                "owner": "STUDENT",
+                "priority": "MEDIUM",
+                "days_from_start": 120,
+                "duration_days": 20,
+                "docs": ["Scholarship essay / justification statement"],
+                "status": "PENDING"
+            },
+            # Stage 11 & 12: Financing
+            {
+                "stage": "11. Education Loan Processing",
+                "title": "Bank Loan File Processing & Sanction Letter",
+                "desc": "Execute loan application with banking partner (SBI / HDFC Credila); secure formal sanction.",
+                "owner": "SHARED",
+                "priority": "CRITICAL",
+                "days_from_start": 125,
+                "duration_days": 25,
+                "docs": ["Bank Loan Sanction Letter", "Disbursement schedule"],
+                "status": "PENDING"
+            },
+            {
+                "stage": "12. Financial Documentation",
+                "title": "Bank Statements & Solvency Affidavit",
+                "desc": "Prepare 28-day holding bank statements or Blocked Account (Germany) / GIC (Canada).",
+                "owner": "STUDENT",
+                "priority": "CRITICAL",
+                "days_from_start": 150,
+                "duration_days": 30,
+                "docs": ["Official Bank Solvency Certificate", "28-day continuous holding statement"],
+                "status": "PENDING"
+            },
+            # Stage 13: Deposit & CAS/I-20
+            {
+                "stage": "13. Tuition Fee Deposit & CAS / I-20",
+                "title": "Pay University Deposit and Request CAS / I-20",
+                "desc": "Transfer initial tuition deposit to university; obtain CAS statement or Form I-20.",
+                "owner": "SHARED",
+                "priority": "CRITICAL",
+                "days_from_start": 175,
+                "duration_days": 14,
+                "docs": ["Telegraphic Transfer (TT) receipt", "Official CAS Statement / Form I-20"],
+                "status": "PENDING"
+            },
+            # Stage 14, 15, 16: Visa
+            {
+                "stage": "14. Visa Documentation Audit",
+                "title": "Counsellor Visa File Vetting",
+                "desc": "Meticulous verification of visa forms, financial maintenance proof, and TB screening certificate.",
+                "owner": "COUNSELLOR",
+                "priority": "CRITICAL",
+                "days_from_start": 190,
+                "duration_days": 7,
+                "docs": ["TB Medical Screening certificate", "Financial sponsorship affidavit"],
+                "status": "PENDING"
+            },
+            {
+                "stage": "15. Visa Application & Biometrics",
+                "title": "Online Visa Filing & Biometrics Appointment",
+                "desc": "Submit visa application on official government portal (UKVI / CEAC); attend VFS/VAC biometrics.",
+                "owner": "STUDENT",
+                "priority": "CRITICAL",
+                "days_from_start": 198,
+                "duration_days": 5,
+                "docs": ["Visa application confirmation", "VFS Appointment Letter"],
+                "status": "PENDING"
+            },
+            {
+                "stage": "16. Visa Decision Receipt",
+                "title": "Visa Approval & Vignette Collection",
+                "desc": "Receive passport with student visa vignette and official decision letter.",
+                "owner": "STUDENT",
+                "priority": "CRITICAL",
+                "days_from_start": 215,
+                "duration_days": 15,
+                "docs": ["Passport with Visa Vignette", "Official Visa Grant Letter"],
+                "status": "PENDING"
+            },
+            # Stage 17 & 18: Accommodation & Travel
+            {
+                "stage": "17. Accommodation Booking",
+                "title": "Confirm Student Housing Contract",
+                "desc": "Book university hall or verified private student accommodation (PBSA) near campus.",
+                "owner": "STUDENT",
+                "priority": "HIGH",
+                "days_from_start": 220,
+                "duration_days": 10,
+                "docs": ["Accommodation Tenancy Agreement & Deposit receipt"],
+                "status": "PENDING"
+            },
+            {
+                "stage": "18. Flight Booking & Forex Card",
+                "title": "Book Air Tickets & Multi-Currency Forex Card",
+                "desc": "Reserve flights with student baggage allowance; load forex card with initial living expenses.",
+                "owner": "STUDENT",
+                "priority": "HIGH",
+                "days_from_start": 230,
+                "duration_days": 7,
+                "docs": ["Flight e-ticket", "Forex card confirmation"],
+                "status": "PENDING"
+            },
+            # Stage 19 & 20: Pre-departure & Enrolment
+            {
+                "stage": "19. Pre-Departure Briefing",
+                "title": "Learn Overseas Pre-Departure Orientation",
+                "desc": "Attend briefing on port-of-entry customs, airport transit, BRP collection, and UK/EU laws.",
+                "owner": "COUNSELLOR",
+                "priority": "MEDIUM",
+                "days_from_start": 240,
+                "duration_days": 2,
+                "docs": ["Pre-Departure Checklist Guide"],
+                "status": "PENDING"
+            },
+            {
+                "stage": "20. Departure & University Enrolment",
+                "title": "Travel to Destination & Campus Enrolment",
+                "desc": "Arrive at destination, complete in-person university registration, collect BRP/IRP, and open local bank account.",
+                "owner": "STUDENT",
+                "priority": "CRITICAL",
+                "days_from_start": 250,
+                "duration_days": 7,
+                "docs": ["University Student ID card", "Local Bank Account Statement"],
+                "status": "PENDING"
+            }
+        ]
+
+        task_responses = []
+        for t in tasks_spec:
+            task_start = today + timedelta(days=t["days_from_start"])
+            task_due = task_start + timedelta(days=t["duration_days"])
+            db_task = RoadmapTask(
+                roadmap_id=roadmap.id,
+                stage_name=t["stage"],
+                task_title=t["title"],
+                description=t["desc"],
+                owner_type=t["owner"],
+                priority=t["priority"],
+                start_date=task_start,
+                due_date=task_due,
+                status=t["status"],
+                required_documents=t["docs"],
+                completed_at=datetime.now(timezone.utc) if t["status"] == "COMPLETED" else None
+            )
+            db.add(db_task)
+            await db.flush()
+
+            task_responses.append(RoadmapTaskResponse(
+                id=db_task.id,
+                stage_name=db_task.stage_name,
+                task_title=db_task.task_title,
+                description=db_task.description,
+                owner_type=db_task.owner_type,
+                priority=db_task.priority,
+                start_date=db_task.start_date,
+                due_date=db_task.due_date,
+                status=db_task.status,
+                required_documents=db_task.required_documents or [],
+                supporting_instructions=db_task.supporting_instructions,
+                completed_at=db_task.completed_at
+            ))
+
+        student.status = "ACTIVE_ROADMAP"
+        await db.commit()
+        await db.refresh(roadmap)
+
+        return RoadmapResponse(
+            id=roadmap.id,
+            student_id=student.id,
+            target_intake=roadmap.target_intake,
+            target_departure_date=roadmap.target_departure_date,
+            overall_progress_percent=roadmap.overall_progress_percent,
+            is_active=roadmap.is_active,
+            tasks=task_responses,
+            created_at=roadmap.created_at
+        )
+
+    @staticmethod
+    async def update_task_status(
+        task_id: str,
+        new_status: str,
+        actor_id: str,
+        db: AsyncSession
+    ) -> RoadmapTask:
+        query = await db.execute(select(RoadmapTask).where(RoadmapTask.id == task_id))
+        task = query.scalars().first()
+        if not task:
+            raise ValueError(f"Roadmap task {task_id} not found.")
+
+        old_status = task.status
+        task.status = new_status
+        if new_status == "COMPLETED":
+            task.completed_at = datetime.now(timezone.utc)
+
+        audit = AuditLog(
+            actor_id=actor_id,
+            actor_role="STAFF_OR_STUDENT",
+            action="TASK_STATUS_UPDATE",
+            target_entity="RoadmapTask",
+            target_id=task.id,
+            details={"old_status": old_status, "new_status": new_status}
+        )
+        db.add(audit)
+        await db.commit()
+        await db.refresh(task)
+        return task

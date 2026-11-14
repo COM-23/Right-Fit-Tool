@@ -1,0 +1,30 @@
+from typing import List, Optional
+from pydantic import BaseModel, Field
+from datetime import datetime
+
+
+class SWOTAnalysis(BaseModel):
+    strengths: List[str] = Field(default_factory=list)
+    weaknesses: List[str] = Field(default_factory=list)
+    opportunities: List[str] = Field(default_factory=list)
+    risks: List[str] = Field(default_factory=list)
+
+
+class CounsellorAssessmentResponse(BaseModel):
+    id: str
+    student_id: str
+    counsellor_id: Optional[str] = None
+    student_overview: str
+    swot: SWOTAnalysis
+    prioritized_next_steps: List[str] = Field(default_factory=list)
+    approval_status: str  # PENDING_REVIEW, APPROVED, REVISION_REQUESTED
+    counsellor_notes: Optional[str] = None
+    signed_off_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class CounsellorSignOffRequest(BaseModel):
+    student_id: str
+    action: str = Field(..., description="APPROVE or REQUEST_REVISION")
+    counsellor_notes: Optional[str] = None
+    confirmed_recommendation_ids: List[str] = Field(..., min_length=1, description="Approved course list")
