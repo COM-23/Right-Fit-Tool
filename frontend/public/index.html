@@ -251,514 +251,289 @@
   <main class="max-w-[1560px] mx-auto px-4 sm:px-6 py-8 w-full flex-1">
 
     <!-- ==================== STAGE 1: BESPOKE CONSULTATION INTAKE DESK ==================== -->
-    <div id="stage-intake" class="space-y-6">
+    <div id="stage-intake" class="max-w-4xl mx-auto space-y-6">
       
-      <!-- Stage 1 Title & Description -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-5">
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="text-[10px] font-mono uppercase tracking-wider text-white font-extrabold bg-[#FC7133] px-2.5 py-0.5 rounded-full shadow-sm">
-              Admissions Intake Deck
-            </span>
-            <span class="text-xs text-stone-500 font-semibold">• Stage 1 • Student Consultation & Intake Desk</span>
-          </div>
-          <h2 class="text-2xl sm:text-3xl font-black text-stone-900 tracking-tight mt-1">
-            Student Admissions Consultation Desk
-          </h2>
-          <p class="text-xs text-stone-600 mt-1 max-w-2xl">
-            Select a verified candidate archetype below for 1-click evaluation, or configure candidate vectors. Deterministic admissions matching, SWOT assessment, and strategic financial planning in one click.
-          </p>
-        </div>
-        <div class="shrink-0 flex items-center space-x-3">
-          <div class="p-3 rounded-2xl bg-white border border-[#E5DCD4] flex items-center space-x-3 shadow-xs">
-            <div class="w-2.5 h-2.5 rounded-full bg-[#7DC1B1] animate-pulse"></div>
-            <div class="text-left">
-              <span class="text-[10px] uppercase font-mono font-bold text-stone-400 block">Vector Protocol</span>
-              <span class="text-xs font-black text-stone-800">15 Vectors Verified</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 1-Click Consultation Archetypes Bar (Tactile Dossier Cards) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Streamlined Consultation Deck Container -->
+      <div class="lo-card rounded-3xl p-6 sm:p-8 space-y-6 border border-[#E5DCD4] shadow-sm bg-white">
         
-        <button type="button" onclick="selectArchetype('tech', true)" id="arch-tech" class="archetype-btn active lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 rounded-2xl bg-[#FC7133] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-md shadow-[#FC7133]/20">DK</div>
-              <div>
-                <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Dishik Kumar</span>
-                <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-DISHIK-01</span>
-              </div>
+        <!-- Header: Live Profiling & Description -->
+        <div class="flex items-center justify-between border-b border-[#E5DCD4] pb-4">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-[11px] font-mono uppercase tracking-widest text-[#FC7133] font-black">
+                LIVE PROFILING
+              </span>
+              <span class="text-xs text-stone-400">•</span>
+              <span class="text-[11px] font-bold text-stone-500 font-mono">STAGE 1</span>
             </div>
-            <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">Active</span>
+            <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight mt-1">
+              New Student Consultation
+            </h2>
+            <p class="text-xs text-stone-500 mt-0.5">
+              Collect structured academic, exam, and financial vectors for immediate matching.
+            </p>
           </div>
-          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">UG 78.5%</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">IELTS 7.0</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">₹45L Budget</span>
+          <div class="hidden sm:flex items-center space-x-2 bg-[#eff8f6] border border-[#7DC1B1]/40 px-3 py-1.5 rounded-full text-xs font-bold text-[#246b5c]">
+            <span class="w-2 h-2 rounded-full bg-[#7DC1B1] animate-pulse"></span>
+            <span>Verified 14-Course Engine</span>
           </div>
-          <div class="flex items-center justify-between text-[11px] pt-1 border-t border-[#E5DCD4]/60">
-            <span class="text-[#FC7133] font-bold">MSc Data Science & AI</span>
-            <span class="text-stone-500 font-semibold">🇬🇧 UK</span>
-          </div>
-        </button>
+        </div>
 
-        <button type="button" onclick="selectArchetype('mech', true)" id="arch-mech" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 rounded-2xl bg-[#3B5C82] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-md shadow-[#3B5C82]/20">AM</div>
-              <div>
-                <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Aarav Mehta</span>
-                <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-AARAV-02</span>
-              </div>
-            </div>
-            <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">TU9 Fit</span>
-          </div>
-          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">UG 72.0%</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">IELTS 6.5</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">₹30L Budget</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px] pt-1 border-t border-[#E5DCD4]/60">
-            <span class="text-[#FC7133] font-bold">MSc Automotive Systems</span>
-            <span class="text-stone-500 font-semibold">🇩🇪 Germany</span>
-          </div>
-        </button>
-
-        <button type="button" onclick="selectArchetype('ivy', true)" id="arch-ivy" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 rounded-2xl bg-[#246B5C] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-md shadow-[#246B5C]/20">AS</div>
-              <div>
-                <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Ananya Sen</span>
-                <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-ANANYA-03</span>
-              </div>
-            </div>
-            <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">Elite Ivy</span>
-          </div>
-          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">UG 91.2%</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">IELTS 8.0</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">₹65L Budget</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px] pt-1 border-t border-[#E5DCD4]/60">
-            <span class="text-[#FC7133] font-bold">MSc Computing & ML</span>
-            <span class="text-stone-500 font-semibold">🇬🇧 Oxbridge</span>
-          </div>
-        </button>
-
-        <button type="button" onclick="selectArchetype('borderline', true)" id="arch-borderline" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
-          <div class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-3">
-              <div class="w-10 h-10 rounded-2xl bg-[#F9D440] text-stone-900 font-black text-xs flex items-center justify-center shrink-0 shadow-md shadow-[#F9D440]/20">RV</div>
-              <div>
-                <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Rohan Verma</span>
-                <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-ROHAN-04</span>
-              </div>
-            </div>
-            <span class="text-[9px] font-bold px-2 py-0.5 rounded-md bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">Remediation</span>
-          </div>
-          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">UG 59.5%</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">IELTS 6.0</span>
-            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">2 Backlogs</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px] pt-1 border-t border-[#E5DCD4]/60">
-            <span class="text-[#FC7133] font-bold">MSc Applied CS</span>
-            <span class="text-stone-500 font-semibold">🇩🇪 Public</span>
-          </div>
-        </button>
-
-      </div>
-
-      <!-- Sophisticated Consultation Case Deck Form -->
-      <form id="intake-form" onsubmit="handleFormSubmit(event)" class="lo-card rounded-3xl p-6 sm:p-8 space-y-8">
-        
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          
-          <!-- LEFT WING: Identity, Academic Standing & Experience -->
-          <div class="space-y-6">
+        <!-- 1-Click Consultation Archetypes (Compact & Tactile) -->
+        <div class="space-y-2.5">
+          <label class="block text-[11px] font-mono uppercase tracking-wider text-stone-600 font-bold">
+            1-Click Consultation Archetypes:
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             
-            <!-- Section Header 1: Candidate Identity -->
-            <div class="space-y-4">
-              <div class="flex items-center space-x-3 border-b border-[#E5DCD4] pb-3">
-                <span class="w-8 h-8 rounded-xl bg-[#FC7133] text-white flex items-center justify-center font-bold text-xs shadow-xs">1</span>
-                <div>
-                  <h3 class="text-sm font-extrabold uppercase tracking-wider text-stone-900">Student Identity & Academic Credentials</h3>
-                  <p class="text-[11px] text-stone-500">Candidate identification and verifiable academic performance</p>
-                </div>
+            <button type="button" onclick="selectArchetype('tech', false)" id="arch-tech" class="archetype-btn active p-3 rounded-2xl bg-[#FAF6F2] hover:bg-[#FFF5EE] border border-[#E5DCD4] hover:border-[#FC7133] text-left transition duration-150 cursor-pointer group">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-stone-900 group-hover:text-[#FC7133] block">Tech Scholar</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#eff8f6] text-[#246b5c]">UK Tier-1</span>
               </div>
+              <span class="text-[11px] font-mono text-stone-600 block">78.5% • IELTS 7.0</span>
+            </button>
 
-              <!-- Inset Identity Box -->
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-3.5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">First Name *</label>
-                    <input type="text" id="inp_first_name" required value="Dishik" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold">
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Last Name *</label>
-                    <input type="text" id="inp_last_name" required value="Kumar" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold">
-                  </div>
+            <button type="button" onclick="selectArchetype('mech', false)" id="arch-mech" class="archetype-btn p-3 rounded-2xl bg-[#FAF6F2] hover:bg-[#FFF5EE] border border-[#E5DCD4] hover:border-[#FC7133] text-left transition duration-150 cursor-pointer group">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-stone-900 group-hover:text-[#FC7133] block">Mechanical Engg</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#f3f7fb] text-[#3b5c82]">TU9 Fit</span>
+              </div>
+              <span class="text-[11px] font-mono text-stone-600 block">72.0% • IELTS 6.5</span>
+            </button>
+
+            <button type="button" onclick="selectArchetype('ivy', false)" id="arch-ivy" class="archetype-btn p-3 rounded-2xl bg-[#FAF6F2] hover:bg-[#FFF5EE] border border-[#E5DCD4] hover:border-[#FC7133] text-left transition duration-150 cursor-pointer group">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-stone-900 group-hover:text-[#FC7133] block">Ivy Aspirant</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#eff8f6] text-[#246b5c]">Elite Ivy</span>
+              </div>
+              <span class="text-[11px] font-mono text-stone-600 block">91.2% • IELTS 8.0</span>
+            </button>
+
+            <button type="button" onclick="selectArchetype('borderline', false)" id="arch-borderline" class="archetype-btn p-3 rounded-2xl bg-[#FAF6F2] hover:bg-[#FFF5EE] border border-[#E5DCD4] hover:border-[#FC7133] text-left transition duration-150 cursor-pointer group">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-stone-900 group-hover:text-[#FC7133] block">Borderline IELTS</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#fef9e8] text-[#7a5e00]">Remediation</span>
+              </div>
+              <span class="text-[11px] font-mono text-stone-600 block">59.5% • IELTS 6.0</span>
+            </button>
+
+          </div>
+        </div>
+
+        <!-- The Simplified Consultation Form -->
+        <form id="intake-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+          
+          <!-- Row 1: First Name & Last Name -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">First Name *</label>
+              <input type="text" id="inp_first_name" required value="Dishik" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">Last Name *</label>
+              <input type="text" id="inp_last_name" required value="Kumar" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+            </div>
+          </div>
+
+          <!-- Row 2: Email Address & CRM Lead ID -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">Email Address *</label>
+              <input type="email" id="inp_email" required value="dishik.kumar@learnoverseas.demo" class="lo-input w-full p-3 rounded-xl text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">CRM Lead ID *</label>
+              <input type="text" id="inp_lead_id" required value="LEAD-2027-DISHIK-01" class="lo-input w-full p-3 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
+            </div>
+          </div>
+
+          <!-- Row 3: Undergrad %, IELTS Band, Backlogs History -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-bold text-stone-700">Undergrad % *</label>
+                <span id="ug-status-pill" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">≥65% Direct</span>
+              </div>
+              <input type="number" step="0.1" id="inp_ug_pct" required value="78.5" oninput="onUgInput(this.value)" class="lo-input w-full p-3 rounded-xl text-xs font-mono font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">IELTS Band *</label>
+              <input type="number" step="0.5" id="inp_ielts" required value="7.0" class="lo-input w-full p-3 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">Backlogs History</label>
+              <div class="flex items-center space-x-1.5">
+                <div class="flex items-center bg-white border border-[#E5DCD4] rounded-xl p-0.5">
+                  <button type="button" onclick="stepBacklogs(-1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold flex items-center justify-center text-xs cursor-pointer">−</button>
+                  <input type="number" id="inp_backlogs" value="0" class="w-10 text-center text-xs font-mono font-bold border-none outline-none">
+                  <button type="button" onclick="stepBacklogs(1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold flex items-center justify-center text-xs cursor-pointer">+</button>
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">Email Address *</label>
-                    <input type="email" id="inp_email" required value="dishik.kumar@learnoverseas.demo" class="lo-input w-full p-2.5 rounded-xl text-xs">
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1">CRM Lead Identifier *</label>
-                    <input type="text" id="inp_lead_id" required value="LEAD-2027-DISHIK-01" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
-                  </div>
+                <div class="flex items-center space-x-1">
+                  <button type="button" onclick="setBacklogsPreset(0)" id="backlog-chip-0" class="chip-btn active px-2 py-1.5 rounded-lg text-[10px] font-bold border border-[#E5DCD4] bg-white text-stone-700">0</button>
+                  <button type="button" onclick="setBacklogsPreset(1)" id="backlog-chip-1" class="chip-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border border-[#E5DCD4] bg-white text-stone-700">1</button>
+                  <button type="button" onclick="setBacklogsPreset(2)" id="backlog-chip-2" class="chip-btn px-2 py-1.5 rounded-lg text-[10px] font-bold border border-[#E5DCD4] bg-white text-stone-700">2+</button>
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Section Header 2: Academic Scores Hero & Backlogs -->
-            <div class="p-5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-4">
-              
-              <!-- Undergraduate Highlight Box -->
-              <div class="p-4 rounded-xl bg-white border-2 border-[#FC7133]/40 shadow-xs space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="block text-xs font-extrabold text-stone-900 uppercase tracking-wider">
-                    Undergraduate Degree Marks *
-                  </label>
-                  <span id="ug-status-pill" class="text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">
-                    Russell Group Cutoff Met (>=65%)
-                  </span>
-                </div>
-                
-                <div class="relative">
-                  <input type="number" step="0.1" id="inp_ug_pct" required value="78.5" oninput="onUgInput(this.value)" class="lo-input w-full p-3 pr-10 rounded-xl text-lg font-mono font-black text-[#FC7133]">
-                  <span class="absolute right-3.5 top-3.5 text-sm font-mono text-[#FC7133] font-bold">%</span>
-                </div>
-                <p class="text-[10px] text-stone-500">Tier-1 direct admission criteria in UK, Ireland, and Australia typically require 60%–65%+.</p>
+          <!-- Row 4: Target Course Specialisation & Primary Destination -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">Target Course Specialisation *</label>
+              <input type="text" id="inp_course" required value="MSc Data Science & Artificial Intelligence" class="lo-input w-full p-3 rounded-xl text-xs font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">Primary Destination *</label>
+              <select id="inp_country" onchange="setCountryCard(this.value)" class="lo-input w-full p-3 rounded-xl text-xs font-bold cursor-pointer">
+                <option value="United Kingdom">🇬🇧 United Kingdom (2-Yr Graduate Route)</option>
+                <option value="Germany">🇩🇪 Germany (€0 Tuition / 18-Mo Job Seek)</option>
+                <option value="Ireland">🇮🇪 Ireland (2-Yr Stamp 1G Tech Hub)</option>
+                <option value="United States">🇺🇸 United States (3-Yr STEM OPT)</option>
+                <option value="Australia">🇦🇺 Australia (Subclass 485 Route)</option>
+                <option value="Canada">🇨🇦 Canada (PGWP Direct Route)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 5: Family Liquid Budget (INR) -->
+          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-black text-stone-900 uppercase tracking-wider">Family Liquid Budget (INR) *</label>
+              <span id="budget-hint" class="text-xs font-mono font-bold text-[#246b5c] bg-[#eff8f6] border border-[#7DC1B1]/40 px-2.5 py-0.5 rounded-full">
+                ₹45.0 Lakhs available
+              </span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <div class="relative flex-1">
+                <input type="number" id="inp_budget" required value="4500000" oninput="onBudgetNumberInput(this.value)" class="lo-input w-full p-3 pr-12 rounded-xl text-sm font-mono font-black text-stone-900">
+                <span class="absolute right-3.5 top-3.5 text-xs font-mono text-stone-400 font-bold">INR</span>
               </div>
+              <div class="hidden sm:flex items-center space-x-1.5">
+                <button type="button" onclick="setBudgetPreset(2500000)" class="chip-btn text-xs font-bold px-2.5 py-2 rounded-xl border border-[#E5DCD4] bg-white text-stone-700">₹25L</button>
+                <button type="button" onclick="setBudgetPreset(3500000)" class="chip-btn text-xs font-bold px-2.5 py-2 rounded-xl border border-[#E5DCD4] bg-white text-stone-700">₹35L</button>
+                <button type="button" onclick="setBudgetPreset(4500000)" class="chip-btn active text-xs font-bold px-2.5 py-2 rounded-xl border border-[#E5DCD4] bg-white text-stone-700">₹45L</button>
+                <button type="button" onclick="setBudgetPreset(6000000)" class="chip-btn text-xs font-bold px-2.5 py-2 rounded-xl border border-[#E5DCD4] bg-white text-stone-700">₹60L</button>
+                <button type="button" onclick="setBudgetPreset(7500000)" class="chip-btn text-xs font-bold px-2.5 py-2 rounded-xl border border-[#E5DCD4] bg-white text-stone-700">₹75L+</button>
+              </div>
+            </div>
+            <input type="hidden" id="inp_budget_slider" value="4500000">
+          </div>
 
+          <!-- Progressive Disclosure Toggle: Optional Advanced Vectors -->
+          <div class="pt-1">
+            <button type="button" onclick="toggleAdvancedIntake()" class="text-xs font-bold text-stone-600 hover:text-[#FC7133] flex items-center space-x-1.5 cursor-pointer py-1 transition">
+              <span id="advanced-toggle-icon" class="w-5 h-5 rounded-lg bg-stone-100 flex items-center justify-center font-mono text-xs font-bold text-stone-600">+</span>
+              <span id="advanced-toggle-text">Optional Advanced Details (10th/12th %, GRE, Loan & Housing)</span>
+            </button>
+            
+            <div id="advanced-intake-drawer" class="hidden mt-3 p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-4">
+              
               <!-- 10th & 12th Marks -->
               <div class="grid grid-cols-2 gap-3.5">
                 <div>
                   <label class="block text-[11px] font-bold text-stone-700 mb-1">10th Standard %</label>
-                  <div class="relative">
-                    <input type="number" step="0.1" id="inp_tenth_pct" value="88.0" class="lo-input w-full p-2.5 pr-7 rounded-xl text-xs font-mono font-bold text-stone-900">
-                    <span class="absolute right-2.5 top-2.5 text-[10px] font-mono text-stone-400 font-bold">%</span>
-                  </div>
+                  <input type="number" step="0.1" id="inp_tenth_pct" value="88.0" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold">
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-stone-700 mb-1">12th Standard %</label>
-                  <div class="relative">
-                    <input type="number" step="0.1" id="inp_twelfth_pct" value="84.5" class="lo-input w-full p-2.5 pr-7 rounded-xl text-xs font-mono font-bold text-stone-900">
-                    <span class="absolute right-2.5 top-2.5 text-[10px] font-mono text-stone-400 font-bold">%</span>
-                  </div>
+                  <input type="number" step="0.1" id="inp_twelfth_pct" value="84.5" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold">
                 </div>
               </div>
 
-              <!-- Backlogs Interactive Counter & Chips -->
-              <div class="space-y-2 pt-1 border-t border-[#E5DCD4]/70">
-                <div class="flex items-center justify-between">
-                  <label class="block text-xs font-bold text-stone-700">Backlogs History (Total Backlogs)</label>
-                  <span class="text-[10px] text-stone-500 font-mono">Max 2 for German Public Universities</span>
-                </div>
-
-                <div class="flex items-center space-x-2">
-                  <div class="flex items-center bg-white border border-[#E5DCD4] rounded-xl p-1">
-                    <button type="button" onclick="stepBacklogs(-1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-sm flex items-center justify-center cursor-pointer">−</button>
-                    <input type="number" id="inp_backlogs" value="0" class="w-12 text-center text-xs font-mono font-black text-stone-900 outline-none border-none">
-                    <button type="button" onclick="stepBacklogs(1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-sm flex items-center justify-center cursor-pointer">+</button>
-                  </div>
-                  
-                  <div class="flex items-center space-x-1.5 flex-wrap gap-1">
-                    <button type="button" onclick="setBacklogsPreset(0)" id="backlog-chip-0" class="chip-btn active px-3 py-1.5 rounded-lg text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">0 (Clean)</button>
-                    <button type="button" onclick="setBacklogsPreset(1)" id="backlog-chip-1" class="chip-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">1</button>
-                    <button type="button" onclick="setBacklogsPreset(2)" id="backlog-chip-2" class="chip-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">2</button>
-                    <button type="button" onclick="setBacklogsPreset(3)" id="backlog-chip-3" class="chip-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">3+</button>
-                  </div>
-
-                  <input type="hidden" id="inp_active_backlogs" value="0">
-                </div>
-              </div>
-
-              <!-- Work Experience -->
-              <div class="space-y-1.5 pt-1">
-                <div class="flex items-center justify-between">
-                  <label class="block text-xs font-bold text-stone-700">Post-Graduation Work Experience</label>
-                  <span id="work-exp-hint" class="text-[10px] font-mono text-[#246b5c] font-bold">18 Months (~1.5 Yrs)</span>
-                </div>
-                <div class="flex items-center space-x-2">
-                  <div class="relative w-32 shrink-0">
-                    <input type="number" id="inp_work_exp" value="18" oninput="onWorkExpInput(this.value)" class="lo-input w-full p-2.5 pr-8 rounded-xl text-xs font-mono font-bold text-stone-900">
-                    <span class="absolute right-2.5 top-2.5 text-[10px] font-mono text-stone-400">Mo</span>
-                  </div>
-                  <div class="flex items-center space-x-1.5 overflow-x-auto py-1">
-                    <button type="button" onclick="setWorkExpPreset(0)" class="chip-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">0 Mo (Fresher)</button>
-                    <button type="button" onclick="setWorkExpPreset(12)" class="chip-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">12 Mo</button>
-                    <button type="button" onclick="setWorkExpPreset(18)" class="chip-btn active text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">18 Mo</button>
-                    <button type="button" onclick="setWorkExpPreset(24)" class="chip-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">24+ Mo</button>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            <!-- Career Objective -->
-            <div class="space-y-1.5">
-              <label class="block text-xs font-bold text-stone-700">Career Objective & Specialisation Focus</label>
-              <input type="text" id="inp_career" value="Senior Machine Learning Engineer in international tech hub" class="lo-input w-full p-3 rounded-2xl text-xs font-medium">
-              <div class="flex items-center space-x-1.5 pt-1 overflow-x-auto">
-                <span class="text-[10px] text-stone-400 font-semibold shrink-0">Popular:</span>
-                <button type="button" onclick="document.getElementById('inp_career').value = 'Senior Machine Learning Engineer in international tech hub'" class="text-[10px] px-2 py-0.5 rounded bg-white border border-[#E5DCD4] text-stone-600 hover:text-[#FC7133] shrink-0">ML Engineer</button>
-                <button type="button" onclick="document.getElementById('inp_career').value = 'Powertrain Simulation Engineer in German automotive sector'" class="text-[10px] px-2 py-0.5 rounded bg-white border border-[#E5DCD4] text-stone-600 hover:text-[#FC7133] shrink-0">Automotive</button>
-                <button type="button" onclick="document.getElementById('inp_career').value = 'Cloud Infrastructure Architect in Dublin EMEA Hub'" class="text-[10px] px-2 py-0.5 rounded bg-white border border-[#E5DCD4] text-stone-600 hover:text-[#FC7133] shrink-0">Cloud Architect</button>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- RIGHT WING: Examinations, Country Destination & Financial Plan -->
-          <div class="space-y-6">
-            
-            <!-- Section Header 2: Standardized Tests Desk -->
-            <div class="space-y-4">
-              <div class="flex items-center space-x-3 border-b border-[#E5DCD4] pb-3">
-                <span class="w-8 h-8 rounded-xl bg-[#7DC1B1] text-stone-950 flex items-center justify-center font-bold text-xs shadow-xs">2</span>
+              <!-- Exam Specs & GRE -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <h3 class="text-sm font-extrabold uppercase tracking-wider text-stone-900">Standardized Tests & Program Goals</h3>
-                  <p class="text-[11px] text-stone-500">English proficiency certification, target countries, and financial budget</p>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Exam Type</label>
+                  <select id="inp_exam_type" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold cursor-pointer">
+                    <option value="IELTS">IELTS Academic</option>
+                    <option value="TOEFL">TOEFL iBT</option>
+                    <option value="PTE">PTE Academic</option>
+                  </select>
                 </div>
-              </div>
-
-              <!-- Standardized Test Desk Box -->
-              <div class="p-5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-4">
-                
-                <!-- Exam Type Selector Chips -->
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-bold text-stone-700">English Language Examination Type *</label>
-                  <div class="flex items-center space-x-2">
-                    <button type="button" onclick="setExamTypeChip('IELTS')" id="chip-exam-ielts" class="chip-btn active px-4 py-2 rounded-xl text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">IELTS Academic</button>
-                    <button type="button" onclick="setExamTypeChip('TOEFL')" id="chip-exam-toefl" class="chip-btn px-4 py-2 rounded-xl text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">TOEFL iBT</button>
-                    <button type="button" onclick="setExamTypeChip('PTE')" id="chip-exam-pte" class="chip-btn px-4 py-2 rounded-xl text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">PTE Academic</button>
-                    <select id="inp_exam_type" class="hidden">
-                      <option value="IELTS">IELTS</option>
-                      <option value="TOEFL">TOEFL</option>
-                      <option value="PTE">PTE</option>
-                    </select>
-                  </div>
-                </div>
-
-                <!-- Exam Status Chips -->
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-bold text-stone-700">Exam Booking Status *</label>
-                  <div class="flex items-center space-x-2">
-                    <button type="button" onclick="setExamStatusChip('COMPLETED')" id="chip-status-completed" class="chip-btn active px-3.5 py-1.5 rounded-xl text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">✓ Completed (Official Score)</button>
-                    <button type="button" onclick="setExamStatusChip('BOOKED')" id="chip-status-booked" class="chip-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">📅 Booked Upcoming</button>
-                    <button type="button" onclick="setExamStatusChip('NOT_ATTEMPTED')" id="chip-status-not_attempted" class="chip-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-[#E5DCD4] bg-white text-stone-700">⏳ Not Attempted</button>
-                    <select id="inp_exam_status" class="hidden">
-                      <option value="COMPLETED">COMPLETED</option>
-                      <option value="BOOKED">BOOKED</option>
-                      <option value="NOT_ATTEMPTED">NOT_ATTEMPTED</option>
-                    </select>
-                  </div>
-                </div>
-
-                <!-- Score Inputs -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
-                    <label class="block text-[10px] font-bold text-[#FC7133] mb-1">Overall Band *</label>
-                    <input type="number" step="0.5" id="inp_ielts" required value="7.0" class="lo-input w-full p-1.5 rounded-lg text-base font-mono font-black text-[#FC7133] text-center">
-                  </div>
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
-                    <label class="block text-[10px] font-bold text-stone-600 mb-1">Min Sub-Score</label>
-                    <input type="number" step="0.5" id="inp_subscore" value="6.5" class="lo-input w-full p-1.5 rounded-lg text-base font-mono font-bold text-stone-900 text-center">
-                  </div>
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
-                    <label class="block text-[10px] font-bold text-stone-600 mb-1">GRE Total</label>
-                    <input type="number" id="inp_gre" value="315" class="lo-input w-full p-1.5 rounded-lg text-base font-mono font-bold text-stone-900 text-center">
-                  </div>
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
-                    <label class="block text-[10px] font-bold text-stone-600 mb-1">GRE Quant</label>
-                    <input type="number" id="inp_gre_quant" value="163" class="lo-input w-full p-1.5 rounded-lg text-base font-mono font-bold text-stone-900 text-center">
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- Program Target & 6 Tactile Destination Country Cards -->
-            <div class="space-y-3.5">
-              <div class="flex items-center justify-between">
-                <label class="block text-xs font-bold text-stone-700">Primary Destination Country *</label>
-                <span class="text-[10px] text-stone-500 font-mono">Select Destination Card</span>
-              </div>
-
-              <!-- 6 Country Cards Grid -->
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                
-                <div onclick="setCountryCard('United Kingdom')" id="country-card-uk" class="country-card active p-3 rounded-2xl bg-white flex flex-col justify-between">
-                  <div class="flex items-center space-x-2">
-                    <span class="text-xl">🇬🇧</span>
-                    <div>
-                      <strong class="text-xs font-extrabold text-stone-900 block">United Kingdom</strong>
-                      <span class="text-[9px] text-[#246b5c] font-bold block">2-Yr Graduate Route</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div onclick="setCountryCard('Germany')" id="country-card-de" class="country-card p-3 rounded-2xl bg-white flex flex-col justify-between">
-                  <div class="flex items-center space-x-2">
-                    <span class="text-xl">🇩🇪</span>
-                    <div>
-                      <strong class="text-xs font-extrabold text-stone-900 block">Germany</strong>
-                      <span class="text-[9px] text-[#246b5c] font-bold block">€0 Tuition / 18 Mo</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div onclick="setCountryCard('Ireland')" id="country-card-ie" class="country-card p-3 rounded-2xl bg-white flex flex-col justify-between">
-                  <div class="flex items-center space-x-2">
-                    <span class="text-xl">🇮🇪</span>
-                    <div>
-                      <strong class="text-xs font-extrabold text-stone-900 block">Ireland</strong>
-                      <span class="text-[9px] text-[#246b5c] font-bold block">2-Yr Stamp 1G Tech</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div onclick="setCountryCard('United States')" id="country-card-us" class="country-card p-3 rounded-2xl bg-white flex flex-col justify-between">
-                  <div class="flex items-center space-x-2">
-                    <span class="text-xl">🇺🇸</span>
-                    <div>
-                      <strong class="text-xs font-extrabold text-stone-900 block">United States</strong>
-                      <span class="text-[9px] text-stone-500 font-semibold block">3-Yr STEM OPT</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div onclick="setCountryCard('Australia')" id="country-card-au" class="country-card p-3 rounded-2xl bg-white flex flex-col justify-between">
-                  <div class="flex items-center space-x-2">
-                    <span class="text-xl">🇦🇺</span>
-                    <div>
-                      <strong class="text-xs font-extrabold text-stone-900 block">Australia</strong>
-                      <span class="text-[9px] text-stone-500 font-semibold block">Subclass 485 Post-Study</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div onclick="setCountryCard('Canada')" id="country-card-ca" class="country-card p-3 rounded-2xl bg-white flex flex-col justify-between">
-                  <div class="flex items-center space-x-2">
-                    <span class="text-xl">🇨🇦</span>
-                    <div>
-                      <strong class="text-xs font-extrabold text-stone-900 block">Canada</strong>
-                      <span class="text-[9px] text-stone-500 font-semibold block">PGWP Direct Route</span>
-                    </div>
-                  </div>
-                </div>
-
-                <select id="inp_country" class="hidden">
-                  <option value="United Kingdom">United Kingdom</option>
-                  <option value="Germany">Germany</option>
-                  <option value="Ireland">Ireland</option>
-                  <option value="United States">United States</option>
-                  <option value="Australia">Australia</option>
-                  <option value="Canada">Canada</option>
-                </select>
-
-              </div>
-
-              <!-- Course Title -->
-              <div>
-                <label class="block text-xs font-bold text-stone-700 mb-1.5">Target Postgraduate Course Title *</label>
-                <input type="text" id="inp_course" required value="MSc Data Science & Artificial Intelligence" class="lo-input w-full p-3 rounded-2xl text-xs font-semibold">
-              </div>
-            </div>
-
-            <!-- Financials & Living Setup -->
-            <div class="p-5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-4">
-              
-              <!-- Family Budget Desk -->
-              <div class="space-y-2">
-                <div class="flex items-center justify-between">
-                  <label class="block text-xs font-extrabold text-stone-900 uppercase tracking-wider">Total Family Liquid Budget (INR) *</label>
-                  <span id="budget-hint" class="text-xs font-mono font-bold text-[#246b5c] bg-[#eff8f6] border border-[#7DC1B1]/40 px-2.5 py-0.5 rounded-full">
-                    ₹45.0 Lakhs available
-                  </span>
-                </div>
-
-                <div class="relative">
-                  <input type="number" id="inp_budget" required value="4500000" oninput="onBudgetNumberInput(this.value)" class="lo-input w-full p-3 pr-12 rounded-xl text-base font-mono font-black text-stone-900">
-                  <span class="absolute right-3.5 top-3.5 text-xs font-mono text-stone-400 font-bold">INR</span>
-                </div>
-
-                <!-- Budget Slider -->
-                <input type="range" id="inp_budget_slider" min="1500000" max="8000000" step="100000" value="4500000" oninput="onBudgetSliderInput(this.value)" class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
-
-                <!-- Budget Presets -->
-                <div class="flex items-center space-x-1.5 overflow-x-auto py-1">
-                  <span class="text-[10px] text-stone-400 font-semibold shrink-0">Presets:</span>
-                  <button type="button" onclick="setBudgetPreset(2500000)" class="chip-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">₹25L</button>
-                  <button type="button" onclick="setBudgetPreset(3500000)" class="chip-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">₹35L</button>
-                  <button type="button" onclick="setBudgetPreset(4500000)" class="chip-btn active text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">₹45L</button>
-                  <button type="button" onclick="setBudgetPreset(6000000)" class="chip-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">₹60L</button>
-                  <button type="button" onclick="setBudgetPreset(7500000)" class="chip-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#E5DCD4] bg-white text-stone-700">₹75L+</button>
-                </div>
-              </div>
-
-              <!-- Loan Requirement & Collateral Toggles -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-[#E5DCD4]/70">
                 <div>
-                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Education Loan Path</label>
-                  <select id="inp_loan_req" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer text-stone-900">
-                    <option value="YES">Education Loan Required</option>
-                    <option value="NO">100% Self-Funded (No Loan)</option>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Exam Status</label>
+                  <select id="inp_exam_status" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold cursor-pointer">
+                    <option value="COMPLETED">Completed</option>
+                    <option value="BOOKED">Booked</option>
+                    <option value="NOT_ATTEMPTED">Not Attempted</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Min Sub-score</label>
+                  <input type="number" step="0.5" id="inp_subscore" value="6.5" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">GRE Total / Quant</label>
+                  <div class="flex items-center space-x-1">
+                    <input type="number" id="inp_gre" value="315" placeholder="GRE" class="lo-input w-1/2 p-2.5 rounded-xl text-xs font-mono">
+                    <input type="number" id="inp_gre_quant" value="163" placeholder="Q" class="lo-input w-1/2 p-2.5 rounded-xl text-xs font-mono">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Work Experience & Career -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Work Experience (Mo)</label>
+                  <input type="number" id="inp_work_exp" value="18" oninput="onWorkExpInput(this.value)" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono">
+                  <span id="work-exp-hint" class="text-[9px] text-stone-500 font-mono block mt-0.5">18 Months (~1.5 Yrs)</span>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Career Objective</label>
+                  <input type="text" id="inp_career" value="Senior Machine Learning Engineer in international tech hub" class="lo-input w-full p-2.5 rounded-xl text-xs">
+                </div>
+              </div>
+
+              <!-- Loan & Housing -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Education Loan</label>
+                  <select id="inp_loan_req" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold cursor-pointer">
+                    <option value="YES">Loan Required</option>
+                    <option value="NO">100% Self-Funded</option>
                   </select>
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-stone-700 mb-1">Property Collateral</label>
-                  <select id="inp_collateral" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer text-stone-900">
-                    <option value="YES">Available (SBI / Secured 9.15%)</option>
-                    <option value="NO">None (Unsecured NBFC 10.25%+)</option>
+                  <select id="inp_collateral" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold cursor-pointer">
+                    <option value="YES">Available (Secured 9.15%)</option>
+                    <option value="NO">None (Unsecured NBFC)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Housing Preference</label>
+                  <select id="inp_housing" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold cursor-pointer">
+                    <option value="PBSA">Private Student Housing (PBSA)</option>
+                    <option value="ON_CAMPUS">On-Campus Hall</option>
+                    <option value="SHARED">Shared Private Apartment</option>
                   </select>
                 </div>
               </div>
 
-              <div>
-                <label class="block text-[11px] font-bold text-stone-700 mb-1">Housing Preference</label>
-                <select id="inp_housing" class="lo-input w-full p-2.5 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="PBSA">Private Student Housing (PBSA En-Suite)</option>
-                  <option value="ON_CAMPUS">University On-Campus Hall</option>
-                  <option value="SHARED">Shared Private Apartment</option>
-                </select>
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-        <!-- Submit Action Bar: Magnetic 1-Click Execution -->
-        <div class="pt-6 border-t border-[#E5DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#FAF6F2] to-white p-5 rounded-2xl border border-[#FC7133]/20">
-          <div class="flex items-center space-x-3 text-xs text-stone-700">
-            <div class="w-8 h-8 rounded-xl bg-[#7DC1B1]/20 text-[#246b5c] flex items-center justify-center font-bold shrink-0">
-              ✓
-            </div>
-            <div>
-              <strong class="text-stone-900 block font-bold">Evidence-Based University Matching & Decision Support</strong>
-              <span class="text-stone-500 text-[11px]">Instant evaluation of 14 accredited courses, SWOT matrix, Year-1 COA feasibility, and ReportLab PDF roadmap.</span>
+              <!-- Hidden Active Backlogs -->
+              <input type="hidden" id="inp_active_backlogs" value="0">
             </div>
           </div>
 
-          <button type="submit" id="btn-submit-form" class="bg-[#FC7133] hover:bg-[#e85f22] text-white font-black text-sm px-10 py-4 rounded-2xl shadow-xl shadow-[#FC7133]/30 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center justify-center space-x-3 cursor-pointer shrink-0">
-            <span>Analyze Student Profile & Reveal Advisory Dossier</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path>
-            </svg>
-          </button>
-        </div>
+          <!-- Action Bar: Cancel & Trigger Webhook & Launch Studio -->
+          <div class="pt-4 border-t border-[#E5DCD4] flex items-center justify-between">
+            <button type="button" onclick="resetIntakeDefaults()" class="text-xs font-bold text-stone-500 hover:text-stone-800 px-4 py-2.5 rounded-xl hover:bg-stone-100 transition cursor-pointer">
+              Cancel / Reset
+            </button>
 
-      </form>
+            <button type="submit" id="btn-submit-form" class="bg-[#FC7133] hover:bg-[#e85f22] text-white font-black text-xs sm:text-sm px-6 sm:px-8 py-3.5 rounded-2xl shadow-lg shadow-[#FC7133]/25 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center space-x-2 cursor-pointer">
+              <span>Trigger Webhook & Launch Studio</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+              </svg>
+            </button>
+          </div>
+
+        </form>
+
+      </div>
 
     </div>
 
@@ -1815,38 +1590,59 @@
     }
 
     // ==================== TACTILE FORM INTERACTION CONTROLS ====================
+    function toggleAdvancedIntake() {
+      const drawer = document.getElementById('advanced-intake-drawer');
+      const icon = document.getElementById('advanced-toggle-icon');
+      if (!drawer) return;
+      if (drawer.classList.contains('hidden')) {
+        drawer.classList.remove('hidden');
+        if (icon) icon.innerText = '−';
+      } else {
+        drawer.classList.add('hidden');
+        if (icon) icon.innerText = '+';
+      }
+    }
+
+    function resetIntakeDefaults() {
+      selectArchetype('tech', false);
+      showToast('Form Reset', 'Default profile vectors restored.');
+    }
+
     function onUgInput(val) {
       const num = parseFloat(val) || 0;
       const pill = document.getElementById('ug-status-pill');
+      if (!pill) return;
       if (num >= 75) {
-        pill.innerText = 'Tier-1 & Russell Group Ready (>=65%)';
-        pill.className = 'text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40';
+        pill.innerText = 'Tier-1 Ready (≥65%)';
+        pill.className = 'text-[9px] px-2 py-0.5 rounded-full font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40';
       } else if (num >= 65) {
-        pill.innerText = 'Standard Direct Cutoff Met (>=60%)';
-        pill.className = 'text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60';
+        pill.innerText = 'Direct Cutoff Met (≥60%)';
+        pill.className = 'text-[9px] px-2 py-0.5 rounded-full font-bold bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60';
       } else {
-        pill.innerText = 'Profile Boost / Pathway Advised (<65%)';
-        pill.className = 'text-[10px] px-2.5 py-0.5 rounded-full font-bold bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60';
+        pill.innerText = 'Pathway Advised (<65%)';
+        pill.className = 'text-[9px] px-2 py-0.5 rounded-full font-bold bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60';
       }
     }
 
     function stepBacklogs(delta) {
       const input = document.getElementById('inp_backlogs');
+      if (!input) return;
       let val = Math.max(0, (parseInt(input.value) || 0) + delta);
       input.value = val;
       updateBacklogChips(val);
     }
 
     function setBacklogsPreset(n) {
-      document.getElementById('inp_backlogs').value = n;
+      const input = document.getElementById('inp_backlogs');
+      if (input) input.value = n;
       updateBacklogChips(n);
     }
 
     function updateBacklogChips(val) {
-      [0, 1, 2, 3].forEach(k => {
-        const btn = document.getElementById(`backlog-chip-${k}`);
+      [0, 1, 2].forEach(k => {
+        const btn = document.getElementById('backlog-chip-' + k);
         if (!btn) return;
-        if (k === val || (k === 3 && val >= 3)) {
+        if (k === val || (k === 2 && val >= 2)) {
           btn.classList.add('active');
         } else {
           btn.classList.remove('active');
@@ -1855,36 +1651,44 @@
     }
 
     function onWorkExpInput(val) {
+      const hint = document.getElementById('work-exp-hint');
+      if (!hint) return;
       const mo = parseInt(val) || 0;
       const yrs = (mo / 12).toFixed(1);
-      document.getElementById('work-exp-hint').innerText = `${mo} Months (~${yrs} Yrs Exp)`;
+      hint.innerText = mo + ' Months (~' + yrs + ' Yrs Exp)';
     }
 
     function setWorkExpPreset(mo) {
-      document.getElementById('inp_work_exp').value = mo;
+      const inp = document.getElementById('inp_work_exp');
+      if (inp) inp.value = mo;
       onWorkExpInput(mo);
     }
 
     function setExamTypeChip(type) {
-      document.getElementById('inp_exam_type').value = type;
+      const sel = document.getElementById('inp_exam_type');
+      if (sel) sel.value = type;
       ['ielts', 'toefl', 'pte'].forEach(t => {
-        const btn = document.getElementById(`chip-exam-${t}`);
+        const btn = document.getElementById('chip-exam-' + t);
+        if (!btn) return;
         if (t === type.toLowerCase()) btn.classList.add('active');
         else btn.classList.remove('active');
       });
     }
 
     function setExamStatusChip(status) {
-      document.getElementById('inp_exam_status').value = status;
+      const sel = document.getElementById('inp_exam_status');
+      if (sel) sel.value = status;
       ['completed', 'booked', 'not_attempted'].forEach(s => {
-        const btn = document.getElementById(`chip-status-${s}`);
+        const btn = document.getElementById('chip-status-' + s);
+        if (!btn) return;
         if (s === status.toLowerCase()) btn.classList.add('active');
         else btn.classList.remove('active');
       });
     }
 
     function setCountryCard(country) {
-      document.getElementById('inp_country').value = country;
+      const sel = document.getElementById('inp_country');
+      if (sel) sel.value = country;
       const map = {
         'United Kingdom': 'uk',
         'Germany': 'de',
@@ -1894,7 +1698,7 @@
         'Canada': 'ca'
       };
       Object.entries(map).forEach(([cName, code]) => {
-        const el = document.getElementById(`country-card-${code}`);
+        const el = document.getElementById('country-card-' + code);
         if (!el) return;
         if (cName === country) el.classList.add('active');
         else el.classList.remove('active');
@@ -1903,65 +1707,78 @@
 
     function onBudgetNumberInput(val) {
       const amt = parseFloat(val) || 0;
-      document.getElementById('inp_budget_slider').value = Math.min(8000000, Math.max(1500000, amt));
-      document.getElementById('budget-hint').innerText = `${formatINR(amt)} available`;
+      const slider = document.getElementById('inp_budget_slider');
+      if (slider) slider.value = Math.min(8000000, Math.max(1500000, amt));
+      const hint = document.getElementById('budget-hint');
+      if (hint) hint.innerText = formatINR(amt) + ' available';
     }
 
     function onBudgetSliderInput(val) {
       const amt = parseFloat(val) || 0;
-      document.getElementById('inp_budget').value = amt;
-      document.getElementById('budget-hint').innerText = `${formatINR(amt)} available`;
+      const inp = document.getElementById('inp_budget');
+      if (inp) inp.value = amt;
+      const hint = document.getElementById('budget-hint');
+      if (hint) hint.innerText = formatINR(amt) + ' available';
     }
 
     function setBudgetPreset(amt) {
-      document.getElementById('inp_budget').value = amt;
-      document.getElementById('inp_budget_slider').value = amt;
-      document.getElementById('budget-hint').innerText = `${formatINR(amt)} available`;
+      const inp = document.getElementById('inp_budget');
+      if (inp) inp.value = amt;
+      const slider = document.getElementById('inp_budget_slider');
+      if (slider) slider.value = amt;
+      const hint = document.getElementById('budget-hint');
+      if (hint) hint.innerText = formatINR(amt) + ' available';
     }
 
     // ==================== ARCHETYPE & FORM INGESTION ====================
-    async function selectArchetype(type, autoSubmit = true) {
+    async function selectArchetype(type, autoSubmit = false) {
       document.querySelectorAll('.archetype-btn').forEach(b => b.classList.remove('active'));
-      const activeBtn = document.getElementById(`arch-${type}`);
+      const activeBtn = document.getElementById('arch-' + type);
       if (activeBtn) activeBtn.classList.add('active');
 
       const data = ARCHETYPES[type];
       if (!data) return;
 
-      // Populate Form Fields
-      document.getElementById('inp_first_name').value = data.first;
-      document.getElementById('inp_last_name').value = data.last;
-      document.getElementById('inp_email').value = data.email;
-      document.getElementById('inp_lead_id').value = data.lead;
-      document.getElementById('inp_tenth_pct').value = data.tenth;
-      document.getElementById('inp_twelfth_pct').value = data.twelfth;
-      document.getElementById('inp_ug_pct').value = data.ug;
-      onUgInput(data.ug);
+      // Populate Form Fields Safely
+      if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = data.first;
+      if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = data.last;
+      if (document.getElementById('inp_email')) document.getElementById('inp_email').value = data.email;
+      if (document.getElementById('inp_lead_id')) document.getElementById('inp_lead_id').value = data.lead;
+      if (document.getElementById('inp_tenth_pct')) document.getElementById('inp_tenth_pct').value = data.tenth;
+      if (document.getElementById('inp_twelfth_pct')) document.getElementById('inp_twelfth_pct').value = data.twelfth;
+      if (document.getElementById('inp_ug_pct')) {
+        document.getElementById('inp_ug_pct').value = data.ug;
+        onUgInput(data.ug);
+      }
 
-      document.getElementById('inp_active_backlogs').value = 0;
-      document.getElementById('inp_backlogs').value = data.backlogs;
-      updateBacklogChips(data.backlogs);
+      if (document.getElementById('inp_active_backlogs')) document.getElementById('inp_active_backlogs').value = 0;
+      if (document.getElementById('inp_backlogs')) {
+        document.getElementById('inp_backlogs').value = data.backlogs;
+        updateBacklogChips(data.backlogs);
+      }
 
-      document.getElementById('inp_work_exp').value = data.work_exp;
-      onWorkExpInput(data.work_exp);
+      if (document.getElementById('inp_work_exp')) {
+        document.getElementById('inp_work_exp').value = data.work_exp;
+        onWorkExpInput(data.work_exp);
+      }
 
       setExamTypeChip(data.exam_type);
       setExamStatusChip(data.exam_status);
 
-      document.getElementById('inp_ielts').value = data.ielts;
-      document.getElementById('inp_subscore').value = data.subscore;
-      document.getElementById('inp_gre').value = data.gre;
-      document.getElementById('inp_gre_quant').value = data.gre_quant;
-      document.getElementById('inp_course').value = data.course;
+      if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = data.ielts;
+      if (document.getElementById('inp_subscore')) document.getElementById('inp_subscore').value = data.subscore;
+      if (document.getElementById('inp_gre')) document.getElementById('inp_gre').value = data.gre;
+      if (document.getElementById('inp_gre_quant')) document.getElementById('inp_gre_quant').value = data.gre_quant;
+      if (document.getElementById('inp_course')) document.getElementById('inp_course').value = data.course;
       
       setCountryCard(data.country);
 
-      document.getElementById('inp_career').value = data.career;
+      if (document.getElementById('inp_career')) document.getElementById('inp_career').value = data.career;
       setBudgetPreset(data.budget);
 
-      document.getElementById('inp_loan_req').value = data.loan_req;
-      document.getElementById('inp_collateral').value = data.collateral;
-      document.getElementById('inp_housing').value = data.housing;
+      if (document.getElementById('inp_loan_req')) document.getElementById('inp_loan_req').value = data.loan_req;
+      if (document.getElementById('inp_collateral')) document.getElementById('inp_collateral').value = data.collateral;
+      if (document.getElementById('inp_housing')) document.getElementById('inp_housing').value = data.housing;
 
       if (autoSubmit) {
         await executeConsultation(data);
@@ -1971,31 +1788,31 @@
     async function handleFormSubmit(e) {
       e.preventDefault();
       const data = {
-        first: document.getElementById('inp_first_name').value,
-        last: document.getElementById('inp_last_name').value,
-        email: document.getElementById('inp_email').value,
-        lead: document.getElementById('inp_lead_id').value,
-        tenth: parseFloat(document.getElementById('inp_tenth_pct').value) || 85.0,
-        twelfth: parseFloat(document.getElementById('inp_twelfth_pct').value) || 80.0,
-        ug: parseFloat(document.getElementById('inp_ug_pct').value),
-        active_backlogs: parseInt(document.getElementById('inp_active_backlogs').value) || 0,
-        backlogs: parseInt(document.getElementById('inp_backlogs').value) || 0,
+        first: document.getElementById('inp_first_name')?.value || 'Dishik',
+        last: document.getElementById('inp_last_name')?.value || 'Kumar',
+        email: document.getElementById('inp_email')?.value || 'dishik.kumar@learnoverseas.demo',
+        lead: document.getElementById('inp_lead_id')?.value || 'LEAD-2027-DISHIK-01',
+        tenth: parseFloat(document.getElementById('inp_tenth_pct')?.value) || 85.0,
+        twelfth: parseFloat(document.getElementById('inp_twelfth_pct')?.value) || 80.0,
+        ug: parseFloat(document.getElementById('inp_ug_pct')?.value) || 75.0,
+        active_backlogs: parseInt(document.getElementById('inp_active_backlogs')?.value) || 0,
+        backlogs: parseInt(document.getElementById('inp_backlogs')?.value) || 0,
         gap: 0.0,
-        work_exp: parseInt(document.getElementById('inp_work_exp').value) || 0,
-        exam_type: document.getElementById('inp_exam_type').value,
-        exam_status: document.getElementById('inp_exam_status').value,
-        ielts: parseFloat(document.getElementById('inp_ielts').value),
-        subscore: parseFloat(document.getElementById('inp_subscore').value) || 6.0,
-        gre: parseInt(document.getElementById('inp_gre').value) || 315,
-        gre_quant: parseInt(document.getElementById('inp_gre_quant').value) || 160,
-        course: document.getElementById('inp_course').value,
-        country: document.getElementById('inp_country').value,
+        work_exp: parseInt(document.getElementById('inp_work_exp')?.value) || 0,
+        exam_type: document.getElementById('inp_exam_type')?.value || 'IELTS',
+        exam_status: document.getElementById('inp_exam_status')?.value || 'COMPLETED',
+        ielts: parseFloat(document.getElementById('inp_ielts')?.value) || 7.0,
+        subscore: parseFloat(document.getElementById('inp_subscore')?.value) || 6.0,
+        gre: parseInt(document.getElementById('inp_gre')?.value) || 315,
+        gre_quant: parseInt(document.getElementById('inp_gre_quant')?.value) || 160,
+        course: document.getElementById('inp_course')?.value || 'MSc Data Science & Artificial Intelligence',
+        country: document.getElementById('inp_country')?.value || 'United Kingdom',
         intake: 'FALL',
-        career: document.getElementById('inp_career').value,
-        budget: parseFloat(document.getElementById('inp_budget').value),
-        loan_req: document.getElementById('inp_loan_req').value,
-        collateral: document.getElementById('inp_collateral').value,
-        housing: document.getElementById('inp_housing').value
+        career: document.getElementById('inp_career')?.value || 'Senior Machine Learning Engineer in international tech hub',
+        budget: parseFloat(document.getElementById('inp_budget')?.value) || 4500000,
+        loan_req: document.getElementById('inp_loan_req')?.value || 'YES',
+        collateral: document.getElementById('inp_collateral')?.value || 'YES',
+        housing: document.getElementById('inp_housing')?.value || 'PBSA'
       };
       await executeConsultation(data);
     }
