@@ -89,3 +89,62 @@ async def get_government_schemes(
 
     schemes = AdditionalIntelligenceService.get_applicable_government_schemes(student)
     return schemes
+
+
+@router.get(
+    "/student/{student_id}",
+    summary="Get Consolidated Financial Feasibility & Intelligence for Student"
+)
+async def get_student_financial_overview(
+    student_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    sq = await db.execute(
+        select(Student)
+        .options(
+            selectinload(Student.financials),
+            selectinload(Student.recommendations),
+            selectinload(Student.preferences)
+        )
+        .where(Student.id == student_id)
+    )
+    student = sq.scalars().first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+
+    target_course = None
+    if student.recommendations:
+        cq = await db.execute(
+            select(Course)
+            .options(selectinload(Course.university))
+            .where(Course.id == student.recommendations[0].course_id)
+        )
+        target_course = cq.scalars().first()
+
+    if not target_course:
+        cq = await db.execute(select(Course).options(selectinload(Course.university)))
+        target_course = cq.scalars().first()
+
+    report = None
+    if target_course:
+        report = FinancialEngine.calculate_financial_feasibility(
+            student=student,
+            course=target_course,
+            university=target_course.university
+        )
+
+    schemes = AdditionalIntelligenceService.get_applicable_government_schemes(student)
+    country_name = student.preferences.preferred_countries[0] if (student.preferences and student.preferences.preferred_countries) else (target_course.university.country if target_course else "United Kingdom")
+    immigration = AdditionalIntelligenceService.get_immigration_intelligence(country_name)
+    part_time = AdditionalIntelligenceService.get_part_time_employment_intelligence(country_name)
+
+    return {
+        "student_id": student.id,
+        "country": country_name,
+        "feasibility_report": report,
+        "government_schemes": schemes,
+        "immigration_intelligence": immigration,
+        "part_time_employment_intelligence": part_time,
+        "partner_banks": FinancialEngine.BANKING_PARTNERS
+    }

@@ -1,5 +1,9 @@
+import os
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
+_DEFAULT_DB_PATH = os.path.join(_BASE_DIR, "backend", "rightfit.db")
 
 
 class Settings(BaseSettings):
@@ -15,7 +19,7 @@ class Settings(BaseSettings):
     SUPERLEAP_API_KEY: str = "dummy_superleap_key_for_testing"
     
     # Database
-    DATABASE_URL: str = "sqlite+aiosqlite:///./rightfit.db"
+    DATABASE_URL: str = f"sqlite+aiosqlite:///{_DEFAULT_DB_PATH}"
     
     # CORS
     BACKEND_CORS_ORIGINS: List[str] = [

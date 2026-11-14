@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.api.deps import get_current_user, require_roles
 from app.models.user import User
 from app.models.recommendation import Recommendation
+from app.models.university import Course, University
 from app.services.recommendation_service import RecommendationService
 from app.schemas.recommendation import RecommendationResponse, RecommendationOverrideRequest
 

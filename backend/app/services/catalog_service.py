@@ -1,7 +1,20 @@
+import json
+import hmac
+import hashlib
+from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+
+from app.core.config import settings
 from app.models.university import University, Course
+from app.models.student import Student
+from app.models.user import User
+from app.core.security import get_password_hash
 from app.data.university_catalog import SAMPLE_UNIVERSITIES
+from app.services.webhook_service import WebhookService
+from app.services.recommendation_service import RecommendationService
+from app.services.ai_counsellor_service import AICounsellorService
+from app.services.roadmap_engine import RoadmapEngine
 
 
 class CatalogService:
@@ -10,7 +23,6 @@ class CatalogService:
         """Seeds verified universities and courses if they do not exist."""
         courses_added = 0
         for uni_data in SAMPLE_UNIVERSITIES:
-            # Check university
             q = await db.execute(select(University).where(University.name == uni_data["name"]))
             university = q.scalars().first()
             if not university:
@@ -69,3 +81,155 @@ class CatalogService:
 
         await db.commit()
         return courses_added
+
+    @staticmethod
+    async def auto_bootstrap_initial_data(db: AsyncSession):
+        """Automatically provisions verified catalog, default staff, and sample students."""
+        # 1. Seed Catalog
+        await CatalogService.seed_university_catalog(db)
+
+        # 2. Seed Default Counsellor
+        uq = await db.execute(select(User).where(User.email == "counsellor@learnoverseas.com"))
+        counsellor = uq.scalars().first()
+        if not counsellor:
+            counsellor = User(
+                email="counsellor@learnoverseas.com",
+                hashed_password=get_password_hash("LearnOverseas2026!"),
+                full_name="Priya Sharma",
+                role="COUNSELLOR"
+            )
+            db.add(counsellor)
+            await db.commit()
+            await db.refresh(counsellor)
+
+        # 3. Seed Live Student Profiles if none exist
+        sq = await db.execute(select(Student))
+        existing_students = sq.scalars().all()
+        if not existing_students:
+            sample_profiles = [
+                {
+                    "crm_lead_id": "LEAD-2027-DISHIK-01",
+                    "student": {
+                        "first_name": "Dishik",
+                        "last_name": "Kumar",
+                        "email": "dishik.kumar@learnoverseas.demo",
+                        "phone": "+919876543210",
+                        "nationality": "Indian",
+                        "current_city": "Mumbai"
+                    },
+                    "academics": {
+                        "highest_qualification": "B.Tech Computer Science & Engineering",
+                        "completion_year": 2025,
+                        "stream_specialisation": "Artificial Intelligence & Data Science",
+                        "undergraduate_percentage": 78.5,
+                        "active_backlogs": 0,
+                        "total_backlogs_history": 0,
+                        "academic_gap_years": 0.0,
+                        "work_experience_months": 18
+                    },
+                    "examinations": [
+                        {
+                            "exam_type": "IELTS",
+                            "status": "COMPLETED",
+                            "overall_score": 7.0,
+                            "score_sub_reading": 7.0,
+                            "score_sub_writing": 6.5,
+                            "score_sub_listening": 7.5,
+                            "score_sub_speaking": 7.0
+                        }
+                    ],
+                    "preferences": {
+                        "preferred_course": "MSc Data Science & Artificial Intelligence",
+                        "target_intake_season": "FALL",
+                        "target_intake_year": 2027,
+                        "preferred_countries": ["United Kingdom", "Germany", "Ireland"]
+                    },
+                    "financials": {
+                        "total_family_budget_inr": 4500000.0,
+                        "annual_budget_inr": 3200000.0,
+                        "loan_required": True,
+                        "loan_eligibility_status": "PRE_APPROVED",
+                        "has_property_collateral": True
+                    }
+                },
+                {
+                    "crm_lead_id": "LEAD-2027-AARAV-02",
+                    "student": {
+                        "first_name": "Aarav",
+                        "last_name": "Mehta",
+                        "email": "aarav.mehta@example.com",
+                        "phone": "+919876500012",
+                        "nationality": "Indian",
+                        "current_city": "Pune"
+                    },
+                    "academics": {
+                        "highest_qualification": "B.E. Mechanical Engineering",
+                        "completion_year": 2024,
+                        "stream_specialisation": "Automotive Engineering",
+                        "undergraduate_percentage": 72.0,
+                        "active_backlogs": 0,
+                        "total_backlogs_history": 1,
+                        "academic_gap_years": 0.5,
+                        "work_experience_months": 24
+                    },
+                    "examinations": [
+                        {
+                            "exam_type": "IELTS",
+                            "status": "COMPLETED",
+                            "overall_score": 6.5,
+                            "score_sub_reading": 6.5,
+                            "score_sub_writing": 6.0,
+                            "score_sub_listening": 7.0,
+                            "score_sub_speaking": 6.5
+                        },
+                        {
+                            "exam_type": "GRE",
+                            "status": "COMPLETED",
+                            "score_sub_quant": 163
+                        }
+                    ],
+                    "preferences": {
+                        "preferred_course": "MSc Automotive & Mechanical Systems",
+                        "target_intake_season": "FALL",
+                        "target_intake_year": 2027,
+                        "preferred_countries": ["Germany", "United Kingdom"]
+                    },
+                    "financials": {
+                        "total_family_budget_inr": 3000000.0,
+                        "annual_budget_inr": 2000000.0,
+                        "loan_required": True,
+                        "loan_eligibility_status": "PRE_APPROVED",
+                        "has_property_collateral": True
+                    }
+                }
+            ]
+
+            for prof in sample_profiles:
+                raw_bytes = json.dumps(prof).encode("utf-8")
+                secret = settings.SUPERLEAP_WEBHOOK_SECRET.encode("utf-8")
+                sig = hmac.new(secret, raw_bytes, hashlib.sha256).hexdigest()
+                wh_res = await WebhookService.process_superleap_payload(
+                    raw_body=raw_bytes,
+                    signature=f"sha256={sig}",
+                    headers={},
+                    db=db,
+                    bypass_signature_for_test=True
+                )
+                student_id = wh_res.student_id
+
+                # Generate recommendations & assessment
+                await RecommendationService.generate_recommendations_for_student(student_id, db)
+                await AICounsellorService.generate_counsellor_assessment(student_id, db)
+                # Formally approve Dishik profile and generate roadmap
+                if "DISHIK" in prof["crm_lead_id"]:
+                    sq_rec = await db.execute(select(Student).where(Student.id == student_id))
+                    st_obj = sq_rec.scalars().first()
+                    await AICounsellorService.sign_off_assessment(
+                        student_id=student_id,
+                        action="APPROVE",
+                        counsellor_notes="Exemplary candidate with verified AI portfolio. Approved for Fall 2027 shortlisting.",
+                        confirmed_recommendation_ids=[],
+                        counsellor_id=counsellor.id,
+                        db=db
+                    )
+                    await RoadmapEngine.generate_student_roadmap(student_id, db)

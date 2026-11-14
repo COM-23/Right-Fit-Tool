@@ -6,7 +6,8 @@ from fastapi.responses import FileResponse
 import os
 
 from app.core.config import settings
-from app.core.database import engine, Base
+from app.core.database import engine, Base, AsyncSessionLocal
+from app.services.catalog_service import CatalogService
 # Import all models to ensure metadata registration
 import app.models  # noqa: F401
 from app.api.v1.endpoints import webhooks, auth, students, universities, recommendations, financial, reports, roadmaps
@@ -17,6 +18,14 @@ async def lifespan(app: FastAPI):
     # Initialize database tables on startup
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+    
+    # Auto-bootstrap catalog, staff, and initial demo profiles
+    async with AsyncSessionLocal() as session:
+        try:
+            await CatalogService.auto_bootstrap_initial_data(session)
+        except Exception as e:
+            print(f"Warning during auto-bootstrap: {e}")
+
     yield
     # Cleanup on shutdown
     await engine.dispose()

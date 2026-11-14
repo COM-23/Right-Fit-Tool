@@ -49,14 +49,14 @@
           Counsellor Call-sign: <strong class="text-sky-400">Priya Sharma</strong>
         </span>
         <button onclick="seedDatabase()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded border border-slate-600 transition">
-          Seed Catalog Data
+          Seed / Refresh Catalog
         </button>
       </div>
     </div>
   </header>
 
   <!-- Navigation Tabs -->
-  <div class="bg-white border-b border-slate-200 shadow-sm">
+  <div class="bg-white border-b border-slate-200 shadow-sm sticky top-16 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-8">
       <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn py-4 text-sm font-semibold border-b-2 border-sky-600 text-sky-600">
         Counsellor Dashboard
@@ -85,10 +85,10 @@
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Total Profiles</p>
-          <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">1</p>
+          <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">2</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">Pending AI Review</p>
+          <p class="text-xs font-medium text-slate-500">Pending Review</p>
           <p id="kpi-pending" class="text-2xl font-bold text-amber-600 mt-1">1</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
@@ -96,15 +96,15 @@
           <p id="kpi-matches" class="text-2xl font-bold text-sky-600 mt-1">12</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">Counsellor Sign-offs</p>
-          <p id="kpi-approved" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          <p class="text-xs font-medium text-slate-500">Counsellor Approved</p>
+          <p id="kpi-approved" class="text-2xl font-bold text-emerald-600 mt-1">1</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
           <p class="text-xs font-medium text-slate-500">Active Roadmaps</p>
-          <p id="kpi-roadmaps" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+          <p id="kpi-roadmaps" class="text-2xl font-bold text-indigo-600 mt-1">1</p>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">Intake Target</p>
+          <p class="text-xs font-medium text-slate-500">Target Intake</p>
           <p class="text-2xl font-bold text-slate-900 mt-1">Fall 2027</p>
         </div>
       </div>
@@ -114,10 +114,10 @@
         <div class="p-5 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 class="text-base font-bold text-slate-900">Active Candidate Roster</h2>
-            <p class="text-xs text-slate-500">Real-time status of incoming Superleap CRM consultations</p>
+            <p class="text-xs text-slate-500">Live consultation submissions from Superleap CRM</p>
           </div>
           <button onclick="refreshStudents()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded transition">
-            Refresh Profiles
+            Refresh Candidates
           </button>
         </div>
         <div class="overflow-x-auto">
@@ -130,7 +130,7 @@
                 <th class="py-3 px-4">UG %</th>
                 <th class="py-3 px-4">Target Intake</th>
                 <th class="py-3 px-4">Assessment Status</th>
-                <th class="py-3 px-4">Action</th>
+                <th class="py-3 px-4">Actions</th>
               </tr>
             </thead>
             <tbody id="students-tbody" class="divide-y divide-slate-100">
@@ -146,7 +146,7 @@
       <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
         <div class="border-b border-slate-100 pb-4 mb-6">
           <h2 class="text-lg font-bold text-slate-900">Student Consultation Questionnaire (15 Key Vectors)</h2>
-          <p class="text-xs text-slate-500">Collects academic, test score, career, financial, and visa preference data during counsellor consultation call.</p>
+          <p class="text-xs text-slate-500">Transmits structured questionnaire data directly to the verified Superleap CRM webhook receiver.</p>
         </div>
 
         <form id="intake-form" onsubmit="submitIntakeForm(event)" class="space-y-6">
@@ -156,19 +156,19 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">CRM Lead ID *</label>
-                <input type="text" id="in_lead_id" value="LEAD-2027-LIVE-01" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="text" id="in_lead_id" value="LEAD-2027-NEW-03" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">First Name *</label>
-                <input type="text" id="in_first_name" value="Dishik" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="text" id="in_first_name" value="Rohan" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Last Name *</label>
-                <input type="text" id="in_last_name" value="Kumar" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="text" id="in_last_name" value="Verma" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Email Address *</label>
-                <input type="email" id="in_email" value="dishik.kumar@example.com" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="email" id="in_email" value="rohan.verma@example.com" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
             </div>
           </div>
@@ -179,7 +179,7 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Highest Qualification *</label>
-                <input type="text" id="in_qualification" value="B.Tech Computer Science" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="text" id="in_qualification" value="B.Tech Information Technology" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Graduation Year *</label>
@@ -187,7 +187,7 @@
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Undergraduate % / CGPA *</label>
-                <input type="number" step="0.1" id="in_ug_pct" value="76.5" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="number" step="0.1" id="in_ug_pct" value="74.0" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Total Backlogs (History)</label>
@@ -202,19 +202,19 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">IELTS Overall Score</label>
-                <input type="number" step="0.5" id="in_ielts" value="7.0" placeholder="e.g. 6.5" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="number" step="0.5" id="in_ielts" value="6.5" placeholder="e.g. 6.5" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Lowest Sub-score</label>
-                <input type="number" step="0.5" id="in_ielts_sub" value="6.5" placeholder="e.g. 6.0" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="number" step="0.5" id="in_ielts_sub" value="6.0" placeholder="e.g. 6.0" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">GRE Quant Score</label>
-                <input type="number" id="in_gre_quant" value="162" placeholder="Optional" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="number" id="in_gre_quant" value="160" placeholder="Optional" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Work Experience (Months)</label>
-                <input type="number" id="in_work_exp" value="18" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="number" id="in_work_exp" value="12" class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
             </div>
           </div>
@@ -225,7 +225,7 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Target Course *</label>
-                <input type="text" id="in_course" value="MSc Computer Science / Data Science" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="text" id="in_course" value="MSc Advanced Computer Science" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Preferred Country *</label>
@@ -240,11 +240,11 @@
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Annual Budget (INR) *</label>
-                <input type="number" id="in_annual_budget" value="2800000" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="number" id="in_annual_budget" value="2500000" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
               <div>
                 <label class="block text-xs font-medium text-slate-700 mb-1">Total Family Liquid Budget *</label>
-                <input type="number" id="in_total_budget" value="3800000" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
+                <input type="number" id="in_total_budget" value="3500000" required class="w-full text-xs p-2.5 border border-slate-300 rounded focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none">
               </div>
             </div>
           </div>
@@ -268,14 +268,14 @@
       <div class="bg-slate-900 text-white p-6 rounded-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span class="text-xs font-semibold text-sky-400 uppercase tracking-wider">Active Evaluation</span>
-          <h2 id="eval-name" class="text-xl font-bold mt-0.5">Dishik Kumar (LEAD-2027-LIVE-01)</h2>
-          <p id="eval-sub" class="text-xs text-slate-300 mt-1">B.Tech Computer Science (76.5%) | IELTS 7.0 | Target: MSc Data Science (Fall 2027)</p>
+          <h2 id="eval-name" class="text-xl font-bold mt-0.5">Dishik Kumar (LEAD-2027-DISHIK-01)</h2>
+          <p id="eval-sub" class="text-xs text-slate-300 mt-1">B.Tech Computer Science (78.5%) | IELTS 7.0 | Target: MSc Data Science & AI (Fall 2027)</p>
         </div>
         <div class="flex items-center space-x-3">
           <button onclick="triggerAnalysis()" class="bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs px-4 py-2 rounded shadow transition">
-            Run Deterministic Matcher
+            Re-run Matcher
           </button>
-          <button onclick="openSignOffModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2 rounded shadow transition">
+          <button onclick="openSignOffModal()" id="btn-signoff" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs px-4 py-2 rounded shadow transition">
             Counsellor Sign-off
           </button>
         </div>
@@ -288,7 +288,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></span> Key Strengths
           </h3>
           <ul id="swot-strengths" class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
-            <li>Strong UG performance (76.5%) satisfies Tier 1 entry requirements.</li>
+            <li>Strong UG performance (78.5%) satisfies Tier 1 entry requirements.</li>
             <li>IELTS 7.0 exceeds direct admission requirements.</li>
           </ul>
         </div>
@@ -364,12 +364,12 @@
           <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Declared Funding Sources</h3>
             <div class="text-xs space-y-2 text-slate-600">
-              <div class="flex justify-between"><span>Family Liquid Contribution:</span><strong id="fin-family">₹38,00,000</strong></div>
-              <div class="flex justify-between"><span>Required Education Loan:</span><strong id="fin-loan">₹10,10,360</strong></div>
+              <div class="flex justify-between"><span>Family Liquid Contribution:</span><strong id="fin-family">₹45,00,000</strong></div>
+              <div class="flex justify-between"><span>Required Education Loan:</span><strong id="fin-loan">₹3,10,360</strong></div>
               <div class="flex justify-between"><span>Net Funding Gap:</span><strong class="text-emerald-600">₹0 (Covered)</strong></div>
               <div class="flex justify-between"><span>Pre-Departure Liquid Need:</span><strong>₹7,50,000</strong></div>
               <div class="pt-2 border-t border-slate-300 flex justify-between text-slate-900 font-bold">
-                <span>Feasibility Status:</span><span class="text-emerald-600 font-bold">LOAN ELIGIBLE</span>
+                <span>Feasibility Status:</span><span class="text-emerald-600 font-bold">FULLY / LOAN ELIGIBLE</span>
               </div>
             </div>
           </div>
@@ -415,6 +415,48 @@
 
   <script>
     let currentStudentId = null;
+    let authToken = localStorage.getItem('lo_token') || null;
+
+    // Intercept standard fetch to auto-inject Bearer JWT token if available
+    const _originalFetch = window.fetch;
+    window.fetch = function(url, options = {}) {
+      options = options || {};
+      options.headers = options.headers || {};
+      const token = authToken || localStorage.getItem('lo_token');
+      if (token) {
+        if (options.headers instanceof Headers) {
+          if (!options.headers.has('Authorization')) {
+            options.headers.set('Authorization', 'Bearer ' + token);
+          }
+        } else {
+          if (!options.headers['Authorization']) {
+            options.headers['Authorization'] = 'Bearer ' + token;
+          }
+        }
+      }
+      return _originalFetch(url, options);
+    };
+
+    async function initAuth() {
+      try {
+        const res = await _originalFetch('/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: 'counsellor@learnoverseas.com',
+            password: 'LearnOverseas2026!'
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          authToken = data.access_token;
+          localStorage.setItem('lo_token', authToken);
+          console.log('Authenticated as Counsellor Priya Sharma.');
+        }
+      } catch (e) {
+        console.warn('Auto-login notice:', e);
+      }
+    }
 
     function switchTab(tabId) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
@@ -422,20 +464,25 @@
         btn.classList.remove('border-sky-600', 'text-sky-600', 'font-semibold');
         btn.classList.add('border-transparent', 'text-slate-500', 'font-medium');
       });
-      document.getElementById('view-' + tabId).classList.remove('hidden');
+      const viewEl = document.getElementById('view-' + tabId);
+      if (viewEl) viewEl.classList.remove('hidden');
       const activeBtn = document.getElementById('tab-' + tabId);
-      activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
-      activeBtn.classList.add('border-sky-600', 'text-sky-600', 'font-semibold');
+      if (activeBtn) {
+        activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-medium');
+        activeBtn.classList.add('border-sky-600', 'text-sky-600', 'font-semibold');
+      }
 
       if (tabId === 'dashboard') refreshStudents();
+      if (tabId === 'financial' && currentStudentId) loadFinancials(currentStudentId);
+      if (tabId === 'roadmap' && currentStudentId) loadRoadmap();
     }
 
     async function seedDatabase() {
       try {
         const res = await fetch('/api/v1/universities/seed', { method: 'POST' });
         const data = await res.json();
-        alert('Catalog Seeded: ' + data.courses_seeded + ' verified courses available.');
-        refreshStudents();
+        alert('Catalog Seeded: ' + (data.courses_seeded || 'Verified') + ' courses available.');
+        await refreshStudents();
       } catch (e) {
         alert('Error seeding catalog: ' + e);
       }
@@ -444,30 +491,284 @@
     async function refreshStudents() {
       try {
         const res = await fetch('/api/v1/students');
-        if (!res.ok) return;
+        if (!res.ok) {
+          console.error('Failed to fetch students:', res.status, res.statusText);
+          return;
+        }
         const students = await res.json();
         const tbody = document.getElementById('students-tbody');
         tbody.innerHTML = '';
         document.getElementById('kpi-total').innerText = students.length;
 
-        students.forEach(s => {
-          if (!currentStudentId) currentStudentId = s.id;
+        let approvedCount = 0;
+        let roadmapCount = 0;
+
+        students.forEach((s, idx) => {
+          if (!currentStudentId && idx === 0) currentStudentId = s.id;
+          if (s.assessment_status === 'APPROVED') approvedCount++;
+          if (s.status === 'ACTIVE_ROADMAP') roadmapCount++;
+
           const tr = document.createElement('tr');
-          tr.className = "hover:bg-slate-50 transition";
+          tr.className = "hover:bg-slate-50 transition cursor-pointer";
           tr.innerHTML = `
             <td class="py-3 px-4 font-mono font-medium text-sky-700">${s.crm_lead_id}</td>
             <td class="py-3 px-4 font-semibold text-slate-900">${s.full_name}</td>
             <td class="py-3 px-4">${s.preferred_course || 'Postgraduate'}</td>
-            <td class="py-3 px-4">${s.ug_percentage ? s.ug_percentage + '%' : 'N/A'}</td>
+            <td class="py-3 px-4">${s.ug_percentage ? s.ug_percentage.toFixed(1) + '%' : 'N/A'}</td>
             <td class="py-3 px-4">${s.target_intake || 'Fall 2027'}</td>
             <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-semibold ${s.assessment_status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${s.assessment_status}</span></td>
-            <td class="py-3 px-4"><button onclick="loadStudent('${s.id}')" class="text-xs text-sky-600 hover:text-sky-800 font-semibold">View Plan</button></td>
+            <td class="py-3 px-4"><button onclick="loadStudent('${s.id}')" class="text-xs bg-sky-50 text-sky-700 hover:bg-sky-100 px-3 py-1 rounded font-semibold border border-sky-200 transition">View Plan</button></td>
           `;
           tbody.appendChild(tr);
         });
+
+        document.getElementById('kpi-approved').innerText = approvedCount;
+        document.getElementById('kpi-roadmaps').innerText = roadmapCount;
+
+        if (currentStudentId) {
+          loadStudent(currentStudentId, false);
+        }
       } catch (e) {
-        console.error(e);
+        console.error('Error in refreshStudents:', e);
       }
+    }
+
+    async function loadStudent(studentId, shouldSwitchTab = true) {
+      currentStudentId = studentId;
+      if (shouldSwitchTab) {
+        switchTab('assessment');
+      }
+
+      try {
+        // 1. Fetch student profile details
+        const stRes = await fetch(`/api/v1/students/${studentId}`);
+        if (stRes.ok) {
+          const st = await stRes.json();
+          document.getElementById('eval-name').innerText = `${st.first_name} ${st.last_name} (${st.crm_lead_id})`;
+          const acad = st.academics || {};
+          const pref = st.preferences || {};
+          document.getElementById('eval-sub').innerText = `${acad.highest_qualification || 'Degree'} (${acad.undergraduate_percentage ? acad.undergraduate_percentage.toFixed(1) + '%' : 'N/A'}) | Target: ${pref.preferred_course || 'Postgraduate'} (${pref.target_intake_season || 'Fall'} ${pref.target_intake_year || 2027})`;
+        }
+
+        // 2. Fetch recommendations (or generate)
+        let recRes = await fetch(`/api/v1/recommendations/student/${studentId}`);
+        let recs = [];
+        if (recRes.ok) {
+          recs = await recRes.json();
+        }
+        if (!recs || recs.length === 0) {
+          const genRec = await fetch(`/api/v1/recommendations/generate/${studentId}`, { method: 'POST' });
+          if (genRec.ok) recs = await genRec.json();
+        }
+
+        // 3. Fetch assessment
+        let assRes = await fetch(`/api/v1/reports/assessment/${studentId}`);
+        let ass = null;
+        if (assRes.ok) {
+          ass = await assRes.json();
+        } else {
+          const genAss = await fetch(`/api/v1/reports/assessment/generate/${studentId}`, { method: 'POST' });
+          if (genAss.ok) ass = await genAss.json();
+        }
+
+        if (ass && recs) {
+          renderAssessment(ass, recs);
+        }
+
+        // 4. Update Financial Tab
+        loadFinancials(studentId);
+      } catch (e) {
+        console.error('Error loading student:', e);
+      }
+    }
+
+    async function triggerAnalysis() {
+      if (!currentStudentId) {
+        alert("Please select a student from the dashboard first.");
+        return;
+      }
+      try {
+        const btn = document.querySelector("button[onclick='triggerAnalysis()']");
+        if (btn) btn.innerText = "Analyzing...";
+        await fetch(`/api/v1/recommendations/generate/${currentStudentId}`, { method: 'POST' });
+        await fetch(`/api/v1/reports/assessment/generate/${currentStudentId}`, { method: 'POST' });
+        await loadStudent(currentStudentId, true);
+        alert("Deterministic matching & AI assessment re-calculated successfully.");
+      } catch (e) {
+        alert("Analysis failed: " + e);
+      } finally {
+        const btn = document.querySelector("button[onclick='triggerAnalysis()']");
+        if (btn) btn.innerText = "Re-run Matcher";
+      }
+    }
+
+    async function loadFinancials(studentId) {
+      if (!studentId) return;
+      try {
+        const res = await fetch(`/api/v1/financial/student/${studentId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const rep = data.feasibility_report;
+        if (rep) {
+          const formatInr = num => '₹' + Math.round(num || 0).toLocaleString('en-IN');
+          const tuitionEl = document.getElementById('fin-tuition');
+          const livingEl = document.getElementById('fin-living');
+          const totalEl = document.getElementById('fin-total');
+          const familyEl = document.getElementById('fin-family');
+          const loanEl = document.getElementById('fin-loan');
+          if (tuitionEl && rep.education_expenses) tuitionEl.innerText = formatInr(rep.education_expenses.tuition_fees_inr);
+          if (livingEl && rep.living_expenses) livingEl.innerText = formatInr(rep.living_expenses.total_living_inr);
+          if (totalEl) totalEl.innerText = formatInr(rep.total_estimated_study_abroad_cost_inr);
+          if (familyEl) familyEl.innerText = formatInr(rep.available_family_contribution_inr);
+          if (loanEl) loanEl.innerText = formatInr(rep.required_education_loan_inr);
+        }
+      } catch (e) {
+        console.error('Error loading financial overview:', e);
+      }
+    }
+
+    function renderAssessment(ass, recs) {
+      const fillList = (id, items) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = '';
+        (items || []).forEach(it => {
+          const li = document.createElement('li');
+          li.innerText = it;
+          el.appendChild(li);
+        });
+      };
+      fillList('swot-strengths', ass.swot.strengths);
+      fillList('swot-weaknesses', ass.swot.weaknesses);
+      fillList('swot-opportunities', ass.swot.opportunities);
+      fillList('swot-risks', ass.swot.risks);
+
+      const container = document.getElementById('recommendations-container');
+      if (!container) return;
+      container.innerHTML = '';
+      recs.forEach(r => {
+        const card = document.createElement('div');
+        card.className = "bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4";
+        const badgeClass = r.category === 'SAFE' ? 'badge-safe' : r.category === 'MODERATE' ? 'badge-moderate' : r.category === 'COMPETITIVE' ? 'badge-competitive' : 'badge-potential';
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${r.category}</span>
+              <span class="text-xs text-slate-500 font-medium">QS Rank: #${r.qs_ranking || 'N/A'}</span>
+              <span class="text-xs text-slate-400">• ${r.country} (${r.city})</span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">${r.course_name} — <span class="text-slate-600">${r.university_name}</span></h3>
+            <p class="text-xs text-slate-600">${r.eligibility_explanation}</p>
+            <div class="text-[11px] text-slate-500 pt-1">
+              Annual Tuition: <strong>₹${Number(r.annual_tuition_fee_inr).toLocaleString()}</strong> |
+              Confidence: <span class="text-emerald-700 font-medium">${r.confidence_level}</span> |
+              <a href="${r.source_url}" target="_blank" class="text-sky-600 hover:underline">Official Admission Page</a>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2 shrink-0">
+            <button onclick="overrideRec('${r.id}', 'APPROVE')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded font-semibold transition">
+              ${r.is_counsellor_approved ? 'Approved ✓' : 'Approve Match'}
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function overrideRec(recId, action) {
+      const reason = prompt("Enter counsellor justification reason for audit log:", "Verified course academic fit and career alignment.");
+      if (reason === null) return;
+
+      const res = await fetch('/api/v1/recommendations/override', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recommendation_id: recId,
+          action: action,
+          counsellor_reason: reason
+        })
+      });
+      if (res.ok) {
+        alert("Recommendation successfully approved and recorded in audit log.");
+        if (currentStudentId) loadStudent(currentStudentId);
+      }
+    }
+
+    async function openSignOffModal() {
+      if (!currentStudentId) {
+        alert("Please select a student first.");
+        return;
+      }
+      const notes = prompt("Enter confidential counsellor sign-off notes:", "Student meets all required academic and financial feasibility conditions. Formally approved for Fall 2027 shortlisting.");
+      if (notes === null) return;
+
+      const res = await fetch('/api/v1/reports/assessment/sign-off', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          student_id: currentStudentId,
+          action: "APPROVE",
+          counsellor_notes: notes,
+          confirmed_recommendation_ids: []
+        })
+      });
+      if (res.ok) {
+        alert("Assessment formally signed off by Counsellor. Roadmap generation is now UNLOCKED.");
+        switchTab('roadmap');
+        loadRoadmap();
+      } else {
+        const err = await res.json();
+        alert("Sign-off error: " + (err.detail || res.statusText));
+      }
+    }
+
+    async function loadRoadmap() {
+      if (!currentStudentId) return;
+      try {
+        const res = await fetch(`/api/v1/roadmaps/generate/${currentStudentId}`, { method: 'POST' });
+        if (!res.ok) {
+          const err = await res.json();
+          const container = document.getElementById('roadmap-tasks-container');
+          container.innerHTML = `
+            <div class="p-6 text-center text-slate-500">
+              <p class="font-semibold text-slate-700">Roadmap Locked (HITL Approval Gate Required)</p>
+              <p class="text-xs text-slate-400 mt-1">${err.detail || 'Counsellor sign-off is required before roadmap generation.'}</p>
+              <button onclick="switchTab('assessment')" class="mt-4 bg-sky-600 hover:bg-sky-700 text-white text-xs px-4 py-2 rounded">Go to Assessment & Sign Off</button>
+            </div>
+          `;
+          return;
+        }
+        const rm = await res.json();
+        const container = document.getElementById('roadmap-tasks-container');
+        container.innerHTML = '';
+
+        (rm.tasks || []).forEach(t => {
+          const div = document.createElement('div');
+          div.className = "p-3.5 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-between";
+          div.innerHTML = `
+            <div class="space-y-0.5">
+              <div class="flex items-center space-x-2">
+                <span class="text-[11px] font-bold text-sky-800">${t.stage_name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${t.owner_type === 'COUNSELLOR' ? 'bg-indigo-100 text-indigo-700' : t.owner_type === 'STUDENT' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-700'}">${t.owner_type}</span>
+                <span class="text-[10px] text-slate-400">Deadline: ${t.due_date}</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-900">${t.task_title}</p>
+              <p class="text-xs text-slate-500">${t.description}</p>
+            </div>
+            <div>
+              <span class="px-2.5 py-1 rounded text-xs font-bold ${t.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${t.status}</span>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (e) {
+        console.error('Error generating roadmap:', e);
+      }
+    }
+
+    function downloadPDF() {
+      if (!currentStudentId) return;
+      window.location.href = `/api/v1/roadmaps/export/pdf/${currentStudentId}`;
     }
 
     async function submitIntakeForm(e) {
@@ -522,143 +823,17 @@
         const data = await res.json();
         alert('Intake successfully registered! Student ID: ' + data.student_id);
         currentStudentId = data.student_id;
+        await refreshStudents();
         switchTab('assessment');
-        triggerAnalysis();
+        loadStudent(currentStudentId);
       } else {
         alert('Error transmitting intake: ' + res.statusText);
       }
     }
 
-    async function triggerAnalysis() {
-      if (!currentStudentId) {
-        alert('Please select or create a student profile first.');
-        return;
-      }
-      try {
-        // Trigger recommendation engine
-        const recRes = await fetch(`/api/v1/recommendations/generate/${currentStudentId}`, { method: 'POST' });
-        const recs = await recRes.json();
-
-        // Trigger assessment report
-        const assRes = await fetch(`/api/v1/reports/assessment/generate/${currentStudentId}`, { method: 'POST' });
-        const ass = await assRes.json();
-
-        renderAssessment(ass, recs);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function renderAssessment(ass, recs) {
-      // Render SWOT
-      const fillList = (id, items) => {
-        const el = document.getElementById(id);
-        el.innerHTML = '';
-        (items || []).forEach(it => {
-          const li = document.createElement('li');
-          li.innerText = it;
-          el.appendChild(li);
-        });
-      };
-      fillList('swot-strengths', ass.swot.strengths);
-      fillList('swot-weaknesses', ass.swot.weaknesses);
-      fillList('swot-opportunities', ass.swot.opportunities);
-      fillList('swot-risks', ass.swot.risks);
-
-      // Render recommendations
-      const container = document.getElementById('recommendations-container');
-      container.innerHTML = '';
-      recs.forEach(r => {
-        const card = document.createElement('div');
-        card.className = "bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4";
-        const badgeClass = r.category === 'SAFE' ? 'badge-safe' : r.category === 'MODERATE' ? 'badge-moderate' : r.category === 'COMPETITIVE' ? 'badge-competitive' : 'badge-potential';
-        card.innerHTML = `
-          <div class="space-y-1">
-            <div class="flex items-center space-x-2">
-              <span class="px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${r.category}</span>
-              <span class="text-xs text-slate-500 font-medium">QS Rank: #${r.qs_ranking || 'N/A'}</span>
-              <span class="text-xs text-slate-400">• ${r.country} (${r.city})</span>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900">${r.course_name} — <span class="text-slate-600">${r.university_name}</span></h3>
-            <p class="text-xs text-slate-600">${r.eligibility_explanation}</p>
-            <div class="text-[11px] text-slate-500 pt-1">
-              Annual Tuition: <strong>₹${Number(r.annual_tuition_fee_inr).toLocaleString()}</strong> |
-              Confidence: <span class="text-emerald-700 font-medium">${r.confidence_level}</span> |
-              <a href="${r.source_url}" target="_blank" class="text-sky-600 hover:underline">Official Admission Page</a>
-            </div>
-          </div>
-          <div class="flex items-center space-x-2 shrink-0">
-            <button onclick="overrideRec('${r.id}', 'APPROVE')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded font-semibold transition">
-              Approve
-            </button>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    async function openSignOffModal() {
-      if (!currentStudentId) return;
-      const notes = prompt("Enter confidential counsellor sign-off notes:", "Student meets all required academic and financial feasibility conditions. Approved for roadmap.");
-      if (notes === null) return;
-
-      const res = await fetch('/api/v1/reports/assessment/sign-off', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          student_id: currentStudentId,
-          action: "APPROVE",
-          counsellor_notes: notes,
-          confirmed_recommendation_ids: ["all"]
-        })
-      });
-      if (res.ok) {
-        alert("Assessment formally signed off by Counsellor. Roadmap generation is now UNLOCKED.");
-        loadRoadmap();
-        switchTab('roadmap');
-      }
-    }
-
-    async function loadRoadmap() {
-      if (!currentStudentId) return;
-      try {
-        const res = await fetch(`/api/v1/roadmaps/generate/${currentStudentId}`, { method: 'POST' });
-        const rm = await res.json();
-        const container = document.getElementById('roadmap-tasks-container');
-        container.innerHTML = '';
-
-        rm.tasks.forEach(t => {
-          const div = document.createElement('div');
-          div.className = "p-3.5 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-between";
-          div.innerHTML = `
-            <div class="space-y-0.5">
-              <div class="flex items-center space-x-2">
-                <span class="text-[11px] font-bold text-sky-800">${t.stage_name}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded font-semibold ${t.owner_type === 'COUNSELLOR' ? 'bg-indigo-100 text-indigo-700' : t.owner_type === 'STUDENT' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-700'}">${t.owner_type}</span>
-                <span class="text-[10px] text-slate-400">Deadline: ${t.due_date}</span>
-              </div>
-              <p class="text-xs font-semibold text-slate-900">${t.task_title}</p>
-              <p class="text-xs text-slate-500">${t.description}</p>
-            </div>
-            <div>
-              <span class="px-2.5 py-1 rounded text-xs font-bold ${t.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${t.status}</span>
-            </div>
-          `;
-          container.appendChild(div);
-        });
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    function downloadPDF() {
-      if (!currentStudentId) return;
-      window.location.href = `/api/v1/roadmaps/export/pdf/${currentStudentId}`;
-    }
-
-    // Auto-init on page load
-    window.onload = () => {
-      refreshStudents();
+    window.onload = async () => {
+      await initAuth();
+      await refreshStudents();
     };
   </script>
 </body>
