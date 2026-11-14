@@ -912,7 +912,7 @@
     }
 
     // Archetype Selection
-    async function selectArchetype(type) {
+    async function selectArchetype(type, autoSubmit = true) {
       document.querySelectorAll('.archetype-btn').forEach(b => b.classList.remove('active'));
       const activeBtn = document.getElementById(`arch-${type}`);
       if (activeBtn) activeBtn.classList.add('active');
@@ -935,7 +935,9 @@
       document.getElementById('budget-hint').innerText = `${formatINR(data.budget)} available`;
 
       // In ONE CLICK: Submit and load results directly!
-      await executeConsultation(data);
+      if (autoSubmit) {
+        await executeConsultation(data);
+      }
     }
 
     // Form Submit Handler
@@ -1015,7 +1017,7 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-Superleap-Signature': 'sha256=counselor_portal'
+            'X-Superleap-Signature': 'counselor_portal'
           },
           body: JSON.stringify(payload)
         });
@@ -1023,6 +1025,16 @@
         if (res.ok) {
           const resData = await res.json();
           currentStudentId = resData.student_id;
+
+          if (!currentStudentId) {
+            const allStRes = await fetch('/api/v1/students', { headers: getAuthHeaders() });
+            if (allStRes.ok) {
+              const allSt = await allStRes.json();
+              const found = allSt.find(s => s.crm_lead_id === data.lead);
+              if (found) currentStudentId = found.id;
+            }
+          }
+
           showToast('Profile Processed', 'Generated admissions fit matrix and financial plan.');
           await loadStudentDetails(currentStudentId, data);
           
@@ -1031,7 +1043,9 @@
             document.getElementById('section-results').scrollIntoView({ behavior: 'smooth' });
           }, 150);
         } else {
-          showToast('Submission Error', 'Could not process profile.', 'error');
+          const errData = await res.json().catch(() => ({}));
+          console.error('Webhook response error:', res.status, errData);
+          showToast('Submission Error', errData.detail || 'Could not process profile.', 'error');
         }
 
       } catch (err) {
@@ -1582,8 +1596,23 @@
     // Initial Startup
     window.addEventListener('DOMContentLoaded', async () => {
       await initAuth();
-      // Pre-select Tech Scholar archetype by default
-      selectArchetype('tech');
+      try {
+        const stRes = await fetch('/api/v1/students', { headers: getAuthHeaders() });
+        if (stRes.ok) {
+          const students = await stRes.json();
+          const dishik = students.find(s => s.crm_lead_id === 'LEAD-2027-DISHIK-01');
+          if (dishik) {
+            await selectArchetype('tech', false);
+            currentStudentId = dishik.id;
+            await loadStudentDetails(currentStudentId, ARCHETYPES.tech);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Initial student lookup:', e);
+      }
+      // Fallback
+      await selectArchetype('tech', true);
     });
   </script>
 

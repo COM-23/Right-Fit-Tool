@@ -25,7 +25,7 @@ async def get_current_user(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Token does not contain subject.",
                 )
-            query = await db.execute(select(User).where(User.id == user_id))
+            query = await db.execute(select(User).where((User.id == user_id) | (User.email == user_id)))
             user = query.scalars().first()
             if not user:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
