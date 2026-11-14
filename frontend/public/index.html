@@ -56,7 +56,7 @@
     .lo-card {
       background: #FFFFFF;
       border: 1px solid #E5DCD4;
-      box-shadow: 0 4px 20px -2px rgba(60, 35, 20, 0.05);
+      box-shadow: 0 4px 20px -2px rgba(60, 35, 20, 0.04);
     }
     
     .lo-card-hover:hover {
@@ -66,15 +66,25 @@
     
     .lo-input {
       background: #FFFFFF;
-      border: 1.5px solid #E2D7CE;
+      border: 1.5px solid #E5DCD4;
       color: #1C1917;
       transition: all 0.2s ease;
     }
     
     .lo-input:focus {
       border-color: #FC7133;
-      box-shadow: 0 0 0 3px rgba(252, 113, 51, 0.15);
+      box-shadow: 0 0 0 3px rgba(252, 113, 51, 0.12);
       outline: none;
+    }
+
+    /* Remove browser default spin buttons for number inputs */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
     }
     
     input[type=range] {
@@ -101,7 +111,14 @@
 
     .roadmap-filter.active {
       background: #7DC1B1;
-      color: #0c2822;
+      color: #0C2822;
+      font-weight: 700;
+    }
+
+    .pill-select-item.active {
+      background: #FC7133;
+      color: #FFFFFF;
+      border-color: #FC7133;
       font-weight: 700;
     }
     
@@ -126,7 +143,7 @@
   <!-- Floating Toast Notifications -->
   <div id="toast-container" class="fixed bottom-24 right-6 z-50 flex flex-col space-y-2.5 pointer-events-none"></div>
 
-  <!-- ==================== 1. TOP HEADER BRAND & OPERATIONAL STRIP ==================== -->
+  <!-- ==================== 1. TOP HEADER BRAND & OPERATIONAL METRICS ==================== -->
   <header class="bg-white/95 backdrop-blur-md border-b border-[#E5DCD4] sticky top-0 z-40">
     
     <!-- Operational Metrics Strip (Section 15) -->
@@ -135,15 +152,15 @@
         <div class="flex items-center space-x-4">
           <span class="flex items-center space-x-1.5">
             <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-            <span>Decision Engine: <strong class="text-stone-900">Deterministic Rule Matching</strong></span>
+            <span>Decision Engine: <strong class="text-stone-900">Deterministic Rule Matching (Zero Hallucination)</strong></span>
           </span>
           <span class="hidden md:inline text-stone-400">•</span>
           <span class="hidden md:flex items-center space-x-1">
-            <span>Verified Courses: <strong class="text-stone-900 font-mono">14 Programs</strong></span>
+            <span>Verified Knowledge Base: <strong class="text-stone-900 font-mono">14 Programs</strong></span>
           </span>
           <span class="hidden lg:inline text-stone-400">•</span>
           <span class="hidden lg:flex items-center space-x-1">
-            <span>Branch Profiles: <strong class="text-stone-900 font-mono">4 Active</strong></span>
+            <span>Branch Intake Dossiers: <strong class="text-stone-900 font-mono">4 Active</strong></span>
           </span>
         </div>
         <div class="flex items-center space-x-3">
@@ -160,7 +177,7 @@
       
       <!-- Brand & Product -->
       <div class="flex items-center space-x-3.5">
-        <div class="w-10 h-10 rounded-xl bg-[#FC7133] text-white font-black text-base flex items-center justify-center shadow-md shadow-[#FC7133]/25 shrink-0">
+        <div class="w-10 h-10 rounded-2xl bg-[#FC7133] text-white font-black text-base flex items-center justify-center shadow-md shadow-[#FC7133]/25 shrink-0">
           LO
         </div>
         <div>
@@ -170,15 +187,15 @@
               Right Fit Studio Pro
             </span>
           </div>
-          <p class="text-[11px] text-stone-500 hidden sm:block">Intelligent University Recommendation, Profiling & Decision Support System</p>
+          <p class="text-[11px] text-stone-500 hidden sm:block">Intelligent Study-Abroad Decision-Support & University Recommendation Platform</p>
         </div>
       </div>
 
-      <!-- Counselor Persona & Quick Jump Actions -->
+      <!-- Counselor Persona & Actions -->
       <div class="flex items-center space-x-3">
         <div class="hidden sm:flex items-center space-x-2 text-xs bg-[#FAF6F2] border border-[#E5DCD4] px-3.5 py-1.5 rounded-full text-stone-700">
           <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-          <span>Counselor: <strong class="text-stone-900 font-semibold">Priya Sharma</strong> (Senior Admissions Advisor)</span>
+          <span>Admissions Advisor: <strong class="text-stone-900 font-semibold">Priya Sharma</strong> (Bangalore Central)</span>
         </div>
         
         <button onclick="scrollToForm()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer">
@@ -192,200 +209,256 @@
     </div>
   </header>
 
-  <!-- ==================== 2. MAIN WORKSPACE CONTAINER ==================== -->
+  <!-- ==================== 2. MAIN CONSULTATION WORKSPACE ==================== -->
   <main class="max-w-[1560px] mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-10">
 
-    <!-- ==================== SECTION 1: THE INTAKE FORM (FIRST THE FORM!) ==================== -->
-    <section id="section-form" class="space-y-4">
+    <!-- ==================== SECTION 1: ELEGANT CONSULTATION INTAKE ==================== -->
+    <section id="section-form" class="space-y-5">
       
       <!-- Section Title & Narrative -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5DCD4] pb-3">
         <div>
-          <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Step 1 • Student Consultation & Profiling</span>
-          <h2 class="text-xl font-extrabold text-stone-900">Structured Consultation Case Sheet (15-Vector Questionnaire)</h2>
-          <p class="text-xs text-stone-600 mt-0.5">Select a pre-configured candidate archetype below or enter live consultation details. Click the button to trigger full decision-support intelligence in one click.</p>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Stage 1 • Student Consultation & Profiling</span>
+          <h2 class="text-2xl font-black text-stone-900 tracking-tight">Candidate Consultation Intake</h2>
+          <p class="text-xs text-stone-600 mt-0.5">Click an archetype below for instant evaluation, or configure candidate parameters. One click reveals complete admissions, SWOT, and financial intelligence.</p>
         </div>
         <div class="shrink-0 flex items-center space-x-2">
-          <span class="text-xs text-stone-500 font-semibold">1-Click Candidate Archetypes:</span>
+          <span class="text-xs text-stone-500 font-bold uppercase tracking-wider text-[10px]">1-Click Candidate Archetypes:</span>
         </div>
       </div>
 
-      <!-- 1-Click Consultation Archetypes Bar -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <button type="button" onclick="selectArchetype('tech')" id="arch-tech" class="archetype-btn lo-card p-3.5 rounded-2xl text-left transition hover:border-[#FC7133] cursor-pointer">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-stone-900">Dishik Kumar</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">78.5%</span>
+      <!-- 1-Click Consultation Archetypes Bar (Tactile Cards) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        
+        <button type="button" onclick="selectArchetype('tech')" id="arch-tech" class="archetype-btn active lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+          <div class="flex items-center space-x-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-[#FC7133] text-white font-black text-xs flex items-center justify-center shrink-0">DK</div>
+            <div>
+              <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Dishik Kumar</span>
+              <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-DISHIK-01</span>
+            </div>
           </div>
-          <p class="text-[11px] text-stone-600">Tech Scholar • IELTS 7.0 Band</p>
-          <span class="text-[10px] text-[#FC7133] font-semibold mt-1 block">MSc Data Science & AI (UK)</span>
+          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">UG 78.5%</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">IELTS 7.0</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">₹45L Budget</span>
+          </div>
+          <span class="text-[11px] text-[#FC7133] font-bold block">MSc Data Science & AI • UK</span>
         </button>
 
-        <button type="button" onclick="selectArchetype('mech')" id="arch-mech" class="archetype-btn lo-card p-3.5 rounded-2xl text-left transition hover:border-[#FC7133] cursor-pointer">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-stone-900">Aarav Mehta</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-md font-bold bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">72.0%</span>
+        <button type="button" onclick="selectArchetype('mech')" id="arch-mech" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+          <div class="flex items-center space-x-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-[#3B5C82] text-white font-black text-xs flex items-center justify-center shrink-0">AM</div>
+            <div>
+              <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Aarav Mehta</span>
+              <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-AARAV-02</span>
+            </div>
           </div>
-          <p class="text-[11px] text-stone-600">Mechanical Engg • IELTS 6.5 Band</p>
-          <span class="text-[10px] text-[#FC7133] font-semibold mt-1 block">MSc Automotive Systems (DE)</span>
+          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">UG 72.0%</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">IELTS 6.5</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">₹30L Budget</span>
+          </div>
+          <span class="text-[11px] text-[#FC7133] font-bold block">MSc Automotive Systems • Germany</span>
         </button>
 
-        <button type="button" onclick="selectArchetype('ivy')" id="arch-ivy" class="archetype-btn lo-card p-3.5 rounded-2xl text-left transition hover:border-[#FC7133] cursor-pointer">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-stone-900">Ananya Sen</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">91.2%</span>
+        <button type="button" onclick="selectArchetype('ivy')" id="arch-ivy" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+          <div class="flex items-center space-x-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-[#246B5C] text-white font-black text-xs flex items-center justify-center shrink-0">AS</div>
+            <div>
+              <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Ananya Sen</span>
+              <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-ANANYA-03</span>
+            </div>
           </div>
-          <p class="text-[11px] text-stone-600">Ivy Aspirant • IELTS 8.0 Band</p>
-          <span class="text-[10px] text-[#FC7133] font-semibold mt-1 block">MSc Computing & ML (Oxbridge)</span>
+          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">UG 91.2%</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">IELTS 8.0</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">₹65L Budget</span>
+          </div>
+          <span class="text-[11px] text-[#FC7133] font-bold block">MSc Computing & ML • Oxbridge/UK</span>
         </button>
 
-        <button type="button" onclick="selectArchetype('borderline')" id="arch-borderline" class="archetype-btn lo-card p-3.5 rounded-2xl text-left transition hover:border-[#FC7133] cursor-pointer">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-bold text-stone-900">Rohan Verma</span>
-            <span class="text-[10px] px-2 py-0.5 rounded-md font-bold bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">59.5%</span>
+        <button type="button" onclick="selectArchetype('borderline')" id="arch-borderline" class="archetype-btn lo-card p-4 rounded-3xl text-left transition duration-200 hover:border-[#FC7133] cursor-pointer relative overflow-hidden group">
+          <div class="flex items-center space-x-3 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-[#F9D440] text-stone-900 font-black text-xs flex items-center justify-center shrink-0">RV</div>
+            <div>
+              <span class="text-xs font-extrabold text-stone-900 block group-hover:text-[#FC7133] transition">Rohan Verma</span>
+              <span class="text-[10px] text-stone-500 font-mono">LEAD-2027-ROHAN-04</span>
+            </div>
           </div>
-          <p class="text-[11px] text-stone-600">Borderline IELTS • 6.0 Band</p>
-          <span class="text-[10px] text-[#FC7133] font-semibold mt-1 block">MSc Applied CS (Germany Public)</span>
+          <div class="flex items-center space-x-1.5 text-[10px] mb-2 font-mono">
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">UG 59.5%</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">IELTS 6.0</span>
+            <span class="px-2 py-0.5 rounded-md font-bold bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">2 Backlogs</span>
+          </div>
+          <span class="text-[11px] text-[#FC7133] font-bold block">MSc Applied CS • Germany Public</span>
         </button>
+
       </div>
 
-      <!-- The Comprehensive 15-Vector Consultation Form -->
+      <!-- Sophisticated 2-Column Consultation Case Deck (Generous Spacing, Zero Clutter) -->
       <form id="intake-form" onsubmit="handleFormSubmit(event)" class="lo-card rounded-3xl p-6 sm:p-8 space-y-6">
         
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
           
-          <!-- Column 1: Academic Credentials (Section 4 Stage 1) -->
-          <div class="space-y-3.5">
-            <div class="flex items-center space-x-2 border-b border-[#E5DCD4] pb-2">
-              <span class="w-6 h-6 rounded-lg bg-[#FC7133]/10 text-[#FC7133] flex items-center justify-center font-bold text-xs">1</span>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-stone-800">Academic History</h3>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
+          <!-- LEFT WING: Academic Profile & Student Identity -->
+          <div class="space-y-6">
+            
+            <!-- Section Header -->
+            <div class="flex items-center space-x-3 border-b border-[#E5DCD4] pb-3">
+              <span class="w-7 h-7 rounded-xl bg-[#FC7133]/10 text-[#FC7133] flex items-center justify-center font-bold text-xs">1</span>
               <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">First Name *</label>
-                <input type="text" id="inp_first_name" required value="Dishik" class="lo-input w-full p-2 rounded-xl text-xs">
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Last Name *</label>
-                <input type="text" id="inp_last_name" required value="Kumar" class="lo-input w-full p-2 rounded-xl text-xs">
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-stone-900">Student Identity & Academic Credentials</h3>
+                <p class="text-[11px] text-stone-500">Transcripts, graduation scores, backlogs, and work experience</p>
               </div>
             </div>
 
+            <!-- Identity Inputs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">First Name *</label>
+                <input type="text" id="inp_first_name" required value="Dishik" class="lo-input w-full p-3 rounded-2xl text-xs font-semibold">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Last Name *</label>
+                <input type="text" id="inp_last_name" required value="Kumar" class="lo-input w-full p-3 rounded-2xl text-xs font-semibold">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Email Address *</label>
+                <input type="email" id="inp_email" required value="dishik.kumar@learnoverseas.demo" class="lo-input w-full p-3 rounded-2xl text-xs">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">CRM Lead Identifier *</label>
+                <input type="text" id="inp_lead_id" required value="LEAD-2027-DISHIK-01" class="lo-input w-full p-3 rounded-2xl text-xs font-mono font-bold text-[#FC7133]">
+              </div>
+            </div>
+
+            <!-- Academic Scores Pod -->
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-4">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-bold block">Academic Score Vectors</span>
+              
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">10th Standard %</label>
+                  <div class="relative">
+                    <input type="number" step="0.1" id="inp_tenth_pct" value="88.0" class="lo-input w-full p-2.5 pr-7 rounded-xl text-xs font-mono font-bold text-stone-900">
+                    <span class="absolute right-2.5 top-2.5 text-[10px] font-mono text-stone-400 font-bold">%</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">12th Standard %</label>
+                  <div class="relative">
+                    <input type="number" step="0.1" id="inp_twelfth_pct" value="84.5" class="lo-input w-full p-2.5 pr-7 rounded-xl text-xs font-mono font-bold text-stone-900">
+                    <span class="absolute right-2.5 top-2.5 text-[10px] font-mono text-stone-400 font-bold">%</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-[#FC7133] mb-1">Undergraduate % *</label>
+                  <div class="relative">
+                    <input type="number" step="0.1" id="inp_ug_pct" required value="78.5" class="lo-input w-full p-2.5 pr-7 rounded-xl text-xs font-mono font-black text-[#FC7133] border-[#FC7133]/40">
+                    <span class="absolute right-2.5 top-2.5 text-[10px] font-mono text-[#FC7133] font-bold">%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Backlogs & Work Exp -->
+              <div class="grid grid-cols-3 gap-3 pt-1">
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Active Backlogs</label>
+                  <input type="number" id="inp_active_backlogs" value="0" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono text-stone-900">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Total Backlogs</label>
+                  <input type="number" id="inp_backlogs" value="0" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono text-stone-900">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Work Experience</label>
+                  <div class="relative">
+                    <input type="number" id="inp_work_exp" value="18" class="lo-input w-full p-2.5 pr-8 rounded-xl text-xs font-mono font-bold text-stone-900">
+                    <span class="absolute right-2 top-2.5 text-[10px] font-mono text-stone-400">Mo</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Career Objective -->
             <div>
-              <label class="block text-[11px] font-semibold text-stone-700 mb-1">Email Address *</label>
-              <input type="email" id="inp_email" required value="dishik.kumar@learnoverseas.demo" class="lo-input w-full p-2 rounded-xl text-xs">
+              <label class="block text-xs font-bold text-stone-700 mb-1.5">Career Objective & Specialisation Focus</label>
+              <input type="text" id="inp_career" value="Senior Machine Learning Engineer in international tech hub" class="lo-input w-full p-3 rounded-2xl text-xs font-medium">
             </div>
 
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-stone-600 mb-1">10th %</label>
-                <input type="number" step="0.1" id="inp_tenth_pct" value="88.0" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-stone-600 mb-1">12th %</label>
-                <input type="number" step="0.1" id="inp_twelfth_pct" value="84.5" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-stone-600 mb-1">Undergrad % *</label>
-                <input type="number" step="0.1" id="inp_ug_pct" required value="78.5" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-stone-600 mb-1">Active Backlogs</label>
-                <input type="number" id="inp_active_backlogs" value="0" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-stone-600 mb-1">Total Backlogs History</label>
-                <input type="number" id="inp_backlogs" value="0" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[10px] font-semibold text-stone-600 mb-1">Gap Years</label>
-                <input type="number" step="0.5" id="inp_gap_years" value="0.0" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-stone-600 mb-1">Work Experience (Mo)</label>
-                <input type="number" id="inp_work_exp" value="18" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-            </div>
           </div>
 
-          <!-- Column 2: Standardized Examinations (Section 4 Stage 1) -->
-          <div class="space-y-3.5">
-            <div class="flex items-center space-x-2 border-b border-[#E5DCD4] pb-2">
-              <span class="w-6 h-6 rounded-lg bg-[#FC7133]/10 text-[#FC7133] flex items-center justify-center font-bold text-xs">2</span>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-stone-800">Examinations & Tests</h3>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
+          <!-- RIGHT WING: Examinations, Targets & Financial Capability -->
+          <div class="space-y-6">
+            
+            <!-- Section Header -->
+            <div class="flex items-center space-x-3 border-b border-[#E5DCD4] pb-3">
+              <span class="w-7 h-7 rounded-xl bg-[#7DC1B1]/15 text-[#246b5c] flex items-center justify-center font-bold text-xs">2</span>
               <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">English Test Type *</label>
-                <select id="inp_exam_type" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="IELTS">IELTS Academic</option>
-                  <option value="TOEFL">TOEFL iBT</option>
-                  <option value="PTE">PTE Academic</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Exam Status *</label>
-                <select id="inp_exam_status" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="COMPLETED">Completed</option>
-                  <option value="BOOKED">Booked</option>
-                  <option value="NOT_ATTEMPTED">Not Attempted</option>
-                </select>
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-stone-900">Tests, Study Targets & Financial Plan</h3>
+                <p class="text-[11px] text-stone-500">Language testing, destination country, family budget, and loan status</p>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <!-- Examination Desk -->
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-bold block">Standardized Test Desk</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">Verified Thresholds</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Language Test Type *</label>
+                  <select id="inp_exam_type" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer text-stone-900">
+                    <option value="IELTS">IELTS Academic</option>
+                    <option value="TOEFL">TOEFL iBT</option>
+                    <option value="PTE">PTE Academic</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Exam Status *</label>
+                  <select id="inp_exam_status" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer text-[#246b5c]">
+                    <option value="COMPLETED">Completed (Score in Hand)</option>
+                    <option value="BOOKED">Booked (Upcoming Date)</option>
+                    <option value="NOT_ATTEMPTED">Not Yet Attempted</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div>
+                  <label class="block text-[10px] font-bold text-[#FC7133] mb-1">Overall Band *</label>
+                  <input type="number" step="0.5" id="inp_ielts" required value="7.0" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-black text-[#FC7133] text-center">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-stone-600 mb-1">Min Sub-score</label>
+                  <input type="number" step="0.5" id="inp_subscore" value="6.5" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-bold text-stone-900 text-center">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-stone-600 mb-1">GRE Total</label>
+                  <input type="number" id="inp_gre" value="315" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-bold text-stone-900 text-center">
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-stone-600 mb-1">GRE Quant</label>
+                  <input type="number" id="inp_gre_quant" value="163" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-bold text-stone-900 text-center">
+                </div>
+              </div>
+            </div>
+
+            <!-- Program Target & Destination -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Overall Band / Score *</label>
-                <input type="number" step="0.5" id="inp_ielts" required value="7.0" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-bold text-[#246b5c]">
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Target Course Title *</label>
+                <input type="text" id="inp_course" required value="MSc Data Science & Artificial Intelligence" class="lo-input w-full p-3 rounded-2xl text-xs font-semibold">
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Min Sub-score</label>
-                <input type="number" step="0.5" id="inp_subscore" value="6.5" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">GRE Score (Optional)</label>
-                <input type="number" id="inp_gre" value="315" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">GRE Quant Score</label>
-                <input type="number" id="inp_gre_quant" value="163" class="lo-input w-full p-2 rounded-xl text-xs font-mono">
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-700 mb-1">CRM Lead Identifier *</label>
-              <input type="text" id="inp_lead_id" required value="LEAD-2027-DISHIK-01" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-semibold">
-              <span class="text-[10px] text-stone-500 mt-1 block">Superleap CRM Lead Synchronization Token</span>
-            </div>
-          </div>
-
-          <!-- Column 3: Degree & Career Preferences (Section 4 Stage 1) -->
-          <div class="space-y-3.5">
-            <div class="flex items-center space-x-2 border-b border-[#E5DCD4] pb-2">
-              <span class="w-6 h-6 rounded-lg bg-[#FC7133]/10 text-[#FC7133] flex items-center justify-center font-bold text-xs">3</span>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-stone-800">Course & Destination</h3>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-700 mb-1">Target Course Title *</label>
-              <input type="text" id="inp_course" required value="MSc Data Science & Artificial Intelligence" class="lo-input w-full p-2 rounded-xl text-xs">
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Primary Destination *</label>
-                <select id="inp_country" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Primary Destination *</label>
+                <select id="inp_country" class="lo-input w-full p-3 rounded-2xl text-xs font-bold text-[#FC7133] cursor-pointer">
                   <option value="United Kingdom">United Kingdom</option>
                   <option value="Germany">Germany</option>
                   <option value="Ireland">Ireland</option>
@@ -394,94 +467,54 @@
                   <option value="Canada">Canada</option>
                 </select>
               </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Target Intake *</label>
-                <select id="inp_intake" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="FALL">Fall 2027</option>
-                  <option value="SPRING">Spring 2027</option>
-                </select>
+            </div>
+
+            <!-- Financials & Living Setup -->
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-3.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-bold block">Financial Capacity & Living</span>
+                <span id="budget-hint" class="text-[11px] font-mono font-bold text-[#246b5c]">₹45.0 Lakhs available</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Liquid Family Budget (INR) *</label>
+                  <input type="number" id="inp_budget" required value="4500000" oninput="document.getElementById('budget-hint').innerText = formatINR(this.value) + ' available'" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-black text-stone-900">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-stone-700 mb-1">Education Loan Path</label>
+                  <select id="inp_loan_req" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer text-stone-900">
+                    <option value="YES">Education Loan Required</option>
+                    <option value="NO">100% Self-Funded (No Loan)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block text-[10px] font-bold text-stone-600 mb-1">Property Collateral</label>
+                  <select id="inp_collateral" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
+                    <option value="YES">Available (SBI / Secured)</option>
+                    <option value="NO">None (Unsecured NBFC)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-stone-600 mb-1">Housing Preference</label>
+                  <select id="inp_housing" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
+                    <option value="PBSA">Private Student Housing (PBSA)</option>
+                    <option value="ON_CAMPUS">University On-Campus Hall</option>
+                    <option value="SHARED">Shared Private Apartment</option>
+                  </select>
+                </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">University Type</label>
-                <select id="inp_uni_type" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="ANY">Any Type</option>
-                  <option value="PUBLIC">Public / State</option>
-                  <option value="RESEARCH_INTENSIVE">Research Intensive</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Course Duration</label>
-                <select id="inp_duration" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="ONE_YEAR">1 Year (Fast-Track)</option>
-                  <option value="TWO_YEAR">2 Years (With Co-op)</option>
-                  <option value="ANY">Any Duration</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-700 mb-1">Career Objective</label>
-              <input type="text" id="inp_career" value="Senior Machine Learning Engineer in international tech hub" class="lo-input w-full p-2 rounded-xl text-xs">
-            </div>
-          </div>
-
-          <!-- Column 4: Financial Capacity & Sponsorship (Section 4 & 8) -->
-          <div class="space-y-3.5">
-            <div class="flex items-center space-x-2 border-b border-[#E5DCD4] pb-2">
-              <span class="w-6 h-6 rounded-lg bg-[#FC7133]/10 text-[#FC7133] flex items-center justify-center font-bold text-xs">4</span>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-stone-800">Financials & Living</h3>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-700 mb-1">Total Family Budget (INR) *</label>
-              <input type="number" id="inp_budget" required value="4500000" class="lo-input w-full p-2 rounded-xl text-xs font-mono font-bold">
-              <span id="budget-hint" class="text-[10px] text-stone-500 mt-1 block">₹45.0 Lakhs declared liquid funds</span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Loan Requirement</label>
-                <select id="inp_loan_req" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="YES">Required</option>
-                  <option value="NO">Self-Funded Only</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-stone-700 mb-1">Property Collateral</label>
-                <select id="inp_collateral" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                  <option value="YES">Available (Secured)</option>
-                  <option value="NO">None (Unsecured)</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-700 mb-1">Financial Sponsor Type</label>
-              <select id="inp_sponsor" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                <option value="PARENTS">Parents Sponsored</option>
-                <option value="SELF">Self-Funded</option>
-                <option value="EDUCATION_LOAN">Bank Education Loan</option>
-                <option value="GOVERNMENT">Government Subsidy / Scheme</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-stone-700 mb-1">Housing Preference</label>
-              <select id="inp_housing" class="lo-input w-full p-2 rounded-xl text-xs font-semibold cursor-pointer">
-                <option value="PBSA">Private Student Housing (PBSA)</option>
-                <option value="ON_CAMPUS">University On-Campus Hall</option>
-                <option value="SHARED">Shared Private Apartment</option>
-              </select>
-            </div>
           </div>
 
         </div>
 
         <!-- Submit Action Bar: 1-Click Execution -->
-        <div class="pt-4 border-t border-[#E5DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="pt-5 border-t border-[#E5DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center space-x-2 text-xs text-stone-600">
             <svg class="w-4 h-4 text-[#7DC1B1]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
@@ -489,8 +522,8 @@
             <span>Evidence-Based University Matching, SWOT Assessment & Strategic Financial Planning</span>
           </div>
 
-          <button type="submit" id="btn-submit-form" class="bg-[#FC7133] hover:bg-[#e85f22] text-white font-extrabold text-sm px-8 py-3.5 rounded-2xl shadow-lg shadow-[#FC7133]/25 transition flex items-center justify-center space-x-2 cursor-pointer">
-            <span>Analyze Profile & Reveal All Details</span>
+          <button type="submit" id="btn-submit-form" class="bg-[#FC7133] hover:bg-[#e85f22] text-white font-extrabold text-sm px-9 py-4 rounded-2xl shadow-xl shadow-[#FC7133]/25 transition flex items-center justify-center space-x-2.5 cursor-pointer">
+            <span>Analyze Student Profile & Reveal Advisory Dossier</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path>
             </svg>
@@ -529,7 +562,7 @@
                 <span class="text-stone-400">•</span>
                 <span>Destination: <strong id="res-target-country" class="text-[#FC7133] font-bold">United Kingdom</strong></span>
                 <span class="text-stone-400">•</span>
-                <span>Intake: <strong id="res-intake-badge" class="text-stone-900 font-semibold">Fall 2027</strong></span>
+                <span>Intake: <strong class="text-stone-900 font-semibold">Fall 2027</strong></span>
               </p>
             </div>
           </div>
@@ -565,9 +598,9 @@
             <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-semibold block">English Proficiency</span>
             <div class="flex items-baseline space-x-1.5 mt-1">
               <strong id="metric-ielts" class="text-xl font-extrabold text-[#FC7133] font-mono">7.0 Band</strong>
-              <span id="metric-exam-name" class="text-xs text-stone-500 font-medium">IELTS</span>
+              <span class="text-xs text-stone-500 font-medium">IELTS</span>
             </div>
-            <span id="metric-exam-status" class="text-[10px] text-[#246b5c] font-semibold mt-1 block">All Sub-Scores >= 6.5</span>
+            <span class="text-[10px] text-[#246b5c] font-semibold mt-1 block">All Sub-Scores >= 6.5</span>
           </div>
 
           <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4]">
@@ -583,7 +616,7 @@
             <div class="flex items-baseline space-x-1.5 mt-1">
               <strong id="metric-confidence" class="text-xl font-extrabold text-[#FC7133] font-mono">92% Match</strong>
             </div>
-            <span id="metric-match-dist" class="text-[10px] text-[#246b5c] font-semibold mt-1 block">4 Safe • 6 Target Programs</span>
+            <span class="text-[10px] text-[#246b5c] font-semibold mt-1 block">4 Safe • 6 Target Programs</span>
           </div>
 
         </div>
@@ -743,7 +776,7 @@
           <!-- Dynamically populated cards -->
         </div>
 
-        <!-- Dedicated Profile Improvement Analysis Dossier (Section 6B) -->
+        <!-- Dedicated Profile Improvement Remediation Dossier (Section 6B) -->
         <div class="lo-card rounded-3xl p-6 sm:p-7 space-y-4 bg-gradient-to-br from-white to-[#FAF6F2]">
           <div class="border-b border-[#E5DCD4] pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
@@ -1050,16 +1083,16 @@
           
           <!-- Intelligence Tabs Switcher -->
           <div class="flex items-center space-x-1.5 bg-[#FAF6F2] p-1 rounded-2xl border border-[#E5DCD4] text-xs font-bold overflow-x-auto">
-            <button onclick="switchIntelTab('imm')" id="tab-imm" class="intel-tab active px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0">
+            <button onclick="switchIntelTab('imm')" id="tab-imm" class="intel-tab active px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
               Immigration & Stay-Back
             </button>
-            <button onclick="switchIntelTab('work')" id="tab-work" class="intel-tab text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0">
+            <button onclick="switchIntelTab('work')" id="tab-work" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
               Part-Time Work Rights
             </button>
-            <button onclick="switchIntelTab('acc')" id="tab-acc" class="intel-tab text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0">
+            <button onclick="switchIntelTab('acc')" id="tab-acc" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
               Accommodation Benchmarks
             </button>
-            <button onclick="switchIntelTab('gov')" id="tab-gov" class="intel-tab text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0">
+            <button onclick="switchIntelTab('gov')" id="tab-gov" class="intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0">
               Government Schemes (India)
             </button>
           </div>
@@ -1229,7 +1262,7 @@
     <div class="max-w-[1560px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       
       <div class="flex items-center space-x-4">
-        <div class="w-10 h-10 rounded-xl bg-[#FC7133]/10 text-[#FC7133] border border-[#FC7133]/30 flex items-center justify-center font-black text-sm shrink-0">
+        <div class="w-10 h-10 rounded-2xl bg-[#FC7133]/10 text-[#FC7133] border border-[#FC7133]/30 flex items-center justify-center font-black text-sm shrink-0">
           <span id="dock-count">3</span>
         </div>
         <div>
@@ -1320,9 +1353,9 @@
         gap: 0.0, work_exp: 18, exam_type: 'IELTS', exam_status: 'COMPLETED',
         ielts: 7.0, subscore: 6.5, gre: 315, gre_quant: 163,
         course: 'MSc Data Science & Artificial Intelligence',
-        country: 'United Kingdom', intake: 'FALL', uni_type: 'RESEARCH_INTENSIVE',
-        duration: 'ONE_YEAR', career: 'Senior Machine Learning Engineer in international tech hub',
-        budget: 4500000, loan_req: 'YES', collateral: 'YES', sponsor: 'PARENTS', housing: 'PBSA'
+        country: 'United Kingdom', intake: 'FALL',
+        budget: 4500000, loan_req: 'YES', collateral: 'YES', housing: 'PBSA',
+        career: 'Senior Machine Learning Engineer in international tech hub'
       },
       mech: {
         first: 'Aarav', last: 'Mehta', email: 'aarav.mehta@example.com',
@@ -1330,9 +1363,9 @@
         gap: 1.0, work_exp: 24, exam_type: 'IELTS', exam_status: 'COMPLETED',
         ielts: 6.5, subscore: 6.0, gre: 310, gre_quant: 160,
         course: 'MSc Automotive & Mechanical Systems',
-        country: 'Germany', intake: 'FALL', uni_type: 'PUBLIC',
-        duration: 'TWO_YEAR', career: 'Powertrain Simulation Engineer in German automotive sector',
-        budget: 3000000, loan_req: 'YES', collateral: 'YES', sponsor: 'PARENTS', housing: 'SHARED'
+        country: 'Germany', intake: 'FALL',
+        budget: 3000000, loan_req: 'YES', collateral: 'YES', housing: 'SHARED',
+        career: 'Powertrain Simulation Engineer in German automotive sector'
       },
       ivy: {
         first: 'Ananya', last: 'Sen', email: 'ananya.sen@example.com',
@@ -1340,9 +1373,9 @@
         gap: 0.0, work_exp: 12, exam_type: 'IELTS', exam_status: 'COMPLETED',
         ielts: 8.0, subscore: 7.5, gre: 330, gre_quant: 168,
         course: 'MSc Computing & Machine Learning',
-        country: 'United Kingdom', intake: 'FALL', uni_type: 'RESEARCH_INTENSIVE',
-        duration: 'ONE_YEAR', career: 'AI Research Scientist at frontier AI lab',
-        budget: 6500000, loan_req: 'NO', collateral: 'YES', sponsor: 'SELF', housing: 'ON_CAMPUS'
+        country: 'United Kingdom', intake: 'FALL',
+        budget: 6500000, loan_req: 'NO', collateral: 'YES', housing: 'ON_CAMPUS',
+        career: 'AI Research Scientist at frontier AI lab'
       },
       borderline: {
         first: 'Rohan', last: 'Verma', email: 'rohan.verma@example.com',
@@ -1350,9 +1383,9 @@
         gap: 2.0, work_exp: 6, exam_type: 'IELTS', exam_status: 'COMPLETED',
         ielts: 6.0, subscore: 5.5, gre: 298, gre_quant: 152,
         course: 'MSc Applied Computer Science',
-        country: 'Germany', intake: 'FALL', uni_type: 'PUBLIC',
-        duration: 'TWO_YEAR', career: 'Full Stack Software Developer in European SME',
-        budget: 2200000, loan_req: 'YES', collateral: 'NO', sponsor: 'PARENTS', housing: 'SHARED'
+        country: 'Germany', intake: 'FALL',
+        budget: 2200000, loan_req: 'YES', collateral: 'NO', housing: 'SHARED',
+        career: 'Full Stack Software Developer in European SME'
       }
     };
 
@@ -1438,7 +1471,6 @@
       document.getElementById('inp_ug_pct').value = data.ug;
       document.getElementById('inp_active_backlogs').value = 0;
       document.getElementById('inp_backlogs').value = data.backlogs;
-      document.getElementById('inp_gap_years').value = data.gap;
       document.getElementById('inp_work_exp').value = data.work_exp;
       document.getElementById('inp_exam_type').value = data.exam_type;
       document.getElementById('inp_exam_status').value = data.exam_status;
@@ -1448,16 +1480,12 @@
       document.getElementById('inp_gre_quant').value = data.gre_quant;
       document.getElementById('inp_course').value = data.course;
       document.getElementById('inp_country').value = data.country;
-      document.getElementById('inp_intake').value = data.intake;
-      document.getElementById('inp_uni_type').value = data.uni_type;
-      document.getElementById('inp_duration').value = data.duration;
       document.getElementById('inp_career').value = data.career;
       document.getElementById('inp_budget').value = data.budget;
       document.getElementById('inp_loan_req').value = data.loan_req;
       document.getElementById('inp_collateral').value = data.collateral;
-      document.getElementById('inp_sponsor').value = data.sponsor;
       document.getElementById('inp_housing').value = data.housing;
-      document.getElementById('budget-hint').innerText = `${formatINR(data.budget)} declared liquid funds`;
+      document.getElementById('budget-hint').innerText = `${formatINR(data.budget)} available`;
 
       // In ONE CLICK: Execute full intake and reveal recommendations!
       if (autoSubmit) {
@@ -1478,7 +1506,7 @@
         ug: parseFloat(document.getElementById('inp_ug_pct').value),
         active_backlogs: parseInt(document.getElementById('inp_active_backlogs').value) || 0,
         backlogs: parseInt(document.getElementById('inp_backlogs').value) || 0,
-        gap: parseFloat(document.getElementById('inp_gap_years').value) || 0.0,
+        gap: 0.0,
         work_exp: parseInt(document.getElementById('inp_work_exp').value) || 0,
         exam_type: document.getElementById('inp_exam_type').value,
         exam_status: document.getElementById('inp_exam_status').value,
@@ -1488,14 +1516,11 @@
         gre_quant: parseInt(document.getElementById('inp_gre_quant').value) || 160,
         course: document.getElementById('inp_course').value,
         country: document.getElementById('inp_country').value,
-        intake: document.getElementById('inp_intake').value,
-        uni_type: document.getElementById('inp_uni_type').value,
-        duration: document.getElementById('inp_duration').value,
+        intake: 'FALL',
         career: document.getElementById('inp_career').value,
         budget: parseFloat(document.getElementById('inp_budget').value),
         loan_req: document.getElementById('inp_loan_req').value,
         collateral: document.getElementById('inp_collateral').value,
-        sponsor: document.getElementById('inp_sponsor').value,
         housing: document.getElementById('inp_housing').value
       };
       await executeConsultation(data);
@@ -1546,11 +1571,11 @@
           ],
           preferences: {
             preferred_course: data.course,
-            target_intake_season: data.intake || "FALL",
+            target_intake_season: "FALL",
             target_intake_year: 2027,
             preferred_countries: [data.country],
-            preferred_university_type: data.uni_type || "ANY",
-            preferred_course_duration: data.duration || "ANY",
+            preferred_university_type: "RESEARCH_INTENSIVE",
+            preferred_course_duration: "ONE_YEAR",
             career_objectives: data.career
           },
           financials: {
@@ -1559,7 +1584,7 @@
             loan_required: data.loan_req === "YES",
             loan_eligibility_status: data.loan_req === "YES" ? "PRE_APPROVED" : "ELIGIBLE",
             has_property_collateral: data.collateral === "YES",
-            financial_sponsor: data.sponsor || "PARENTS"
+            financial_sponsor: "PARENTS"
           },
           personal_preferences: {
             accommodation_preference: data.housing || "SHARED_STUDENT_APARTMENT",
@@ -1608,7 +1633,7 @@
         showToast('Error', 'Failed to connect to matching service.', 'error');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = `<span>Analyze Profile & Reveal All Details</span><svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>`;
+        submitBtn.innerHTML = `<span>Analyze Student Profile & Reveal Advisory Dossier</span><svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>`;
       }
     }
 
@@ -2025,9 +2050,9 @@
     // Additional Intelligence Tabs (Section 9)
     function switchIntelTab(tab) {
       document.querySelectorAll('.intel-tab').forEach(t => {
-        t.className = 'intel-tab text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0';
+        t.className = 'intel-tab text-stone-600 hover:text-stone-900 px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0';
       });
-      document.getElementById(`tab-${tab}`).className = 'intel-tab active px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0';
+      document.getElementById(`tab-${tab}`).className = 'intel-tab active px-3.5 py-2 rounded-xl transition cursor-pointer shrink-0';
 
       ['imm', 'work', 'acc', 'gov'].forEach(p => {
         const el = document.getElementById(`panel-${p}`);
