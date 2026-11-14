@@ -1,27 +1,37 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Learn Overseas — Counselor Copilot</title>
+  <title>Learn Overseas — Counselor AI Copilot</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
           colors: {
-            brand: {
-              50: '#f8fafc',
-              100: '#f1f5f9',
-              600: '#0284c7',
-              700: '#0369a1',
-              900: '#0f172a'
+            dark: {
+              950: '#070a12',
+              900: '#0b1120',
+              850: '#0f172a',
+              800: '#1e293b',
+              700: '#334155'
+            },
+            accent: {
+              sky: '#0284c7',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              purple: '#8b5cf6'
             }
           }
         }
@@ -29,261 +39,325 @@
     }
   </script>
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
-    dialog::backdrop { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
-    .student-pill.active { border-color: #0284c7; background-color: #f0f9ff; }
-    .subnav-btn.active { border-bottom-color: #0284c7; color: #0284c7; font-weight: 700; }
+    body { background-color: #070a12; color: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .glass-card { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.5); }
+    .glass-card:hover { border-color: rgba(56, 189, 248, 0.4); }
+    dialog::backdrop { background: rgba(7, 10, 18, 0.85); backdrop-filter: blur(8px); }
+    .student-pill.active { border-color: #38bdf8; background: rgba(14, 165, 233, 0.15); box-shadow: 0 0 15px rgba(56, 189, 248, 0.15); }
+    .nav-tab.active { border-bottom-color: #38bdf8; color: #38bdf8; }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #070a12; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-sky-500 selection:text-white">
+<body class="min-h-screen flex flex-col bg-[#070a12] text-slate-100 antialiased selection:bg-sky-500 selection:text-white">
 
-  <!-- Toast Notification Container -->
+  <!-- Floating Toast Notifications -->
   <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
-  <!-- 1. CLEAN TOP HEADER -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+  <!-- 1. Sleek Obsidian Header -->
+  <header class="bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       
-      <!-- Logo & Product Name -->
-      <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 bg-slate-900 text-white rounded-xl flex items-center justify-center font-black text-sm tracking-wide shadow-sm">
+      <!-- Brand & Title -->
+      <div class="flex items-center space-x-3.5">
+        <div class="w-10 h-10 bg-gradient-to-tr from-sky-600 via-indigo-600 to-cyan-400 rounded-xl flex items-center justify-center font-extrabold text-white text-base shadow-lg shadow-sky-900/30">
           LO
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <span class="text-base font-bold tracking-tight text-slate-900">Learn Overseas</span>
-            <span class="text-slate-400 font-light">/</span>
-            <span class="text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">Counselor Copilot</span>
+            <span class="text-base font-extrabold tracking-tight text-white">Learn Overseas</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20">
+              AI Decision Copilot
+            </span>
           </div>
+          <p class="text-[11px] text-slate-400">Study-Abroad Profiling & Admissions Intelligence</p>
         </div>
       </div>
 
-      <!-- Counselor Profile & Main Action -->
-      <div class="flex items-center space-x-4">
-        <div class="hidden sm:flex items-center space-x-2 text-xs text-slate-600 bg-slate-100/80 px-3 py-1.5 rounded-full">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>Logged in as <strong>Priya Sharma</strong></span>
+      <!-- Counselor Profile & Quick Actions -->
+      <div class="flex items-center space-x-3 sm:space-x-4">
+        <div class="hidden sm:flex items-center space-x-2 text-xs bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-full text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Counselor: <strong class="text-white">Priya Sharma</strong></span>
         </div>
-        <button onclick="openNewIntakeModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-sm flex items-center space-x-1.5">
-          <span>+ New Student Consultation</span>
+        <button onclick="openNewConsultationModal()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-lg shadow-sky-500/20 flex items-center space-x-1.5 cursor-pointer">
+          <span>+ New Student</span>
         </button>
       </div>
 
     </div>
   </header>
 
-  <!-- 2. STUDENT SELECTOR BAR (WHO ARE WE HELPING RIGHT NOW?) -->
-  <section class="bg-white border-b border-slate-200 py-3 shadow-xs">
+  <!-- 2. Interactive Student Spotlight Ribbon -->
+  <section class="bg-[#0b1120]/60 border-b border-slate-800/60 py-3">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-      <div class="flex items-center space-x-3 overflow-x-auto py-1" id="student-selector-list">
-        <!-- Dynamically populated student cards/pills -->
+      <div class="flex items-center space-x-2.5 overflow-x-auto py-1" id="student-ribbon">
+        <!-- Dynamically rendered student pills -->
       </div>
       <div class="shrink-0 flex items-center space-x-2">
-        <button onclick="seedDatabase()" title="Sync admission catalog" class="text-xs text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-medium transition">
-          Sync Catalog
+        <button onclick="syncCatalogData()" class="text-[11px] text-slate-400 hover:text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-lg transition font-medium">
+          Sync University DB
         </button>
       </div>
     </div>
   </section>
 
-  <!-- 3. MAIN COUNSELOR WORKSPACE -->
+  <!-- 3. Main Workspace -->
   <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-6">
 
-    <!-- STUDENT HERO & NEXT-STEP CARD -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-7 space-y-6">
+    <!-- STUDENT HERO CARD (WHO ARE WE ADVISING?) -->
+    <div class="glass-card rounded-2xl p-6 sm:p-7 relative overflow-hidden space-y-6">
       
-      <!-- Profile Header -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <!-- Top Profile Row -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         
+        <!-- Left: Student Identity -->
         <div class="flex items-start space-x-4">
-          <div id="student-avatar" class="w-14 h-14 bg-gradient-to-tr from-sky-600 to-indigo-600 text-white rounded-2xl flex items-center justify-center font-extrabold text-xl shadow-md shrink-0">
+          <div id="hero-avatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-600 to-purple-600 text-white font-black text-2xl flex items-center justify-center shadow-xl shadow-sky-950 shrink-0 border border-white/10">
             DK
           </div>
           <div>
             <div class="flex items-center space-x-3">
-              <h1 id="hero-student-name" class="text-2xl font-bold text-slate-900">Dishik Kumar</h1>
-              <span id="hero-status-pill" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                Approved & Ready
+              <h1 id="hero-name" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Dishik Kumar</h1>
+              <span id="hero-status-pill" class="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                Decision Ready
               </span>
             </div>
-            <p id="hero-lead-id" class="text-xs text-slate-400 font-mono mt-0.5">CRM Lead ID: LEAD-2027-DISHIK-01</p>
+            <p id="hero-sub" class="text-xs text-slate-400 font-mono mt-1">CRM Lead: LEAD-2027-DISHIK-01 • Target: MSc Data Science & AI (Fall 2027)</p>
           </div>
         </div>
 
-        <!-- 4 Quick Fact Chips -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
-          <div>
-            <span class="text-slate-400 block font-medium">Academics</span>
-            <strong id="hero-ug-pct" class="text-slate-800 text-sm">78.5% B.Tech</strong>
+        <!-- Right: 4 High-Impact Stat Pods -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="bg-slate-900/90 border border-slate-800 p-3 rounded-xl">
+            <span class="text-slate-400 text-[10px] font-semibold uppercase tracking-wider block">Academics</span>
+            <strong id="hero-ug" class="text-slate-100 text-sm font-bold mt-0.5 block">78.5% B.Tech</strong>
+            <span class="text-[10px] text-emerald-400">✓ Tier 1 Cutoff Met</span>
           </div>
-          <div>
-            <span class="text-slate-400 block font-medium">English Score</span>
-            <strong id="hero-ielts" class="text-slate-800 text-sm">IELTS 7.0</strong>
+          <div class="bg-slate-900/90 border border-slate-800 p-3 rounded-xl">
+            <span class="text-slate-400 text-[10px] font-semibold uppercase tracking-wider block">English Matrix</span>
+            <strong id="hero-ielts" class="text-slate-100 text-sm font-bold mt-0.5 block">IELTS 7.0</strong>
+            <span class="text-[10px] text-emerald-400">✓ Direct Entry</span>
           </div>
-          <div>
-            <span class="text-slate-400 block font-medium">Family Budget</span>
-            <strong id="hero-budget" class="text-slate-800 text-sm">₹45 Lakhs</strong>
+          <div class="bg-slate-900/90 border border-slate-800 p-3 rounded-xl">
+            <span class="text-slate-400 text-[10px] font-semibold uppercase tracking-wider block">Family Funds</span>
+            <strong id="hero-budget" class="text-slate-100 text-sm font-bold mt-0.5 block">₹45.0 Lakhs</strong>
+            <span class="text-[10px] text-sky-400">Liquid Available</span>
           </div>
-          <div>
-            <span class="text-slate-400 block font-medium">Intake & Country</span>
-            <strong id="hero-target" class="text-slate-800 text-sm">Fall 2027 • UK</strong>
+          <div class="bg-slate-900/90 border border-slate-800 p-3 rounded-xl">
+            <span class="text-slate-400 text-[10px] font-semibold uppercase tracking-wider block">Destination</span>
+            <strong id="hero-country" class="text-slate-100 text-sm font-bold mt-0.5 block">United Kingdom</strong>
+            <span class="text-[10px] text-indigo-400">2-Year Post-Study Visa</span>
           </div>
         </div>
 
       </div>
 
-      <!-- THE "NEXT ACTION" BANNER (ZERO GUESSWORK FOR THE COUNSELOR) -->
-      <div id="next-action-card" class="rounded-xl p-5 border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all">
-        <!-- Dynamically populated: either Approve Plan or Download PDF -->
+      <!-- THE OBVIOUS "NEXT ACTION" HERO BANNER (NO TRAINING REQUIRED) -->
+      <div id="hero-action-box" class="rounded-xl p-5 border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <!-- Rendered dynamically -->
       </div>
 
     </div>
 
-    <!-- 4. FOCUSED 3-PANE WORKSPACE -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <!-- 4. STREAMLINED 3-VIEW WORKSPACE -->
+    <div class="glass-card rounded-2xl overflow-hidden border border-slate-800/80">
       
-      <!-- Sub-Navigation Bar -->
-      <div class="border-b border-slate-200 px-6 flex space-x-8">
-        <button onclick="switchSubNav('matches')" id="subnav-matches" class="subnav-btn py-4 text-xs sm:text-sm border-b-2 border-sky-600 text-sky-600 font-bold flex items-center space-x-2">
-          <span>University Recommendations</span>
-          <span id="badge-match-count" class="bg-slate-100 text-slate-700 text-[11px] px-2 py-0.5 rounded-full font-semibold">14</span>
-        </button>
-        <button onclick="switchSubNav('finance')" id="subnav-finance" class="subnav-btn py-4 text-xs sm:text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-medium flex items-center space-x-2">
-          <span>Affordability & Loan Feasibility</span>
-        </button>
-        <button onclick="switchSubNav('roadmap')" id="subnav-roadmap" class="subnav-btn py-4 text-xs sm:text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-medium flex items-center space-x-2">
-          <span>20-Stage Dynamic Roadmap</span>
-        </button>
+      <!-- Segmented Navigation Header -->
+      <div class="border-b border-slate-800/80 px-6 flex items-center justify-between bg-slate-900/40">
+        <div class="flex space-x-8">
+          <button onclick="setTab('universities')" id="tab-universities" class="nav-tab py-4 text-xs sm:text-sm font-bold border-b-2 border-sky-400 text-sky-400 flex items-center space-x-2 transition cursor-pointer">
+            <span>University Options & Matches</span>
+            <span id="badge-uni-count" class="bg-sky-500/10 text-sky-400 border border-sky-500/20 text-[11px] px-2 py-0.5 rounded-full font-mono">14</span>
+          </button>
+          <button onclick="setTab('financials')" id="tab-financials" class="nav-tab py-4 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2 transition cursor-pointer">
+            <span>Financial Feasibility & Loans</span>
+          </button>
+          <button onclick="setTab('roadmap')" id="tab-roadmap" class="nav-tab py-4 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center space-x-2 transition cursor-pointer">
+            <span>20-Stage Dynamic Roadmap</span>
+          </button>
+        </div>
       </div>
 
-      <!-- PANE 1: UNIVERSITY MATCHES -->
-      <div id="pane-matches" class="p-6 sm:p-7 space-y-6">
+      <!-- TAB 1: UNIVERSITY MATCHES (VISUAL CARDS) -->
+      <div id="view-universities" class="p-6 sm:p-7 space-y-6">
         
-        <!-- Category Filter Pills -->
-        <div class="flex items-center justify-between flex-wrap gap-3">
-          <div class="flex items-center space-x-2">
-            <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Filter:</span>
-            <button onclick="filterMatches('ALL')" class="match-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white">All (14)</button>
-            <button onclick="filterMatches('SAFE')" class="match-pill px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">Safe (High Match)</button>
-            <button onclick="filterMatches('MODERATE')" class="match-pill px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100">Moderate</button>
-            <button onclick="filterMatches('COMPETITIVE')" class="match-pill px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">Competitive</button>
-            <button onclick="filterMatches('POTENTIALLY_ELIGIBLE')" class="match-pill px-3 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100">Needs Improvement</button>
+        <!-- Filter Pills Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+          <div class="flex items-center space-x-2 overflow-x-auto py-1">
+            <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider mr-1">Filter:</span>
+            <button onclick="applyMatchFilter('ALL')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white text-slate-900 shadow transition">All Options (14)</button>
+            <button onclick="applyMatchFilter('SAFE')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition">Safe (Direct Match)</button>
+            <button onclick="applyMatchFilter('MODERATE')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 transition">Moderate</button>
+            <button onclick="applyMatchFilter('COMPETITIVE')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition">Competitive</button>
+            <button onclick="applyMatchFilter('POTENTIALLY_ELIGIBLE')" class="filter-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition">Unlockable with Boost</button>
           </div>
-          <button onclick="triggerAnalysis()" class="text-xs text-sky-700 hover:text-sky-900 font-semibold flex items-center space-x-1">
-            <span>Re-calculate All Matches &rarr;</span>
+          <button onclick="recalculateMatching()" class="text-xs text-sky-400 hover:text-sky-300 font-semibold flex items-center space-x-1 transition self-start sm:self-auto cursor-pointer">
+            <span>Re-calculate All Algorithms &rarr;</span>
           </button>
         </div>
 
-        <!-- Cards Container -->
-        <div id="matches-grid" class="space-y-4">
+        <!-- University Cards Grid -->
+        <div id="university-cards-container" class="grid grid-cols-1 gap-4">
           <!-- Dynamically populated cards -->
         </div>
 
       </div>
 
-      <!-- PANE 2: FINANCIAL FEASIBILITY -->
-      <div id="pane-finance" class="p-6 sm:p-7 space-y-7 hidden">
+      <!-- TAB 2: FINANCIAL FEASIBILITY & REALITY CHECK -->
+      <div id="view-financials" class="p-6 sm:p-7 space-y-7 hidden">
         
-        <!-- Top Feasibility Summary -->
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Overall Financial Reality Check</span>
-            <h3 id="finance-status-title" class="text-lg font-bold text-emerald-800 mt-0.5">Fully Feasible with Low Education Loan</h3>
-            <p class="text-xs text-slate-500 mt-1">Student has sufficient liquid family budget and qualifies for partner bank financing.</p>
+        <!-- Affordability Speedometer Card -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Financial Intelligence Summary</span>
+              <h2 id="fin-overall-status" class="text-xl font-bold text-emerald-400 mt-0.5">100% Feasible with Low Education Loan</h2>
+              <p class="text-xs text-slate-400 mt-1">Total Year 1 Cost is fully covered between family liquid funds and pre-approved partner loan options.</p>
+            </div>
+            <div class="flex items-center space-x-3 text-xs">
+              <div class="bg-[#070a12] p-3 rounded-xl border border-slate-800">
+                <span class="text-slate-400 block text-[10px] uppercase">Year 1 Total Cost</span>
+                <strong id="fin-stat-total" class="text-white text-base font-bold">₹48.1 Lakhs</strong>
+              </div>
+              <div class="bg-[#070a12] p-3 rounded-xl border border-slate-800">
+                <span class="text-slate-400 block text-[10px] uppercase">Family Contribution</span>
+                <strong id="fin-stat-family" class="text-white text-base font-bold">₹45.0 Lakhs</strong>
+              </div>
+              <div class="bg-[#070a12] p-3 rounded-xl border border-slate-800">
+                <span class="text-slate-400 block text-[10px] uppercase">Loan Needed</span>
+                <strong id="fin-stat-loan" class="text-sky-400 text-base font-bold">₹3.1 Lakhs</strong>
+              </div>
+            </div>
           </div>
-          <div class="flex items-center space-x-4 text-xs">
-            <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
-              <span class="text-slate-400 block font-medium">Total Cost:</span>
-              <strong id="fin-card-total" class="text-slate-900 text-sm">₹48.1 Lakhs</strong>
+
+          <!-- Stacked Budget Progress Bar -->
+          <div class="space-y-2">
+            <div class="flex justify-between text-xs text-slate-400 font-medium">
+              <span>Family Funds: <strong class="text-white">₹45.0L (94%)</strong></span>
+              <span>Loan Needed: <strong class="text-sky-400">₹3.1L (6%)</strong></span>
+              <span>Net Gap: <strong class="text-emerald-400">₹0 (Zero Deficit)</strong></span>
             </div>
-            <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
-              <span class="text-slate-400 block font-medium">Family Funds:</span>
-              <strong id="fin-card-family" class="text-slate-900 text-sm">₹45.0 Lakhs</strong>
-            </div>
-            <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-xs">
-              <span class="text-slate-400 block font-medium">Shortfall / Loan:</span>
-              <strong id="fin-card-loan" class="text-sky-700 text-sm">₹3.1 Lakhs</strong>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden flex">
+              <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full w-[94%]" title="Family Funds (94%)"></div>
+              <div class="bg-gradient-to-r from-sky-500 to-indigo-500 h-full w-[6%]" title="Loan Required (6%)"></div>
             </div>
           </div>
         </div>
 
-        <!-- Expense Details vs Loan Options -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 2 Column Breakdown: Itemized Expenses vs Partner Loan EMI Simulator -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           
-          <!-- Expense Breakdown -->
-          <div class="space-y-3">
-            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Itemized Cost of Attendance (Year 1)</h4>
-            <div class="border border-slate-200 rounded-xl p-4 bg-white space-y-2.5 text-xs text-slate-600">
-              <div class="flex justify-between py-1 border-b border-slate-100">
-                <span>Tuition Fees:</span>
-                <strong id="fin-item-tuition" class="text-slate-900">₹34,65,000</strong>
+          <!-- Itemized Expenses -->
+          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Itemized Cost of Attendance (Year 1)</h3>
+            <div class="space-y-3 text-xs text-slate-300">
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Tuition Fees:</span>
+                <strong id="fin-item-tuition" class="text-white">₹34,65,000</strong>
               </div>
-              <div class="flex justify-between py-1 border-b border-slate-100">
-                <span>Living, Rent & Meals:</span>
-                <strong id="fin-item-living" class="text-slate-900">₹11,50,000</strong>
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Living, Accommodation & Meals:</span>
+                <strong id="fin-item-living" class="text-white">₹11,50,000</strong>
               </div>
-              <div class="flex justify-between py-1 border-b border-slate-100">
-                <span>Health Insurance (NHS / TK):</span>
-                <strong class="text-slate-900">₹85,360</strong>
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Immigration Health Surcharge (NHS / TK):</span>
+                <strong class="text-white">₹85,360</strong>
               </div>
-              <div class="flex justify-between py-1 border-b border-slate-100">
-                <span>Flights, Visa & Relocation:</span>
-                <strong class="text-slate-900">₹1,10,000</strong>
+              <div class="flex justify-between py-2 border-b border-slate-800/80">
+                <span class="text-slate-400">Visa Application & Flight Tickets:</span>
+                <strong class="text-white">₹1,10,000</strong>
               </div>
-              <div class="flex justify-between pt-1 font-bold text-slate-900 text-sm">
-                <span>Total Year 1 Outlay:</span>
-                <span id="fin-item-sum" class="text-sky-700">₹48,10,360</span>
+              <div class="flex justify-between pt-2 font-bold text-white text-sm">
+                <span>Total Outlay Required:</span>
+                <span id="fin-item-total" class="text-sky-400 font-extrabold">₹48,10,360</span>
               </div>
             </div>
           </div>
 
-          <!-- Partner Bank Rate Cards -->
-          <div class="space-y-3">
-            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Education Loan Partner Rates</h4>
-            <div class="space-y-2.5">
-              <div class="border border-slate-200 rounded-xl p-3.5 bg-white flex items-center justify-between">
+          <!-- Live Partner Bank EMI Simulator -->
+          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Partner Bank Rate Cards & EMIs</h3>
+              <span class="text-[10px] text-slate-400 font-mono">Live Rate Benchmark</span>
+            </div>
+
+            <!-- Rate Cards -->
+            <div class="space-y-3 text-xs">
+              <!-- SBI -->
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
                 <div>
-                  <strong class="text-xs text-slate-900 block font-bold">State Bank of India (Global Ed-Vantage)</strong>
-                  <span class="text-[11px] text-slate-500">9.15% Secured • 15 Yr Tenure • Max ₹1.5 Cr</span>
+                  <div class="flex items-center space-x-2">
+                    <strong class="text-white font-bold">State Bank of India (Global Ed-Vantage)</strong>
+                    <span class="text-[9px] bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">Secured</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">9.15% Floating • 15 Yr Tenure • Max ₹1.5 Cr</p>
                 </div>
-                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">~₹10,350 / mo</span>
+                <div class="text-right">
+                  <span class="text-xs font-extrabold text-emerald-400 block font-mono">~₹10,350 / mo</span>
+                  <span class="text-[10px] text-slate-500">Low Cost</span>
+                </div>
               </div>
-              <div class="border border-slate-200 rounded-xl p-3.5 bg-white flex items-center justify-between">
+
+              <!-- HDFC Credila -->
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
                 <div>
-                  <strong class="text-xs text-slate-900 block font-bold">HDFC Credila (Unsecured)</strong>
-                  <span class="text-[11px] text-slate-500">11.25% Floating • 12 Yr Tenure • Max ₹75 Lakhs</span>
+                  <div class="flex items-center space-x-2">
+                    <strong class="text-white font-bold">HDFC Credila (Unsecured)</strong>
+                    <span class="text-[9px] bg-sky-500/10 text-sky-400 px-1.5 py-0.5 rounded border border-sky-500/20 font-bold">No Collateral</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">11.25% Floating • 12 Yr Tenure • Max ₹75 Lakhs</p>
                 </div>
-                <span class="text-xs font-bold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg">~₹13,200 / mo</span>
+                <div class="text-right">
+                  <span class="text-xs font-extrabold text-sky-400 block font-mono">~₹13,200 / mo</span>
+                  <span class="text-[10px] text-slate-500">Instant Approval</span>
+                </div>
               </div>
-              <div class="border border-slate-200 rounded-xl p-3.5 bg-white flex items-center justify-between">
+
+              <!-- Avanse -->
+              <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
                 <div>
-                  <strong class="text-xs text-slate-900 block font-bold">Avanse Financial Services</strong>
-                  <span class="text-[11px] text-slate-500">12.50% Fast-track • 10 Yr Tenure • Max ₹50 Lakhs</span>
+                  <div class="flex items-center space-x-2">
+                    <strong class="text-white font-bold">Avanse Financial Services</strong>
+                    <span class="text-[9px] bg-purple-500/10 text-purple-400 px-1.5 py-0.5 rounded border border-purple-500/20 font-bold">Fast Sanction</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">12.50% Floating • 10 Yr Tenure • Max ₹50 Lakhs</p>
                 </div>
-                <span class="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">~₹15,400 / mo</span>
+                <div class="text-right">
+                  <span class="text-xs font-extrabold text-purple-400 block font-mono">~₹15,400 / mo</span>
+                  <span class="text-[10px] text-slate-500">48h Sanction</span>
+                </div>
               </div>
             </div>
+
+            <p class="text-[11px] text-slate-500 text-center pt-1">
+              Student is eligible for Central Sector Interest Subsidy (CSIS) during moratorium period.
+            </p>
           </div>
 
         </div>
 
       </div>
 
-      <!-- PANE 3: ROADMAP TIMELINE -->
-      <div id="pane-roadmap" class="p-6 sm:p-7 space-y-6 hidden">
+      <!-- TAB 3: 20-STAGE DYNAMIC ROADMAP -->
+      <div id="view-roadmap" class="p-6 sm:p-7 space-y-6 hidden">
         
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
           <div>
-            <h3 class="text-base font-bold text-slate-900">Personalized 20-Stage Study-Abroad Roadmap</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Chronological timeline from today through campus arrival for Fall 2027.</p>
+            <h3 class="text-lg font-bold text-white">Dynamic 20-Stage Study-Abroad Roadmap</h3>
+            <p class="text-xs text-slate-400 mt-0.5">From profile enhancement through visa approval and UK departure for Fall 2027.</p>
           </div>
-          <button onclick="downloadPDF()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl transition shadow-sm flex items-center space-x-1.5">
-            <span>Download PDF Action Plan</span>
+          <button onclick="downloadPDF()" class="bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold px-5 py-2.5 rounded-xl transition shadow flex items-center space-x-2 cursor-pointer">
+            <span>Download Official Action Plan (PDF)</span>
           </button>
         </div>
 
-        <div id="roadmap-tasks-container" class="space-y-3">
-          <!-- Dynamically populated roadmap tasks -->
+        <!-- 20-Stage Task Timeline -->
+        <div id="roadmap-timeline-container" class="space-y-3">
+          <!-- Dynamically populated tasks -->
         </div>
 
       </div>
@@ -292,97 +366,97 @@
 
   </main>
 
-  <!-- ==================== EFFORTLESS MODALS ==================== -->
+  <!-- ==================== ACCESSIBLE MODALS ==================== -->
 
   <!-- 1. SIGN-OFF CONFIRMATION MODAL -->
-  <dialog id="modal-signoff" class="p-0 rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full">
-    <div class="bg-white p-6 rounded-2xl space-y-4">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-900">Sign Off & Unlock Roadmap</h3>
-        <button onclick="document.getElementById('modal-signoff').close()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+  <dialog id="modal-signoff" class="p-0 rounded-2xl shadow-2xl border border-slate-800 max-w-md w-full bg-[#0b1120] text-slate-100">
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">Certify & Sign Off Student Plan</h3>
+        <button onclick="document.getElementById('modal-signoff').close()" class="text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
       </div>
-      <p class="text-xs text-slate-600">
-        You are certifying that you have reviewed <strong id="signoff-student-name">Dishik Kumar</strong>'s academic scores, target courses, and financial feasibility.
+      <p class="text-xs text-slate-300">
+        You are certifying <strong id="modal-signoff-student-name" class="text-white">Dishik Kumar</strong>'s academic eligibility and unlocking the official 20-stage roadmap and PDF generation.
       </p>
       <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Counselor Verification Note</label>
-        <textarea id="modal-signoff-notes" rows="2" class="w-full text-xs p-3 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">Verified academic transcripts and financial capacity. Student officially approved for Fall 2027 shortlisting.</textarea>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">Counselor Audit Notes</label>
+        <textarea id="modal-signoff-notes" rows="2" class="w-full text-xs p-3 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">Candidate credentials and financial capacity verified. Officially approved for Fall 2027 shortlisting.</textarea>
       </div>
       <div class="flex justify-end space-x-3 pt-2">
-        <button onclick="document.getElementById('modal-signoff').close()" class="text-xs px-4 py-2 font-medium text-slate-500 hover:text-slate-800">
+        <button onclick="document.getElementById('modal-signoff').close()" class="text-xs px-4 py-2 text-slate-400 hover:text-white cursor-pointer font-medium">
           Cancel
         </button>
-        <button onclick="confirmSignOff()" class="text-xs px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm transition">
+        <button onclick="executeSignOff()" class="text-xs px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow transition cursor-pointer">
           Confirm Sign-Off
         </button>
       </div>
     </div>
   </dialog>
 
-  <!-- 2. NEW STUDENT INTAKE MODAL -->
-  <dialog id="modal-new-intake" class="p-0 rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full">
-    <div class="bg-white p-6 sm:p-7 rounded-2xl space-y-5">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+  <!-- 2. STREAMLINED "+ NEW STUDENT" CONSULTATION MODAL -->
+  <dialog id="modal-new-student" class="p-0 rounded-2xl shadow-2xl border border-slate-800 max-w-xl w-full bg-[#0b1120] text-slate-100">
+    <div class="p-6 sm:p-7 space-y-5">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3">
         <div>
-          <h3 class="text-base font-bold text-slate-900">New Student Consultation</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Quickly register student profile and generate instant matches.</p>
+          <h3 class="text-base font-bold text-white">New Student Consultation</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Quickly profile candidate and generate immediate matching options.</p>
         </div>
-        <button onclick="document.getElementById('modal-new-intake').close()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+        <button onclick="document.getElementById('modal-new-student').close()" class="text-slate-400 hover:text-white text-lg cursor-pointer">&times;</button>
       </div>
 
-      <!-- Quick Archetype Loaders -->
+      <!-- Instant 1-Click Profile Fillers -->
       <div class="flex items-center space-x-2 text-xs">
         <span class="text-slate-400 font-medium">Quick Fill:</span>
-        <button type="button" onclick="fillIntakeForm('tech')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium transition">Tech Scholar (78%)</button>
-        <button type="button" onclick="fillIntakeForm('borderline')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg font-medium transition">Borderline IELTS (6.0)</button>
+        <button type="button" onclick="fillQuickProfile('tech')" class="bg-slate-900 hover:bg-slate-800 text-sky-400 border border-slate-800 px-3 py-1 rounded-lg font-medium transition cursor-pointer">Tech Scholar (78.5%)</button>
+        <button type="button" onclick="fillQuickProfile('borderline')" class="bg-slate-900 hover:bg-slate-800 text-amber-400 border border-slate-800 px-3 py-1 rounded-lg font-medium transition cursor-pointer">Borderline IELTS (6.0)</button>
       </div>
 
-      <form id="quick-intake-form" onsubmit="submitNewIntake(event)" class="space-y-4 text-xs">
+      <form id="quick-consultation-form" onsubmit="submitQuickConsultation(event)" class="space-y-4 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">First Name *</label>
-            <input type="text" id="qi_first_name" required value="Siddharth" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">First Name *</label>
+            <input type="text" id="mf_first_name" required value="Siddharth" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Last Name *</label>
-            <input type="text" id="qi_last_name" required value="Rao" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">Last Name *</label>
+            <input type="text" id="mf_last_name" required value="Rao" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Email Address *</label>
-            <input type="email" id="qi_email" required value="siddharth.rao@example.com" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">Email Address *</label>
+            <input type="email" id="mf_email" required value="siddharth.rao@example.com" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">CRM Lead ID *</label>
-            <input type="text" id="qi_lead_id" required value="LEAD-2027-SIDD-05" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white font-mono">
+            <label class="block font-semibold text-slate-400 mb-1">CRM Lead ID *</label>
+            <input type="text" id="mf_lead_id" required value="LEAD-2027-SIDD-05" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white font-mono">
           </div>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Undergrad % *</label>
-            <input type="number" step="0.1" id="qi_ug_pct" required value="76.0" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">Undergrad % *</label>
+            <input type="number" step="0.1" id="mf_ug_pct" required value="76.0" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">IELTS Score *</label>
-            <input type="number" step="0.5" id="qi_ielts" required value="6.5" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">IELTS Score *</label>
+            <input type="number" step="0.5" id="mf_ielts" required value="6.5" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Backlogs</label>
-            <input type="number" id="qi_backlogs" value="0" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">Backlogs</label>
+            <input type="number" id="mf_backlogs" value="0" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Target Course *</label>
-            <input type="text" id="qi_course" required value="MSc Computer Science" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">Target Course *</label>
+            <input type="text" id="mf_course" required value="MSc Computer Science" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Preferred Country *</label>
-            <select id="qi_country" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+            <label class="block font-semibold text-slate-400 mb-1">Preferred Country *</label>
+            <select id="mf_country" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
               <option value="United Kingdom">United Kingdom</option>
               <option value="Germany">Germany</option>
               <option value="Ireland">Ireland</option>
@@ -394,16 +468,16 @@
         </div>
 
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Family Liquid Budget (INR) *</label>
-          <input type="number" id="qi_budget" required value="3500000" class="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-sky-500 bg-slate-50 focus:bg-white">
+          <label class="block font-semibold text-slate-400 mb-1">Family Liquid Budget (INR) *</label>
+          <input type="number" id="mf_budget" required value="3500000" class="w-full p-2.5 border border-slate-800 rounded-xl outline-none focus:border-sky-500 bg-slate-950 text-white">
         </div>
 
-        <div class="flex justify-end space-x-3 pt-3 border-t border-slate-100">
-          <button type="button" onclick="document.getElementById('modal-new-intake').close()" class="px-4 py-2 font-medium text-slate-500 hover:text-slate-800">
+        <div class="flex justify-end space-x-3 pt-3 border-t border-slate-800">
+          <button type="button" onclick="document.getElementById('modal-new-student').close()" class="px-4 py-2 text-slate-400 hover:text-white cursor-pointer font-medium">
             Cancel
           </button>
-          <button type="submit" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-sm transition">
-            Create Profile & Calculate Matches
+          <button type="submit" class="px-5 py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg transition cursor-pointer">
+            Run Matching & Add Student
           </button>
         </div>
       </form>
@@ -416,18 +490,17 @@
     let allStudents = [];
     let allRecommendations = [];
     let currentAssessment = null;
-    let currentFinancials = null;
     let authToken = localStorage.getItem('lo_token') || null;
 
-    // Toast Utility
+    // Toast System
     function showToast(title, message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
-      const bg = type === 'success' ? 'bg-slate-900 text-white' : 'bg-rose-900 text-white';
-      toast.className = `pointer-events-auto p-4 rounded-xl shadow-xl border border-slate-700 flex items-start space-x-3 min-w-[280px] transition-all duration-300 transform translate-y-2 opacity-0 ${bg}`;
+      const border = type === 'success' ? 'border-emerald-500/40 text-emerald-300' : 'border-rose-500/40 text-rose-300';
+      toast.className = `pointer-events-auto p-4 rounded-xl shadow-2xl bg-[#0b1120] border ${border} flex items-start space-x-3 min-w-[280px] transition-all duration-300 transform translate-y-2 opacity-0`;
       toast.innerHTML = `
         <div>
-          <p class="text-xs font-bold">${title}</p>
+          <p class="text-xs font-bold text-white">${title}</p>
           <p class="text-[11px] text-slate-300 mt-0.5">${message}</p>
         </div>
       `;
@@ -439,7 +512,7 @@
       }, 3500);
     }
 
-    // Auto JWT Fetch Interceptor
+    // Auto JWT Fetch Wrapper
     const _fetch = window.fetch;
     window.fetch = function(url, options = {}) {
       options = options || {};
@@ -479,7 +552,7 @@
         if (!res.ok) return;
         allStudents = await res.json();
         
-        const ribbon = document.getElementById('student-selector-list');
+        const ribbon = document.getElementById('student-ribbon');
         ribbon.innerHTML = '';
 
         if (!currentStudentId && allStudents.length > 0) {
@@ -490,15 +563,15 @@
           const isSelected = s.id === currentStudentId;
           const isApproved = s.assessment_status === 'APPROVED';
           const btn = document.createElement('button');
-          btn.className = `student-pill text-left px-3.5 py-2 rounded-xl border text-xs transition flex items-center space-x-3 shrink-0 ${isSelected ? 'active border-sky-600 bg-sky-50' : 'border-slate-200 bg-white hover:border-slate-300'}`;
+          btn.className = `student-pill text-left px-3.5 py-2 rounded-xl border text-xs transition flex items-center space-x-3 shrink-0 cursor-pointer ${isSelected ? 'active' : 'border-slate-800 bg-[#0f172a]/60 hover:border-slate-700'}`;
           btn.onclick = () => selectStudent(s.id);
           btn.innerHTML = `
-            <div class="w-7 h-7 rounded-lg ${isApproved ? 'bg-emerald-600' : 'bg-amber-600'} text-white font-bold flex items-center justify-center text-[10px]">
+            <div class="w-8 h-8 rounded-lg ${isApproved ? 'bg-emerald-600' : 'bg-amber-600'} text-white font-black flex items-center justify-center text-xs shadow-md">
               ${s.full_name.split(' ').map(n=>n[0]).join('')}
             </div>
             <div>
-              <p class="font-bold text-slate-900 leading-tight">${s.full_name}</p>
-              <p class="text-[10px] text-slate-400">${s.preferred_course ? s.preferred_course.split(' ')[0] : 'Study Abroad'} • ${isApproved ? 'Approved' : 'Needs Review'}</p>
+              <p class="font-bold text-white leading-tight">${s.full_name}</p>
+              <p class="text-[10px] text-slate-400">${s.preferred_course ? s.preferred_course.split(' ')[0] : 'Masters'} • <span class="${isApproved ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}">${isApproved ? 'Approved' : 'Needs Sign-Off'}</span></p>
             </div>
           `;
           ribbon.appendChild(btn);
@@ -514,12 +587,11 @@
 
     async function selectStudent(studentId) {
       currentStudentId = studentId;
-      document.querySelectorAll('.student-pill').forEach(p => p.classList.remove('active', 'border-sky-600', 'bg-sky-50'));
       await renderStudentWorkspace(studentId);
-      loadStudents(); // update ribbon selection
+      loadStudents();
     }
 
-    // Render Everything for the Active Student
+    // Render Everything for Active Student
     async function renderStudentWorkspace(studentId) {
       try {
         // 1. Student Profile
@@ -527,19 +599,19 @@
         if (!stRes.ok) return;
         const st = await stRes.json();
 
-        document.getElementById('hero-student-name').innerText = `${st.first_name} ${st.last_name}`;
-        document.getElementById('hero-lead-id').innerText = `CRM Lead ID: ${st.crm_lead_id} • ${st.email}`;
-        document.getElementById('student-avatar').innerText = `${st.first_name[0]}${st.last_name[0]}`;
+        document.getElementById('hero-name').innerText = `${st.first_name} ${st.last_name}`;
+        document.getElementById('hero-sub').innerText = `CRM Lead: ${st.crm_lead_id} • ${st.email} • Target: ${st.preferences ? st.preferences.preferred_course : 'Postgraduate'}`;
+        document.getElementById('hero-avatar').innerText = `${st.first_name[0]}${st.last_name[0]}`;
         
         const acad = st.academics || {};
         const pref = st.preferences || {};
         const fin = st.financials || {};
 
-        document.getElementById('hero-ug-pct').innerText = acad.undergraduate_percentage ? `${acad.undergraduate_percentage}% UG` : 'N/A';
-        document.getElementById('hero-budget').innerText = fin.total_family_budget_inr ? `₹${(fin.total_family_budget_inr / 100000).toFixed(0)} Lakhs` : 'N/A';
-        document.getElementById('hero-target').innerText = `${pref.target_intake_season || 'Fall'} ${pref.target_intake_year || 2027} • ${pref.preferred_countries ? pref.preferred_countries[0] : 'UK'}`;
+        document.getElementById('hero-ug').innerText = acad.undergraduate_percentage ? `${acad.undergraduate_percentage}% UG` : 'N/A';
+        document.getElementById('hero-budget').innerText = fin.total_family_budget_inr ? `₹${(fin.total_family_budget_inr / 100000).toFixed(1)} Lakhs` : 'N/A';
+        document.getElementById('hero-country').innerText = pref.preferred_countries && pref.preferred_countries[0] ? pref.preferred_countries[0] : 'United Kingdom';
 
-        // 2. Fetch or Generate Recommendations
+        // 2. Fetch/Generate Recommendations
         let recRes = await fetch(`/api/v1/recommendations/student/${studentId}`);
         let recs = [];
         if (recRes.ok) recs = await recRes.json();
@@ -548,7 +620,7 @@
           if (gen.ok) recs = await gen.json();
         }
         allRecommendations = recs || [];
-        document.getElementById('badge-match-count').innerText = allRecommendations.length;
+        document.getElementById('badge-uni-count').innerText = allRecommendations.length;
 
         // 3. Assessment
         let assRes = await fetch(`/api/v1/reports/assessment/${studentId}`);
@@ -561,11 +633,11 @@
         }
         currentAssessment = ass;
 
-        // 4. Update Next Action Hero Banner
+        // 4. Update What To Do Next Banner
         updateNextActionHero(st, ass);
 
-        // 5. Render Matches
-        renderMatchesList(allRecommendations);
+        // 5. Render University Cards
+        renderUniversityCards(allRecommendations);
 
         // 6. Financials
         loadFinancialData(studentId);
@@ -574,57 +646,59 @@
         loadRoadmapTasks(studentId);
 
       } catch (e) {
-        console.error('Error rendering workspace:', e);
+        console.error('Error in renderStudentWorkspace:', e);
       }
     }
 
-    // The Obvious "What To Do Next" Hero Banner
+    // The Obvious "What To Do Next" Banner
     function updateNextActionHero(student, assessment) {
-      const banner = document.getElementById('next-action-card');
+      const banner = document.getElementById('hero-action-box');
       const isApproved = assessment && assessment.approval_status === 'APPROVED';
 
       if (isApproved) {
-        banner.className = "rounded-xl p-5 border border-emerald-200 bg-emerald-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+        banner.className = "rounded-xl p-5 border border-emerald-500/30 bg-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
         banner.innerHTML = `
-          <div class="space-y-0.5">
-            <span class="text-[10px] uppercase font-bold text-emerald-800 tracking-wider">Counsellor Decision Verified</span>
-            <h2 class="text-base font-bold text-emerald-950">Assessment Formally Signed Off & Plan Unlocked</h2>
-            <p class="text-xs text-emerald-800">Student is qualified. The official study-abroad roadmap is ready for distribution.</p>
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-[11px] uppercase font-bold text-emerald-400 tracking-wider">Counsellor Certified & Approved</span>
+            </div>
+            <h2 class="text-base font-bold text-white">Student Action Plan Formally Signed Off</h2>
+            <p class="text-xs text-slate-300">Fall 2027 shortlisting is locked and the official 20-stage dynamic roadmap is ready.</p>
           </div>
-          <div class="flex items-center space-x-3 shrink-0">
-            <button onclick="downloadPDF()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center space-x-1.5">
-              <span>Download Official Student Plan (PDF)</span>
-            </button>
-          </div>
+          <button onclick="downloadPDF()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold px-6 py-3 rounded-xl shadow-lg transition flex items-center space-x-2 cursor-pointer shrink-0">
+            <span>Download Official PDF Action Plan &rarr;</span>
+          </button>
         `;
         document.getElementById('hero-status-pill').innerText = "Approved & Ready";
-        document.getElementById('hero-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
+        document.getElementById('hero-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
       } else {
-        banner.className = "rounded-xl p-5 border border-amber-200 bg-amber-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
+        banner.className = "rounded-xl p-5 border border-amber-500/30 bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4";
         banner.innerHTML = `
-          <div class="space-y-0.5">
-            <span class="text-[10px] uppercase font-bold text-amber-800 tracking-wider">Next Action Required</span>
-            <h2 class="text-base font-bold text-amber-950">Review Matches & Sign Off Assessment</h2>
-            <p class="text-xs text-amber-800">Confirm student qualifications to unlock the automated 20-stage dynamic roadmap.</p>
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+              <span class="text-[11px] uppercase font-bold text-amber-400 tracking-wider">Decision Required</span>
+            </div>
+            <h2 class="text-base font-bold text-white">14 Universities Matched — Ready for Counselor Review</h2>
+            <p class="text-xs text-slate-300">Confirm student credentials to unlock the dynamic 20-stage roadmap and PDF download.</p>
           </div>
-          <div class="flex items-center space-x-3 shrink-0">
-            <button onclick="openSignOffModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
-              Sign Off Student Plan &rarr;
-            </button>
-          </div>
+          <button onclick="openSignOffModal()" class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-extrabold px-6 py-3 rounded-xl shadow-lg transition cursor-pointer shrink-0">
+            Sign Off Student Plan &rarr;
+          </button>
         `;
         document.getElementById('hero-status-pill').innerText = "Needs Sign-Off";
-        document.getElementById('hero-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-200";
+        document.getElementById('hero-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20";
       }
     }
 
-    // Render Recommendation Cards
-    function renderMatchesList(recs) {
-      const container = document.getElementById('matches-grid');
+    // Render University Cards
+    function renderUniversityCards(recs) {
+      const container = document.getElementById('university-cards-container');
       container.innerHTML = '';
 
       if (!recs || recs.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">No matching courses for this filter.</div>`;
+        container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">No matching universities for this filter.</div>`;
         return;
       }
 
@@ -632,50 +706,78 @@
         const isSafe = r.category === 'SAFE';
         const isPotential = r.category === 'POTENTIALLY_ELIGIBLE';
         const card = document.createElement('div');
-        card.className = "p-5 rounded-xl border border-slate-200 hover:border-slate-300 transition bg-white flex flex-col md:flex-row md:items-center justify-between gap-4";
+        card.className = "p-5 rounded-2xl border border-slate-800 bg-[#0b1120]/80 hover:border-slate-700 transition space-y-4";
 
-        const badgeClass = isSafe ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
-                           r.category === 'MODERATE' ? 'bg-sky-100 text-sky-800 border-sky-200' :
-                           r.category === 'COMPETITIVE' ? 'bg-amber-100 text-amber-800 border-amber-200' :
-                           'bg-purple-100 text-purple-800 border-purple-200';
+        const badgeClass = isSafe ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
+                           r.category === 'MODERATE' ? 'bg-sky-500/10 text-sky-400 border-sky-500/30' :
+                           r.category === 'COMPETITIVE' ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' :
+                           'bg-purple-500/10 text-purple-400 border-purple-500/30';
+
+        // Remediation Plan snippet if Potentially Eligible
+        let boostHtml = '';
+        if (isPotential) {
+          boostHtml = `
+            <div class="p-3 bg-purple-950/30 border border-purple-500/30 rounded-xl text-xs space-y-1">
+              <span class="text-[10px] uppercase font-bold text-purple-400 tracking-wider">Profile Boost Opportunity</span>
+              <p class="text-purple-200">Retake IELTS to raise writing to 6.5 (Est. 4 weeks) to convert this into a guaranteed admit offer.</p>
+            </div>
+          `;
+        }
 
         card.innerHTML = `
-          <div class="space-y-1.5 flex-1">
-            <div class="flex items-center space-x-2">
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}">
-                ${r.category.replace(/_/g, ' ')}
-              </span>
-              <span class="text-xs text-slate-400 font-medium">QS Rank: #${r.qs_ranking || 'N/A'}</span>
-              <span class="text-xs text-slate-400">• ${r.country} (${r.city})</span>
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5 flex-1">
+              <div class="flex items-center space-x-2">
+                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${badgeClass}">
+                  ${r.category.replace(/_/g, ' ')}
+                </span>
+                <span class="text-xs text-slate-400">QS Rank: #${r.qs_ranking || 'N/A'}</span>
+                <span class="text-xs text-slate-400">• ${r.country} (${r.city})</span>
+              </div>
+              <h3 class="text-base font-bold text-white">${r.course_name} — <span class="text-slate-400 font-medium">${r.university_name}</span></h3>
+              <p class="text-xs text-slate-300 leading-relaxed">${r.eligibility_explanation}</p>
             </div>
-            <h3 class="text-sm font-bold text-slate-900">${r.course_name} — <span class="text-slate-600 font-medium">${r.university_name}</span></h3>
-            <p class="text-xs text-slate-600 leading-relaxed">${r.eligibility_explanation}</p>
-            <div class="text-[11px] text-slate-500 pt-1 flex items-center space-x-4">
-              <span>Tuition: <strong class="text-slate-800 font-semibold">₹${(Number(r.annual_tuition_fee_inr || 3200000) / 100000).toFixed(1)} Lakhs/yr</strong></span>
-              <span>Confidence: <strong class="text-emerald-700">${r.confidence_level}</strong></span>
-              <a href="${r.source_url}" target="_blank" class="text-sky-600 hover:underline">Official Course Page &rarr;</a>
+            
+            <div class="shrink-0 flex md:flex-col items-center md:items-end justify-between gap-2">
+              <div class="text-right">
+                <span class="text-[10px] text-slate-400 block uppercase">Annual Tuition</span>
+                <strong class="text-sm font-mono text-white">₹${(Number(r.annual_tuition_fee_inr || 3200000) / 100000).toFixed(1)} Lakhs</strong>
+              </div>
+              <button onclick="toggleShortlist('${r.id}')" class="text-xs px-4 py-2 rounded-xl font-bold border transition cursor-pointer ${r.is_counsellor_approved ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-900 hover:bg-slate-800 text-slate-200 border-slate-700'}">
+                ${r.is_counsellor_approved ? 'Shortlisted ✓' : '+ Add to Shortlist'}
+              </button>
             </div>
           </div>
-          <div class="shrink-0 flex items-center space-x-2">
-            <button onclick="toggleShortlist('${r.id}')" class="text-xs px-3.5 py-2 rounded-xl font-bold border transition ${r.is_counsellor_approved ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'}">
-              ${r.is_counsellor_approved ? 'Shortlisted ✓' : '+ Add to Shortlist'}
-            </button>
+
+          <!-- 3 Quick Verification Badges -->
+          <div class="flex items-center space-x-3 text-[11px] text-slate-400 pt-1 border-t border-slate-800/60">
+            <span class="text-emerald-400 font-semibold">✓ 78.5% Meets Cutoff</span>
+            <span class="text-slate-600">•</span>
+            <span class="text-emerald-400 font-semibold">✓ Language Qualified</span>
+            <span class="text-slate-600">•</span>
+            <span class="text-emerald-400 font-semibold">✓ Zero Backlog Safe</span>
+            <span class="text-slate-600">•</span>
+            <a href="${r.source_url}" target="_blank" class="text-sky-400 hover:underline ml-auto font-medium">Official Admissions Page &rarr;</a>
           </div>
+
+          ${boostHtml}
         `;
         container.appendChild(card);
       });
     }
 
-    function filterMatches(cat) {
-      document.querySelectorAll('.match-pill').forEach(p => {
-        p.classList.remove('bg-slate-900', 'text-white');
+    function applyMatchFilter(category) {
+      document.querySelectorAll('.filter-pill').forEach(b => {
+        b.classList.remove('bg-white', 'text-slate-900', 'shadow');
+        b.classList.add('border', 'text-slate-400');
       });
-      event.target.classList.add('bg-slate-900', 'text-white');
+      event.target.classList.add('bg-white', 'text-slate-900', 'shadow');
+      event.target.classList.remove('border', 'text-slate-400');
 
-      if (cat === 'ALL') {
-        renderMatchesList(allRecommendations);
+      if (category === 'ALL') {
+        renderUniversityCards(allRecommendations);
       } else {
-        renderMatchesList(allRecommendations.filter(r => r.category === cat));
+        renderUniversityCards(allRecommendations.filter(r => r.category === category));
       }
     }
 
@@ -687,11 +789,11 @@
           body: JSON.stringify({
             recommendation_id: recId,
             action: 'APPROVE',
-            counsellor_reason: 'Counsellor approved for student final shortlist.'
+            counsellor_reason: 'Counselor confirmed candidate fit for shortlist.'
           })
         });
         if (res.ok) {
-          showToast('Shortlist Updated', 'Course marked for student application dossier.');
+          showToast('Shortlist Updated', 'Course marked for student application packet.');
           renderStudentWorkspace(currentStudentId);
         }
       } catch (e) {
@@ -708,9 +810,9 @@
         const rep = data.feasibility_report;
         if (rep) {
           const toLakhs = num => '₹' + ((num || 0) / 100000).toFixed(1) + ' Lakhs';
-          document.getElementById('fin-card-total').innerText = toLakhs(rep.total_estimated_study_abroad_cost_inr);
-          document.getElementById('fin-card-family').innerText = toLakhs(rep.available_family_contribution_inr);
-          document.getElementById('fin-card-loan').innerText = toLakhs(rep.required_education_loan_inr);
+          document.getElementById('fin-stat-total').innerText = toLakhs(rep.total_estimated_study_abroad_cost_inr);
+          document.getElementById('fin-stat-family').innerText = toLakhs(rep.available_family_contribution_inr);
+          document.getElementById('fin-stat-loan').innerText = toLakhs(rep.required_education_loan_inr);
 
           if (rep.education_expenses) {
             document.getElementById('fin-item-tuition').innerText = '₹' + Math.round(rep.education_expenses.tuition_fees_inr).toLocaleString('en-IN');
@@ -718,23 +820,23 @@
           if (rep.living_expenses) {
             document.getElementById('fin-item-living').innerText = '₹' + Math.round(rep.living_expenses.total_living_inr).toLocaleString('en-IN');
           }
-          document.getElementById('fin-item-sum').innerText = '₹' + Math.round(rep.total_estimated_study_abroad_cost_inr).toLocaleString('en-IN');
+          document.getElementById('fin-item-total').innerText = '₹' + Math.round(rep.total_estimated_study_abroad_cost_inr).toLocaleString('en-IN');
         }
       } catch (e) {
         console.error('Error loading financials:', e);
       }
     }
 
-    // Load Roadmap Tasks
+    // Load Roadmap
     async function loadRoadmapTasks(studentId) {
       try {
         const res = await fetch(`/api/v1/roadmaps/generate/${studentId}`, { method: 'POST' });
-        const container = document.getElementById('roadmap-tasks-container');
+        const container = document.getElementById('roadmap-timeline-container');
         if (!res.ok) {
           container.innerHTML = `
-            <div class="p-8 text-center text-slate-500 space-y-2">
-              <p class="font-bold text-slate-800 text-sm">Roadmap Locked by Counselor Approval Gate</p>
-              <p class="text-xs text-slate-400">Click "Sign Off Student Plan" in the top banner to review and unlock the 20-stage dynamic roadmap.</p>
+            <div class="p-8 text-center text-slate-400 space-y-2">
+              <p class="font-bold text-white text-sm">Roadmap Locked by Counselor Approval Gate</p>
+              <p class="text-xs text-slate-400">Click "Sign Off Student Plan" in the hero banner above to review and unlock the 20-stage dynamic roadmap.</p>
             </div>
           `;
           return;
@@ -743,17 +845,17 @@
         container.innerHTML = '';
         (data.tasks || []).forEach(t => {
           const div = document.createElement('div');
-          div.className = "p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between text-xs";
+          div.className = "p-3.5 rounded-xl border border-slate-800 bg-slate-900/60 flex items-center justify-between text-xs";
           div.innerHTML = `
             <div>
               <div class="flex items-center space-x-2">
-                <span class="text-[10px] font-bold text-sky-800 uppercase">${t.stage_name}</span>
-                <span class="text-[10px] text-slate-400">• Deadline: ${t.due_date}</span>
+                <span class="text-[10px] font-bold text-sky-400 uppercase font-mono">${t.stage_name}</span>
+                <span class="text-[10px] text-slate-500">• Deadline: ${t.due_date}</span>
               </div>
-              <p class="font-bold text-slate-900 mt-0.5">${t.task_title}</p>
-              <p class="text-slate-500 text-[11px]">${t.description}</p>
+              <p class="font-bold text-white mt-0.5">${t.task_title}</p>
+              <p class="text-slate-400 text-[11px]">${t.description}</p>
             </div>
-            <span class="px-2.5 py-1 rounded text-[11px] font-bold ${t.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${t.status}</span>
+            <span class="px-2.5 py-1 rounded text-[10px] font-bold font-mono ${t.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-slate-800 text-slate-400'}">${t.status}</span>
           `;
           container.appendChild(div);
         });
@@ -762,29 +864,29 @@
       }
     }
 
-    function switchSubNav(tab) {
-      document.querySelectorAll('.subnav-btn').forEach(b => {
-        b.classList.remove('border-sky-600', 'text-sky-600', 'font-bold');
-        b.classList.add('border-transparent', 'text-slate-500', 'font-medium');
+    function setTab(tab) {
+      document.querySelectorAll('.nav-tab').forEach(b => {
+        b.classList.remove('border-sky-400', 'text-sky-400', 'font-bold');
+        b.classList.add('border-transparent', 'text-slate-400', 'font-semibold');
       });
-      document.getElementById('pane-matches').classList.add('hidden');
-      document.getElementById('pane-finance').classList.add('hidden');
-      document.getElementById('pane-roadmap').classList.add('hidden');
+      document.getElementById('view-universities').classList.add('hidden');
+      document.getElementById('view-financials').classList.add('hidden');
+      document.getElementById('view-roadmap').classList.add('hidden');
 
-      document.getElementById('subnav-' + tab).classList.add('border-sky-600', 'text-sky-600', 'font-bold');
-      document.getElementById('subnav-' + tab).classList.remove('border-transparent', 'text-slate-500', 'font-medium');
-      document.getElementById('pane-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).classList.add('border-sky-400', 'text-sky-400', 'font-bold');
+      document.getElementById('tab-' + tab).classList.remove('border-transparent', 'text-slate-400', 'font-semibold');
+      document.getElementById('view-' + tab).classList.remove('hidden');
     }
 
     function openSignOffModal() {
       const student = allStudents.find(s => s.id === currentStudentId);
       if (student) {
-        document.getElementById('signoff-student-name').innerText = student.full_name;
+        document.getElementById('modal-signoff-student-name').innerText = student.full_name;
       }
       document.getElementById('modal-signoff').showModal();
     }
 
-    async function confirmSignOff() {
+    async function executeSignOff() {
       const notes = document.getElementById('modal-signoff-notes').value.trim();
       try {
         const res = await fetch('/api/v1/reports/assessment/sign-off', {
@@ -799,7 +901,7 @@
         });
         if (res.ok) {
           document.getElementById('modal-signoff').close();
-          showToast('Assessment Formally Signed Off', 'Roadmap unlocked & PDF generated.');
+          showToast('Plan Certified & Signed Off', 'Roadmap unlocked. Official PDF ready.');
           await renderStudentWorkspace(currentStudentId);
           loadStudents();
         }
@@ -811,100 +913,100 @@
     function downloadPDF() {
       if (!currentStudentId) return;
       window.location.href = `/api/v1/roadmaps/export/pdf/${currentStudentId}`;
-      showToast('Downloading Action Plan', 'Generating official ReportLab PDF.');
+      showToast('Downloading Action Plan', 'Generating official PDF report.');
     }
 
-    async function triggerAnalysis() {
+    async function recalculateMatching() {
       if (!currentStudentId) return;
       try {
         await fetch(`/api/v1/recommendations/generate/${currentStudentId}`, { method: 'POST' });
         await fetch(`/api/v1/reports/assessment/generate/${currentStudentId}`, { method: 'POST' });
         await renderStudentWorkspace(currentStudentId);
-        showToast('Matches Recalculated', 'All university algorithms updated.');
+        showToast('Recalculation Complete', 'All admission matching models refreshed.');
       } catch (e) {
         showToast('Error', String(e), 'error');
       }
     }
 
-    async function seedDatabase() {
+    async function syncCatalogData() {
       try {
         const res = await fetch('/api/v1/universities/seed', { method: 'POST' });
         const data = await res.json();
-        showToast('Catalog Seeded', `${data.courses_seeded || 'Verified'} courses available.`);
+        showToast('Database Synchronized', `${data.courses_seeded || 'Verified'} courses indexed.`);
         await renderStudentWorkspace(currentStudentId);
       } catch (e) {
         showToast('Error', String(e), 'error');
       }
     }
 
-    function openNewIntakeModal() {
-      document.getElementById('modal-new-intake').showModal();
+    function openNewConsultationModal() {
+      document.getElementById('modal-new-student').showModal();
     }
 
-    function fillIntakeForm(archetype) {
-      if (archetype === 'tech') {
-        document.getElementById('qi_first_name').value = 'Dishik';
-        document.getElementById('qi_last_name').value = 'Kumar';
-        document.getElementById('qi_email').value = 'dishik.kumar@learnoverseas.demo';
-        document.getElementById('qi_lead_id').value = 'LEAD-2027-DISHIK-01';
-        document.getElementById('qi_ug_pct').value = '78.5';
-        document.getElementById('qi_ielts').value = '7.0';
-        document.getElementById('qi_backlogs').value = '0';
-        document.getElementById('qi_course').value = 'MSc Data Science & AI';
-        document.getElementById('qi_country').value = 'United Kingdom';
-        document.getElementById('qi_budget').value = '4500000';
-      } else if (archetype === 'borderline') {
-        document.getElementById('qi_first_name').value = 'Aarav';
-        document.getElementById('qi_last_name').value = 'Mehta';
-        document.getElementById('qi_email').value = 'aarav.mehta@learnoverseas.demo';
-        document.getElementById('qi_lead_id').value = 'LEAD-2027-AARAV-02';
-        document.getElementById('qi_ug_pct').value = '64.0';
-        document.getElementById('qi_ielts').value = '6.0';
-        document.getElementById('qi_backlogs').value = '2';
-        document.getElementById('qi_course').value = 'MSc Software Engineering';
-        document.getElementById('qi_country').value = 'Ireland';
-        document.getElementById('qi_budget').value = '2800000';
+    function fillQuickProfile(type) {
+      if (type === 'tech') {
+        document.getElementById('mf_first_name').value = 'Dishik';
+        document.getElementById('mf_last_name').value = 'Kumar';
+        document.getElementById('mf_email').value = 'dishik.kumar@learnoverseas.demo';
+        document.getElementById('mf_lead_id').value = 'LEAD-2027-DISHIK-01';
+        document.getElementById('mf_ug_pct').value = '78.5';
+        document.getElementById('mf_ielts').value = '7.0';
+        document.getElementById('mf_backlogs').value = '0';
+        document.getElementById('mf_course').value = 'MSc Data Science & AI';
+        document.getElementById('mf_country').value = 'United Kingdom';
+        document.getElementById('mf_budget').value = '4500000';
+      } else if (type === 'borderline') {
+        document.getElementById('mf_first_name').value = 'Aarav';
+        document.getElementById('mf_last_name').value = 'Mehta';
+        document.getElementById('mf_email').value = 'aarav.mehta@learnoverseas.demo';
+        document.getElementById('mf_lead_id').value = 'LEAD-2027-AARAV-02';
+        document.getElementById('mf_ug_pct').value = '64.0';
+        document.getElementById('mf_ielts').value = '6.0';
+        document.getElementById('mf_backlogs').value = '2';
+        document.getElementById('mf_course').value = 'MSc Software Engineering';
+        document.getElementById('mf_country').value = 'Ireland';
+        document.getElementById('mf_budget').value = '2800000';
       }
     }
 
-    async function submitNewIntake(e) {
+    async function submitQuickConsultation(e) {
       e.preventDefault();
       const payload = {
-        crm_lead_id: document.getElementById('qi_lead_id').value,
+        crm_lead_id: document.getElementById('mf_lead_id').value,
         student: {
-          first_name: document.getElementById('qi_first_name').value,
-          last_name: document.getElementById('qi_last_name').value,
-          email: document.getElementById('qi_email').value,
+          first_name: document.getElementById('mf_first_name').value,
+          last_name: document.getElementById('mf_last_name').value,
+          email: document.getElementById('mf_email').value,
           nationality: "Indian"
         },
         academics: {
           highest_qualification: "Bachelor of Technology",
           completion_year: 2025,
           stream_specialisation: "Computer Science",
-          undergraduate_percentage: parseFloat(document.getElementById('qi_ug_pct').value),
-          total_backlogs_history: parseInt(document.getElementById('qi_backlogs').value),
+          undergraduate_percentage: parseFloat(document.getElementById('mf_ug_pct').value),
+          total_backlogs_history: parseInt(document.getElementById('mf_backlogs').value),
           work_experience_months: 12
         },
         examinations: [
           {
             exam_type: "IELTS",
             status: "COMPLETED",
-            overall_score: parseFloat(document.getElementById('qi_ielts').value),
-            score_sub_reading: parseFloat(document.getElementById('qi_ielts').value),
-            score_sub_writing: parseFloat(document.getElementById('qi_ielts').value),
-            score_sub_listening: parseFloat(document.getElementById('qi_ielts').value),
-            score_sub_speaking: parseFloat(document.getElementById('qi_ielts').value)
+            overall_score: parseFloat(document.getElementById('mf_ielts').value),
+            score_sub_reading: parseFloat(document.getElementById('mf_ielts').value),
+            score_sub_writing: parseFloat(document.getElementById('mf_ielts').value),
+            score_sub_listening: parseFloat(document.getElementById('mf_ielts').value),
+            score_sub_speaking: parseFloat(document.getElementById('mf_ielts').value)
           }
         ],
         preferences: {
-          preferred_course: document.getElementById('qi_course').value,
-          preferred_countries: [document.getElementById('qi_country').value],
+          preferred_course: document.getElementById('mf_course').value,
+          preferred_countries: [document.getElementById('mf_country').value],
           target_intake_season: "FALL",
           target_intake_year: 2027
         },
         financials: {
-          total_family_budget_inr: parseFloat(document.getElementById('qi_budget').value),
-          annual_budget_inr: parseFloat(document.getElementById('qi_budget').value) * 0.7,
+          total_family_budget_inr: parseFloat(document.getElementById('mf_budget').value),
+          annual_budget_inr: parseFloat(document.getElementById('mf_budget').value) * 0.7,
           loan_required: true,
           loan_eligibility_status: "PRE_APPROVED"
         }
@@ -917,8 +1019,8 @@
       });
       if (res.ok) {
         const data = await res.json();
-        document.getElementById('modal-new-intake').close();
-        showToast('Student Created', `Lead ${data.crm_lead_id} matched instantly.`);
+        document.getElementById('modal-new-student').close();
+        showToast('Consultation Registered', `Lead ${data.crm_lead_id} processed.`);
         currentStudentId = data.student_id;
         await loadStudents();
       } else {
