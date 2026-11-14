@@ -47,41 +47,41 @@ class PDFService:
             'HeaderTitle',
             parent=styles['Normal'],
             fontName='Helvetica-Bold',
-            fontSize=20,
-            leading=24,
-            textColor=colors.HexColor("#0f172a")
+            fontSize=18,
+            leading=22,
+            textColor=colors.HexColor("#1c1917")
         )
         sub_title = ParagraphStyle(
             'SubTitle',
             parent=styles['Normal'],
             fontName='Helvetica-Bold',
-            fontSize=11,
-            leading=14,
-            textColor=colors.HexColor("#0284c7")
+            fontSize=10,
+            leading=13,
+            textColor=colors.HexColor("#FC7133")
         )
         section_heading = ParagraphStyle(
             'SectionHeading',
             parent=styles['Normal'],
             fontName='Helvetica-Bold',
-            fontSize=13,
-            leading=16,
-            textColor=colors.HexColor("#1e293b")
+            fontSize=12,
+            leading=15,
+            textColor=colors.HexColor("#1c1917")
         )
         body_text = ParagraphStyle(
             'Body',
             parent=styles['Normal'],
             fontName='Helvetica',
-            fontSize=9,
-            leading=12,
-            textColor=colors.HexColor("#334155")
+            fontSize=8.5,
+            leading=11.5,
+            textColor=colors.HexColor("#44403c")
         )
         disclaimer_text = ParagraphStyle(
             'Disclaimer',
             parent=styles['Normal'],
             fontName='Helvetica-Oblique',
-            fontSize=7.5,
-            leading=10,
-            textColor=colors.HexColor("#64748b")
+            fontSize=7.0,
+            leading=9.5,
+            textColor=colors.HexColor("#78716c")
         )
 
         elements = []
@@ -89,9 +89,9 @@ class PDFService:
         # Header
         elements.append(Paragraph("LEARN OVERSEAS — RIGHT FIT ADVISORY", sub_title))
         elements.append(Paragraph("Personalised Study-Abroad Execution Roadmap", header_title))
-        elements.append(Paragraph(f"Generated on {datetime.now().strftime('%B %d, %Y')} | CRM Lead ID: {student.crm_lead_id}", body_text))
-        elements.append(Spacer(1, 10))
-        elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#0284c7"), spaceAfter=15))
+        elements.append(Paragraph(f"Generated on {datetime.now().strftime('%B %d, %Y')} | CRM Lead ID: {student.crm_lead_id} | Counsellor: Priya Sharma", body_text))
+        elements.append(Spacer(1, 8))
+        elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#FC7133"), spaceAfter=12))
 
         # 1. Student Summary Box
         acad = student.academics
@@ -112,18 +112,18 @@ class PDFService:
             ],
             [
                 Paragraph(f"<b>Assigned Counsellor:</b> Priya Sharma (Senior Advisor)", body_text),
-                Paragraph(f"<b>Approval Status:</b> {assessment.approval_status}", body_text)
+                Paragraph(f"<b>Admissions Certification:</b> {assessment.approval_status}", body_text)
             ]
         ]
         student_table = Table(student_data, colWidths=[270, 270])
         student_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#f8fafc")),
-            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
-            ('INNERGRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#f1f5f9")),
-            ('TOPPADDING', (0, 0), (-1, -1), 6),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-            ('LEFTPADDING', (0, 0), (-1, -1), 10),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 10),
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#FAF6F2")),
+            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
+            ('INNERGRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#F0E8DF")),
+            ('TOPPADDING', (0, 0), (-1, -1), 5),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
+            ('LEFTPADDING', (0, 0), (-1, -1), 8),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 8),
         ]))
         elements.append(student_table)
         elements.append(Spacer(1, 15))
@@ -153,9 +153,9 @@ class PDFService:
 
         uni_table = Table(uni_rows, colWidths=[80, 140, 160, 75, 85])
         uni_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
-            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#94a3b8")),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#F0DECD")),
+            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
             ('TOPPADDING', (0, 0), (-1, -1), 5),
             ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
         ]))
@@ -167,11 +167,11 @@ class PDFService:
         elements.append(Spacer(1, 6))
 
         task_headers = [
-            Paragraph("<b>Stage & Task</b>", body_text),
-            Paragraph("<b>Owner</b>", body_text),
-            Paragraph("<b>Start</b>", body_text),
-            Paragraph("<b>Deadline</b>", body_text),
-            Paragraph("<b>Status</b>", body_text)
+            Paragraph("<font color='white'><b>Stage & Task</b></font>", body_text),
+            Paragraph("<font color='white'><b>Owner</b></font>", body_text),
+            Paragraph("<font color='white'><b>Start</b></font>", body_text),
+            Paragraph("<font color='white'><b>Deadline</b></font>", body_text),
+            Paragraph("<font color='white'><b>Status</b></font>", body_text)
         ]
         task_rows = [task_headers]
         for t in (roadmap.tasks or []):
@@ -185,10 +185,10 @@ class PDFService:
 
         task_table = Table(task_rows, colWidths=[220, 80, 80, 80, 80])
         task_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#0f172a")),
+            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#FC7133")),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#64748b")),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#e2e8f0")),
+            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
             ('TOPPADDING', (0, 0), (-1, -1), 4),
             ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
         ]))
