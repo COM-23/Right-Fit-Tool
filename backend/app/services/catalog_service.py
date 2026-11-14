@@ -102,10 +102,8 @@ class CatalogService:
             await db.commit()
             await db.refresh(counsellor)
 
-        # 3. Seed Live Student Profiles if none exist
-        sq = await db.execute(select(Student))
-        existing_students = sq.scalars().all()
-        if not existing_students:
+        # 3. Seed Live Student Profiles if missing
+        if True:
             sample_profiles = [
                 {
                     "crm_lead_id": "LEAD-2027-DISHIK-01",
@@ -205,6 +203,9 @@ class CatalogService:
             ]
 
             for prof in sample_profiles:
+                existing_lead = await db.execute(select(Student).where(Student.crm_lead_id == prof["crm_lead_id"]))
+                if existing_lead.scalars().first():
+                    continue
                 raw_bytes = json.dumps(prof).encode("utf-8")
                 secret = settings.SUPERLEAP_WEBHOOK_SECRET.encode("utf-8")
                 sig = hmac.new(secret, raw_bytes, hashlib.sha256).hexdigest()
