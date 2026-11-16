@@ -2147,11 +2147,12 @@
   </dialog>
 
   <!-- ==================== 5B. COLLEGE & ADMISSIONS CRITERIA DEEP DOSSIER MODAL ==================== -->
-  <dialog id="modal-college-detail" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-2xl w-full bg-white text-stone-900 backdrop:bg-stone-900/60 overflow-hidden relative">
-    <!-- Light Pop Blast Canvas directly in Top Layer over modal -->
-    <canvas id="modal-pop-blast-canvas" class="absolute inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+  <dialog id="modal-college-detail" class="p-0 border-0 bg-transparent text-stone-900 backdrop:bg-stone-900/65 overflow-visible fixed inset-0 w-screen h-screen max-w-none max-h-none m-0 flex items-center justify-center pointer-events-auto">
+    <!-- Real Pop Blast Canvas covering the entire viewport in Top Layer -->
+    <canvas id="modal-pop-blast-canvas" class="fixed inset-0 pointer-events-none z-50 w-screen h-screen"></canvas>
 
-    <div class="flex flex-col max-h-[90vh] relative z-10">
+    <!-- Modal Card Container -->
+    <div class="bg-white rounded-3xl border border-[#E5DCD4] shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden relative z-20 mx-4 pointer-events-auto">
       
       <!-- Header Banner -->
       <div class="p-6 bg-gradient-to-r from-[#FAF6F2] via-white to-[#FFF2EB] border-b border-[#E5DCD4] relative">
@@ -3624,44 +3625,65 @@
       }
     }
 
-    // ==================== LIGHT POP BLAST (CANVAS CONFETTI ENGINE) ====================
-    let popBlastCanvas = null;
-    let popBlastCtx = null;
-    let modalPopCanvas = null;
-    let modalPopCtx = null;
-    let popParticles = [];
-    let modalParticles = [];
-    let popAnimFrame = null;
-    let modalAnimFrame = null;
-
-    function initPopBlastCanvas() {
-      popBlastCanvas = document.getElementById('pop-blast-canvas');
-      if (popBlastCanvas) {
-        popBlastCtx = popBlastCanvas.getContext('2d');
-        popBlastCanvas.width = window.innerWidth;
-        popBlastCanvas.height = window.innerHeight;
-      }
-      initModalPopCanvas();
-      window.addEventListener('resize', () => {
-        if (popBlastCanvas) {
-          popBlastCanvas.width = window.innerWidth;
-          popBlastCanvas.height = window.innerHeight;
+    // ==================== REAL PARTY POPPER & CELEBRATION BLAST ENGINE ====================
+    // Web Audio Synthesizer: Authentic Party Popper "Pop-Crack" Sound
+    function playPopperSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!window._popperAudioCtx) {
+          window._popperAudioCtx = new AudioCtx();
         }
-        initModalPopCanvas();
-      });
-    }
+        const ctx = window._popperAudioCtx;
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        const now = ctx.currentTime;
 
-    function initModalPopCanvas() {
-      const modal = document.getElementById('modal-college-detail');
-      modalPopCanvas = document.getElementById('modal-pop-blast-canvas');
-      if (modal && modalPopCanvas) {
-        modalPopCanvas.width = modal.offsetWidth || 672;
-        modalPopCanvas.height = modal.offsetHeight || 720;
-        modalPopCtx = modalPopCanvas.getContext('2d');
+        // 1. Muzzle blast crack (shaped white noise burst through bandpass filter)
+        const bufferSize = Math.floor(ctx.sampleRate * 0.045);
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1150, now);
+        filter.Q.setValueAtTime(1.8, now);
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.35, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noise.start(now);
+
+        // 2. Resonant party popper thump (rapid frequency drop: 410Hz -> 65Hz)
+        const osc = ctx.createOscillator();
+        const oscGain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(410, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.065);
+
+        oscGain.gain.setValueAtTime(0.42, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+        osc.connect(oscGain);
+        oscGain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      } catch (err) {
+        // Safe fallback if audio is not permitted by browser policy
       }
     }
 
-    // Helper: Draw 4-point sparkle star
+    // Helper: Draw 4-point sparkle star with white core
     function drawPopStar(ctx, cx, cy, outerRadius, innerRadius, color) {
       let rot = Math.PI / 2 * 3;
       let x = cx;
@@ -3685,175 +3707,414 @@
       ctx.fill();
     }
 
-    // Pop Blast trigger for inside the modal (Top Layer)
-    function triggerModalPopBlast(x, y, count = 55) {
+    // Blast State Stores
+    const mainPopState = {
+      canvas: null,
+      ctx: null,
+      animId: null,
+      particles: [],
+      streamers: [],
+      shockwaves: [],
+      flashes: []
+    };
+
+    const modalPopState = {
+      canvas: null,
+      ctx: null,
+      animId: null,
+      particles: [],
+      streamers: [],
+      shockwaves: [],
+      flashes: []
+    };
+
+    function syncCanvasDpi(canvas) {
+      if (!canvas) return null;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.resetTransform ? ctx.resetTransform() : ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(dpr, dpr);
+      return ctx;
+    }
+
+    function initPopBlastCanvas() {
+      const c = document.getElementById('pop-blast-canvas');
+      if (c) {
+        mainPopState.canvas = c;
+        mainPopState.ctx = syncCanvasDpi(c);
+      }
       initModalPopCanvas();
-      if (!modalPopCanvas || !modalPopCtx) return;
+      window.addEventListener('resize', () => {
+        if (mainPopState.canvas) mainPopState.ctx = syncCanvasDpi(mainPopState.canvas);
+        if (modalPopState.canvas) modalPopState.ctx = syncCanvasDpi(modalPopState.canvas);
+      });
+    }
 
-      const originX = (x != null && !isNaN(x)) ? x : (modalPopCanvas.width / 2);
-      const originY = (y != null && !isNaN(y)) ? y : 90;
+    function initModalPopCanvas() {
+      const c = document.getElementById('modal-pop-blast-canvas');
+      if (c) {
+        modalPopState.canvas = c;
+        modalPopState.ctx = syncCanvasDpi(c);
+      }
+    }
 
-      // Brand Vibrant Colors: Coral (#FC7133), Golden Sun (#F9D440), Sage Green (#7DC1B1), Emerald, Amber, Blue, Magenta, White
-      const colors = ['#FC7133', '#F9D440', '#7DC1B1', '#246B5C', '#FF9F1C', '#3B82F6', '#EC4899', '#FFFFFF'];
+    // Core Blast Engine: Spawns shockwave, flash, 3D foil ribbons, serpentine streamers, and stars
+    // Designed specifically for high-energy upward cannon and party popper blasts (down to up)
+    function launchPopBlast(state, originX, originY, options = {}) {
+      if (!state.canvas) return;
+      state.ctx = syncCanvasDpi(state.canvas);
+      if (!state.ctx) return;
 
+      const x = (originX != null && !isNaN(originX)) ? originX : window.innerWidth / 2;
+      const y = (originY != null && !isNaN(originY)) ? originY : window.innerHeight;
+
+      const mode = options.mode || 'cannon'; // Default to upward cannon!
+      const count = options.count || 75;
+      const streamerCount = options.streamers != null ? options.streamers : (mode === 'cannon' ? 5 : 3);
+      const withSound = options.sound !== false;
+      const withShockwave = options.shockwave !== false;
+
+      if (withSound) {
+        playPopperSound();
+      }
+
+      // 1. Muzzle Flash at blast origin
+      state.flashes.push({
+        x: x,
+        y: y,
+        radius: mode === 'cannon' ? 85 : 60,
+        alpha: 0.95,
+        decay: 0.15
+      });
+
+      // 2. Expanding Kinetic Shockwaves
+      if (withShockwave) {
+        state.shockwaves.push({
+          x: x,
+          y: y,
+          radius: 8,
+          growthSpeed: 12,
+          lineWidth: 5.5,
+          color: '#F9D440',
+          alpha: 0.95,
+          decay: 0.04
+        });
+        state.shockwaves.push({
+          x: x,
+          y: y,
+          radius: 4,
+          growthSpeed: 9,
+          lineWidth: 4,
+          color: '#FC7133',
+          alpha: 0.85,
+          decay: 0.035
+        });
+      }
+
+      // Palette: Vibrant Brand & Festive Foil
+      const foilColors = options.goldOnly ? [
+        { front: '#F9D440', back: '#FFE885' },
+        { front: '#FFD700', back: '#FFF3A8' },
+        { front: '#FFAA00', back: '#FFDF70' },
+        { front: '#FFFFFF', back: '#F9D440' }
+      ] : [
+        { front: '#FC7133', back: '#FFD700' }, // Radiant Coral / Gold
+        { front: '#F9D440', back: '#FFFFFF' }, // Golden Sun / White
+        { front: '#10B981', back: '#7DC1B1' }, // Vibrant Emerald / Sage
+        { front: '#2563EB', back: '#60A5FA' }, // Royal Oxford / Sky Blue
+        { front: '#EC4899', back: '#F472B6' }, // Neon Rose
+        { front: '#8B5CF6', back: '#C4B5FD' }, // Violet
+        { front: '#00E5FF', back: '#A5F3FC' }, // Cyan
+        { front: '#FF9F1C', back: '#FFE494' }, // Amber
+        { front: '#FFFFFF', back: '#FC7133' }  // Crisp Diamond
+      ];
+
+      // 3. 3D Tumbling Foil Particles & Sparkle Stars (Shooting UP from bottom!)
       for (let i = 0; i < count; i++) {
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9; // upward fountain arch
-        const speed = 4.5 + Math.random() * 9.5;
-        modalParticles.push({
-          x: originX,
-          y: originY,
+        let angle, speed;
+
+        if (mode === 'cannon') {
+          // Down-to-Up angled cannon cone: Default -90 deg (straight UP)
+          const baseAngle = (options.angleDeg != null ? options.angleDeg : -90) * (Math.PI / 180);
+          const spread = (options.spreadDeg || 38) * (Math.PI / 180);
+          angle = baseAngle + (Math.random() - 0.5) * spread;
+          const sMin = options.speedMin || 26;
+          const sMax = options.speedMax || 42;
+          speed = sMin + Math.random() * (sMax - sMin);
+        } else if (mode === 'shower') {
+          // Apex gentle shower falling down
+          angle = Math.PI / 2 + (Math.random() - 0.5) * 1.8;
+          speed = 2.5 + Math.random() * 6;
+        } else {
+          // Upward-biased starburst
+          angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.8;
+          speed = 10 + Math.random() * 20;
+        }
+
+        const colorPair = foilColors[Math.floor(Math.random() * foilColors.length)];
+        const isStar = Math.random() > 0.68;
+        const isGlitter = Math.random() > 0.85;
+
+        state.particles.push({
+          type: isGlitter ? 'glitter' : (isStar ? 'star' : 'ribbon'),
+          x: x,
+          y: y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          w: 8 + Math.random() * 8,      // ribbon width
-          h: 5 + Math.random() * 6,      // ribbon height
-          color: colors[Math.floor(Math.random() * colors.length)],
+          drag: mode === 'cannon' ? 0.942 : 0.952,
+          gravity: isGlitter ? 0.12 : (isStar ? 0.20 : 0.28),
+          w: 11 + Math.random() * 7,
+          h: 6 + Math.random() * 5,
+          size: 8 + Math.random() * 9,
+          frontColor: colorPair.front,
+          backColor: colorPair.back,
+          color: colorPair.front,
+          wobble: Math.random() * Math.PI * 2,
+          wobbleSpeed: 0.11 + Math.random() * 0.16,
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.22,
+          flutterAmp: 0.35 + Math.random() * 0.45,
           alpha: 1.0,
-          decay: 0.012 + Math.random() * 0.016,
+          decay: 0.008 + Math.random() * 0.010
+        });
+      }
+
+      // 4. Curling Serpentine Streamers (Shooting UP from bottom!)
+      for (let s = 0; s < streamerCount; s++) {
+        let sAngle, sSpeed;
+        if (mode === 'cannon') {
+          const baseAngle = (options.angleDeg != null ? options.angleDeg : -90) * (Math.PI / 180);
+          const spread = (options.spreadDeg || 32) * (Math.PI / 180);
+          sAngle = baseAngle + (Math.random() - 0.5) * spread;
+          sSpeed = (options.speedMin || 26) + Math.random() * 16;
+        } else {
+          sAngle = -Math.PI / 2 + (Math.random() - 0.5) * 2.0;
+          sSpeed = 16 + Math.random() * 18;
+        }
+
+        const sColor = foilColors[Math.floor(Math.random() * foilColors.length)].front;
+        state.streamers.push({
+          x: x,
+          y: y,
+          vx: Math.cos(sAngle) * sSpeed,
+          vy: Math.sin(sAngle) * sSpeed,
+          drag: 0.95,
           gravity: 0.22,
-          shape: Math.random() > 0.65 ? 'star' : (Math.random() > 0.35 ? 'ribbon' : 'disc'),
-          tilt: Math.random() * Math.PI,
-          tiltSpeed: 0.08 + Math.random() * 0.12,
-          rotation: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.2
-        });
-      }
-
-      if (!modalAnimFrame) {
-        modalAnimFrame = requestAnimationFrame(updateModalPopBlast);
-      }
-    }
-
-    function updateModalPopBlast() {
-      if (!modalPopCtx || !modalPopCanvas) return;
-      modalPopCtx.clearRect(0, 0, modalPopCanvas.width, modalPopCanvas.height);
-
-      for (let i = modalParticles.length - 1; i >= 0; i--) {
-        const p = modalParticles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += p.gravity;
-        p.vx *= 0.96;
-        p.tilt += p.tiltSpeed;
-        p.rotation += p.rotSpeed;
-        p.alpha -= p.decay;
-
-        if (p.alpha <= 0 || p.y > modalPopCanvas.height + 30) {
-          modalParticles.splice(i, 1);
-          continue;
-        }
-
-        modalPopCtx.save();
-        modalPopCtx.globalAlpha = Math.max(0, p.alpha);
-        modalPopCtx.translate(p.x, p.y);
-        modalPopCtx.rotate(p.rotation);
-
-        if (p.shape === 'star') {
-          drawPopStar(modalPopCtx, 0, 0, p.w * 0.9, p.w * 0.4, p.color);
-        } else if (p.shape === 'ribbon') {
-          // 3D tumbling fluttering ribbon
-          const flutterW = p.w * Math.cos(p.tilt);
-          modalPopCtx.fillStyle = p.color;
-          modalPopCtx.fillRect(-flutterW / 2, -p.h / 2, flutterW, p.h);
-        } else {
-          // Vibrant disc with core highlight
-          modalPopCtx.beginPath();
-          modalPopCtx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
-          modalPopCtx.fillStyle = p.color;
-          modalPopCtx.fill();
-        }
-        modalPopCtx.restore();
-      }
-
-      if (modalParticles.length > 0) {
-        modalAnimFrame = requestAnimationFrame(updateModalPopBlast);
-      } else {
-        modalAnimFrame = null;
-        modalPopCtx.clearRect(0, 0, modalPopCanvas.width, modalPopCanvas.height);
-      }
-    }
-
-    // Pop Blast trigger for main page
-    function triggerPopBlast(x, y, count = 45) {
-      if (!popBlastCanvas || !popBlastCtx) initPopBlastCanvas();
-      if (!popBlastCanvas || !popBlastCtx) return;
-
-      const originX = (x != null && !isNaN(x) && x > 0) ? x : window.innerWidth / 2;
-      const originY = (y != null && !isNaN(y) && y > 0) ? y : window.innerHeight / 2;
-
-      const colors = ['#FC7133', '#F9D440', '#7DC1B1', '#246B5C', '#FF9F1C', '#3B82F6', '#EC4899', '#FFFFFF'];
-
-      for (let i = 0; i < count; i++) {
-        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
-        const speed = 4 + Math.random() * 9;
-        popParticles.push({
-          x: originX,
-          y: originY,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          w: 8 + Math.random() * 8,
-          h: 5 + Math.random() * 6,
-          color: colors[Math.floor(Math.random() * colors.length)],
+          color: sColor,
+          lineWidth: 4.5 + Math.random() * 2,
+          length: 20 + Math.floor(Math.random() * 10),
+          points: [{ x: x, y: y }],
+          waveSpeed: 0.14 + Math.random() * 0.12,
+          waveAmp: 4 + Math.random() * 4,
+          phase: Math.random() * Math.PI * 2,
           alpha: 1.0,
-          decay: 0.015 + Math.random() * 0.015,
-          gravity: 0.20,
-          shape: Math.random() > 0.65 ? 'star' : (Math.random() > 0.35 ? 'ribbon' : 'disc'),
-          tilt: Math.random() * Math.PI,
-          tiltSpeed: 0.08 + Math.random() * 0.12,
-          rotation: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.2
+          decay: 0.006 + Math.random() * 0.005
         });
       }
 
-      if (!popAnimFrame) {
-        popAnimFrame = requestAnimationFrame(updatePopBlast);
+      // Start render loop if idle
+      if (!state.animId) {
+        state.animId = requestAnimationFrame(() => updateBlastEngine(state));
       }
     }
 
-    function updatePopBlast() {
-      if (!popBlastCtx || !popBlastCanvas) return;
-      popBlastCtx.clearRect(0, 0, popBlastCanvas.width, popBlastCanvas.height);
+    // Unified Physics & Render Loop
+    function updateBlastEngine(state) {
+      const ctx = state.ctx;
+      const canvas = state.canvas;
+      if (!ctx || !canvas) {
+        state.animId = null;
+        return;
+      }
 
-      for (let i = popParticles.length - 1; i >= 0; i--) {
-        const p = popParticles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += p.gravity;
-        p.vx *= 0.96;
-        p.tilt += p.tiltSpeed;
-        p.rotation += p.rotSpeed;
-        p.alpha -= p.decay;
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-        if (p.alpha <= 0 || p.y > popBlastCanvas.height + 30) {
-          popParticles.splice(i, 1);
+      // --- A. Render Detonation Muzzle Flashes ---
+      for (let i = state.flashes.length - 1; i >= 0; i--) {
+        const f = state.flashes[i];
+        f.alpha -= f.decay;
+        if (f.alpha <= 0) {
+          state.flashes.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, f.alpha);
+        const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
+        grad.addColorStop(0, '#FFFFFF');
+        grad.addColorStop(0.35, 'rgba(255, 230, 140, 0.85)');
+        grad.addColorStop(0.7, 'rgba(252, 113, 51, 0.4)');
+        grad.addColorStop(1, 'rgba(252, 113, 51, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // --- B. Render Expanding Kinetic Shockwave Rings ---
+      for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+        const sw = state.shockwaves[i];
+        sw.radius += sw.growthSpeed;
+        sw.growthSpeed *= 0.93;
+        sw.alpha -= sw.decay;
+        sw.lineWidth = Math.max(0.5, sw.lineWidth * 0.96);
+        if (sw.alpha <= 0) {
+          state.shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = sw.color;
+        ctx.lineWidth = sw.lineWidth;
+        ctx.shadowColor = sw.color;
+        ctx.shadowBlur = 8;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // --- C. Render Curling Serpentine Streamers ---
+      for (let i = state.streamers.length - 1; i >= 0; i--) {
+        const s = state.streamers[i];
+        s.vx *= s.drag;
+        s.vy *= s.drag;
+        s.vy += s.gravity;
+        s.x += s.vx;
+        s.y += s.vy;
+        s.phase += s.waveSpeed;
+        s.alpha -= s.decay;
+
+        const waveX = s.x + Math.sin(s.phase) * s.waveAmp;
+        const waveY = s.y + Math.cos(s.phase * 0.7) * (s.waveAmp * 0.5);
+        s.points.unshift({ x: waveX, y: waveY });
+        if (s.points.length > s.length) {
+          s.points.pop();
+        }
+
+        if (s.alpha <= 0 || s.y > window.innerHeight + 80) {
+          state.streamers.splice(i, 1);
           continue;
         }
 
-        popBlastCtx.save();
-        popBlastCtx.globalAlpha = Math.max(0, p.alpha);
-        popBlastCtx.translate(p.x, p.y);
-        popBlastCtx.rotate(p.rotation);
-
-        if (p.shape === 'star') {
-          drawPopStar(popBlastCtx, 0, 0, p.w * 0.9, p.w * 0.4, p.color);
-        } else if (p.shape === 'ribbon') {
-          const flutterW = p.w * Math.cos(p.tilt);
-          popBlastCtx.fillStyle = p.color;
-          popBlastCtx.fillRect(-flutterW / 2, -p.h / 2, flutterW, p.h);
-        } else {
-          popBlastCtx.beginPath();
-          popBlastCtx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
-          popBlastCtx.fillStyle = p.color;
-          popBlastCtx.fill();
+        if (s.points.length > 2) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, s.alpha);
+          ctx.strokeStyle = s.color;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let j = 0; j < s.points.length - 1; j++) {
+            const p1 = s.points[j];
+            const p2 = s.points[j + 1];
+            const progress = 1 - (j / s.points.length);
+            ctx.lineWidth = Math.max(1.2, s.lineWidth * progress);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
-        popBlastCtx.restore();
       }
 
-      if (popParticles.length > 0) {
-        popAnimFrame = requestAnimationFrame(updatePopBlast);
-      } else {
-        popAnimFrame = null;
-        popBlastCtx.clearRect(0, 0, popBlastCanvas.width, popBlastCanvas.height);
+      // --- D. Render 3D Tumbling Foil Particles, Stars & Glitter ---
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.vx *= p.drag;
+        p.vy *= p.drag;
+        p.vy += p.gravity;
+        p.vx += Math.sin(p.wobble * 0.8) * p.flutterAmp;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.wobble += p.wobbleSpeed;
+        p.rotation += p.rotSpeed;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0 || p.y > window.innerHeight + 50) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+
+        if (p.type === 'star') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          const pulse = 0.8 + 0.35 * Math.sin(p.wobble * 1.5);
+          ctx.scale(pulse, pulse);
+          drawPopStar(ctx, 0, 0, p.size, p.size * 0.38, p.color);
+          drawPopStar(ctx, 0, 0, p.size * 0.45, p.size * 0.16, '#FFFFFF');
+        } else if (p.type === 'glitter') {
+          ctx.translate(p.x, p.y);
+          const glint = 0.5 + 0.5 * Math.sin(p.wobble * 3);
+          ctx.fillStyle = glint > 0.4 ? '#FFFFFF' : p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // 3D Tumbling Two-Tone Foil Ribbon
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          const cosW = Math.cos(p.wobble);
+          ctx.scale(cosW, 1);
+          ctx.fillStyle = cosW > 0 ? p.frontColor : p.backColor;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        }
+        ctx.restore();
       }
+
+      // Continue loop if active elements remain
+      const hasActive = state.particles.length > 0 || state.streamers.length > 0 || state.shockwaves.length > 0 || state.flashes.length > 0;
+      if (hasActive) {
+        state.animId = requestAnimationFrame(() => updateBlastEngine(state));
+      } else {
+        state.animId = null;
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      }
+    }
+
+    // Public Facades: Always default to blasting from DOWN to UP!
+    function triggerPopBlast(x, y, count = 55) {
+      if (!mainPopState.canvas) initPopBlastCanvas();
+      const originX = (x != null && !isNaN(x)) ? x : window.innerWidth / 2;
+      const originY = (y != null && !isNaN(y)) ? y : window.innerHeight;
+      launchPopBlast(mainPopState, originX, originY, {
+        mode: 'cannon',
+        angleDeg: -90, // From DOWN to UP!
+        spreadDeg: 45,
+        speedMin: 22,
+        speedMax: 38,
+        count: count,
+        streamers: 4,
+        sound: true,
+        shockwave: true
+      });
+    }
+
+    function triggerModalPopBlast(x, y, count = 65) {
+      initModalPopCanvas();
+      const originX = (x != null && !isNaN(x)) ? x : window.innerWidth / 2;
+      const originY = (y != null && !isNaN(y)) ? y : window.innerHeight;
+      launchPopBlast(modalPopState, originX, originY, {
+        mode: 'cannon',
+        angleDeg: -90, // From DOWN to UP!
+        spreadDeg: 45,
+        speedMin: 24,
+        speedMax: 40,
+        count: count,
+        streamers: 4,
+        sound: true,
+        shockwave: true
+      });
     }
 
     // ==================== COLLEGE & ADMISSIONS CRITERIA MODAL ====================
@@ -4009,67 +4270,78 @@
         }
       };
 
-      // Fire 4-Stage Grand Celebration Pop Blast across the Modal in Top Layer!
+      // Click outside inner modal card to close
+      modal.onclick = (evt) => {
+        if (evt.target === modal) {
+          modal.close();
+        }
+      };
+
+      // Real Party Popper Celebration Blast: All Cannons Shoot From DOWN to UP!
       setTimeout(() => {
         initModalPopCanvas();
         const innerCard = modal.querySelector('.bg-white') || modal;
         const rect = innerCard.getBoundingClientRect();
-        const cx = rect.width ? (rect.left + rect.width / 2) : (window.innerWidth / 2);
-        const topY = rect.height ? (rect.top + 70) : 150;
-        const leftX = rect.width ? (rect.left + 35) : (window.innerWidth / 2 - 280);
-        const rightX = rect.width ? (rect.right - 35) : (window.innerWidth / 2 + 280);
-        const bottomY = rect.height ? (rect.bottom - 40) : (window.innerHeight - 150);
 
-        // Stage 1: Central Detonation Starburst over Header
-        launchPopBlast(modalPopState, cx, topY, {
-          mode: 'radial',
-          count: 80,
-          streamers: 4,
+        const bottomY = window.innerHeight - 15;
+        const leftX = Math.max(40, (rect.left || window.innerWidth * 0.2) - 10);
+        const rightX = Math.min(window.innerWidth - 40, (rect.right || window.innerWidth * 0.8) + 10);
+        const centerX = window.innerWidth / 2;
+
+        // Stage 1 (t = 0ms): Stage-Left Cannon erupts from DOWN to UP-RIGHT!
+        launchPopBlast(modalPopState, leftX, bottomY, {
+          mode: 'cannon',
+          angleDeg: -65, // Shoots upward and towards the center-right
+          spreadDeg: 35,
+          speedMin: 28,
+          speedMax: 44,
+          count: 85,
+          streamers: 6,
           sound: true,
           shockwave: true
         });
 
-        // Stage 2 (t = 85ms): Left Popper Cannon shooting up-right at 55 deg
-        setTimeout(() => {
-          launchPopBlast(modalPopState, leftX, bottomY, {
-            mode: 'cannon',
-            angleDeg: -55,
-            spreadDeg: 35,
-            speedMin: 22,
-            speedMax: 35,
-            count: 65,
-            streamers: 5,
-            sound: true,
-            shockwave: true
-          });
-        }, 85);
-
-        // Stage 3 (t = 170ms): Right Popper Cannon shooting up-left at 125 deg
+        // Stage 2 (t = 80ms): Stage-Right Cannon erupts from DOWN to UP-LEFT!
         setTimeout(() => {
           launchPopBlast(modalPopState, rightX, bottomY, {
             mode: 'cannon',
-            angleDeg: -125,
+            angleDeg: -115, // Shoots upward and towards the center-left
             spreadDeg: 35,
-            speedMin: 22,
-            speedMax: 35,
-            count: 65,
-            streamers: 5,
+            speedMin: 28,
+            speedMax: 44,
+            count: 85,
+            streamers: 6,
             sound: true,
             shockwave: true
           });
-        }, 170);
+        }, 80);
 
-        // Stage 4 (t = 270ms): Golden Apex Sparkle Shower
+        // Stage 3 (t = 160ms): Center Geyser Cannon erupts from DOWN straight UP!
         setTimeout(() => {
-          launchPopBlast(modalPopState, cx, topY - 30, {
+          launchPopBlast(modalPopState, centerX, bottomY, {
+            mode: 'cannon',
+            angleDeg: -90, // Shoots straight up through the middle
+            spreadDeg: 40,
+            speedMin: 30,
+            speedMax: 46,
+            count: 90,
+            streamers: 6,
+            sound: true,
+            shockwave: true
+          });
+        }, 160);
+
+        // Stage 4 (t = 280ms): Golden Apex Sparkle Shower
+        setTimeout(() => {
+          launchPopBlast(modalPopState, centerX, window.innerHeight * 0.25, {
             mode: 'shower',
-            count: 40,
+            count: 45,
             streamers: 0,
             sound: false,
             shockwave: false,
             goldOnly: true
           });
-        }, 270);
+        }, 280);
       }, 50);
     }
 
