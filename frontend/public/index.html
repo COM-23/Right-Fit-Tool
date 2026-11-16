@@ -2148,8 +2148,8 @@
 
   <!-- ==================== 5B. COLLEGE & ADMISSIONS CRITERIA DEEP DOSSIER MODAL ==================== -->
   <dialog id="modal-college-detail" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-2xl w-full bg-white text-stone-900 backdrop:bg-stone-900/65 overflow-visible relative">
-    <!-- Real Pop Blast Canvas covering the entire viewport in Top Layer -->
-    <canvas id="modal-pop-blast-canvas" class="fixed inset-0 pointer-events-none z-10 w-screen h-screen" style="pointer-events: none !important;"></canvas>
+    <!-- Pop Blast Canvas in Top Layer rendered directly over card content -->
+    <canvas id="modal-pop-blast-canvas" class="fixed inset-0 pointer-events-none z-30 w-screen h-screen" style="pointer-events: none !important;"></canvas>
 
     <div class="flex flex-col max-h-[90vh] relative z-20 overflow-hidden rounded-3xl">
       
@@ -2481,6 +2481,9 @@
     let cachedStudents = [];
 
     function switchNavView(viewName) {
+      if (typeof closeCollegeDetailModal === 'function') {
+        closeCollegeDetailModal();
+      }
       currentNavView = viewName;
       
       // Update sidebar active buttons
@@ -3766,19 +3769,18 @@
       }
     }
 
-    // Core Blast Engine: Spawns shockwave, flash, 3D foil ribbons, serpentine streamers, and stars
-    // Designed specifically for high-energy upward cannon and party popper blasts (down to up)
+    // Core Blast Engine: Spawns clean, simple upward celebration confetti directly from the card
     function launchPopBlast(state, originX, originY, options = {}) {
       if (!state.canvas) return;
       state.ctx = syncCanvasDpi(state.canvas);
       if (!state.ctx) return;
 
       const x = (originX != null && !isNaN(originX)) ? originX : window.innerWidth / 2;
-      const y = (originY != null && !isNaN(originY)) ? originY : window.innerHeight;
+      const y = (originY != null && !isNaN(originY)) ? originY : window.innerHeight / 2;
 
-      const mode = options.mode || 'cannon'; // Default to upward cannon!
-      const count = options.count || 75;
-      const streamerCount = options.streamers != null ? options.streamers : (mode === 'cannon' ? 5 : 3);
+      const mode = options.mode || 'cannon';
+      const count = options.count || 32;
+      const streamerCount = options.streamers != null ? options.streamers : 1;
       const withSound = options.sound !== false;
       const withShockwave = options.shockwave !== false;
 
@@ -3786,36 +3788,26 @@
         playPopperSound();
       }
 
-      // 1. Muzzle Flash at blast origin
+      // 1. Subtle, clean Muzzle Flash at card launch point
       state.flashes.push({
         x: x,
         y: y,
-        radius: mode === 'cannon' ? 85 : 60,
-        alpha: 0.95,
-        decay: 0.15
+        radius: 25,
+        alpha: 0.8,
+        decay: 0.2
       });
 
-      // 2. Expanding Kinetic Shockwaves
+      // 2. Focused kinetic shockwave ring
       if (withShockwave) {
         state.shockwaves.push({
           x: x,
           y: y,
-          radius: 8,
-          growthSpeed: 12,
-          lineWidth: 5.5,
-          color: '#F9D440',
-          alpha: 0.95,
-          decay: 0.04
-        });
-        state.shockwaves.push({
-          x: x,
-          y: y,
           radius: 4,
-          growthSpeed: 9,
-          lineWidth: 4,
-          color: '#FC7133',
+          growthSpeed: 5,
+          lineWidth: 2.5,
+          color: '#F9D440',
           alpha: 0.85,
-          decay: 0.035
+          decay: 0.05
         });
       }
 
@@ -3823,44 +3815,37 @@
       const foilColors = options.goldOnly ? [
         { front: '#F9D440', back: '#FFE885' },
         { front: '#FFD700', back: '#FFF3A8' },
-        { front: '#FFAA00', back: '#FFDF70' },
         { front: '#FFFFFF', back: '#F9D440' }
       ] : [
         { front: '#FC7133', back: '#FFD700' }, // Radiant Coral / Gold
         { front: '#F9D440', back: '#FFFFFF' }, // Golden Sun / White
         { front: '#10B981', back: '#7DC1B1' }, // Vibrant Emerald / Sage
         { front: '#2563EB', back: '#60A5FA' }, // Royal Oxford / Sky Blue
-        { front: '#EC4899', back: '#F472B6' }, // Neon Rose
-        { front: '#8B5CF6', back: '#C4B5FD' }, // Violet
-        { front: '#00E5FF', back: '#A5F3FC' }, // Cyan
-        { front: '#FF9F1C', back: '#FFE494' }, // Amber
         { front: '#FFFFFF', back: '#FC7133' }  // Crisp Diamond
       ];
 
-      // 3. 3D Tumbling Foil Particles & Sparkle Stars (Shooting UP from bottom!)
+      // 3. 3D Tumbling Foil Particles & Sparkle Stars (Shooting UP directly over the card)
       for (let i = 0; i < count; i++) {
         let angle, speed;
 
         if (mode === 'cannon') {
-          // Down-to-Up angled cannon cone: Default -90 deg (straight UP)
+          // Direct upward cannon from card: -90 deg
           const baseAngle = (options.angleDeg != null ? options.angleDeg : -90) * (Math.PI / 180);
-          const spread = (options.spreadDeg || 38) * (Math.PI / 180);
+          const spread = (options.spreadDeg || 36) * (Math.PI / 180);
           angle = baseAngle + (Math.random() - 0.5) * spread;
-          const sMin = options.speedMin || 26;
-          const sMax = options.speedMax || 42;
+          const sMin = options.speedMin || 16;
+          const sMax = options.speedMax || 26;
           speed = sMin + Math.random() * (sMax - sMin);
         } else if (mode === 'shower') {
-          // Apex gentle shower falling down
-          angle = Math.PI / 2 + (Math.random() - 0.5) * 1.8;
-          speed = 2.5 + Math.random() * 6;
+          angle = Math.PI / 2 + (Math.random() - 0.5) * 1.6;
+          speed = 2 + Math.random() * 5;
         } else {
-          // Upward-biased starburst
-          angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.8;
-          speed = 10 + Math.random() * 20;
+          angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+          speed = 8 + Math.random() * 14;
         }
 
         const colorPair = foilColors[Math.floor(Math.random() * foilColors.length)];
-        const isStar = Math.random() > 0.68;
+        const isStar = Math.random() > 0.65;
         const isGlitter = Math.random() > 0.85;
 
         state.particles.push({
@@ -3869,38 +3854,32 @@
           y: y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          drag: mode === 'cannon' ? 0.942 : 0.952,
-          gravity: isGlitter ? 0.12 : (isStar ? 0.20 : 0.28),
-          w: 11 + Math.random() * 7,
-          h: 6 + Math.random() * 5,
-          size: 8 + Math.random() * 9,
+          drag: 0.948,
+          gravity: isGlitter ? 0.12 : (isStar ? 0.20 : 0.26),
+          w: 9 + Math.random() * 5,
+          h: 5 + Math.random() * 3,
+          size: 7 + Math.random() * 6,
           frontColor: colorPair.front,
           backColor: colorPair.back,
           color: colorPair.front,
           wobble: Math.random() * Math.PI * 2,
-          wobbleSpeed: 0.11 + Math.random() * 0.16,
+          wobbleSpeed: 0.12 + Math.random() * 0.14,
           rotation: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.22,
-          flutterAmp: 0.35 + Math.random() * 0.45,
+          rotSpeed: (Math.random() - 0.5) * 0.20,
+          flutterAmp: 0.3 + Math.random() * 0.35,
           alpha: 1.0,
-          decay: 0.008 + Math.random() * 0.010
+          decay: 0.012 + Math.random() * 0.014
         });
       }
 
-      // 4. Curling Serpentine Streamers (Shooting UP from bottom!)
+      // 4. Curling Serpentine Streamers (2 light, smooth ribbons rising from card)
       for (let s = 0; s < streamerCount; s++) {
-        let sAngle, sSpeed;
-        if (mode === 'cannon') {
-          const baseAngle = (options.angleDeg != null ? options.angleDeg : -90) * (Math.PI / 180);
-          const spread = (options.spreadDeg || 32) * (Math.PI / 180);
-          sAngle = baseAngle + (Math.random() - 0.5) * spread;
-          sSpeed = (options.speedMin || 26) + Math.random() * 16;
-        } else {
-          sAngle = -Math.PI / 2 + (Math.random() - 0.5) * 2.0;
-          sSpeed = 16 + Math.random() * 18;
-        }
-
+        const baseAngle = (options.angleDeg != null ? options.angleDeg : -90) * (Math.PI / 180);
+        const spread = (options.spreadDeg || 28) * (Math.PI / 180);
+        const sAngle = baseAngle + (Math.random() - 0.5) * spread;
+        const sSpeed = (options.speedMin || 18) + Math.random() * 10;
         const sColor = foilColors[Math.floor(Math.random() * foilColors.length)].front;
+
         state.streamers.push({
           x: x,
           y: y,
@@ -3909,14 +3888,14 @@
           drag: 0.95,
           gravity: 0.22,
           color: sColor,
-          lineWidth: 4.5 + Math.random() * 2,
-          length: 20 + Math.floor(Math.random() * 10),
+          lineWidth: 3.5 + Math.random() * 1.5,
+          length: 15 + Math.floor(Math.random() * 6),
           points: [{ x: x, y: y }],
-          waveSpeed: 0.14 + Math.random() * 0.12,
-          waveAmp: 4 + Math.random() * 4,
+          waveSpeed: 0.14 + Math.random() * 0.10,
+          waveAmp: 3.5 + Math.random() * 2.5,
           phase: Math.random() * Math.PI * 2,
           alpha: 1.0,
-          decay: 0.006 + Math.random() * 0.005
+          decay: 0.010 + Math.random() * 0.008
         });
       }
 
@@ -4082,36 +4061,36 @@
       }
     }
 
-    // Public Facades: Always default to blasting from DOWN to UP!
-    function triggerPopBlast(x, y, count = 55) {
+    // Public Facades: Simple celebration blast originated directly from card
+    function triggerPopBlast(x, y, count = 35) {
       if (!mainPopState.canvas) initPopBlastCanvas();
       const originX = (x != null && !isNaN(x)) ? x : window.innerWidth / 2;
-      const originY = (y != null && !isNaN(y)) ? y : window.innerHeight;
+      const originY = (y != null && !isNaN(y)) ? y : window.innerHeight / 2;
       launchPopBlast(mainPopState, originX, originY, {
         mode: 'cannon',
-        angleDeg: -90, // From DOWN to UP!
-        spreadDeg: 45,
-        speedMin: 22,
-        speedMax: 38,
+        angleDeg: -90, // Upward directly from the card
+        spreadDeg: 36,
+        speedMin: 15,
+        speedMax: 24,
         count: count,
-        streamers: 4,
+        streamers: 2,
         sound: true,
         shockwave: true
       });
     }
 
-    function triggerModalPopBlast(x, y, count = 65) {
+    function triggerModalPopBlast(x, y, count = 40) {
       initModalPopCanvas();
       const originX = (x != null && !isNaN(x)) ? x : window.innerWidth / 2;
-      const originY = (y != null && !isNaN(y)) ? y : window.innerHeight;
+      const originY = (y != null && !isNaN(y)) ? y : window.innerHeight / 2;
       launchPopBlast(modalPopState, originX, originY, {
         mode: 'cannon',
-        angleDeg: -90, // From DOWN to UP!
-        spreadDeg: 45,
-        speedMin: 24,
-        speedMax: 40,
+        angleDeg: -90, // Upward directly from the card
+        spreadDeg: 36,
+        speedMin: 16,
+        speedMax: 26,
         count: count,
-        streamers: 4,
+        streamers: 2,
         sound: true,
         shockwave: true
       });
@@ -4129,6 +4108,10 @@
           modal.removeAttribute('open');
         }
       }
+      if (modalPopState.animId) {
+        cancelAnimationFrame(modalPopState.animId);
+        modalPopState.animId = null;
+      }
       modalPopState.particles = [];
       modalPopState.streamers = [];
       modalPopState.shockwaves = [];
@@ -4137,6 +4120,7 @@
         modalPopState.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
       }
     }
+    window.closeCollegeDetailModal = closeCollegeDetailModal;
 
     // Auto-bind backdrop click and cancel listeners
     (function bindModalBackdropClose() {
@@ -4158,15 +4142,17 @@
           closeCollegeDetailModal();
         });
       }
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+          const m = document.getElementById('modal-college-detail');
+          if (m && m.open) {
+            closeCollegeDetailModal();
+          }
+        }
+      });
     })();
 
     function openCollegeDetailModal(recId, e) {
-      if (e && e.clientX && e.clientY) {
-        triggerPopBlast(e.clientX, e.clientY, 35);
-      } else {
-        triggerPopBlast(window.innerWidth / 2, window.innerHeight / 2, 35);
-      }
-
       const r = allRecommendations.find(item => item.id === recId || item.course_id === recId);
       if (!r) return;
 
@@ -4299,91 +4285,48 @@
       const modal = document.getElementById('modal-college-detail');
       modal.showModal();
 
-      // Real Party Popper Celebration Blast: All Cannons Shoot From DOWN to UP!
+      // Simple, elegant celebration blast originating directly from the bottom of the CARD itself
       setTimeout(() => {
         initModalPopCanvas();
-        const innerCard = modal.querySelector('.bg-white') || modal;
-        const rect = innerCard.getBoundingClientRect();
+        const rect = modal.getBoundingClientRect();
 
-        const bottomY = window.innerHeight - 15;
-        const leftX = Math.max(40, (rect.left || window.innerWidth * 0.2) - 10);
-        const rightX = Math.min(window.innerWidth - 40, (rect.right || window.innerWidth * 0.8) + 10);
-        const centerX = window.innerWidth / 2;
+        // Origin: Centered directly at the bottom edge of the modal card (NOT outside the card!)
+        const originX = rect.left + rect.width / 2;
+        const originY = rect.bottom - 25;
 
-        // Stage 1 (t = 0ms): Stage-Left Cannon erupts from DOWN to UP-RIGHT!
-        launchPopBlast(modalPopState, leftX, bottomY, {
+        // Clean, simple celebratory upward pop blast
+        launchPopBlast(modalPopState, originX, originY, {
           mode: 'cannon',
-          angleDeg: -65, // Shoots upward and towards the center-right
-          spreadDeg: 35,
-          speedMin: 28,
-          speedMax: 44,
-          count: 85,
-          streamers: 6,
+          angleDeg: -90, // Shoots straight up across the card
+          spreadDeg: 28, // Tight upward cone contained within card width
+          speedMin: 14,
+          speedMax: 22,
+          count: 32, // Clean, crisp, non-chaotic count
+          streamers: 1, // 1 elegant streamer
           sound: true,
           shockwave: true
         });
-
-        // Stage 2 (t = 80ms): Stage-Right Cannon erupts from DOWN to UP-LEFT!
-        setTimeout(() => {
-          launchPopBlast(modalPopState, rightX, bottomY, {
-            mode: 'cannon',
-            angleDeg: -115, // Shoots upward and towards the center-left
-            spreadDeg: 35,
-            speedMin: 28,
-            speedMax: 44,
-            count: 85,
-            streamers: 6,
-            sound: true,
-            shockwave: true
-          });
-        }, 80);
-
-        // Stage 3 (t = 160ms): Center Geyser Cannon erupts from DOWN straight UP!
-        setTimeout(() => {
-          launchPopBlast(modalPopState, centerX, bottomY, {
-            mode: 'cannon',
-            angleDeg: -90, // Shoots straight up through the middle
-            spreadDeg: 40,
-            speedMin: 30,
-            speedMax: 46,
-            count: 90,
-            streamers: 6,
-            sound: true,
-            shockwave: true
-          });
-        }, 160);
-
-        // Stage 4 (t = 280ms): Golden Apex Sparkle Shower
-        setTimeout(() => {
-          launchPopBlast(modalPopState, centerX, window.innerHeight * 0.25, {
-            mode: 'shower',
-            count: 45,
-            streamers: 0,
-            sound: false,
-            shockwave: false,
-            goldOnly: true
-          });
-        }, 280);
       }, 50);
     }
+    window.openCollegeDetailModal = openCollegeDetailModal;
 
     function handleModalShortlistToggle(e) {
       if (!activeModalCourseId) return;
       initModalPopCanvas();
       const btn = document.getElementById('mcd-btn-shortlist');
       const rect = btn ? btn.getBoundingClientRect() : null;
-      const clickX = rect ? (rect.left + rect.width / 2) : (window.innerWidth * 0.75);
+      const clickX = rect ? (rect.left + rect.width / 2) : (window.innerWidth / 2);
       const clickY = rect ? rect.top : (window.innerHeight - 60);
 
-      // Explosive upward party popper geyser directly from the button!
+      // Simple upward party popper geyser directly from the button!
       launchPopBlast(modalPopState, clickX, clickY, {
         mode: 'cannon',
         angleDeg: -90,
-        spreadDeg: 40,
-        speedMin: 22,
-        speedMax: 35,
-        count: 85,
-        streamers: 5,
+        spreadDeg: 26,
+        speedMin: 12,
+        speedMax: 20,
+        count: 24,
+        streamers: 1,
         sound: true,
         shockwave: true
       });
@@ -4391,6 +4334,7 @@
       toggleShortlist(activeModalCourseId, e);
       updateModalShortlistButton(activeModalCourseId);
     }
+    window.handleModalShortlistToggle = handleModalShortlistToggle;
 
     function updateModalShortlistButton(courseId) {
       const btn = document.getElementById('mcd-btn-shortlist');
@@ -4576,11 +4520,11 @@
         launchPopBlast(mainPopState, e.clientX, e.clientY, {
           mode: 'cannon',
           angleDeg: -90,
-          spreadDeg: 40,
-          speedMin: 18,
-          speedMax: 30,
-          count: 55,
-          streamers: 3,
+          spreadDeg: 28,
+          speedMin: 14,
+          speedMax: 22,
+          count: 28,
+          streamers: 1,
           sound: true,
           shockwave: true
         });
@@ -4596,6 +4540,7 @@
       updateShortlistDock();
       updateModalShortlistButton(id);
     }
+    window.toggleShortlist = toggleShortlist;
 
     function updateShortlistDock() {
       const count = shortlistedIds.size;
