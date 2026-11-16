@@ -3998,24 +3998,102 @@
       const modal = document.getElementById('modal-college-detail');
       modal.showModal();
 
-      // Fire vibrant celebration pop blast directly on the modal in the Top Layer!
+      // Clear debris when modal closes
+      modal.onclose = () => {
+        modalPopState.particles = [];
+        modalPopState.streamers = [];
+        modalPopState.shockwaves = [];
+        modalPopState.flashes = [];
+        if (modalPopState.ctx) {
+          modalPopState.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      };
+
+      // Fire 4-Stage Grand Celebration Pop Blast across the Modal in Top Layer!
       setTimeout(() => {
         initModalPopCanvas();
-        const w = modal.offsetWidth || 672;
-        triggerModalPopBlast(w * 0.25, 90, 48);
-        triggerModalPopBlast(w * 0.75, 90, 48);
-      }, 70);
+        const innerCard = modal.querySelector('.bg-white') || modal;
+        const rect = innerCard.getBoundingClientRect();
+        const cx = rect.width ? (rect.left + rect.width / 2) : (window.innerWidth / 2);
+        const topY = rect.height ? (rect.top + 70) : 150;
+        const leftX = rect.width ? (rect.left + 35) : (window.innerWidth / 2 - 280);
+        const rightX = rect.width ? (rect.right - 35) : (window.innerWidth / 2 + 280);
+        const bottomY = rect.height ? (rect.bottom - 40) : (window.innerHeight - 150);
+
+        // Stage 1: Central Detonation Starburst over Header
+        launchPopBlast(modalPopState, cx, topY, {
+          mode: 'radial',
+          count: 80,
+          streamers: 4,
+          sound: true,
+          shockwave: true
+        });
+
+        // Stage 2 (t = 85ms): Left Popper Cannon shooting up-right at 55 deg
+        setTimeout(() => {
+          launchPopBlast(modalPopState, leftX, bottomY, {
+            mode: 'cannon',
+            angleDeg: -55,
+            spreadDeg: 35,
+            speedMin: 22,
+            speedMax: 35,
+            count: 65,
+            streamers: 5,
+            sound: true,
+            shockwave: true
+          });
+        }, 85);
+
+        // Stage 3 (t = 170ms): Right Popper Cannon shooting up-left at 125 deg
+        setTimeout(() => {
+          launchPopBlast(modalPopState, rightX, bottomY, {
+            mode: 'cannon',
+            angleDeg: -125,
+            spreadDeg: 35,
+            speedMin: 22,
+            speedMax: 35,
+            count: 65,
+            streamers: 5,
+            sound: true,
+            shockwave: true
+          });
+        }, 170);
+
+        // Stage 4 (t = 270ms): Golden Apex Sparkle Shower
+        setTimeout(() => {
+          launchPopBlast(modalPopState, cx, topY - 30, {
+            mode: 'shower',
+            count: 40,
+            streamers: 0,
+            sound: false,
+            shockwave: false,
+            goldOnly: true
+          });
+        }, 270);
+      }, 50);
     }
 
     function handleModalShortlistToggle(e) {
       if (!activeModalCourseId) return;
-      const modal = document.getElementById('modal-college-detail');
       initModalPopCanvas();
-      const rect = modal ? modal.getBoundingClientRect() : { left: 0, top: 0, width: 672, height: 700 };
-      const clickX = (e && e.clientX && !isNaN(e.clientX)) ? (e.clientX - rect.left) : (rect.width * 0.82);
-      const clickY = (e && e.clientY && !isNaN(e.clientY)) ? (e.clientY - rect.top) : (rect.height - 40);
+      const btn = document.getElementById('mcd-btn-shortlist');
+      const rect = btn ? btn.getBoundingClientRect() : null;
+      const clickX = rect ? (rect.left + rect.width / 2) : (window.innerWidth * 0.75);
+      const clickY = rect ? rect.top : (window.innerHeight - 60);
 
-      triggerModalPopBlast(clickX, clickY, 65);
+      // Explosive upward party popper geyser directly from the button!
+      launchPopBlast(modalPopState, clickX, clickY, {
+        mode: 'cannon',
+        angleDeg: -90,
+        spreadDeg: 40,
+        speedMin: 22,
+        speedMax: 35,
+        count: 85,
+        streamers: 5,
+        sound: true,
+        shockwave: true
+      });
+
       toggleShortlist(activeModalCourseId, e);
       updateModalShortlistButton(activeModalCourseId);
     }
@@ -4195,8 +4273,23 @@
     }
 
     function toggleShortlist(id, e) {
-      if (e && e.clientX && e.clientY) {
-        triggerPopBlast(e.clientX, e.clientY, 30);
+      if (e && e.stopPropagation) {
+        e.stopPropagation();
+      }
+      const modal = document.getElementById('modal-college-detail');
+      const isModalOpen = modal && modal.open;
+      if (e && e.clientX && e.clientY && !isModalOpen) {
+        launchPopBlast(mainPopState, e.clientX, e.clientY, {
+          mode: 'cannon',
+          angleDeg: -90,
+          spreadDeg: 40,
+          speedMin: 18,
+          speedMax: 30,
+          count: 55,
+          streamers: 3,
+          sound: true,
+          shockwave: true
+        });
       }
       if (shortlistedIds.has(id)) {
         shortlistedIds.delete(id);
