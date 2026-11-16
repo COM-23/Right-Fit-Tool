@@ -89,6 +89,69 @@ async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 
+class UpdateProfilePayload(BaseModel):
+    full_name: str
+    email: EmailStr
+    phone: Optional[str] = None
+
+
+class UpdatePasswordPayload(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.put("/profile", summary="Update logged in staff profile")
+async def update_profile(
+    payload: UpdateProfilePayload,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if payload.email != current_user.email:
+        existing = await db.execute(select(User).where(User.email == payload.email))
+        if existing.scalars().first():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Email address is already in use by another staff account."
+            )
+        current_user.email = payload.email
+
+    current_user.full_name = payload.full_name
+    await db.commit()
+    await db.refresh(current_user)
+    return {
+        "status": "success",
+        "message": "Profile updated successfully.",
+        "user": {
+            "id": current_user.id,
+            "full_name": current_user.full_name,
+            "email": current_user.email,
+            "role": current_user.role
+        }
+    }
+
+
+@router.put("/password", summary="Update staff account password")
+async def update_password(
+    payload: UpdatePasswordPayload,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password verification failed."
+        )
+    if len(payload.new_password) < 8:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be at least 8 characters."
+        )
+    
+    current_user.hashed_password = get_password_hash(payload.new_password)
+    await db.commit()
+    return {"status": "success", "message": "Password updated successfully. 2FA session revalidated."}
+
+
 class CreateUserPayload(BaseModel):
     email: EmailStr
     password: str

@@ -77,3 +77,20 @@ async def get_student_profile(
     if not student:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
     return student
+
+
+@router.delete("/{student_id}", summary="Delete Student Profile")
+async def delete_student(
+    student_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    query = await db.execute(select(Student).where(Student.id == student_id))
+    student = query.scalars().first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+    
+    lead_id = student.crm_lead_id
+    await db.delete(student)
+    await db.commit()
+    return {"status": "success", "message": f"Candidate {lead_id} removed.", "student_id": student_id}

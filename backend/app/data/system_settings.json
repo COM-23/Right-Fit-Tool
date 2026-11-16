@@ -1,0 +1,22 @@
+{
+  "fiduciary_rules": {
+    "tier1_cutoff_percentage": 68.0,
+    "pathway_trigger_percentage": 58.0,
+    "german_max_backlogs": 1,
+    "min_ielts_standard": 6.5,
+    "min_ielts_subscore": 6.0,
+    "last_updated": "2026-11-16T05:48:21.257010+00:00",
+    "updated_by": "Priya Sharma"
+  },
+  "branch_compliance": {
+    "branch_name": "Bangalore Central (BLR-01)",
+    "branch_code": "BLR-01",
+    "state_jurisdiction": "Karnataka, India",
+    "lead_compliance_officer": "Priya Sharma (Senior Advisor)",
+    "official_email": "blr.central@learnoverseas.com",
+    "phone": "+91 80 4567 8900",
+    "dpdp_status": "Fully Enforced",
+    "ukvi_status": "Verified",
+    "fiduciary_gate_status": "Active HITL"
+  }
+}

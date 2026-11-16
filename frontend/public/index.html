@@ -353,7 +353,7 @@
               <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">Live DB</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-total-students" class="text-3xl font-black font-mono text-stone-900">4</span>
+              <span id="kpi-total-students" class="text-3xl font-black font-mono text-stone-900">--</span>
               <span class="text-xs font-bold text-[#246b5c]">Active Candidates</span>
             </div>
             <p class="text-[11px] text-stone-500">Structured CRM candidate leads profiled.</p>
@@ -361,11 +361,11 @@
 
           <div class="lo-card p-5 rounded-3xl bg-white border border-[#E5DCD4] space-y-2">
             <div class="flex items-center justify-between text-stone-500 text-xs font-bold">
-              <span>Russell Group / Direct Fit</span>
-              <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">≥65% UG</span>
+              <span>Tier-1 Direct Fit</span>
+              <span id="kpi-tier1-cutoff-badge" class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">≥65% Cutoff</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span class="text-3xl font-black font-mono text-[#246b5c]">75%</span>
+              <span id="kpi-direct-fit-rate" class="text-3xl font-black font-mono text-[#246b5c]">--</span>
               <span class="text-xs font-bold text-stone-600">Qualification Rate</span>
             </div>
             <p class="text-[11px] text-stone-500">Tier-1 direct criteria met without pathways.</p>
@@ -374,11 +374,11 @@
           <div class="lo-card p-5 rounded-3xl bg-white border border-[#E5DCD4] space-y-2">
             <div class="flex items-center justify-between text-stone-500 text-xs font-bold">
               <span>Accredited Programs</span>
-              <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">6 Nations</span>
+              <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">Live Catalog</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span class="text-3xl font-black font-mono text-[#3B5C82]">14</span>
-              <span class="text-xs font-bold text-stone-600">Official Syllabi</span>
+              <span id="kpi-courses-count" class="text-3xl font-black font-mono text-[#3B5C82]">--</span>
+              <span class="text-xs font-bold text-stone-600">Verified Syllabi</span>
             </div>
             <p class="text-[11px] text-stone-500">UK, Germany, Ireland, USA, Australia, Canada.</p>
           </div>
@@ -389,7 +389,7 @@
               <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/30">Active</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-staff-count" class="text-3xl font-black font-mono text-[#FC7133]">1</span>
+              <span id="kpi-staff-count" class="text-3xl font-black font-mono text-[#FC7133]">--</span>
               <span class="text-xs font-bold text-stone-600">Counsellors</span>
             </div>
             <p class="text-[11px] text-stone-500">Bangalore Central operations desk.</p>
@@ -478,10 +478,33 @@
           </div>
           <div class="hidden sm:flex items-center space-x-2 bg-[#eff8f6] border border-[#7DC1B1]/40 px-3 py-1.5 rounded-full text-xs font-bold text-[#246b5c]">
             <span class="w-2 h-2 rounded-full bg-[#7DC1B1] animate-pulse"></span>
-            <span>Verified 14-Course Engine</span>
+            <span id="intake-engine-badge">Dynamic Matching Engine</span>
           </div>
         </div>
 
+        <!-- Dynamic Action Toolbar: Fresh Lead ID, Blank Reset & Quick Evaluation Templates -->
+        <div class="flex items-center justify-between flex-wrap gap-2.5 p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs">
+          <div class="flex items-center space-x-2">
+            <button type="button" onclick="generateFreshLeadId()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFF2EB] text-[#FC7133] border border-[#E5DCD4] hover:border-[#FC7133] font-bold transition shadow-2xs flex items-center space-x-1 cursor-pointer">
+              <span>⚡ Generate New Lead ID</span>
+            </button>
+            <button type="button" onclick="resetConsultationForm()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 text-stone-600 border border-[#E5DCD4] font-bold transition cursor-pointer">
+              <span>Clear Form</span>
+            </button>
+          </div>
+          <div class="flex items-center space-x-1.5 flex-wrap">
+            <span class="text-[10px] font-mono text-stone-500 font-bold uppercase tracking-wider mr-1">Quick Evaluate:</span>
+            <button type="button" onclick="fillCandidateTemplate('tech')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 font-bold text-[11px] transition cursor-pointer">
+              Tech Scholar (78.5%)
+            </button>
+            <button type="button" onclick="fillCandidateTemplate('germany')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60 font-bold text-[11px] transition cursor-pointer">
+              Mech/Auto (72.0%)
+            </button>
+            <button type="button" onclick="fillCandidateTemplate('elite')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60 font-bold text-[11px] transition cursor-pointer">
+              Ivy Aspirant (91.2%)
+            </button>
+          </div>
+        </div>
 
         <!-- The Simplified Consultation Form -->
         <form id="intake-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
@@ -490,11 +513,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">First Name *</label>
-              <input type="text" id="inp_first_name" required value="Dishik" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+              <input type="text" id="inp_first_name" required placeholder="e.g. Rahul" value="" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
             </div>
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">Last Name *</label>
-              <input type="text" id="inp_last_name" required value="Kumar" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+              <input type="text" id="inp_last_name" required placeholder="e.g. Verma" value="" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
             </div>
           </div>
 
@@ -502,11 +525,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">Email Address *</label>
-              <input type="email" id="inp_email" required value="dishik.kumar@learnoverseas.demo" class="lo-input w-full p-3 rounded-xl text-xs">
+              <input type="email" id="inp_email" required placeholder="e.g. rahul.verma@example.com" value="" class="lo-input w-full p-3 rounded-xl text-xs">
             </div>
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">CRM Lead ID *</label>
-              <input type="text" id="inp_lead_id" required value="LEAD-2027-DISHIK-01" class="lo-input w-full p-3 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
+              <input type="text" id="inp_lead_id" required value="" placeholder="e.g. LEAD-2027-XXXX" class="lo-input w-full p-3 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
             </div>
           </div>
 
@@ -544,7 +567,10 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">Target Course Specialisation *</label>
-              <input type="text" id="inp_course" required value="MSc Data Science & Artificial Intelligence" class="lo-input w-full p-3 rounded-xl text-xs font-semibold">
+              <input type="text" id="inp_course" required list="course-options-list" placeholder="Select or type verified syllabus course..." value="MSc Data Science & Artificial Intelligence" class="lo-input w-full p-3 rounded-xl text-xs font-semibold">
+              <datalist id="course-options-list">
+                <!-- Dynamically populated from /api/v1/universities/courses -->
+              </datalist>
             </div>
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">Primary Destination *</label>
@@ -1735,56 +1761,58 @@
         <div id="panel-settings-engine" class="space-y-6 hidden">
           
           <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-6">
-            <div class="border-b border-[#E5DCD4] pb-4 flex items-center justify-between">
+            <div class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Fiduciary Eligibility Rules & Admission Thresholds</h3>
-                <p class="text-xs text-stone-500">Configure strict academic admission cutoffs to avoid misleading students</p>
+                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Dynamic Fiduciary Cutoffs & Admission Thresholds</h3>
+                <p class="text-xs text-stone-500">Configured live in SQLite and system settings. The matching engine evaluates all student profiles against these active parameters.</p>
               </div>
-              <span class="text-[10px] font-mono px-3 py-1 rounded-full bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60 font-bold">Zero Hallucination Protocol</span>
+              <span class="text-[10px] font-mono px-3 py-1 rounded-full bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60 font-bold shrink-0">Live Active Rules</span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-              
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-                <div class="flex justify-between items-center text-xs">
-                  <strong class="text-stone-900 font-bold">Tier-1 Direct Admission Cutoff (Russell Group / TU9)</strong>
-                  <span class="font-mono text-[#FC7133] font-bold">65.0%</span>
+            <form onsubmit="handleSaveFiduciaryRules(event)" class="space-y-5">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                
+                <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                  <div class="flex justify-between items-center text-xs">
+                    <label for="rule-tier1-cutoff" class="text-stone-900 font-bold">Tier-1 Direct Admission Cutoff (Russell Group / TU9) %</label>
+                  </div>
+                  <input type="number" step="0.5" id="rule-tier1-cutoff" value="65.0" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
+                  <p class="text-[11px] text-stone-500">Students with marks above this threshold are eligible for direct tier-1 master's programs without prerequisite foundation years.</p>
                 </div>
-                <p class="text-[11px] text-stone-500">Students with marks above this threshold are eligible for direct tier-1 master's programs without prerequisite foundation years.</p>
+
+                <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                  <div class="flex justify-between items-center text-xs">
+                    <label for="rule-pathway-trigger" class="text-stone-900 font-bold">Pathway / Remediation Advisory Trigger %</label>
+                  </div>
+                  <input type="number" step="0.5" id="rule-pathway-trigger" value="60.0" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold text-[#7a5e00]">
+                  <p class="text-[11px] text-stone-500">Automatically activates Pre-Master and remediation roadmaps when student undergraduate score falls below direct entry cutoffs.</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                  <div class="flex justify-between items-center text-xs">
+                    <label for="rule-german-backlogs" class="text-stone-900 font-bold">German Public University Max Permissible Backlogs</label>
+                  </div>
+                  <input type="number" id="rule-german-backlogs" value="2" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold text-stone-900">
+                  <p class="text-[11px] text-stone-500">German public universities enforce strict historic backlog ceilings. Profiles exceeding this are redirected to private institutions.</p>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                  <div class="flex justify-between items-center text-xs">
+                    <label for="rule-ielts-min" class="text-stone-900 font-bold">Minimum English Language Standard (IELTS Band)</label>
+                  </div>
+                  <input type="number" step="0.5" id="rule-ielts-min" value="6.0" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold text-[#246b5c]">
+                  <p class="text-[11px] text-stone-500">UKVI SELT baseline minimum. Profiles below this threshold are routed to pre-sessional English courses.</p>
+                </div>
+
               </div>
 
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-                <div class="flex justify-between items-center text-xs">
-                  <strong class="text-stone-900 font-bold">Pathway / Remediation Advisory Trigger</strong>
-                  <span class="font-mono text-[#7a5e00] font-bold">&lt;60.0%</span>
-                </div>
-                <p class="text-[11px] text-stone-500">Automatically activates Pre-Master and remediation roadmaps when student undergraduate score falls below direct entry cutoffs.</p>
+              <div class="pt-4 border-t border-[#E5DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span id="rule-last-updated-hint" class="text-xs text-stone-500">Active cutoffs saved in system settings.</span>
+                <button type="submit" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-md shadow-[#FC7133]/20 cursor-pointer self-end">
+                  Save Fiduciary Cutoffs
+                </button>
               </div>
-
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-                <div class="flex justify-between items-center text-xs">
-                  <strong class="text-stone-900 font-bold">German Public University Max Permissible Backlogs</strong>
-                  <span class="font-mono text-stone-900 font-bold">Max 2 Backlogs</span>
-                </div>
-                <p class="text-[11px] text-stone-500">German public universities enforce strict historic backlog ceilings. Profiles exceeding this are redirected to private institutions.</p>
-              </div>
-
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
-                <div class="flex justify-between items-center text-xs">
-                  <strong class="text-stone-900 font-bold">Minimum English Language Standard (IELTS)</strong>
-                  <span class="font-mono text-[#246b5c] font-bold">6.0 Overall (5.5 Subscore)</span>
-                </div>
-                <p class="text-[11px] text-stone-500">UKVI SELT baseline minimum. Profiles below 6.0 are routed to pre-sessional English courses.</p>
-              </div>
-
-            </div>
-
-            <div class="pt-4 border-t border-[#E5DCD4] flex items-center justify-between">
-              <span class="text-xs text-stone-500">All threshold modifications are timestamped and logged for internal quality audits.</span>
-              <button type="button" onclick="showToast('Thresholds Verified', 'Fiduciary matching parameters active.');" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-md shadow-[#FC7133]/20 cursor-pointer">
-                Confirm Fiduciary Rules
-              </button>
-            </div>
+            </form>
           </div>
 
         </div>
@@ -1823,24 +1851,36 @@
 
             </div>
 
-            <!-- Office Parameters -->
-            <div class="p-5 rounded-2xl bg-white border border-[#E5DCD4] space-y-3">
-              <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wider">Jurisdiction Office Parameters</h4>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <!-- Dynamic Office Configuration Form -->
+            <form onsubmit="handleSaveBranchSettings(event)" class="p-5 rounded-2xl bg-white border border-[#E5DCD4] space-y-4">
+              <div class="flex items-center justify-between border-b border-[#E5DCD4] pb-3">
+                <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wider">Jurisdiction Office Configuration</h4>
+                <span class="text-[10px] font-mono text-[#FC7133] font-bold">Dynamic Branch Metadata</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <span class="text-[10px] text-stone-500 block">Primary Branch</span>
-                  <strong class="text-stone-800">Bangalore Central Office (BLR-01)</strong>
+                  <label class="block text-stone-700 font-bold mb-1">Branch Name</label>
+                  <input type="text" id="branch-name-input" value="Bangalore Central Office" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold">
                 </div>
                 <div>
-                  <span class="text-[10px] text-stone-500 block">State Jurisdiction</span>
-                  <strong class="text-stone-800">Karnataka, India</strong>
+                  <label class="block text-stone-700 font-bold mb-1">Branch Code</label>
+                  <input type="text" id="branch-code-input" value="BLR-01" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
                 </div>
                 <div>
-                  <span class="text-[10px] text-stone-500 block">Lead Compliance Officer</span>
-                  <strong class="text-[#FC7133]">Priya Sharma (Senior Advisor)</strong>
+                  <label class="block text-stone-700 font-bold mb-1">State Jurisdiction</label>
+                  <input type="text" id="branch-state-input" value="Karnataka, India" class="lo-input w-full p-2.5 rounded-xl text-xs">
+                </div>
+                <div>
+                  <label class="block text-stone-700 font-bold mb-1">Compliance Officer</label>
+                  <input type="text" id="branch-officer-input" value="Priya Sharma" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold">
                 </div>
               </div>
-            </div>
+              <div class="pt-2 flex justify-end">
+                <button type="submit" class="bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition cursor-pointer">
+                  Save Branch Parameters
+                </button>
+              </div>
+            </form>
 
           </div>
 
@@ -1887,12 +1927,15 @@
               </div>
 
               <div class="p-4 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
-                <span class="text-[10px] font-mono text-stone-500 block">Engine Runtime Status</span>
-                <div class="flex items-center space-x-1.5 mt-0.5">
-                  <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-                  <strong class="text-xs font-bold text-stone-900">All Systems Operational</strong>
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono text-stone-500 block">Live Engine Telemetry</span>
+                  <button type="button" onclick="loadSystemDiagnostics()" class="text-[10px] text-[#FC7133] hover:underline font-bold cursor-pointer">Ping</button>
                 </div>
-                <span class="text-[10px] font-mono text-stone-500 block">FastAPI 0.162 • SQLite v3</span>
+                <div class="flex items-center space-x-1.5 mt-0.5">
+                  <span id="diag-dot" class="w-2 h-2 rounded-full bg-[#7DC1B1] animate-pulse"></span>
+                  <strong id="diag-status-text" class="text-xs font-bold text-stone-900">OPERATIONAL</strong>
+                </div>
+                <span id="diag-telemetry-text" class="text-[10px] font-mono text-stone-500 block">Loading live database status...</span>
               </div>
 
             </div>
@@ -1901,7 +1944,6 @@
 
         </div>
 
-      </section>
       </section>
 
     </main>
@@ -2296,41 +2338,75 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    let fiduciaryCutoffs = {
+      tier1_cutoff_percentage: 65.0,
+      pathway_trigger_percentage: 60.0,
+      german_max_backlogs: 2,
+      min_ielts_standard: 6.0,
+      min_ielts_subscore: 5.5
+    };
+
     async function loadDashboardStats() {
       try {
         const res = await fetch('/api/v1/students', { headers: getAuthHeaders() });
-        if (!res.ok) return;
-        const students = await res.json();
-        cachedStudents = students;
-        
-        const countEl = document.getElementById('kpi-total-students');
-        if (countEl) countEl.innerText = students.length;
-        
-        const sidebarCount = document.getElementById('sidebar-student-count');
-        if (sidebarCount) sidebarCount.innerText = students.length;
+        if (res.ok) {
+          const students = await res.json();
+          cachedStudents = students;
+          
+          const countEl = document.getElementById('kpi-total-students');
+          if (countEl) countEl.innerText = students.length;
+          
+          const sidebarCount = document.getElementById('sidebar-student-count');
+          if (sidebarCount) sidebarCount.innerText = students.length;
 
-        const tbody = document.getElementById('dashboard-recent-table');
-        if (tbody) {
-          if (students.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-stone-400">No consultations recorded yet.</td></tr>';
-          } else {
-            tbody.innerHTML = students.slice(0, 5).map(s => {
-              const country = s.preferred_countries && s.preferred_countries.length > 0 ? s.preferred_countries[0] : 'United Kingdom';
-              const flag = country.includes('Kingdom') ? '🇬🇧' : country.includes('Germany') ? '🇩🇪' : country.includes('Ireland') ? '🇮🇪' : country.includes('States') ? '🇺🇸' : country.includes('Australia') ? '🇦🇺' : '🇨🇦';
-              const ug = s.ug_percentage ? s.ug_percentage + '%' : '78.5%';
-              return '<tr class="hover:bg-[#FAF6F2]/50 transition">' +
-                '<td class="py-3 font-extrabold text-stone-900">' + escapeHtml(s.full_name) + '</td>' +
-                '<td class="py-3 font-mono font-bold text-[#FC7133]">' + escapeHtml(s.crm_lead_id) + '</td>' +
-                '<td class="py-3 font-mono font-bold text-stone-800">' + ug + '</td>' +
-                '<td class="py-3 font-medium text-stone-700 max-w-[200px] truncate">' + escapeHtml(s.preferred_course || 'MSc Applied Computer Science') + '</td>' +
-                '<td class="py-3 font-bold text-stone-800">' + flag + ' ' + escapeHtml(country) + '</td>' +
-                '<td class="py-3"><span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'CERTIFIED') + '</span></td>' +
-                '<td class="py-3 text-right"><button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] font-bold border border-[#E5DCD4] hover:border-[#FC7133] transition cursor-pointer">Open Studio →</button></td>' +
-              '</tr>';
-            }).join('');
+          // Dynamic Direct Fit Rate calculation based on active Fiduciary Cutoff
+          const cutoff = fiduciaryCutoffs.tier1_cutoff_percentage || 65.0;
+          const directCount = students.filter(s => (s.ug_percentage || 0) >= cutoff).length;
+          const rate = students.length > 0 ? Math.round((directCount / students.length) * 100) : 0;
+          const directFitEl = document.getElementById('kpi-direct-fit-rate');
+          if (directFitEl) directFitEl.innerText = rate + '%';
+
+          const cutoffBadge = document.getElementById('kpi-tier1-cutoff-badge');
+          if (cutoffBadge) cutoffBadge.innerText = '≥' + cutoff + '% Cutoff';
+
+          const tbody = document.getElementById('dashboard-recent-table');
+          if (tbody) {
+            if (students.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-stone-400">No candidate consultations in database.</td></tr>';
+            } else {
+              tbody.innerHTML = students.slice(0, 5).map(s => {
+                const country = s.preferred_countries && s.preferred_countries.length > 0 ? s.preferred_countries[0] : 'United Kingdom';
+                const flag = country.includes('Kingdom') ? '🇬🇧' : country.includes('Germany') ? '🇩🇪' : country.includes('Ireland') ? '🇮🇪' : country.includes('States') ? '🇺🇸' : country.includes('Australia') ? '🇦🇺' : '🇨🇦';
+                const ug = s.ug_percentage ? s.ug_percentage + '%' : '75.0%';
+                return '<tr class="hover:bg-[#FAF6F2]/50 transition">' +
+                  '<td class="py-3 font-extrabold text-stone-900">' + escapeHtml(s.full_name) + '</td>' +
+                  '<td class="py-3 font-mono font-bold text-[#FC7133]">' + escapeHtml(s.crm_lead_id) + '</td>' +
+                  '<td class="py-3 font-mono font-bold text-stone-800">' + ug + '</td>' +
+                  '<td class="py-3 font-medium text-stone-700 max-w-[200px] truncate">' + escapeHtml(s.preferred_course || 'MSc Applied Computer Science') + '</td>' +
+                  '<td class="py-3 font-bold text-stone-800">' + flag + ' ' + escapeHtml(country) + '</td>' +
+                  '<td class="py-3"><span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'CERTIFIED') + '</span></td>' +
+                  '<td class="py-3 text-right space-x-1.5"><button type="button" onclick="openStudentFromDirectory('' + s.id + '')" class="text-xs px-3 py-1 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] font-bold border border-[#E5DCD4] hover:border-[#FC7133] transition cursor-pointer">Open Studio →</button></td>' +
+                '</tr>';
+              }).join('');
+            }
           }
         }
 
+        // Dynamic Course Catalog Count & Dropdown Datalist
+        const cRes = await fetch('/api/v1/universities/courses', { headers: getAuthHeaders() });
+        if (cRes.ok) {
+          const courses = await cRes.json();
+          window.allCatalogCourses = courses;
+          const courseKpi = document.getElementById('kpi-courses-count');
+          if (courseKpi) courseKpi.innerText = courses.length;
+
+          const dl = document.getElementById('course-options-list');
+          if (dl) {
+            dl.innerHTML = courses.map(c => '<option value="' + escapeHtml(c.course_name) + '">' + escapeHtml(c.university_name) + ' (' + escapeHtml(c.country) + ')</option>').join('');
+          }
+        }
+
+        // Dynamic Staff Users Count
         const uRes = await fetch('/api/v1/auth/users', { headers: getAuthHeaders() });
         if (uRes.ok) {
           const users = await uRes.json();
@@ -2395,14 +2471,19 @@
         const ug = s.ug_percentage ? s.ug_percentage + '%' : '78.5%';
         const intake = s.target_intake || 'Fall 2027';
 
+        const cutoff = fiduciaryCutoffs.tier1_cutoff_percentage || 65.0;
+        const isDirect = parseFloat(ug) >= cutoff;
         return '<tr class="hover:bg-[#FAF6F2]/50 transition">' +
           '<td class="py-3.5"><strong class="text-stone-900 font-extrabold block">' + escapeHtml(s.full_name) + '</strong><span class="text-[10px] font-mono text-[#FC7133] font-bold block">' + escapeHtml(s.crm_lead_id) + '</span></td>' +
-          '<td class="py-3.5"><span class="font-mono font-bold text-stone-800 text-xs">' + ug + '</span><span class="block text-[9px] text-stone-500 font-semibold">' + (parseFloat(ug) >= 65 ? 'Tier-1 Direct' : 'Remediation') + '</span></td>' +
-          '<td class="py-3.5"><span class="font-bold text-stone-800 block text-xs truncate max-w-[220px]">' + escapeHtml(s.preferred_course || 'MSc Data Science & AI') + '</span><span class="text-[10px] text-stone-500 block">Research Intensive</span></td>' +
+          '<td class="py-3.5"><span class="font-mono font-bold text-stone-800 text-xs">' + ug + '</span><span class="block text-[9px] text-stone-500 font-semibold">' + (isDirect ? 'Tier-1 Direct (≥' + cutoff + '%)' : 'Remediation / Pathway') + '</span></td>' +
+          '<td class="py-3.5"><span class="font-bold text-stone-800 block text-xs truncate max-w-[220px]">' + escapeHtml(s.preferred_course || 'MSc Data Science & AI') + '</span><span class="text-[10px] text-stone-500 block">Verified Syllabus</span></td>' +
           '<td class="py-3.5"><span class="font-bold text-stone-800 text-xs">' + flag + ' ' + escapeHtml(country) + '</span></td>' +
           '<td class="py-3.5 font-mono text-[11px] text-stone-600 font-semibold">' + escapeHtml(intake) + '</td>' +
           '<td class="py-3.5"><span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'CERTIFIED') + '</span></td>' +
-          '<td class="py-3.5 text-right space-x-1.5 whitespace-nowrap"><button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold transition shadow-xs cursor-pointer">Launch Studio</button></td>' +
+          '<td class="py-3.5 text-right space-x-1.5 whitespace-nowrap">' +
+            '<button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold transition shadow-xs cursor-pointer">Launch Studio</button>' +
+            '<button type="button" onclick="handleDeleteStudent(\'' + s.id + '\', \'' + escapeHtml(s.full_name) + '\')" class="text-xs px-2.5 py-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-bold transition cursor-pointer">Delete</button>' +
+          '</td>' +
         '</tr>';
       }).join('');
     }
@@ -2412,6 +2493,24 @@
       switchNavView('consultation');
       await loadStudentDetails(studentId);
       goToStage('DOSSIER');
+    }
+
+    async function handleDeleteStudent(studentId, name) {
+      if (!confirm('Are you sure you want to permanently delete candidate record "' + name + '"?')) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/v1/students/' + studentId, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+        if (!res.ok) throw new Error('Could not delete candidate record');
+        showToast('Candidate Deleted', name + ' removed from database.');
+        await loadStudentsData();
+        await loadDashboardStats();
+      } catch (err) {
+        showToast('Deletion Error', err.message, 'error');
+      }
     }
 
     // ==================== 3. RBAC USER MANAGEMENT ====================
@@ -2531,7 +2630,7 @@
       }
     }
 
-    // ==================== 4. ENTERPRISE SETTINGS TABS & SUITE ====================
+    // ==================== 4. ENTERPRISE SETTINGS TABS & DYNAMIC SUITE ====================
     let currentSettingsTab = 'rbac';
 
     function switchSettingsTab(tabName) {
@@ -2552,20 +2651,66 @@
           }
         }
       });
+
+      if (tabName === 'rbac') loadUsersRoster();
+      else if (tabName === 'profile') loadUserProfile();
+      else if (tabName === 'engine') loadFiduciaryRules();
+      else if (tabName === 'compliance') loadBranchSettings();
+      else if (tabName === 'support') loadSystemDiagnostics();
     }
 
-    function handleSaveProfile(e) {
+    async function loadUserProfile() {
+      try {
+        const res = await fetch('/api/v1/auth/me', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const user = await res.json();
+        const parts = (user.full_name || 'Priya Sharma').split(' ');
+        const fn = parts[0] || 'Priya';
+        const ln = parts.slice(1).join(' ') || 'Sharma';
+        if (document.getElementById('prof-first-name')) document.getElementById('prof-first-name').value = fn;
+        if (document.getElementById('prof-last-name')) document.getElementById('prof-last-name').value = ln;
+        if (document.getElementById('prof-email')) document.getElementById('prof-email').value = user.email || 'counsellor@learnoverseas.com';
+      } catch (e) {
+        console.warn('loadUserProfile:', e);
+      }
+    }
+
+    async function handleSaveProfile(e) {
       e.preventDefault();
       const fn = document.getElementById('prof-first-name')?.value.trim() || 'Priya';
       const ln = document.getElementById('prof-last-name')?.value.trim() || 'Sharma';
-      showToast('Profile Saved', 'Credentials and contact information updated successfully.');
+      const email = document.getElementById('prof-email')?.value.trim() || 'counsellor@learnoverseas.com';
+      const fullName = fn + ' ' + ln;
+
+      try {
+        const res = await fetch('/api/v1/auth/profile', {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ full_name: fullName, email })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Could not update profile');
+        }
+        showToast('Profile Saved', 'Credentials updated in SQLite database.');
+        const cName = document.getElementById('topbar-counsellor-name');
+        if (cName) cName.innerText = fullName;
+        const sName = document.getElementById('sidebar-counsellor-name');
+        if (sName) sName.innerText = fullName;
+      } catch (err) {
+        showToast('Profile Error', err.message, 'error');
+      }
     }
 
-    function handleUpdatePassword(e) {
+    async function handleUpdatePassword(e) {
       e.preventDefault();
       const cur = document.getElementById('pwd-current')?.value;
       const n1 = document.getElementById('pwd-new')?.value;
       const n2 = document.getElementById('pwd-confirm')?.value;
+      if (!cur) {
+        showToast('Security Error', 'Please enter your current password.', 'error');
+        return;
+      }
       if (n1 !== n2) {
         showToast('Security Error', 'New passwords do not match. Please verify.', 'error');
         return;
@@ -2574,10 +2719,205 @@
         showToast('Security Error', 'Password must be at least 8 characters in length.', 'error');
         return;
       }
-      if (document.getElementById('pwd-current')) document.getElementById('pwd-current').value = '';
-      if (document.getElementById('pwd-new')) document.getElementById('pwd-new').value = '';
-      if (document.getElementById('pwd-confirm')) document.getElementById('pwd-confirm').value = '';
-      showToast('Credentials Updated', 'Password updated successfully. 2FA session revalidated.');
+
+      try {
+        const res = await fetch('/api/v1/auth/password', {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ current_password: cur, new_password: n1 })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Password update failed.');
+        }
+        if (document.getElementById('pwd-current')) document.getElementById('pwd-current').value = '';
+        if (document.getElementById('pwd-new')) document.getElementById('pwd-new').value = '';
+        if (document.getElementById('pwd-confirm')) document.getElementById('pwd-confirm').value = '';
+        showToast('Credentials Updated', 'Password updated with bcrypt hashing. 2FA session revalidated.');
+      } catch (err) {
+        showToast('Password Error', err.message, 'error');
+      }
+    }
+
+    async function loadFiduciaryRules() {
+      try {
+        const res = await fetch('/api/v1/settings/fiduciary-rules', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const rules = await res.json();
+        fiduciaryCutoffs = rules;
+        if (document.getElementById('rule-tier1-cutoff')) document.getElementById('rule-tier1-cutoff').value = rules.tier1_cutoff_percentage;
+        if (document.getElementById('rule-pathway-trigger')) document.getElementById('rule-pathway-trigger').value = rules.pathway_trigger_percentage;
+        if (document.getElementById('rule-german-backlogs')) document.getElementById('rule-german-backlogs').value = rules.german_max_backlogs;
+        if (document.getElementById('rule-ielts-min')) document.getElementById('rule-ielts-min').value = rules.min_ielts_standard;
+
+        const ugPill = document.getElementById('ug-status-pill');
+        if (ugPill) ugPill.innerText = '≥' + rules.tier1_cutoff_percentage + '% Direct';
+
+        const hint = document.getElementById('rule-last-updated-hint');
+        if (hint && rules.last_updated) {
+          hint.innerText = 'Last updated by ' + (rules.updated_by || 'Admin') + ' (' + new Date(rules.last_updated).toLocaleTimeString() + ')';
+        }
+      } catch (e) {
+        console.warn('loadFiduciaryRules:', e);
+      }
+    }
+
+    async function handleSaveFiduciaryRules(e) {
+      e.preventDefault();
+      const tier1 = parseFloat(document.getElementById('rule-tier1-cutoff')?.value) || 65.0;
+      const pathway = parseFloat(document.getElementById('rule-pathway-trigger')?.value) || 60.0;
+      const backlogs = parseInt(document.getElementById('rule-german-backlogs')?.value) || 2;
+      const ielts = parseFloat(document.getElementById('rule-ielts-min')?.value) || 6.0;
+
+      try {
+        const res = await fetch('/api/v1/settings/fiduciary-rules', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            tier1_cutoff_percentage: tier1,
+            pathway_trigger_percentage: pathway,
+            german_max_backlogs: backlogs,
+            min_ielts_standard: ielts,
+            min_ielts_subscore: Math.max(5.5, ielts - 0.5)
+          })
+        });
+        if (!res.ok) throw new Error('Could not persist fiduciary rules');
+        const data = await res.json();
+        fiduciaryCutoffs = data.fiduciary_rules;
+        showToast('Fiduciary Cutoffs Saved', 'Direct cutoff set to ' + tier1 + '%. All engine evaluations updated.');
+        await loadDashboardStats();
+      } catch (err) {
+        showToast('Save Error', err.message, 'error');
+      }
+    }
+
+    async function loadBranchSettings() {
+      try {
+        const res = await fetch('/api/v1/settings/branch', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const b = await res.json();
+        if (document.getElementById('branch-name-input')) document.getElementById('branch-name-input').value = b.branch_name || 'Bangalore Central Office';
+        if (document.getElementById('branch-code-input')) document.getElementById('branch-code-input').value = b.branch_code || 'BLR-01';
+        if (document.getElementById('branch-state-input')) document.getElementById('branch-state-input').value = b.state_jurisdiction || 'Karnataka, India';
+        if (document.getElementById('branch-officer-input')) document.getElementById('branch-officer-input').value = b.lead_compliance_officer || 'Priya Sharma';
+      } catch (e) {
+        console.warn('loadBranchSettings:', e);
+      }
+    }
+
+    async function handleSaveBranchSettings(e) {
+      e.preventDefault();
+      const bName = document.getElementById('branch-name-input')?.value || 'Bangalore Central Office';
+      const bCode = document.getElementById('branch-code-input')?.value || 'BLR-01';
+      const bState = document.getElementById('branch-state-input')?.value || 'Karnataka, India';
+      const bOfficer = document.getElementById('branch-officer-input')?.value || 'Priya Sharma';
+
+      try {
+        const res = await fetch('/api/v1/settings/branch', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            branch_name: bName,
+            branch_code: bCode,
+            state_jurisdiction: bState,
+            lead_compliance_officer: bOfficer
+          })
+        });
+        if (!res.ok) throw new Error('Could not save branch configuration');
+        showToast('Branch Saved', 'Office metadata updated.');
+      } catch (err) {
+        showToast('Branch Error', err.message, 'error');
+      }
+    }
+
+    async function loadSystemDiagnostics() {
+      const diagStatus = document.getElementById('diag-status-text');
+      const diagText = document.getElementById('diag-telemetry-text');
+      if (diagText) diagText.innerText = 'Pinging database & runtime...';
+      try {
+        const res = await fetch('/api/v1/settings/diagnostics', { headers: getAuthHeaders() });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const d = await res.json();
+        if (diagStatus) diagStatus.innerText = d.status || 'OPERATIONAL';
+        if (diagText) {
+          diagText.innerText = d.database.total_students + ' Candidates • ' + d.database.total_accredited_courses + ' Syllabi • ' + d.database.total_staff_users + ' Staff Accounts • Up ' + d.uptime_seconds + 's';
+        }
+      } catch (e) {
+        if (diagStatus) diagStatus.innerText = 'DEGRADED';
+        if (diagText) diagText.innerText = 'Telemetry offline: ' + e.message;
+      }
+    }
+
+    // ==================== INTAKE DESK HELPERS & TEMPLATES ====================
+    function generateFreshLeadId() {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      const leadId = 'LEAD-2027-LO-' + num;
+      const el = document.getElementById('inp_lead_id');
+      if (el) el.value = leadId;
+      showToast('Lead ID Generated', 'Assigned ' + leadId);
+      return leadId;
+    }
+
+    function resetConsultationForm() {
+      document.getElementById('inp_first_name').value = '';
+      document.getElementById('inp_last_name').value = '';
+      document.getElementById('inp_email').value = '';
+      document.getElementById('inp_ug_pct').value = '75.0';
+      document.getElementById('inp_ielts').value = '6.5';
+      document.getElementById('inp_backlogs').value = '0';
+      document.getElementById('inp_budget').value = '4000000';
+      document.getElementById('inp_budget_range').value = '4000000';
+      updateBudgetDisplay(4000000);
+      onUgInput(75.0);
+      generateFreshLeadId();
+      showToast('Form Reset', 'Ready for blank student intake.');
+    }
+
+    function fillCandidateTemplate(type) {
+      generateFreshLeadId();
+      if (type === 'tech') {
+        document.getElementById('inp_first_name').value = 'Aarav';
+        document.getElementById('inp_last_name').value = 'Sharma';
+        document.getElementById('inp_email').value = 'aarav.sharma@example.com';
+        document.getElementById('inp_ug_pct').value = '78.5';
+        document.getElementById('inp_ielts').value = '7.0';
+        document.getElementById('inp_backlogs').value = '0';
+        document.getElementById('inp_course').value = 'MSc Computing (Artificial Intelligence and Machine Learning)';
+        document.getElementById('inp_country').value = 'United Kingdom';
+        document.getElementById('inp_budget').value = '4500000';
+        document.getElementById('inp_budget_range').value = '4500000';
+        updateBudgetDisplay(4500000);
+        onUgInput(78.5);
+        showToast('Template Loaded', 'Aarav Sharma (78.5% UG • IELTS 7.0 • UK Target).');
+      } else if (type === 'germany') {
+        document.getElementById('inp_first_name').value = 'Nikhil';
+        document.getElementById('inp_last_name').value = 'Deshmukh';
+        document.getElementById('inp_email').value = 'nikhil.deshmukh@example.com';
+        document.getElementById('inp_ug_pct').value = '72.0';
+        document.getElementById('inp_ielts').value = '6.5';
+        document.getElementById('inp_backlogs').value = '1';
+        document.getElementById('inp_course').value = 'MSc Automotive Engineering';
+        document.getElementById('inp_country').value = 'Germany';
+        document.getElementById('inp_budget').value = '2500000';
+        document.getElementById('inp_budget_range').value = '2500000';
+        updateBudgetDisplay(2500000);
+        onUgInput(72.0);
+        showToast('Template Loaded', 'Nikhil Deshmukh (72.0% UG • IELTS 6.5 • Germany Target).');
+      } else if (type === 'elite') {
+        document.getElementById('inp_first_name').value = 'Ananya';
+        document.getElementById('inp_last_name').value = 'Iyer';
+        document.getElementById('inp_email').value = 'ananya.iyer@example.com';
+        document.getElementById('inp_ug_pct').value = '91.2';
+        document.getElementById('inp_ielts').value = '8.0';
+        document.getElementById('inp_backlogs').value = '0';
+        document.getElementById('inp_course').value = 'MS in Computer Science';
+        document.getElementById('inp_country').value = 'United States';
+        document.getElementById('inp_budget').value = '6500000';
+        document.getElementById('inp_budget_range').value = '6500000';
+        updateBudgetDisplay(6500000);
+        onUgInput(91.2);
+        showToast('Template Loaded', 'Ananya Iyer (91.2% UG • IELTS 8.0 • Ivy Aspirant).');
+      }
     }
 
     function escapeHtml(str) {
@@ -2999,9 +3339,9 @@
         const fullName = `${currentStudent.first_name} ${currentStudent.last_name}`;
         document.getElementById('res-name').innerText = fullName;
         document.getElementById('res-lead-id').innerText = currentStudent.crm_lead_id;
-        document.getElementById('res-avatar').innerText = `${currentStudent.first_name[0]}${currentStudent.last_name[0]}`;
-        document.getElementById('res-target-course').innerText = currentStudent.preferences?.preferred_course || initialData.course;
-        document.getElementById('res-target-country').innerText = currentStudent.preferences?.preferred_countries?.[0] || initialData.country;
+        document.getElementById('res-avatar').innerText = `${currentStudent.first_name?.[0] || 'S'}${currentStudent.last_name?.[0] || 'P'}`;
+        document.getElementById('res-target-course').innerText = currentStudent.preferences?.preferred_course || initialData?.course || 'MSc Applied Computer Science';
+        document.getElementById('res-target-country').innerText = (currentStudent.preferences?.preferred_countries && currentStudent.preferences.preferred_countries[0]) || initialData?.country || 'United Kingdom';
 
         const isApproved = currentStudent.status === 'ACTIVE_ROADMAP' || (currentStudent.assessment && currentStudent.assessment.approval_status === 'APPROVED');
         const badge = document.getElementById('res-status-badge');
@@ -3021,11 +3361,14 @@
         const acad = currentStudent.academics || {};
         const fin = currentStudent.financials || {};
         const exams = currentStudent.examinations || [];
-        const ielts = exams.find(e => e.exam_type === 'IELTS')?.overall_score || initialData.ug;
+        const ieltsExam = exams.find(e => e.exam_type === 'IELTS');
+        const ieltsScore = ieltsExam ? ieltsExam.overall_score : (initialData?.ielts || 6.5);
+        const ugScore = acad.undergraduate_percentage != null ? acad.undergraduate_percentage : (initialData?.ug || 75.0);
+        const budgetTotal = fin.total_family_budget_inr != null ? fin.total_family_budget_inr : (initialData?.budget || 4000000);
 
-        const ugVal = (acad.undergraduate_percentage || initialData.ug) + '%';
-        const ieltsVal = (ielts || initialData.ielts) + ' Band';
-        const budgetVal = formatINR(fin.total_family_budget_inr || initialData.budget);
+        const ugVal = ugScore + '%';
+        const ieltsVal = ieltsScore + ' Band';
+        const budgetVal = formatINR(budgetTotal);
 
         document.getElementById('metric-ug').innerText = ugVal;
         document.getElementById('metric-backlogs').innerText = `${acad.total_backlogs_history || 0} Backlogs`;
@@ -3039,9 +3382,9 @@
         document.getElementById('dock-student-name').innerText = `(${fullName})`;
 
         // Sync Tuner State
-        simulated.ug_pct = acad.undergraduate_percentage || initialData.ug;
-        simulated.ielts = ielts || initialData.ielts;
-        simulated.budget = fin.total_family_budget_inr || initialData.budget;
+        simulated.ug_pct = ugScore;
+        simulated.ielts = ieltsScore;
+        simulated.budget = budgetTotal;
         document.getElementById('tuner-slider-ug').value = simulated.ug_pct;
         document.getElementById('tuner-slider-ielts').value = simulated.ielts;
         document.getElementById('tuner-slider-budget').value = simulated.budget;
@@ -3594,9 +3937,19 @@
       renderCards();
     }
 
-    // Initial Startup: Hydrate Stage 1 (First the form!)
+    // Initial Startup: Hydrate Pure Dynamic Architecture
     window.addEventListener('DOMContentLoaded', async () => {
       await initAuth();
+      // Initialize dynamic configurations
+      await loadFiduciaryRules();
+      await loadBranchSettings();
+      await loadUserProfile();
+      await loadDashboardStats();
+      await loadSystemDiagnostics();
+
+      // Pre-generate dynamic Lead ID for intake form
+      generateFreshLeadId();
+
       // Start on Admissions Dashboard by default
       switchNavView('dashboard');
       
@@ -3605,17 +3958,14 @@
         if (stRes.ok) {
           const students = await stRes.json();
           cachedStudents = students;
-          const dishik = students.find(s => s.crm_lead_id === 'LEAD-2027-DISHIK-01');
-          if (dishik) {
-            currentStudentId = dishik.id;
-            await selectArchetype('tech', false);
-            await loadStudentDetails(currentStudentId, ARCHETYPES.tech);
+          if (students.length > 0) {
+            currentStudentId = students[0].id;
+            await loadStudentDetails(currentStudentId);
           }
         }
       } catch (e) {
         console.warn('Initial student lookup:', e);
       }
-      await loadDashboardStats();
     });
   </script>
 

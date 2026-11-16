@@ -10,7 +10,7 @@ from app.core.database import engine, Base, AsyncSessionLocal
 from app.services.catalog_service import CatalogService
 # Import all models to ensure metadata registration
 import app.models  # noqa: F401
-from app.api.v1.endpoints import webhooks, auth, students, universities, recommendations, financial, reports, roadmaps
+from app.api.v1.endpoints import webhooks, auth, students, universities, recommendations, financial, reports, roadmaps, settings as settings_endpoint
 
 
 @asynccontextmanager
@@ -56,6 +56,7 @@ app.include_router(recommendations.router, prefix=f"{settings.API_V1_STR}/recomm
 app.include_router(financial.router, prefix=f"{settings.API_V1_STR}/financial", tags=["Financial & Country Intelligence"])
 app.include_router(reports.router, prefix=f"{settings.API_V1_STR}/reports", tags=["Counsellor Assessment & Reporting"])
 app.include_router(roadmaps.router, prefix=f"{settings.API_V1_STR}/roadmaps", tags=["Execution Roadmaps & PDF Export"])
+app.include_router(settings_endpoint.router, prefix=f"{settings.API_V1_STR}/settings", tags=["Enterprise Settings & Rules"])
 
 
 @app.get("/health", tags=["Health & Diagnostics"])
