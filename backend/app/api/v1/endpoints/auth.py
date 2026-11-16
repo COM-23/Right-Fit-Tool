@@ -1,5 +1,5 @@
-from datetime import timedelta
-from typing import Any
+from datetime import timedelta, datetime
+from typing import Any, Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -87,3 +87,97 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
 @router.get("/me", response_model=UserResponse)
 async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+class CreateUserPayload(BaseModel):
+    email: EmailStr
+    password: str
+    full_name: str
+    role: str = "COUNSELLOR"
+
+
+class UserDetailResponse(BaseModel):
+    id: str
+    email: str
+    full_name: str
+    role: str
+    is_active: bool
+    created_at: Optional[datetime] = None
+
+
+@router.get("/users", response_model=List[UserDetailResponse], summary="List all staff accounts")
+async def list_users(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    result = await db.execute(select(User).order_by(User.created_at.desc()))
+    return result.scalars().all()
+
+
+@router.post("/users", response_model=UserDetailResponse, status_code=status.HTTP_201_CREATED, summary="Create a staff account")
+async def create_user(
+    payload: CreateUserPayload,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    query = await db.execute(select(User).where(User.email == payload.email))
+    if query.scalars().first():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A user with this email address already exists."
+        )
+    user = User(
+        email=payload.email,
+        hashed_password=get_password_hash(payload.password),
+        full_name=payload.full_name,
+        role=payload.role.upper(),
+        is_active=True
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+
+@router.delete("/users/{user_id}", summary="Delete a staff account")
+async def delete_user(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.id == user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete your own active account."
+        )
+    query = await db.execute(select(User).where(User.id == user_id))
+    user = query.scalars().first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User account not found.")
+    
+    await db.delete(user)
+    await db.commit()
+    return {"status": "success", "message": f"User {user.email} removed successfully.", "user_id": user_id}
+
+
+@router.patch("/users/{user_id}/status", summary="Toggle staff account status")
+async def toggle_user_status(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.id == user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot disable your own active account."
+        )
+    query = await db.execute(select(User).where(User.id == user_id))
+    user = query.scalars().first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User account not found.")
+    
+    user.is_active = not user.is_active
+    await db.commit()
+    await db.refresh(user)
+    return {"status": "success", "is_active": user.is_active, "user_id": user_id}
+

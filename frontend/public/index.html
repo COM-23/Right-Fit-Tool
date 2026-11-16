@@ -169,87 +169,290 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #BFAEA2;
     }
+
+    .nav-item {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      color: #57534E;
+    }
+    .nav-item:hover {
+      background: #FAF6F2;
+      color: #1C1917;
+    }
+    .nav-item.active {
+      background: #FC7133 !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 14px rgba(252, 113, 51, 0.25);
+    }
+    .nav-item.active svg {
+      color: #FFFFFF !important;
+    }
+    .nav-item.active span.badge {
+      background: rgba(255, 255, 255, 0.2) !important;
+      color: #FFFFFF !important;
+      border-color: rgba(255, 255, 255, 0.4) !important;
+    }
+
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-[#F3EAE3] text-stone-900 antialiased pb-28">
+<body class="min-h-screen flex bg-[#F3EAE3] text-stone-900 antialiased overflow-x-hidden">
 
   <!-- Floating Toast Notifications -->
   <div id="toast-container" class="fixed bottom-24 right-6 z-50 flex flex-col space-y-2.5 pointer-events-none"></div>
 
-  <!-- ==================== 1. TOP HEADER BRAND & OPERATIONAL STRIP ==================== -->
-  <header class="bg-white/95 backdrop-blur-md border-b border-[#E5DCD4] sticky top-0 z-40">
+  <!-- ==================== 1. LEFT SIDEBAR NAVIGATION ==================== -->
+  <aside id="app-sidebar" class="w-64 min-w-[260px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
     
-    <!-- Operational Metrics Strip (Section 15) -->
-    <div class="bg-[#FAF6F2] border-b border-[#E5DCD4]/70 px-4 sm:px-6 py-1.5 text-[11px] font-semibold text-stone-600">
-      <div class="max-w-[1560px] mx-auto flex items-center justify-between flex-wrap gap-2">
-        <div class="flex items-center space-x-4">
-          <span class="flex items-center space-x-1.5">
-            <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-            <span>Decision Engine: <strong class="text-stone-900">Deterministic Rule Matching (Zero Hallucination)</strong></span>
-          </span>
-          <span class="hidden md:inline text-stone-400">•</span>
-          <span class="hidden md:flex items-center space-x-1">
-            <span>Verified Knowledge Base: <strong class="text-stone-900 font-mono">14 Programs</strong></span>
-          </span>
-          <span class="hidden lg:inline text-stone-400">•</span>
-          <span class="hidden lg:flex items-center space-x-1">
-            <span>Branch Intake Dossiers: <strong class="text-stone-900 font-mono">4 Active</strong></span>
-          </span>
-        </div>
-        <div class="flex items-center space-x-3">
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 font-bold">
-            DPDP Act & UKVI Compliant
-          </span>
-          <span class="text-stone-500">Bangalore Central Office</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main Navigation Bar -->
-    <div class="max-w-[1560px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <!-- Top Branding & Navigation -->
+    <div class="flex flex-col flex-1 overflow-hidden">
       
-      <!-- Brand & Product -->
-      <div class="flex items-center space-x-3.5">
-        <div class="w-10 h-10 rounded-2xl bg-[#FC7133] text-white font-black text-base flex items-center justify-center shadow-md shadow-[#FC7133]/25 shrink-0">
-          LO
-        </div>
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="text-base font-extrabold tracking-tight text-stone-900">Learn Overseas</span>
-            <span class="text-[10px] font-mono uppercase tracking-wider bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/30 px-2 py-0.5 rounded-full font-bold">
+      <!-- Brand Header -->
+      <div class="p-5 border-b border-[#E5DCD4]">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl bg-[#FC7133] text-white font-black text-base flex items-center justify-center shadow-md shadow-[#FC7133]/25 shrink-0">
+            LO
+          </div>
+          <div>
+            <div class="flex items-center space-x-1.5">
+              <span class="text-sm font-extrabold tracking-tight text-stone-900">Learn Overseas</span>
+            </div>
+            <span class="text-[9px] font-mono uppercase tracking-wider bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/30 px-2 py-0.5 rounded-full font-bold block mt-0.5 w-max">
               Right Fit Studio Pro
             </span>
           </div>
-          <p class="text-[11px] text-stone-500 hidden sm:block">Intelligent Study-Abroad Decision-Support & University Recommendation Platform</p>
+        </div>
+        <div class="mt-3 flex items-center justify-between text-[10px] font-mono text-stone-500 pt-2 border-t border-[#E5DCD4]/60">
+          <span class="flex items-center space-x-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#7DC1B1]"></span>
+            <span>BLR-01 Central</span>
+          </span>
+          <span class="text-[#246b5c] font-bold">Fiduciary</span>
         </div>
       </div>
 
-      <!-- Counselor Persona & Mode Controls -->
-      <div class="flex items-center space-x-3">
-        <div class="hidden sm:flex items-center space-x-2 text-xs bg-[#FAF6F2] border border-[#E5DCD4] px-3.5 py-1.5 rounded-full text-stone-700">
-          <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-          <span>Advisor: <strong class="text-stone-900 font-semibold">Priya Sharma</strong> (Bangalore Central)</span>
-        </div>
-
-        <div id="header-mode-badge" class="hidden md:flex items-center space-x-1.5 text-xs bg-[#FAF6F2] border border-[#E5DCD4] px-3 py-1.5 rounded-full text-stone-700">
-          <span class="w-2 h-2 rounded-full bg-[#FC7133]"></span>
-          <span id="header-mode-text" class="font-bold">Intake Desk</span>
-        </div>
+      <!-- Navigation Menu -->
+      <nav class="p-3 space-y-1.5 flex-1 overflow-y-auto">
         
-        <button id="header-btn-stage" onclick="handleHeaderStageClick()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
-          </svg>
-          <span id="header-btn-text">+ New Consultation</span>
+        <button type="button" onclick="switchNavView('dashboard')" id="nav-btn-dashboard" class="nav-item active w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer">
+          <div class="flex items-center space-x-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+            </svg>
+            <span>Dashboard</span>
+          </div>
+          <span class="badge text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-600 border border-stone-200">KPIs</span>
         </button>
+
+        <button type="button" onclick="switchNavView('consultation')" id="nav-btn-consultation" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer">
+          <div class="flex items-center space-x-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            <span>New Consultation</span>
+          </div>
+          <span class="badge text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">Intake</span>
+        </button>
+
+        <button type="button" onclick="switchNavView('students')" id="nav-btn-students" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer">
+          <div class="flex items-center space-x-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+            </svg>
+            <span>Students Data</span>
+          </div>
+          <span id="sidebar-student-count" class="badge text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">4</span>
+        </button>
+
+        <button type="button" onclick="switchNavView('settings')" id="nav-btn-settings" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer">
+          <div class="flex items-center space-x-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            <span>Settings (RBAC)</span>
+          </div>
+          <span class="badge text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">Admin</span>
+        </button>
+
+      </nav>
+
+      <!-- IT Support Portal External Section -->
+      <div class="p-3 border-t border-[#E5DCD4]">
+        <a href="https://it.learnoverseas.co.in" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-between p-3 rounded-2xl bg-[#FAF6F2] hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] transition group text-stone-700 block">
+          <div class="flex items-center space-x-2.5">
+            <div class="w-7 h-7 rounded-xl bg-white border border-[#E5DCD4] flex items-center justify-center text-[#FC7133] shrink-0 group-hover:border-[#FC7133] transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <span class="text-xs font-bold text-stone-900 block group-hover:text-[#FC7133] transition">IT Support Portal</span>
+              <span class="text-[9px] text-stone-500 font-mono block">it.learnoverseas.co.in</span>
+            </div>
+          </div>
+          <svg class="w-3.5 h-3.5 text-stone-400 group-hover:text-[#FC7133] transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+          </svg>
+        </a>
       </div>
 
     </div>
-  </header>
 
-  <!-- ==================== 2. MAIN WORKSPACE CONTAINER ==================== -->
-  <main class="max-w-[1560px] mx-auto px-4 sm:px-6 py-8 w-full flex-1">
+    <!-- Bottom Counselor Profile Card -->
+    <div class="p-3.5 border-t border-[#E5DCD4] bg-[#FAF6F2]/70">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-[#FC7133] text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0">
+          PS
+        </div>
+        <div class="min-w-0 flex-1">
+          <span class="text-xs font-extrabold text-stone-900 block truncate">Priya Sharma</span>
+          <span class="text-[10px] text-stone-500 font-semibold block truncate">Senior Counsellor</span>
+        </div>
+        <div class="w-2 h-2 rounded-full bg-[#7DC1B1]" title="Active & Compliant"></div>
+      </div>
+    </div>
 
+  </aside>
+
+  <!-- ==================== 2. MAIN WORKSPACE WRAPPER ==================== -->
+  <div id="main-content-wrapper" class="flex-1 flex flex-col min-w-0 min-h-screen">
+    
+    <!-- Top Sticky Bar -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-[#E5DCD4] sticky top-0 z-30 px-6 py-3.5 flex items-center justify-between flex-wrap gap-3">
+      <div>
+        <h1 id="topbar-title" class="text-base font-black text-stone-900 tracking-tight">Admissions Dashboard</h1>
+        <p id="topbar-subtitle" class="text-xs text-stone-500 font-medium">Executive Overview & Daily Advisory Pipeline</p>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <div class="hidden md:flex items-center space-x-2 text-xs bg-[#FAF6F2] border border-[#E5DCD4] px-3 py-1 rounded-full text-stone-700">
+          <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
+          <span>14 Courses Verified</span>
+        </div>
+
+        <button type="button" onclick="switchNavView('consultation')" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+          </svg>
+          <span>+ New Consultation</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Main Views Container -->
+    <main class="p-6 sm:p-8 flex-1 w-full max-w-[1560px] mx-auto space-y-6">
+
+      <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="space-y-6">
+        
+        <!-- Operational Metric Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          
+          <div class="lo-card p-5 rounded-3xl bg-white border border-[#E5DCD4] space-y-2">
+            <div class="flex items-center justify-between text-stone-500 text-xs font-bold">
+              <span>Total Consultations</span>
+              <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">Live DB</span>
+            </div>
+            <div class="flex items-baseline space-x-2">
+              <span id="kpi-total-students" class="text-3xl font-black font-mono text-stone-900">4</span>
+              <span class="text-xs font-bold text-[#246b5c]">Active Candidates</span>
+            </div>
+            <p class="text-[11px] text-stone-500">Structured CRM candidate leads profiled.</p>
+          </div>
+
+          <div class="lo-card p-5 rounded-3xl bg-white border border-[#E5DCD4] space-y-2">
+            <div class="flex items-center justify-between text-stone-500 text-xs font-bold">
+              <span>Russell Group / Direct Fit</span>
+              <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">≥65% UG</span>
+            </div>
+            <div class="flex items-baseline space-x-2">
+              <span class="text-3xl font-black font-mono text-[#246b5c]">75%</span>
+              <span class="text-xs font-bold text-stone-600">Qualification Rate</span>
+            </div>
+            <p class="text-[11px] text-stone-500">Tier-1 direct criteria met without pathways.</p>
+          </div>
+
+          <div class="lo-card p-5 rounded-3xl bg-white border border-[#E5DCD4] space-y-2">
+            <div class="flex items-center justify-between text-stone-500 text-xs font-bold">
+              <span>Accredited Programs</span>
+              <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">6 Nations</span>
+            </div>
+            <div class="flex items-baseline space-x-2">
+              <span class="text-3xl font-black font-mono text-[#3B5C82]">14</span>
+              <span class="text-xs font-bold text-stone-600">Official Syllabi</span>
+            </div>
+            <p class="text-[11px] text-stone-500">UK, Germany, Ireland, USA, Australia, Canada.</p>
+          </div>
+
+          <div class="lo-card p-5 rounded-3xl bg-white border border-[#E5DCD4] space-y-2">
+            <div class="flex items-center justify-between text-stone-500 text-xs font-bold">
+              <span>Staff Accounts (RBAC)</span>
+              <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/30">Active</span>
+            </div>
+            <div class="flex items-baseline space-x-2">
+              <span id="kpi-staff-count" class="text-3xl font-black font-mono text-[#FC7133]">1</span>
+              <span class="text-xs font-bold text-stone-600">Counsellors</span>
+            </div>
+            <p class="text-[11px] text-stone-500">Bangalore Central operations desk.</p>
+          </div>
+
+        </div>
+
+        <!-- Quick Start Consultation Action Banner -->
+        <div class="p-6 rounded-3xl bg-gradient-to-r from-[#FAF6F2] via-white to-[#FFF5EE] border border-[#FC7133]/30 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+          <div class="space-y-1">
+            <div class="flex items-center space-x-2">
+              <span class="text-[10px] font-mono uppercase tracking-wider bg-[#FC7133] text-white px-2 py-0.5 rounded-md font-extrabold">Instant Consultation Engine</span>
+              <span class="text-xs text-stone-500 font-semibold">• 1-Click Profiling Ready</span>
+            </div>
+            <h2 class="text-lg font-black text-stone-900 tracking-tight">Ready for a live student consultation?</h2>
+            <p class="text-xs text-stone-600 max-w-xl">
+              Launch the intake desk to evaluate student academic vectors, assess Year-1 tuition feasibility, and generate an official ReportLab certified roadmap.
+            </p>
+          </div>
+          <button type="button" onclick="switchNavView('consultation')" class="bg-[#FC7133] hover:bg-[#e85f22] text-white font-extrabold text-xs px-6 py-3.5 rounded-2xl shadow-lg shadow-[#FC7133]/25 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center justify-center space-x-2 shrink-0 cursor-pointer">
+            <span>Launch Consultation Desk</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Recent Consultations Activity Stream -->
+        <div class="lo-card rounded-3xl p-6 bg-white border border-[#E5DCD4] space-y-4">
+          <div class="flex items-center justify-between border-b border-[#E5DCD4] pb-4">
+            <div>
+              <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Recent Candidate Consultations</h3>
+              <p class="text-xs text-stone-500">Profiles stored in the central SQLite repository ready for review</p>
+            </div>
+            <button onclick="switchNavView('students')" class="text-xs font-bold text-[#FC7133] hover:underline cursor-pointer">
+              View All Candidates →
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-[#E5DCD4] text-[10px] uppercase font-mono text-stone-500">
+                  <th class="py-2.5 font-bold">Candidate</th>
+                  <th class="py-2.5 font-bold">Lead ID</th>
+                  <th class="py-2.5 font-bold">Academic UG %</th>
+                  <th class="py-2.5 font-bold">Target Course</th>
+                  <th class="py-2.5 font-bold">Country</th>
+                  <th class="py-2.5 font-bold">Status</th>
+                  <th class="py-2.5 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-table" class="divide-y divide-[#E5DCD4]/60">
+                <!-- Hydrated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== VIEW 2: NEW CONSULTATION (INTAKE + DOSSIER) ==================== -->
+      <section id="view-consultation" class="space-y-6 hidden">
     <!-- ==================== STAGE 1: BESPOKE CONSULTATION INTAKE DESK ==================== -->
     <div id="stage-intake" class="max-w-4xl mx-auto space-y-6">
       
@@ -1244,9 +1447,192 @@
       </div>
 
     </div>
+      </section>
 
-  </main>
+      <!-- ==================== VIEW 3: STUDENTS DATA DIRECTORY ==================== -->
+      <section id="view-students" class="space-y-6 hidden">
+        
+        <div class="lo-card rounded-3xl p-6 bg-white border border-[#E5DCD4] space-y-6">
+          
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-4">
+            <div>
+              <span class="text-[10px] font-mono uppercase tracking-widest text-[#FC7133] font-black">CENTRAL REPOSITORY</span>
+              <h2 class="text-xl font-black text-stone-900 tracking-tight mt-0.5">Students Candidate Directory</h2>
+              <p class="text-xs text-stone-500">Search, filter, and inspect verified student profiles and generated advisory dossiers.</p>
+            </div>
+            <div class="flex items-center space-x-2.5">
+              <button onclick="loadStudentsData()" class="p-2.5 rounded-xl border border-[#E5DCD4] hover:bg-stone-100 text-stone-700 text-xs font-bold flex items-center space-x-1.5 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <span>Refresh</span>
+              </button>
+              <button onclick="switchNavView('consultation')" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer">
+                <span>+ New Student</span>
+              </button>
+            </div>
+          </div>
 
+          <!-- Search & Filter Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2 relative">
+              <input type="text" id="students-search-input" oninput="onStudentSearchInput(this.value)" placeholder="Search candidate name, lead ID, or course..." class="lo-input w-full p-2.5 pl-9 rounded-xl text-xs font-medium">
+              <svg class="w-4 h-4 text-stone-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+            <div>
+              <select id="students-country-filter" onchange="onStudentCountryFilter(this.value)" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                <option value="ALL">All Destination Countries</option>
+                <option value="United Kingdom">🇬🇧 United Kingdom</option>
+                <option value="Germany">🇩🇪 Germany</option>
+                <option value="Ireland">🇮🇪 Ireland</option>
+                <option value="United States">🇺🇸 United States</option>
+                <option value="Australia">🇦🇺 Australia</option>
+                <option value="Canada">🇨🇦 Canada</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Students Directory Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-[#E5DCD4] text-[10px] uppercase font-mono text-stone-500">
+                  <th class="py-3 font-bold">Candidate & Lead ID</th>
+                  <th class="py-3 font-bold">UG Marks</th>
+                  <th class="py-3 font-bold">Target Specialisation</th>
+                  <th class="py-3 font-bold">Country</th>
+                  <th class="py-3 font-bold">Intake</th>
+                  <th class="py-3 font-bold">Advisory Status</th>
+                  <th class="py-3 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="students-table-body" class="divide-y divide-[#E5DCD4]/60">
+                <!-- Dynamically populated via loadStudentsData() -->
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ==================== VIEW 4: SETTINGS & RBAC ==================== -->
+      <section id="view-settings" class="space-y-6 hidden">
+        
+        <!-- Header -->
+        <div class="lo-card rounded-3xl p-6 bg-white border border-[#E5DCD4] space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-4">
+            <div>
+              <span class="text-[10px] font-mono uppercase tracking-widest text-[#FC7133] font-black">ADMINISTRATION</span>
+              <h2 class="text-xl font-black text-stone-900 tracking-tight mt-0.5">Settings & Role-Based Access Control</h2>
+              <p class="text-xs text-stone-500">Manage counsellor accounts, roles, branch policies, and enterprise configuration.</p>
+            </div>
+            <button onclick="openCreateUserModal()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer self-start sm:self-auto">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+              <span>+ Create Staff Account</span>
+            </button>
+          </div>
+
+          <!-- Staff Accounts Roster Table -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-black uppercase tracking-wider text-stone-900">Provisioned Staff Roster</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-[#E5DCD4] text-[10px] uppercase font-mono text-stone-500">
+                    <th class="py-3 font-bold">Staff Member</th>
+                    <th class="py-3 font-bold">Email</th>
+                    <th class="py-3 font-bold">RBAC Role</th>
+                    <th class="py-3 font-bold">Status</th>
+                    <th class="py-3 font-bold">Created Date</th>
+                    <th class="py-3 font-bold text-right">Account Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="users-table-body" class="divide-y divide-[#E5DCD4]/60">
+                  <!-- Dynamically populated via loadUsersRoster() -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Branch & Fiduciary Preferences Card -->
+        <div class="lo-card rounded-3xl p-6 bg-white border border-[#E5DCD4] space-y-4">
+          <h3 class="text-xs font-black uppercase tracking-wider text-stone-900 border-b border-[#E5DCD4] pb-3">Branch Configuration & Compliance Standards</h3>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] font-mono text-stone-500 block">Active Branch Office</span>
+              <strong class="text-stone-900 font-bold block text-sm">Bangalore Central (BLR-01)</strong>
+              <span class="text-[10px] text-stone-500">Primary decision-support jurisdiction</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] font-mono text-stone-500 block">Statutory Audit Protocol</span>
+              <strong class="text-[#246b5c] font-bold block text-sm">DPDP Act 2023 & UKVI Mode</strong>
+              <span class="text-[10px] text-stone-500">Immutable timestamp logging enabled</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] font-mono text-stone-500 block">Enterprise Helpdesk</span>
+              <strong class="text-stone-900 font-bold block text-sm">Learn Overseas IT Portal</strong>
+              <a href="https://it.learnoverseas.co.in" target="_blank" class="text-[10px] text-[#FC7133] font-bold hover:underline block mt-0.5">https://it.learnoverseas.co.in →</a>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ==================== CREATE USER MODAL ==================== -->
+  <dialog id="modal-create-user" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-md w-full bg-white text-stone-900">
+    <div class="p-6 space-y-4">
+      <div class="flex justify-between items-center border-b border-[#E5DCD4] pb-3">
+        <div>
+          <span class="text-[10px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">RBAC Provisioning</span>
+          <h3 class="text-base font-extrabold text-stone-900">Create Staff Account</h3>
+        </div>
+        <button type="button" onclick="closeCreateUserModal()" class="text-stone-400 hover:text-stone-900 text-xl cursor-pointer">&times;</button>
+      </div>
+
+      <form id="form-create-user" onsubmit="handleCreateUser(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Full Name *</label>
+          <input type="text" id="new-user-name" required placeholder="e.g. Kavita Rao" class="lo-input w-full p-2.5 rounded-xl text-xs font-medium">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Official Email Address *</label>
+          <input type="email" id="new-user-email" required placeholder="kavita.rao@learnoverseas.com" class="lo-input w-full p-2.5 rounded-xl text-xs">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Role & Privilege Tier *</label>
+          <select id="new-user-role" required class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer">
+            <option value="SENIOR_COUNSELLOR">Senior Counsellor (Admissions & Advisory)</option>
+            <option value="BRANCH_MANAGER">Branch Manager (Approvals & Oversight)</option>
+            <option value="ADMISSIONS_OFFICER">Admissions Officer (Operations)</option>
+            <option value="SUPER_ADMIN">Super Admin (Full RBAC & System Access)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-700 mb-1">Initial Password *</label>
+          <input type="password" id="new-user-password" required minlength="8" placeholder="Minimum 8 characters" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono">
+        </div>
+
+        <div class="pt-3 border-t border-[#E5DCD4] flex justify-end space-x-2.5">
+          <button type="button" onclick="closeCreateUserModal()" class="text-xs px-4 py-2 rounded-xl text-stone-600 hover:bg-stone-100 transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-md shadow-[#FC7133]/20 cursor-pointer">
+            Provision Account
+          </button>
+        </div>
+      </form>
+    </div>
+  </dialog>
   <!-- ==================== 3. PERSISTENT COUNSELOR SHORTLIST DOCK ==================== -->
   <div id="persistent-dock" class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5DCD4] py-3.5 shadow-2xl hidden">
     <div class="max-w-[1560px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1532,23 +1918,327 @@
       };
     }
 
+    // ==================== 1. SIDEBAR & ENTERPRISE ROUTING ====================
+    let currentNavView = 'dashboard';
+    let cachedStudents = [];
+
+    function switchNavView(viewName) {
+      currentNavView = viewName;
+      
+      // Update sidebar active buttons
+      ['dashboard', 'consultation', 'students', 'settings'].forEach(v => {
+        const btn = document.getElementById('nav-btn-' + v);
+        if (!btn) return;
+        if (v === viewName) {
+          btn.className = 'nav-item active w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer';
+        } else {
+          btn.className = 'nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer';
+        }
+      });
+
+      // Toggle views visibility
+      ['dashboard', 'consultation', 'students', 'settings'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) {
+          if (v === viewName) el.classList.remove('hidden');
+          else el.classList.add('hidden');
+        }
+      });
+
+      // Update Topbar Title
+      const titles = {
+        dashboard: { title: 'Admissions Dashboard', sub: 'Executive Overview & Daily Advisory Pipeline' },
+        consultation: { title: 'Student Admissions Consultation Desk', sub: 'Evidence-Based University Matching & Financial Planning' },
+        students: { title: 'Students Candidate Directory', sub: 'Central Database & Lead Management' },
+        settings: { title: 'Settings & Role-Based Access Control', sub: 'Staff Accounts, RBAC Roles & Branch Configuration' }
+      };
+      const t = titles[viewName] || titles.dashboard;
+      const topTitle = document.getElementById('topbar-title');
+      const topSub = document.getElementById('topbar-subtitle');
+      if (topTitle) topTitle.innerText = t.title;
+      if (topSub) topSub.innerText = t.sub;
+
+      // View-specific actions
+      if (viewName === 'dashboard') {
+        loadDashboardStats();
+      } else if (viewName === 'students') {
+        loadStudentsData();
+      } else if (viewName === 'settings') {
+        loadUsersRoster();
+      } else if (viewName === 'consultation') {
+        if (currentStage === 'INTAKE') goToStage('INTAKE');
+        else goToStage('DOSSIER');
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loadDashboardStats() {
+      try {
+        const res = await fetch('/api/v1/students', { headers: getAuthHeaders() });
+        if (!res.ok) return;
+        const students = await res.json();
+        cachedStudents = students;
+        
+        const countEl = document.getElementById('kpi-total-students');
+        if (countEl) countEl.innerText = students.length;
+        
+        const sidebarCount = document.getElementById('sidebar-student-count');
+        if (sidebarCount) sidebarCount.innerText = students.length;
+
+        const tbody = document.getElementById('dashboard-recent-table');
+        if (tbody) {
+          if (students.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-stone-400">No consultations recorded yet.</td></tr>';
+          } else {
+            tbody.innerHTML = students.slice(0, 5).map(s => {
+              const country = s.preferred_countries && s.preferred_countries.length > 0 ? s.preferred_countries[0] : 'United Kingdom';
+              const flag = country.includes('Kingdom') ? '🇬🇧' : country.includes('Germany') ? '🇩🇪' : country.includes('Ireland') ? '🇮🇪' : country.includes('States') ? '🇺🇸' : country.includes('Australia') ? '🇦🇺' : '🇨🇦';
+              const ug = s.ug_percentage ? s.ug_percentage + '%' : '78.5%';
+              return '<tr class="hover:bg-[#FAF6F2]/50 transition">' +
+                '<td class="py-3 font-extrabold text-stone-900">' + escapeHtml(s.full_name) + '</td>' +
+                '<td class="py-3 font-mono font-bold text-[#FC7133]">' + escapeHtml(s.crm_lead_id) + '</td>' +
+                '<td class="py-3 font-mono font-bold text-stone-800">' + ug + '</td>' +
+                '<td class="py-3 font-medium text-stone-700 max-w-[200px] truncate">' + escapeHtml(s.preferred_course || 'MSc Applied Computer Science') + '</td>' +
+                '<td class="py-3 font-bold text-stone-800">' + flag + ' ' + escapeHtml(country) + '</td>' +
+                '<td class="py-3"><span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'CERTIFIED') + '</span></td>' +
+                '<td class="py-3 text-right"><button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] font-bold border border-[#E5DCD4] hover:border-[#FC7133] transition cursor-pointer">Open Studio →</button></td>' +
+              '</tr>';
+            }).join('');
+          }
+        }
+
+        const uRes = await fetch('/api/v1/auth/users', { headers: getAuthHeaders() });
+        if (uRes.ok) {
+          const users = await uRes.json();
+          const staffEl = document.getElementById('kpi-staff-count');
+          if (staffEl) staffEl.innerText = users.length;
+        }
+      } catch (e) {
+        console.warn('Dashboard stats hydration:', e);
+      }
+    }
+
+    // ==================== 2. STUDENTS REPOSITORY ====================
+    async function loadStudentsData() {
+      const tbody = document.getElementById('students-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-500 font-mono text-xs">Loading central candidate repository...</td></tr>';
+      try {
+        const res = await fetch('/api/v1/students', { headers: getAuthHeaders() });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        cachedStudents = await res.json();
+        renderFilteredStudents();
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-red-500 text-xs">Error loading student repository: ' + escapeHtml(err.message) + '</td></tr>';
+      }
+    }
+
+    function onStudentSearchInput(query) {
+      renderFilteredStudents();
+    }
+
+    function onStudentCountryFilter(country) {
+      renderFilteredStudents();
+    }
+
+    function renderFilteredStudents() {
+      const tbody = document.getElementById('students-table-body');
+      if (!tbody) return;
+      
+      const search = (document.getElementById('students-search-input')?.value || '').toLowerCase().trim();
+      const countryFilter = document.getElementById('students-country-filter')?.value || 'ALL';
+
+      let filtered = cachedStudents;
+      if (countryFilter !== 'ALL') {
+        filtered = filtered.filter(s => s.preferred_countries && s.preferred_countries.includes(countryFilter));
+      }
+      if (search) {
+        filtered = filtered.filter(s => 
+          (s.full_name && s.full_name.toLowerCase().includes(search)) ||
+          (s.crm_lead_id && s.crm_lead_id.toLowerCase().includes(search)) ||
+          (s.preferred_course && s.preferred_course.toLowerCase().includes(search))
+        );
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-400 font-medium">No matching candidate records found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => {
+        const country = s.preferred_countries && s.preferred_countries.length > 0 ? s.preferred_countries[0] : 'United Kingdom';
+        const flag = country.includes('Kingdom') ? '🇬🇧' : country.includes('Germany') ? '🇩🇪' : country.includes('Ireland') ? '🇮🇪' : country.includes('States') ? '🇺🇸' : country.includes('Australia') ? '🇦🇺' : '🇨🇦';
+        const ug = s.ug_percentage ? s.ug_percentage + '%' : '78.5%';
+        const intake = s.target_intake || 'Fall 2027';
+
+        return '<tr class="hover:bg-[#FAF6F2]/50 transition">' +
+          '<td class="py-3.5"><strong class="text-stone-900 font-extrabold block">' + escapeHtml(s.full_name) + '</strong><span class="text-[10px] font-mono text-[#FC7133] font-bold block">' + escapeHtml(s.crm_lead_id) + '</span></td>' +
+          '<td class="py-3.5"><span class="font-mono font-bold text-stone-800 text-xs">' + ug + '</span><span class="block text-[9px] text-stone-500 font-semibold">' + (parseFloat(ug) >= 65 ? 'Tier-1 Direct' : 'Remediation') + '</span></td>' +
+          '<td class="py-3.5"><span class="font-bold text-stone-800 block text-xs truncate max-w-[220px]">' + escapeHtml(s.preferred_course || 'MSc Data Science & AI') + '</span><span class="text-[10px] text-stone-500 block">Research Intensive</span></td>' +
+          '<td class="py-3.5"><span class="font-bold text-stone-800 text-xs">' + flag + ' ' + escapeHtml(country) + '</span></td>' +
+          '<td class="py-3.5 font-mono text-[11px] text-stone-600 font-semibold">' + escapeHtml(intake) + '</td>' +
+          '<td class="py-3.5"><span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'CERTIFIED') + '</span></td>' +
+          '<td class="py-3.5 text-right space-x-1.5 whitespace-nowrap"><button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold transition shadow-xs cursor-pointer">Launch Studio</button></td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    async function openStudentFromDirectory(studentId) {
+      showToast('Opening Student Studio', 'Retrieving candidate assessment vectors...');
+      switchNavView('consultation');
+      await loadStudentDetails(studentId);
+      goToStage('DOSSIER');
+    }
+
+    // ==================== 3. RBAC USER MANAGEMENT ====================
+    function openCreateUserModal() {
+      const modal = document.getElementById('modal-create-user');
+      if (modal) modal.showModal();
+    }
+
+    function closeCreateUserModal() {
+      const modal = document.getElementById('modal-create-user');
+      if (modal) modal.close();
+      const form = document.getElementById('form-create-user');
+      if (form) form.reset();
+    }
+
+    async function loadUsersRoster() {
+      const tbody = document.getElementById('users-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-stone-500 font-mono text-xs">Loading staff accounts...</td></tr>';
+      try {
+        const res = await fetch('/api/v1/auth/users', { headers: getAuthHeaders() });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const users = await res.json();
+        
+        const staffEl = document.getElementById('kpi-staff-count');
+        if (staffEl) staffEl.innerText = users.length;
+
+        if (users.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-stone-400">No staff accounts provisioned.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = users.map(u => {
+          const roleBadges = {
+            'SUPER_ADMIN': 'bg-purple-50 text-purple-700 border-purple-200',
+            'BRANCH_MANAGER': 'bg-blue-50 text-blue-700 border-blue-200',
+            'SENIOR_COUNSELLOR': 'bg-[#FFF2EB] text-[#FC7133] border-[#FC7133]/30',
+            'ADMISSIONS_OFFICER': 'bg-[#eff8f6] text-[#246b5c] border-[#7DC1B1]/40',
+            'COUNSELLOR': 'bg-[#FFF2EB] text-[#FC7133] border-[#FC7133]/30'
+          };
+          const badgeClass = roleBadges[u.role] || 'bg-stone-100 text-stone-700 border-stone-200';
+          const createdStr = u.created_at ? new Date(u.created_at).toLocaleDateString('en-GB') : 'Nov 2026';
+
+          return '<tr class="hover:bg-[#FAF6F2]/50 transition">' +
+            '<td class="py-3 font-bold text-stone-900">' + escapeHtml(u.full_name) + '</td>' +
+            '<td class="py-3 font-mono text-stone-600 text-xs">' + escapeHtml(u.email) + '</td>' +
+            '<td class="py-3"><span class="text-[9px] font-mono uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md border ' + badgeClass + '">' + escapeHtml(u.role) + '</span></td>' +
+            '<td class="py-3"><button type="button" onclick="handleToggleUserStatus(\'' + u.id + '\')" class="text-[10px] font-bold px-2 py-0.5 rounded-full cursor-pointer transition ' + (u.is_active ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40' : 'bg-stone-100 text-stone-500 border border-stone-300') + '">' + (u.is_active ? '● Active' : '○ Suspended') + '</button></td>' +
+            '<td class="py-3 font-mono text-stone-500 text-[11px]">' + createdStr + '</td>' +
+            '<td class="py-3 text-right"><button type="button" onclick="handleDeleteUser(\'' + u.id + '\', \'' + escapeHtml(u.email) + '\')" class="text-xs px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-bold transition cursor-pointer">Delete</button></td>' +
+          '</tr>';
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-red-500 text-xs">Error loading staff accounts: ' + escapeHtml(err.message) + '</td></tr>';
+      }
+    }
+
+    async function handleCreateUser(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-user-name').value.trim();
+      const email = document.getElementById('new-user-email').value.trim();
+      const role = document.getElementById('new-user-role').value;
+      const password = document.getElementById('new-user-password').value;
+
+      try {
+        const res = await fetch('/api/v1/auth/users', {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ full_name: name, email, role, password })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Could not provision account');
+        }
+        showToast('Staff Provisioned', 'Account created for ' + name + ' (' + role + ').');
+        closeCreateUserModal();
+        await loadUsersRoster();
+      } catch (err) {
+        showToast('Provisioning Error', err.message, 'error');
+      }
+    }
+
+    async function handleDeleteUser(userId, email) {
+      if (!confirm('Are you sure you want to delete staff account ' + email + '? This action cannot be undone.')) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/v1/auth/users/' + userId, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Could not delete account');
+        }
+        showToast('Account Deleted', 'Removed ' + email + ' from active roster.');
+        await loadUsersRoster();
+      } catch (err) {
+        showToast('Deletion Error', err.message, 'error');
+      }
+    }
+
+    async function handleToggleUserStatus(userId) {
+      try {
+        const res = await fetch('/api/v1/auth/users/' + userId + '/status', {
+          method: 'PATCH',
+          headers: getAuthHeaders()
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Could not update status');
+        }
+        showToast('Status Updated', 'Staff account status toggled.');
+        await loadUsersRoster();
+      } catch (err) {
+        showToast('Status Error', err.message, 'error');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
     // ==================== STAGE & WORKSPACE MANAGEMENT ====================
     function goToStage(stage) {
       currentStage = stage;
       if (stage === 'INTAKE') {
-        document.getElementById('stage-intake').classList.remove('hidden');
-        document.getElementById('stage-dossier').classList.add('hidden');
-        document.getElementById('persistent-dock').classList.add('hidden');
-        document.getElementById('header-mode-text').innerText = 'Intake Desk';
-        document.getElementById('header-btn-text').innerText = '+ New Consultation';
+        document.getElementById('stage-intake')?.classList.remove('hidden');
+        document.getElementById('stage-dossier')?.classList.add('hidden');
+        document.getElementById('persistent-dock')?.classList.add('hidden');
+        const hMode = document.getElementById('header-mode-text');
+        if (hMode) hMode.innerText = 'Intake Desk';
+        const hBtn = document.getElementById('header-btn-text');
+        if (hBtn) hBtn.innerText = '+ New Consultation';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (stage === 'DOSSIER') {
-        document.getElementById('stage-intake').classList.add('hidden');
-        document.getElementById('stage-dossier').classList.remove('hidden');
-        document.getElementById('persistent-dock').classList.remove('hidden');
-        const name = currentStudent ? `${currentStudent.first_name} ${currentStudent.last_name}` : 'Dishik Kumar';
-        document.getElementById('header-mode-text').innerText = `Active Dossier: ${name}`;
-        document.getElementById('header-btn-text').innerText = '✎ Edit Intake';
+        document.getElementById('stage-intake')?.classList.add('hidden');
+        document.getElementById('stage-dossier')?.classList.remove('hidden');
+        document.getElementById('persistent-dock')?.classList.remove('hidden');
+        const name = currentStudent ? (currentStudent.first_name + ' ' + currentStudent.last_name) : 'Dishik Kumar';
+        const hMode = document.getElementById('header-mode-text');
+        if (hMode) hMode.innerText = 'Active Dossier: ' + name;
+        const hBtn = document.getElementById('header-btn-text');
+        if (hBtn) hBtn.innerText = '✎ Edit Intake';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
@@ -2535,27 +3225,25 @@
     // Initial Startup: Hydrate Stage 1 (First the form!)
     window.addEventListener('DOMContentLoaded', async () => {
       await initAuth();
-      // Start in Stage 1 Intake Desk by default
-      goToStage('INTAKE');
+      // Start on Admissions Dashboard by default
+      switchNavView('dashboard');
       
       try {
         const stRes = await fetch('/api/v1/students', { headers: getAuthHeaders() });
         if (stRes.ok) {
           const students = await stRes.json();
+          cachedStudents = students;
           const dishik = students.find(s => s.crm_lead_id === 'LEAD-2027-DISHIK-01');
           if (dishik) {
-            // Pre-fill form without auto-transitioning, so counselor sees clean intake first
-            await selectArchetype('tech', false);
             currentStudentId = dishik.id;
-            // Pre-fetch in background for instant 1-click reveal
+            await selectArchetype('tech', false);
             await loadStudentDetails(currentStudentId, ARCHETYPES.tech);
-            return;
           }
         }
       } catch (e) {
         console.warn('Initial student lookup:', e);
       }
-      await selectArchetype('tech', false);
+      await loadDashboardStats();
     });
   </script>
 

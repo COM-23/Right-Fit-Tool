@@ -160,3 +160,49 @@ async def test_superleap_webhook_signature_verification_and_ingestion():
         assert res_replay.status_code == 202
         replay_data = res_replay.json()
         assert replay_data["idempotent_replay"] is True
+
+
+@pytest.mark.asyncio
+async def test_rbac_user_management_lifecycle():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        # Register and login admin
+        admin_payload = {
+            "email": "admin.rbac@learnoverseas.com",
+            "password": "SecurePassword123!",
+            "full_name": "Admin Director",
+            "role": "ADMIN"
+        }
+        await ac.post("/api/v1/auth/register", json=admin_payload)
+        login_res = await ac.post("/api/v1/auth/login", json={"email": admin_payload["email"], "password": admin_payload["password"]})
+        token = login_res.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # 1. List users
+        users_res = await ac.get("/api/v1/auth/users", headers=headers)
+        assert users_res.status_code == 200
+        assert isinstance(users_res.json(), list)
+
+        # 2. Create new user via RBAC endpoint
+        new_user_payload = {
+            "email": "new.counsellor@learnoverseas.com",
+            "password": "Password123!",
+            "full_name": "Kavita Rao",
+            "role": "SENIOR_COUNSELLOR"
+        }
+        create_res = await ac.post("/api/v1/auth/users", json=new_user_payload, headers=headers)
+        assert create_res.status_code == 201
+        created_user = create_res.json()
+        assert created_user["email"] == "new.counsellor@learnoverseas.com"
+        assert created_user["role"] == "SENIOR_COUNSELLOR"
+
+        # 3. Toggle user status
+        user_id = created_user["id"]
+        toggle_res = await ac.patch(f"/api/v1/auth/users/{user_id}/status", headers=headers)
+        assert toggle_res.status_code == 200
+        assert toggle_res.json()["is_active"] is False
+
+        # 4. Delete user
+        del_res = await ac.delete(f"/api/v1/auth/users/{user_id}", headers=headers)
+        assert del_res.status_code == 200
+        assert del_res.json()["status"] == "success"
+
