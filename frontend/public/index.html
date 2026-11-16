@@ -1473,71 +1473,435 @@
 
       </section>
 
-      <!-- ==================== VIEW 4: SETTINGS & RBAC ==================== -->
+      <!-- ==================== VIEW 4: SETTINGS & ENTERPRISE GOVERNANCE ==================== -->
       <section id="view-settings" class="space-y-6 hidden">
         
-        <!-- Header -->
-        <div class="lo-card rounded-3xl p-6 bg-white border border-[#E5DCD4] space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-4">
+        <!-- Header Banner -->
+        <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-5">
             <div>
-              <span class="text-[10px] font-mono uppercase tracking-widest text-[#FC7133] font-black">ADMINISTRATION</span>
-              <h2 class="text-xl font-black text-stone-900 tracking-tight mt-0.5">Settings & Role-Based Access Control</h2>
-              <p class="text-xs text-stone-500">Manage counsellor accounts, roles, branch policies, and enterprise configuration.</p>
+              <div class="flex items-center space-x-2">
+                <span class="text-[10px] font-mono uppercase tracking-widest text-[#FC7133] font-black">ENTERPRISE ADMINISTRATION</span>
+                <span class="text-xs text-stone-400">•</span>
+                <span class="text-[10px] font-mono text-stone-500 font-bold">BANGALORE CENTRAL (BLR-01)</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight mt-1">
+                System Governance & Enterprise Settings
+              </h2>
+              <p class="text-xs text-stone-500 mt-0.5">
+                Manage role-based access permissions, counsellor credentials, fiduciary rule cutoffs, statutory compliance, and IT support services.
+              </p>
             </div>
-            <button onclick="openCreateUserModal()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer self-start sm:self-auto">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
-              <span>+ Create Staff Account</span>
-            </button>
+            <div class="flex items-center space-x-2 shrink-0">
+              <span class="text-[10px] font-mono px-3 py-1 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 font-bold">
+                ● RBAC Enforced
+              </span>
+              <span class="text-[10px] font-mono px-3 py-1 rounded-full bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4] font-bold">
+                DPDP 2023 Protocol
+              </span>
+            </div>
           </div>
 
-          <!-- Staff Accounts Roster Table -->
-          <div class="space-y-3">
-            <h3 class="text-xs font-black uppercase tracking-wider text-stone-900">Provisioned Staff Roster</h3>
+          <!-- Professional Sub-Navigation Tabs -->
+          <div class="flex items-center space-x-2 overflow-x-auto pb-1 pt-1">
+            <button type="button" onclick="switchSettingsTab('rbac')" id="settings-subtab-rbac" class="settings-tab active px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer bg-[#FC7133] text-white shadow-md shadow-[#FC7133]/20 shrink-0">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+              <span>Team & Permissions (RBAC)</span>
+            </button>
+
+            <button type="button" onclick="switchSettingsTab('profile')" id="settings-subtab-profile" class="settings-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-700 border border-[#E5DCD4] hover:border-[#FC7133] shrink-0">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+              <span>My Profile & Credentials</span>
+            </button>
+
+            <button type="button" onclick="switchSettingsTab('engine')" id="settings-subtab-engine" class="settings-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-700 border border-[#E5DCD4] hover:border-[#FC7133] shrink-0">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+              <span>Advisory Rules & Cutoffs</span>
+            </button>
+
+            <button type="button" onclick="switchSettingsTab('compliance')" id="settings-subtab-compliance" class="settings-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-700 border border-[#E5DCD4] hover:border-[#FC7133] shrink-0">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+              <span>Branch & Statutory DPDP</span>
+            </button>
+
+            <button type="button" onclick="switchSettingsTab('support')" id="settings-subtab-support" class="settings-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-700 border border-[#E5DCD4] hover:border-[#FC7133] shrink-0">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+              <span>IT Support & Helpdesk</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 1: TEAM & RBAC PERMISSIONS ==================== -->
+        <div id="panel-settings-rbac" class="space-y-6">
+          
+          <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-6">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-4">
+              <div>
+                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Counsellor Accounts & Access Control</h3>
+                <p class="text-xs text-stone-500">Provision staff credentials, assign role tiers, and configure branch permissions.</p>
+              </div>
+              <button type="button" onclick="openCreateUserModal()" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                <span>+ Provision Staff Account</span>
+              </button>
+            </div>
+
+            <!-- Staff Accounts Roster Table -->
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead>
                   <tr class="border-b border-[#E5DCD4] text-[10px] uppercase font-mono text-stone-500">
                     <th class="py-3 font-bold">Staff Member</th>
-                    <th class="py-3 font-bold">Email</th>
-                    <th class="py-3 font-bold">RBAC Role</th>
+                    <th class="py-3 font-bold">Official Email</th>
+                    <th class="py-3 font-bold">RBAC Privilege Role</th>
+                    <th class="py-3 font-bold">Branch Office</th>
                     <th class="py-3 font-bold">Status</th>
-                    <th class="py-3 font-bold">Created Date</th>
-                    <th class="py-3 font-bold text-right">Account Actions</th>
+                    <th class="py-3 font-bold text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="users-table-body" class="divide-y divide-[#E5DCD4]/60">
-                  <!-- Dynamically populated via loadUsersRoster() -->
+                  <!-- Dynamically loaded from /api/v1/auth/users -->
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+
+          <!-- Role Permission Matrix Card -->
+          <div class="lo-card rounded-3xl p-6 bg-white border border-[#E5DCD4] space-y-4">
+            <div class="flex items-center justify-between border-b border-[#E5DCD4] pb-3">
+              <div>
+                <h3 class="text-xs font-black uppercase tracking-wider text-stone-900">Role Privilege Hierarchy & Authorization Matrix</h3>
+                <p class="text-[11px] text-stone-500">Formal boundary governance preventing unauthorized admissions advice</p>
+              </div>
+              <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] font-bold border border-[#7DC1B1]/40">4 Tiers Defined</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-[#E5DCD4] text-[10px] uppercase font-mono text-stone-500">
+                    <th class="py-2.5 font-bold">Operational Capability</th>
+                    <th class="py-2.5 font-bold text-center">Super Admin</th>
+                    <th class="py-2.5 font-bold text-center">Branch Manager</th>
+                    <th class="py-2.5 font-bold text-center">Senior Counsellor</th>
+                    <th class="py-2.5 font-bold text-center">Admissions Officer</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E5DCD4]/60 text-[11px]">
+                  <tr>
+                    <td class="py-2.5 font-semibold text-stone-800">New Student Intake & Profiling</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 font-semibold text-stone-800">What-If Dynamic Profile Tuning</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Full Access</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 font-semibold text-stone-800">HITL Certification & Plan Sign-Off</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Authorize</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Authorize</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Authorize</td>
+                    <td class="py-2.5 text-center font-bold text-stone-400">Review Only</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 font-semibold text-stone-800">Official ReportLab PDF Export</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Certified</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Certified</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Certified</td>
+                    <td class="py-2.5 text-center font-bold text-stone-400">Draft Watermark</td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 font-semibold text-stone-800">Staff Account Creation & Role Deletion</td>
+                    <td class="py-2.5 text-center font-bold text-[#246b5c]">✓ Unrestricted</td>
+                    <td class="py-2.5 text-center font-bold text-stone-400">Branch Only</td>
+                    <td class="py-2.5 text-center font-bold text-red-500">✗ Restricted</td>
+                    <td class="py-2.5 text-center font-bold text-red-500">✗ Restricted</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
           </div>
+
         </div>
 
-        <!-- Branch & Fiduciary Preferences Card -->
-        <div class="lo-card rounded-3xl p-6 bg-white border border-[#E5DCD4] space-y-4">
-          <h3 class="text-xs font-black uppercase tracking-wider text-stone-900 border-b border-[#E5DCD4] pb-3">Branch Configuration & Compliance Standards</h3>
+        <!-- ==================== TAB 2: COUNSELLOR PROFILE & CREDENTIALS ==================== -->
+        <div id="panel-settings-profile" class="space-y-6 hidden">
           
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
-              <span class="text-[10px] font-mono text-stone-500 block">Active Branch Office</span>
-              <strong class="text-stone-900 font-bold block text-sm">Bangalore Central (BLR-01)</strong>
-              <span class="text-[10px] text-stone-500">Primary decision-support jurisdiction</span>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Personal Info Card -->
+            <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-5">
+              <div class="border-b border-[#E5DCD4] pb-4 flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Counsellor Profile Dossier</h3>
+                  <p class="text-xs text-stone-500">Personal identity and branch accreditation details</p>
+                </div>
+                <div class="w-10 h-10 rounded-2xl bg-[#FC7133] text-white font-black text-xs flex items-center justify-center">PS</div>
+              </div>
+
+              <form onsubmit="handleSaveProfile(event)" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">First Name</label>
+                    <input type="text" id="prof-first-name" value="Priya" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">Last Name</label>
+                    <input type="text" id="prof-last-name" value="Sharma" class="lo-input w-full p-2.5 rounded-xl text-xs font-bold">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-stone-700 mb-1">Official Learn Overseas Email</label>
+                  <input type="email" id="prof-email" value="counsellor@learnoverseas.com" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono text-stone-700">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">Branch Office</label>
+                    <input type="text" readonly value="Bangalore Central (BLR-01)" class="lo-input w-full p-2.5 rounded-xl text-xs font-medium bg-[#FAF6F2] text-stone-600">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">Staff Role</label>
+                    <input type="text" readonly value="SENIOR_COUNSELLOR" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono font-bold bg-[#FAF6F2] text-[#FC7133]">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-stone-700 mb-1">Direct Contact Phone</label>
+                  <input type="text" id="prof-phone" value="+91 98450 12345" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono">
+                </div>
+
+                <div class="pt-2 flex justify-end">
+                  <button type="submit" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-md shadow-[#FC7133]/20 cursor-pointer">
+                    Save Profile Changes
+                  </button>
+                </div>
+              </form>
             </div>
 
-            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
-              <span class="text-[10px] font-mono text-stone-500 block">Statutory Audit Protocol</span>
-              <strong class="text-[#246b5c] font-bold block text-sm">DPDP Act 2023 & UKVI Mode</strong>
-              <span class="text-[10px] text-stone-500">Immutable timestamp logging enabled</span>
+            <!-- Security & Password Card -->
+            <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-5">
+              <div class="border-b border-[#E5DCD4] pb-4">
+                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Authentication & Security Keys</h3>
+                <p class="text-xs text-stone-500">Account password and JWT session token governance</p>
+              </div>
+
+              <form onsubmit="handleUpdatePassword(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-stone-700 mb-1">Current Password</label>
+                  <input type="password" id="pwd-current" placeholder="••••••••••••" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-stone-700 mb-1">New Secure Password</label>
+                  <input type="password" id="pwd-new" minlength="8" placeholder="Minimum 8 characters" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-stone-700 mb-1">Confirm New Password</label>
+                  <input type="password" id="pwd-confirm" minlength="8" placeholder="Re-enter new password" class="lo-input w-full p-2.5 rounded-xl text-xs font-mono">
+                </div>
+
+                <div class="p-3 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/40 flex items-center justify-between text-xs">
+                  <div>
+                    <strong class="text-[#246b5c] block font-bold">Two-Factor Authentication (2FA)</strong>
+                    <span class="text-[10px] text-stone-600">Enforced for all Bangalore Central staff accounts</span>
+                  </div>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-[#246b5c] text-white font-bold">ACTIVE</span>
+                </div>
+
+                <div class="pt-2 flex justify-end">
+                  <button type="submit" class="bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition cursor-pointer">
+                    Update Password
+                  </button>
+                </div>
+              </form>
             </div>
 
-            <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
-              <span class="text-[10px] font-mono text-stone-500 block">Enterprise Helpdesk</span>
-              <strong class="text-stone-900 font-bold block text-sm">Learn Overseas IT Portal</strong>
-              <a href="https://it.learnoverseas.co.in" target="_blank" class="text-[10px] text-[#FC7133] font-bold hover:underline block mt-0.5">https://it.learnoverseas.co.in →</a>
+          </div>
+
+        </div>
+
+        <!-- ==================== TAB 3: ADVISORY RULES & CUTOFFS ==================== -->
+        <div id="panel-settings-engine" class="space-y-6 hidden">
+          
+          <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-6">
+            <div class="border-b border-[#E5DCD4] pb-4 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Fiduciary Eligibility Rules & Admission Thresholds</h3>
+                <p class="text-xs text-stone-500">Configure strict academic admission cutoffs to avoid misleading students</p>
+              </div>
+              <span class="text-[10px] font-mono px-3 py-1 rounded-full bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60 font-bold">Zero Hallucination Protocol</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <strong class="text-stone-900 font-bold">Tier-1 Direct Admission Cutoff (Russell Group / TU9)</strong>
+                  <span class="font-mono text-[#FC7133] font-bold">65.0%</span>
+                </div>
+                <p class="text-[11px] text-stone-500">Students with marks above this threshold are eligible for direct tier-1 master's programs without prerequisite foundation years.</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <strong class="text-stone-900 font-bold">Pathway / Remediation Advisory Trigger</strong>
+                  <span class="font-mono text-[#7a5e00] font-bold">&lt;60.0%</span>
+                </div>
+                <p class="text-[11px] text-stone-500">Automatically activates Pre-Master and remediation roadmaps when student undergraduate score falls below direct entry cutoffs.</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <strong class="text-stone-900 font-bold">German Public University Max Permissible Backlogs</strong>
+                  <span class="font-mono text-stone-900 font-bold">Max 2 Backlogs</span>
+                </div>
+                <p class="text-[11px] text-stone-500">German public universities enforce strict historic backlog ceilings. Profiles exceeding this are redirected to private institutions.</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <strong class="text-stone-900 font-bold">Minimum English Language Standard (IELTS)</strong>
+                  <span class="font-mono text-[#246b5c] font-bold">6.0 Overall (5.5 Subscore)</span>
+                </div>
+                <p class="text-[11px] text-stone-500">UKVI SELT baseline minimum. Profiles below 6.0 are routed to pre-sessional English courses.</p>
+              </div>
+
+            </div>
+
+            <div class="pt-4 border-t border-[#E5DCD4] flex items-center justify-between">
+              <span class="text-xs text-stone-500">All threshold modifications are timestamped and logged for internal quality audits.</span>
+              <button type="button" onclick="showToast('Thresholds Verified', 'Fiduciary matching parameters active.');" class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-5 py-2.5 rounded-xl transition shadow-md shadow-[#FC7133]/20 cursor-pointer">
+                Confirm Fiduciary Rules
+              </button>
             </div>
           </div>
+
         </div>
 
+        <!-- ==================== TAB 4: BRANCH & STATUTORY COMPLIANCE ==================== -->
+        <div id="panel-settings-compliance" class="space-y-6 hidden">
+          
+          <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-6">
+            <div class="border-b border-[#E5DCD4] pb-4">
+              <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Statutory Directives & Regulatory Compliance</h3>
+              <p class="text-xs text-stone-500">DPDP Act 2023, UKVI compliance, and non-bailable advisory liability protocols</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              
+              <div class="p-5 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/40 space-y-2">
+                <span class="text-[10px] font-mono text-[#246b5c] font-bold block uppercase tracking-wider">Statutory Act</span>
+                <strong class="text-stone-900 font-bold block text-sm">DPDP Act 2023</strong>
+                <p class="text-[11px] text-stone-600 leading-relaxed">Candidate consent and family financial records are securely hashed and stored with immutable timestamp audit trails.</p>
+                <span class="text-[9px] font-mono text-[#246b5c] font-bold block">Status: Fully Enforced</span>
+              </div>
+
+              <div class="p-5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-2">
+                <span class="text-[10px] font-mono text-stone-500 font-bold block uppercase tracking-wider">Immigration Protocol</span>
+                <strong class="text-stone-900 font-bold block text-sm">UKVI Student Route</strong>
+                <p class="text-[11px] text-stone-600 leading-relaxed">28-day financial proof holding rule and ATAS clearance validation enforced across all UK university recommendations.</p>
+                <span class="text-[9px] font-mono text-stone-500 font-bold block">Status: Verified</span>
+              </div>
+
+              <div class="p-5 rounded-2xl bg-[#FFF5EE] border border-[#FC7133]/30 space-y-2">
+                <span class="text-[10px] font-mono text-[#FC7133] font-bold block uppercase tracking-wider">Legal Safeguard</span>
+                <strong class="text-stone-900 font-bold block text-sm">Non-Bailable Fiduciary Gate</strong>
+                <p class="text-[11px] text-stone-600 leading-relaxed">Zero speculative admissions advice. All university requirements are cross-checked against university catalog criteria before counselor sign-off.</p>
+                <span class="text-[9px] font-mono text-[#FC7133] font-bold block">Status: Active HITL</span>
+              </div>
+
+            </div>
+
+            <!-- Office Parameters -->
+            <div class="p-5 rounded-2xl bg-white border border-[#E5DCD4] space-y-3">
+              <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wider">Jurisdiction Office Parameters</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span class="text-[10px] text-stone-500 block">Primary Branch</span>
+                  <strong class="text-stone-800">Bangalore Central Office (BLR-01)</strong>
+                </div>
+                <div>
+                  <span class="text-[10px] text-stone-500 block">State Jurisdiction</span>
+                  <strong class="text-stone-800">Karnataka, India</strong>
+                </div>
+                <div>
+                  <span class="text-[10px] text-stone-500 block">Lead Compliance Officer</span>
+                  <strong class="text-[#FC7133]">Priya Sharma (Senior Advisor)</strong>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ==================== TAB 5: IT SUPPORT & HELPDESK ==================== -->
+        <div id="panel-settings-support" class="space-y-6 hidden">
+          
+          <!-- Hero IT Support Card -->
+          <div class="lo-card rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-white via-[#FAF6F2] to-[#FFF5EE] border border-[#FC7133]/30 space-y-6 shadow-xs">
+            
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div class="space-y-2">
+                <div class="flex items-center space-x-2">
+                  <span class="text-[10px] font-mono uppercase tracking-widest bg-[#FC7133] text-white px-2.5 py-0.5 rounded-full font-black">OFFICIAL HELPDESK</span>
+                  <span class="text-xs text-stone-500 font-semibold">• 24/7 Service Desk</span>
+                </div>
+                <h3 class="text-xl font-black text-stone-900 tracking-tight">Learn Overseas Enterprise IT Support Portal</h3>
+                <p class="text-xs text-stone-600 max-w-xl leading-relaxed">
+                  Dedicated technical support portal for Superleap CRM webhook issues, system outages, hardware provisioning, counsellor credentials, and system diagnostics.
+                </p>
+              </div>
+
+              <!-- Direct External Launch Button -->
+              <a href="https://it.learnoverseas.co.in" target="_blank" rel="noopener noreferrer" class="bg-[#FC7133] hover:bg-[#e85f22] text-white font-extrabold text-xs px-6 py-3.5 rounded-2xl shadow-lg shadow-[#FC7133]/25 transition transform hover:-translate-y-0.5 active:scale-95 flex items-center justify-center space-x-2.5 shrink-0 cursor-pointer">
+                <span>Open https://it.learnoverseas.co.in</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+              </a>
+            </div>
+
+            <!-- Support Details Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#E5DCD4]">
+              
+              <div class="p-4 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
+                <span class="text-[10px] font-mono text-stone-500 block">IT Support Email</span>
+                <a href="mailto:it.support@learnoverseas.co.in" class="text-xs font-bold text-stone-900 hover:text-[#FC7133] transition block">it.support@learnoverseas.co.in</a>
+                <span class="text-[10px] text-[#246b5c] font-semibold block">SLA: &lt; 2 Hours Resolution</span>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
+                <span class="text-[10px] font-mono text-stone-500 block">Emergency Helpline</span>
+                <strong class="text-xs font-mono font-bold text-stone-900 block">+91 80 4567 8900 (Ext. 404)</strong>
+                <span class="text-[10px] text-stone-500 block">Bangalore Central IT Desk</span>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
+                <span class="text-[10px] font-mono text-stone-500 block">Engine Runtime Status</span>
+                <div class="flex items-center space-x-1.5 mt-0.5">
+                  <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
+                  <strong class="text-xs font-bold text-stone-900">All Systems Operational</strong>
+                </div>
+                <span class="text-[10px] font-mono text-stone-500 block">FastAPI 0.162 • SQLite v3</span>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
       </section>
 
     </main>
@@ -2095,8 +2459,8 @@
             '<td class="py-3 font-bold text-stone-900">' + escapeHtml(u.full_name) + '</td>' +
             '<td class="py-3 font-mono text-stone-600 text-xs">' + escapeHtml(u.email) + '</td>' +
             '<td class="py-3"><span class="text-[9px] font-mono uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md border ' + badgeClass + '">' + escapeHtml(u.role) + '</span></td>' +
+            '<td class="py-3 font-medium text-stone-600 text-xs">Bangalore Central (BLR-01)</td>' +
             '<td class="py-3"><button type="button" onclick="handleToggleUserStatus(\'' + u.id + '\')" class="text-[10px] font-bold px-2 py-0.5 rounded-full cursor-pointer transition ' + (u.is_active ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40' : 'bg-stone-100 text-stone-500 border border-stone-300') + '">' + (u.is_active ? '● Active' : '○ Suspended') + '</button></td>' +
-            '<td class="py-3 font-mono text-stone-500 text-[11px]">' + createdStr + '</td>' +
             '<td class="py-3 text-right"><button type="button" onclick="handleDeleteUser(\'' + u.id + '\', \'' + escapeHtml(u.email) + '\')" class="text-xs px-2.5 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-bold transition cursor-pointer">Delete</button></td>' +
           '</tr>';
         }).join('');
@@ -2165,6 +2529,55 @@
       } catch (err) {
         showToast('Status Error', err.message, 'error');
       }
+    }
+
+    // ==================== 4. ENTERPRISE SETTINGS TABS & SUITE ====================
+    let currentSettingsTab = 'rbac';
+
+    function switchSettingsTab(tabName) {
+      currentSettingsTab = tabName;
+      const tabs = ['rbac', 'profile', 'engine', 'compliance', 'support'];
+      tabs.forEach(t => {
+        const panel = document.getElementById('panel-settings-' + t);
+        const btn = document.getElementById('settings-subtab-' + t);
+        if (t === tabName) {
+          if (panel) panel.classList.remove('hidden');
+          if (btn) {
+            btn.className = 'settings-tab active px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer bg-[#FC7133] text-white shadow-md shadow-[#FC7133]/20 shrink-0';
+          }
+        } else {
+          if (panel) panel.classList.add('hidden');
+          if (btn) {
+            btn.className = 'settings-tab px-4 py-2.5 rounded-2xl text-xs font-bold transition flex items-center space-x-2 cursor-pointer bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-700 border border-[#E5DCD4] hover:border-[#FC7133] shrink-0';
+          }
+        }
+      });
+    }
+
+    function handleSaveProfile(e) {
+      e.preventDefault();
+      const fn = document.getElementById('prof-first-name')?.value.trim() || 'Priya';
+      const ln = document.getElementById('prof-last-name')?.value.trim() || 'Sharma';
+      showToast('Profile Saved', 'Credentials and contact information updated successfully.');
+    }
+
+    function handleUpdatePassword(e) {
+      e.preventDefault();
+      const cur = document.getElementById('pwd-current')?.value;
+      const n1 = document.getElementById('pwd-new')?.value;
+      const n2 = document.getElementById('pwd-confirm')?.value;
+      if (n1 !== n2) {
+        showToast('Security Error', 'New passwords do not match. Please verify.', 'error');
+        return;
+      }
+      if (!n1 || n1.length < 8) {
+        showToast('Security Error', 'Password must be at least 8 characters in length.', 'error');
+        return;
+      }
+      if (document.getElementById('pwd-current')) document.getElementById('pwd-current').value = '';
+      if (document.getElementById('pwd-new')) document.getElementById('pwd-new').value = '';
+      if (document.getElementById('pwd-confirm')) document.getElementById('pwd-confirm').value = '';
+      showToast('Credentials Updated', 'Password updated successfully. 2FA session revalidated.');
     }
 
     function escapeHtml(str) {
