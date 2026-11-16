@@ -267,21 +267,21 @@
     @keyframes modalCard3DPopOut {
       0% {
         opacity: 0;
-        transform: scale(0.76) translateY(42px);
+        transform: scale(0.72) translateY(48px);
         box-shadow: 0 0 0 0 rgba(252, 113, 51, 0);
       }
       55% {
         opacity: 1;
-        transform: scale(1.035) translateY(-6px);
-        box-shadow: 0 35px 75px -12px rgba(252, 113, 51, 0.38), 0 0 0 2.5px rgba(252, 113, 51, 0.45);
+        transform: scale(1.028) translateY(-4px);
+        box-shadow: 0 35px 80px -10px rgba(252, 113, 51, 0.38), 0 0 0 2px rgba(252, 113, 51, 0.45);
       }
       80% {
-        transform: scale(0.992) translateY(2px);
+        transform: scale(0.994) translateY(1px);
       }
       100% {
         opacity: 1;
         transform: scale(1) translateY(0);
-        box-shadow: 0 25px 65px -12px rgba(35, 18, 10, 0.32), 0 0 0 1.5px rgba(252, 113, 51, 0.3), 0 12px 32px -4px rgba(252, 113, 51, 0.18);
+        box-shadow: 0 25px 70px -12px rgba(35, 18, 10, 0.34), 0 0 0 1.5px rgba(252, 113, 51, 0.3), 0 14px 35px -4px rgba(252, 113, 51, 0.18);
       }
     }
 
@@ -292,17 +292,49 @@
       }
       100% {
         opacity: 0;
-        transform: scale(0.84) translateY(24px);
+        transform: scale(0.82) translateY(24px);
       }
     }
 
     #modal-college-detail[open] {
-      animation: modalCard3DPopOut 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      animation: modalCard3DPopOut 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
       transform-origin: center center;
     }
 
     #modal-college-detail.modal-closing {
-      animation: modalCardPopIn 0.22s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+      animation: modalCardPopIn 0.20s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+    }
+
+    /* Fixed top-right close button that never overlaps badges */
+    .mcd-close-btn {
+      position: absolute;
+      top: 1.15rem;
+      right: 1.15rem;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 1.5px solid #E5DCD4;
+      color: #78716C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.875rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 70;
+    }
+    .mcd-close-btn:hover {
+      background: #FAF6F2;
+      color: #1C1917;
+      border-color: #FC7133;
+      transform: scale(1.1) rotate(90deg);
+      box-shadow: 0 4px 14px rgba(252, 113, 51, 0.25);
+    }
+    .mcd-close-btn:active {
+      transform: scale(0.92);
     }
 
   </style>
@@ -2261,20 +2293,20 @@
 
   <!-- ==================== 5B. COLLEGE & ADMISSIONS CRITERIA DEEP DOSSIER MODAL ==================== -->
   <dialog id="modal-college-detail" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-2xl w-full bg-white text-stone-900 backdrop:bg-stone-900/65 overflow-visible relative">
-    <!-- Pop Blast Canvas in Top Layer rendered directly over card content -->
-    <canvas id="modal-pop-blast-canvas" class="fixed inset-0 pointer-events-none z-30 w-screen h-screen" style="pointer-events: none !important;"></canvas>
-
     <div class="flex flex-col max-h-[90vh] relative z-20 overflow-hidden rounded-3xl">
+      <!-- Celebratory Confetti Canvas strictly contained inside the card -->
+      <canvas id="modal-pop-blast-canvas" class="absolute inset-0 pointer-events-none z-35 w-full h-full" style="pointer-events: none !important;"></canvas>
+
       <!-- Top Decorative Accent Strip -->
       <div class="h-1.5 w-full bg-gradient-to-r from-[#FC7133] via-[#F9D440] to-[#7DC1B1]"></div>
       
       <!-- Header Banner -->
       <div class="p-6 bg-gradient-to-r from-[#FAF6F2] via-white to-[#FFF2EB] border-b border-[#E5DCD4] relative">
-        <button type="button" onclick="closeCollegeDetailModal()" style="pointer-events: auto !important; position: relative; z-index: 60;" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white border border-[#E5DCD4] text-stone-500 hover:text-stone-900 hover:border-stone-400 flex items-center justify-center font-bold text-sm transition cursor-pointer shadow-xs">
+        <button type="button" onclick="closeCollegeDetailModal()" aria-label="Close Dossier" class="mcd-close-btn">
           ✕
         </button>
 
-        <div class="flex items-center space-x-2 flex-wrap gap-y-1 mb-2.5">
+        <div class="flex items-center space-x-2 flex-wrap gap-y-1 mb-2.5 pr-12">
           <span class="inline-flex items-center gap-1.5 text-[9px] font-mono font-extrabold uppercase tracking-wider text-[#FC7133] bg-[#FFF2EB] px-2.5 py-0.5 rounded-full border border-[#FC7133]/30 shadow-2xs">
             <span class="w-1.5 h-1.5 rounded-full bg-[#FC7133] animate-pulse"></span>Official Match Dossier
           </span>
@@ -3859,13 +3891,17 @@
       if (!canvas) return null;
       canvas.style.pointerEvents = 'none';
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = window.innerWidth;
-      const height = window.innerHeight;
+      const isCardCanvas = canvas.id === 'modal-pop-blast-canvas';
+      const parent = canvas.parentElement;
+      const width = isCardCanvas ? (parent?.clientWidth || 672) : window.innerWidth;
+      const height = isCardCanvas ? (parent?.clientHeight || 700) : window.innerHeight;
       if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
-        canvas.style.width = width + 'px';
-        canvas.style.height = height + 'px';
+        if (!isCardCanvas) {
+          canvas.style.width = width + 'px';
+          canvas.style.height = height + 'px';
+        }
       }
       const ctx = canvas.getContext('2d');
       ctx.resetTransform ? ctx.resetTransform() : ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -4039,7 +4075,7 @@
         return;
       }
 
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.clearRect(0, 0, 3500, 3500);
 
       // --- A. Render Detonation Muzzle Flashes ---
       for (let i = state.flashes.length - 1; i >= 0; i--) {
@@ -4182,7 +4218,7 @@
         state.animId = requestAnimationFrame(() => updateBlastEngine(state));
       } else {
         state.animId = null;
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        ctx.clearRect(0, 0, 3500, 3500);
       }
     }
 
@@ -4225,6 +4261,10 @@
     let activeModalCourseId = null;
 
     function closeCollegeDetailModal() {
+      // Restore main page background scroll
+      document.body.style.overflow = '';
+      document.documentElement.style.overflow = '';
+
       const modal = document.getElementById('modal-college-detail');
       if (modal) {
         modal.classList.add('modal-closing');
@@ -4246,7 +4286,7 @@
       modalPopState.shockwaves = [];
       modalPopState.flashes = [];
       if (modalPopState.ctx && modalPopState.canvas) {
-        modalPopState.ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        modalPopState.ctx.clearRect(0, 0, 3500, 3500);
       }
     }
     window.closeCollegeDetailModal = closeCollegeDetailModal;
@@ -4282,6 +4322,10 @@
     })();
 
     function openCollegeDetailModal(recId, e) {
+      // Lock main page background scroll
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+
       // Tactile click pop effect on the clicked card
       const card = e?.currentTarget || (e?.target ? e.target.closest('.lo-college-card, .lo-card') : null);
       if (card) {
@@ -4429,47 +4473,57 @@
       const modal = document.getElementById('modal-college-detail');
       modal.showModal();
 
-      // Simple, elegant celebration blast originating directly from the bottom of the CARD itself
+      // Simple celebration blast originating in between the card (strictly inside!)
       setTimeout(() => {
         initModalPopCanvas();
-        const rect = modal.getBoundingClientRect();
+        const cardContainer = modal.querySelector('.max-h-\\[90vh\\]') || modal;
+        const cardW = cardContainer.clientWidth || 672;
+        const cardH = cardContainer.clientHeight || 700;
 
-        // Origin: Centered directly at the bottom edge of the modal card (NOT outside the card!)
-        const originX = rect.left + rect.width / 2;
-        const originY = rect.bottom - 25;
+        // Origin: In between the card (horizontally centered, lower-middle inside the card)
+        const originX = cardW / 2;
+        const originY = cardH * 0.62;
 
-        // Clean, simple celebratory upward pop blast
+        // Clean, simple celebratory upward pop blast in between the card
         launchPopBlast(modalPopState, originX, originY, {
           mode: 'cannon',
-          angleDeg: -90, // Shoots straight up across the card
-          spreadDeg: 28, // Tight upward cone contained within card width
-          speedMin: 14,
-          speedMax: 22,
-          count: 32, // Clean, crisp, non-chaotic count
+          angleDeg: -90, // Shoots straight up across the card content
+          spreadDeg: 30, // Tight upward cone contained within card width
+          speedMin: 11,
+          speedMax: 18,
+          count: 28, // Clean, crisp, non-chaotic count
           streamers: 1, // 1 elegant streamer
           sound: true,
           shockwave: true
         });
-      }, 50);
+      }, 70);
     }
     window.openCollegeDetailModal = openCollegeDetailModal;
 
     function handleModalShortlistToggle(e) {
       if (!activeModalCourseId) return;
       initModalPopCanvas();
+      const modal = document.getElementById('modal-college-detail');
+      const cardContainer = modal?.querySelector('.max-h-\\[90vh\\]') || modal;
       const btn = document.getElementById('mcd-btn-shortlist');
-      const rect = btn ? btn.getBoundingClientRect() : null;
-      const clickX = rect ? (rect.left + rect.width / 2) : (window.innerWidth / 2);
-      const clickY = rect ? rect.top : (window.innerHeight - 60);
+      
+      let clickX = (cardContainer?.clientWidth || 672) * 0.75;
+      let clickY = (cardContainer?.clientHeight || 700) - 40;
+      if (btn && cardContainer) {
+        const cRect = cardContainer.getBoundingClientRect();
+        const bRect = btn.getBoundingClientRect();
+        clickX = (bRect.left - cRect.left) + bRect.width / 2;
+        clickY = (bRect.top - cRect.top);
+      }
 
-      // Simple upward party popper geyser directly from the button!
+      // Simple upward party popper geyser directly from the button inside the card!
       launchPopBlast(modalPopState, clickX, clickY, {
         mode: 'cannon',
         angleDeg: -90,
-        spreadDeg: 26,
-        speedMin: 12,
-        speedMax: 20,
-        count: 24,
+        spreadDeg: 24,
+        speedMin: 10,
+        speedMax: 16,
+        count: 22,
         streamers: 1,
         sound: true,
         shockwave: true
