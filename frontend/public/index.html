@@ -2147,8 +2147,11 @@
   </dialog>
 
   <!-- ==================== 5B. COLLEGE & ADMISSIONS CRITERIA DEEP DOSSIER MODAL ==================== -->
-  <dialog id="modal-college-detail" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-2xl w-full bg-white text-stone-900 backdrop:bg-stone-900/60 overflow-hidden">
-    <div class="flex flex-col max-h-[90vh]">
+  <dialog id="modal-college-detail" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-2xl w-full bg-white text-stone-900 backdrop:bg-stone-900/60 overflow-hidden relative">
+    <!-- Light Pop Blast Canvas directly in Top Layer over modal -->
+    <canvas id="modal-pop-blast-canvas" class="absolute inset-0 pointer-events-none z-50 w-full h-full"></canvas>
+
+    <div class="flex flex-col max-h-[90vh] relative z-10">
       
       <!-- Header Banner -->
       <div class="p-6 bg-gradient-to-r from-[#FAF6F2] via-white to-[#FFF2EB] border-b border-[#E5DCD4] relative">
@@ -3624,49 +3627,180 @@
     // ==================== LIGHT POP BLAST (CANVAS CONFETTI ENGINE) ====================
     let popBlastCanvas = null;
     let popBlastCtx = null;
+    let modalPopCanvas = null;
+    let modalPopCtx = null;
     let popParticles = [];
+    let modalParticles = [];
     let popAnimFrame = null;
+    let modalAnimFrame = null;
 
     function initPopBlastCanvas() {
       popBlastCanvas = document.getElementById('pop-blast-canvas');
-      if (!popBlastCanvas) return;
-      popBlastCtx = popBlastCanvas.getContext('2d');
-      resizePopBlastCanvas();
-      window.addEventListener('resize', resizePopBlastCanvas);
+      if (popBlastCanvas) {
+        popBlastCtx = popBlastCanvas.getContext('2d');
+        popBlastCanvas.width = window.innerWidth;
+        popBlastCanvas.height = window.innerHeight;
+      }
+      initModalPopCanvas();
+      window.addEventListener('resize', () => {
+        if (popBlastCanvas) {
+          popBlastCanvas.width = window.innerWidth;
+          popBlastCanvas.height = window.innerHeight;
+        }
+        initModalPopCanvas();
+      });
     }
 
-    function resizePopBlastCanvas() {
-      if (!popBlastCanvas) return;
-      popBlastCanvas.width = window.innerWidth;
-      popBlastCanvas.height = window.innerHeight;
+    function initModalPopCanvas() {
+      const modal = document.getElementById('modal-college-detail');
+      modalPopCanvas = document.getElementById('modal-pop-blast-canvas');
+      if (modal && modalPopCanvas) {
+        modalPopCanvas.width = modal.offsetWidth || 672;
+        modalPopCanvas.height = modal.offsetHeight || 720;
+        modalPopCtx = modalPopCanvas.getContext('2d');
+      }
     }
 
-    function triggerPopBlast(x, y, count = 38) {
+    // Helper: Draw 4-point sparkle star
+    function drawPopStar(ctx, cx, cy, outerRadius, innerRadius, color) {
+      let rot = Math.PI / 2 * 3;
+      let x = cx;
+      let y = cy;
+      const step = Math.PI / 4;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - outerRadius);
+      for (let i = 0; i < 4; i++) {
+        x = cx + Math.cos(rot) * outerRadius;
+        y = cy + Math.sin(rot) * outerRadius;
+        ctx.lineTo(x, y);
+        rot += step;
+        x = cx + Math.cos(rot) * innerRadius;
+        y = cy + Math.sin(rot) * innerRadius;
+        ctx.lineTo(x, y);
+        rot += step;
+      }
+      ctx.lineTo(cx, cy - outerRadius);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    // Pop Blast trigger for inside the modal (Top Layer)
+    function triggerModalPopBlast(x, y, count = 55) {
+      initModalPopCanvas();
+      if (!modalPopCanvas || !modalPopCtx) return;
+
+      const originX = (x != null && !isNaN(x)) ? x : (modalPopCanvas.width / 2);
+      const originY = (y != null && !isNaN(y)) ? y : 90;
+
+      // Brand Vibrant Colors: Coral (#FC7133), Golden Sun (#F9D440), Sage Green (#7DC1B1), Emerald, Amber, Blue, Magenta, White
+      const colors = ['#FC7133', '#F9D440', '#7DC1B1', '#246B5C', '#FF9F1C', '#3B82F6', '#EC4899', '#FFFFFF'];
+
+      for (let i = 0; i < count; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9; // upward fountain arch
+        const speed = 4.5 + Math.random() * 9.5;
+        modalParticles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          w: 8 + Math.random() * 8,      // ribbon width
+          h: 5 + Math.random() * 6,      // ribbon height
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1.0,
+          decay: 0.012 + Math.random() * 0.016,
+          gravity: 0.22,
+          shape: Math.random() > 0.65 ? 'star' : (Math.random() > 0.35 ? 'ribbon' : 'disc'),
+          tilt: Math.random() * Math.PI,
+          tiltSpeed: 0.08 + Math.random() * 0.12,
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.2
+        });
+      }
+
+      if (!modalAnimFrame) {
+        modalAnimFrame = requestAnimationFrame(updateModalPopBlast);
+      }
+    }
+
+    function updateModalPopBlast() {
+      if (!modalPopCtx || !modalPopCanvas) return;
+      modalPopCtx.clearRect(0, 0, modalPopCanvas.width, modalPopCanvas.height);
+
+      for (let i = modalParticles.length - 1; i >= 0; i--) {
+        const p = modalParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.96;
+        p.tilt += p.tiltSpeed;
+        p.rotation += p.rotSpeed;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0 || p.y > modalPopCanvas.height + 30) {
+          modalParticles.splice(i, 1);
+          continue;
+        }
+
+        modalPopCtx.save();
+        modalPopCtx.globalAlpha = Math.max(0, p.alpha);
+        modalPopCtx.translate(p.x, p.y);
+        modalPopCtx.rotate(p.rotation);
+
+        if (p.shape === 'star') {
+          drawPopStar(modalPopCtx, 0, 0, p.w * 0.9, p.w * 0.4, p.color);
+        } else if (p.shape === 'ribbon') {
+          // 3D tumbling fluttering ribbon
+          const flutterW = p.w * Math.cos(p.tilt);
+          modalPopCtx.fillStyle = p.color;
+          modalPopCtx.fillRect(-flutterW / 2, -p.h / 2, flutterW, p.h);
+        } else {
+          // Vibrant disc with core highlight
+          modalPopCtx.beginPath();
+          modalPopCtx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+          modalPopCtx.fillStyle = p.color;
+          modalPopCtx.fill();
+        }
+        modalPopCtx.restore();
+      }
+
+      if (modalParticles.length > 0) {
+        modalAnimFrame = requestAnimationFrame(updateModalPopBlast);
+      } else {
+        modalAnimFrame = null;
+        modalPopCtx.clearRect(0, 0, modalPopCanvas.width, modalPopCanvas.height);
+      }
+    }
+
+    // Pop Blast trigger for main page
+    function triggerPopBlast(x, y, count = 45) {
       if (!popBlastCanvas || !popBlastCtx) initPopBlastCanvas();
       if (!popBlastCanvas || !popBlastCtx) return;
 
       const originX = (x != null && !isNaN(x) && x > 0) ? x : window.innerWidth / 2;
       const originY = (y != null && !isNaN(y) && y > 0) ? y : window.innerHeight / 2;
 
-      // Brand Palette: Coral (#FC7133), Golden Sun (#F9D440), Sage Green (#7DC1B1), Blue (#BBCDE2), White (#FFF)
-      const colors = ['#FC7133', '#F9D440', '#7DC1B1', '#BBCDE2', '#FFFFFF', '#FFA573', '#FFDE6A'];
+      const colors = ['#FC7133', '#F9D440', '#7DC1B1', '#246B5C', '#FF9F1C', '#3B82F6', '#EC4899', '#FFFFFF'];
 
       for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 3.5 + Math.random() * 8.5;
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+        const speed = 4 + Math.random() * 9;
         popParticles.push({
           x: originX,
           y: originY,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - (1.5 + Math.random() * 2), // upward energetic burst
-          size: 3 + Math.random() * 4.5,
+          vy: Math.sin(angle) * speed,
+          w: 8 + Math.random() * 8,
+          h: 5 + Math.random() * 6,
           color: colors[Math.floor(Math.random() * colors.length)],
           alpha: 1.0,
-          decay: 0.02 + Math.random() * 0.022,
-          gravity: 0.16,
-          shape: Math.random() > 0.4 ? 'circle' : 'rect',
+          decay: 0.015 + Math.random() * 0.015,
+          gravity: 0.20,
+          shape: Math.random() > 0.65 ? 'star' : (Math.random() > 0.35 ? 'ribbon' : 'disc'),
+          tilt: Math.random() * Math.PI,
+          tiltSpeed: 0.08 + Math.random() * 0.12,
           rotation: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.25
+          rotSpeed: (Math.random() - 0.5) * 0.2
         });
       }
 
@@ -3684,11 +3818,12 @@
         p.x += p.vx;
         p.y += p.vy;
         p.vy += p.gravity;
-        p.vx *= 0.96; // air drag
+        p.vx *= 0.96;
+        p.tilt += p.tiltSpeed;
         p.rotation += p.rotSpeed;
         p.alpha -= p.decay;
 
-        if (p.alpha <= 0) {
+        if (p.alpha <= 0 || p.y > popBlastCanvas.height + 30) {
           popParticles.splice(i, 1);
           continue;
         }
@@ -3697,14 +3832,18 @@
         popBlastCtx.globalAlpha = Math.max(0, p.alpha);
         popBlastCtx.translate(p.x, p.y);
         popBlastCtx.rotate(p.rotation);
-        popBlastCtx.fillStyle = p.color;
 
-        if (p.shape === 'circle') {
-          popBlastCtx.beginPath();
-          popBlastCtx.arc(0, 0, p.size, 0, Math.PI * 2);
-          popBlastCtx.fill();
+        if (p.shape === 'star') {
+          drawPopStar(popBlastCtx, 0, 0, p.w * 0.9, p.w * 0.4, p.color);
+        } else if (p.shape === 'ribbon') {
+          const flutterW = p.w * Math.cos(p.tilt);
+          popBlastCtx.fillStyle = p.color;
+          popBlastCtx.fillRect(-flutterW / 2, -p.h / 2, flutterW, p.h);
         } else {
-          popBlastCtx.fillRect(-p.size, -p.size / 2, p.size * 2, p.size);
+          popBlastCtx.beginPath();
+          popBlastCtx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+          popBlastCtx.fillStyle = p.color;
+          popBlastCtx.fill();
         }
         popBlastCtx.restore();
       }
@@ -3856,11 +3995,27 @@
 
       updateModalShortlistButton(r.id);
 
-      document.getElementById('modal-college-detail').showModal();
+      const modal = document.getElementById('modal-college-detail');
+      modal.showModal();
+
+      // Fire vibrant celebration pop blast directly on the modal in the Top Layer!
+      setTimeout(() => {
+        initModalPopCanvas();
+        const w = modal.offsetWidth || 672;
+        triggerModalPopBlast(w * 0.25, 90, 48);
+        triggerModalPopBlast(w * 0.75, 90, 48);
+      }, 70);
     }
 
     function handleModalShortlistToggle(e) {
       if (!activeModalCourseId) return;
+      const modal = document.getElementById('modal-college-detail');
+      initModalPopCanvas();
+      const rect = modal ? modal.getBoundingClientRect() : { left: 0, top: 0, width: 672, height: 700 };
+      const clickX = (e && e.clientX && !isNaN(e.clientX)) ? (e.clientX - rect.left) : (rect.width * 0.82);
+      const clickY = (e && e.clientY && !isNaN(e.clientY)) ? (e.clientY - rect.top) : (rect.height - 40);
+
+      triggerModalPopBlast(clickX, clickY, 65);
       toggleShortlist(activeModalCourseId, e);
       updateModalShortlistButton(activeModalCourseId);
     }
