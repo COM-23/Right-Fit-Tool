@@ -304,7 +304,7 @@
           PS
         </div>
         <div class="min-w-0 flex-1">
-          <span class="text-xs font-extrabold text-stone-900 block truncate">Priya Sharma</span>
+          <span id="sidebar-counsellor-name" class="text-xs font-extrabold text-stone-900 block truncate">Priya Sharma</span>
           <span class="text-[10px] text-stone-500 font-semibold block truncate">Senior Counsellor</span>
         </div>
         <div class="w-2 h-2 rounded-full bg-[#7DC1B1]" title="Active & Compliant"></div>
@@ -353,7 +353,7 @@
               <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">Live DB</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-total-students" class="text-3xl font-black font-mono text-stone-900">--</span>
+              <span id="kpi-total-students" class="text-3xl font-black font-mono text-stone-900">5</span>
               <span class="text-xs font-bold text-[#246b5c]">Active Candidates</span>
             </div>
             <p class="text-[11px] text-stone-500">Structured CRM candidate leads profiled.</p>
@@ -365,7 +365,7 @@
               <span id="kpi-tier1-cutoff-badge" class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">≥65% Cutoff</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-direct-fit-rate" class="text-3xl font-black font-mono text-[#246b5c]">--</span>
+              <span id="kpi-direct-fit-rate" class="text-3xl font-black font-mono text-[#246b5c]">80%</span>
               <span class="text-xs font-bold text-stone-600">Qualification Rate</span>
             </div>
             <p class="text-[11px] text-stone-500">Tier-1 direct criteria met without pathways.</p>
@@ -377,7 +377,7 @@
               <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60">Live Catalog</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-courses-count" class="text-3xl font-black font-mono text-[#3B5C82]">--</span>
+              <span id="kpi-courses-count" class="text-3xl font-black font-mono text-[#3B5C82]">14</span>
               <span class="text-xs font-bold text-stone-600">Verified Syllabi</span>
             </div>
             <p class="text-[11px] text-stone-500">UK, Germany, Ireland, USA, Australia, Canada.</p>
@@ -389,7 +389,7 @@
               <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/30">Active</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-staff-count" class="text-3xl font-black font-mono text-[#FC7133]">--</span>
+              <span id="kpi-staff-count" class="text-3xl font-black font-mono text-[#FC7133]">1</span>
               <span class="text-xs font-bold text-stone-600">Counsellors</span>
             </div>
             <p class="text-[11px] text-stone-500">Bangalore Central operations desk.</p>
@@ -513,11 +513,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">First Name *</label>
-              <input type="text" id="inp_first_name" required placeholder="e.g. Rahul" value="" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+              <input type="text" id="inp_first_name" required placeholder="e.g. Dishik" value="Dishik" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
             </div>
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">Last Name *</label>
-              <input type="text" id="inp_last_name" required placeholder="e.g. Verma" value="" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+              <input type="text" id="inp_last_name" required placeholder="e.g. Kumar" value="Kumar" class="lo-input w-full p-3 rounded-xl text-xs font-bold">
             </div>
           </div>
 
@@ -525,11 +525,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">Email Address *</label>
-              <input type="email" id="inp_email" required placeholder="e.g. rahul.verma@example.com" value="" class="lo-input w-full p-3 rounded-xl text-xs">
+              <input type="email" id="inp_email" required placeholder="e.g. dishik.kumar@learnoverseas.demo" value="dishik.kumar@learnoverseas.demo" class="lo-input w-full p-3 rounded-xl text-xs">
             </div>
             <div>
               <label class="block text-xs font-bold text-stone-700 mb-1.5">CRM Lead ID *</label>
-              <input type="text" id="inp_lead_id" required value="" placeholder="e.g. LEAD-2027-XXXX" class="lo-input w-full p-3 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
+              <input type="text" id="inp_lead_id" required value="LEAD-2027-DISHIK-01" placeholder="e.g. LEAD-2027-XXXX" class="lo-input w-full p-3 rounded-xl text-xs font-mono font-bold text-[#FC7133]">
             </div>
           </div>
 
@@ -2493,6 +2493,8 @@
       switchNavView('consultation');
       await loadStudentDetails(studentId);
       goToStage('DOSSIER');
+      switchDossierTab('matches');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     async function handleDeleteStudent(studentId, name) {
@@ -2849,73 +2851,94 @@
     }
 
     // ==================== INTAKE DESK HELPERS & TEMPLATES ====================
-    function generateFreshLeadId() {
+    function generateFreshLeadId(silent = false) {
       const num = Math.floor(1000 + Math.random() * 9000);
       const leadId = 'LEAD-2027-LO-' + num;
       const el = document.getElementById('inp_lead_id');
       if (el) el.value = leadId;
-      showToast('Lead ID Generated', 'Assigned ' + leadId);
+      if (!silent) showToast('Lead ID Generated', 'Assigned ' + leadId);
       return leadId;
     }
 
     function resetConsultationForm() {
-      document.getElementById('inp_first_name').value = '';
-      document.getElementById('inp_last_name').value = '';
-      document.getElementById('inp_email').value = '';
-      document.getElementById('inp_ug_pct').value = '75.0';
-      document.getElementById('inp_ielts').value = '6.5';
-      document.getElementById('inp_backlogs').value = '0';
-      document.getElementById('inp_budget').value = '4000000';
-      document.getElementById('inp_budget_range').value = '4000000';
-      updateBudgetDisplay(4000000);
-      onUgInput(75.0);
-      generateFreshLeadId();
-      showToast('Form Reset', 'Ready for blank student intake.');
+      if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = '';
+      if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = '';
+      if (document.getElementById('inp_email')) document.getElementById('inp_email').value = '';
+      if (document.getElementById('inp_ug_pct')) {
+        document.getElementById('inp_ug_pct').value = '75.0';
+        onUgInput(75.0);
+      }
+      if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = '6.5';
+      if (document.getElementById('inp_backlogs')) {
+        document.getElementById('inp_backlogs').value = '0';
+        updateBacklogChips(0);
+      }
+      setBudgetPreset(4000000);
+      generateFreshLeadId(true);
+      showToast('Form Cleared', 'Ready for blank student intake.');
     }
 
     function fillCandidateTemplate(type) {
-      generateFreshLeadId();
+      generateFreshLeadId(true);
       if (type === 'tech') {
-        document.getElementById('inp_first_name').value = 'Aarav';
-        document.getElementById('inp_last_name').value = 'Sharma';
-        document.getElementById('inp_email').value = 'aarav.sharma@example.com';
-        document.getElementById('inp_ug_pct').value = '78.5';
-        document.getElementById('inp_ielts').value = '7.0';
-        document.getElementById('inp_backlogs').value = '0';
-        document.getElementById('inp_course').value = 'MSc Computing (Artificial Intelligence and Machine Learning)';
-        document.getElementById('inp_country').value = 'United Kingdom';
-        document.getElementById('inp_budget').value = '4500000';
-        document.getElementById('inp_budget_range').value = '4500000';
-        updateBudgetDisplay(4500000);
-        onUgInput(78.5);
+        if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = 'Aarav';
+        if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = 'Sharma';
+        if (document.getElementById('inp_email')) document.getElementById('inp_email').value = 'aarav.sharma@example.com';
+        if (document.getElementById('inp_ug_pct')) {
+          document.getElementById('inp_ug_pct').value = '78.5';
+          onUgInput(78.5);
+        }
+        if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = '7.0';
+        if (document.getElementById('inp_backlogs')) {
+          document.getElementById('inp_backlogs').value = '0';
+          updateBacklogChips(0);
+        }
+        if (document.getElementById('inp_course')) document.getElementById('inp_course').value = 'MSc Computing (Artificial Intelligence and Machine Learning)';
+        if (document.getElementById('inp_country')) {
+          document.getElementById('inp_country').value = 'United Kingdom';
+          setCountryCard('United Kingdom');
+        }
+        setBudgetPreset(4500000);
         showToast('Template Loaded', 'Aarav Sharma (78.5% UG • IELTS 7.0 • UK Target).');
       } else if (type === 'germany') {
-        document.getElementById('inp_first_name').value = 'Nikhil';
-        document.getElementById('inp_last_name').value = 'Deshmukh';
-        document.getElementById('inp_email').value = 'nikhil.deshmukh@example.com';
-        document.getElementById('inp_ug_pct').value = '72.0';
-        document.getElementById('inp_ielts').value = '6.5';
-        document.getElementById('inp_backlogs').value = '1';
-        document.getElementById('inp_course').value = 'MSc Automotive Engineering';
-        document.getElementById('inp_country').value = 'Germany';
-        document.getElementById('inp_budget').value = '2500000';
-        document.getElementById('inp_budget_range').value = '2500000';
-        updateBudgetDisplay(2500000);
-        onUgInput(72.0);
+        if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = 'Nikhil';
+        if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = 'Deshmukh';
+        if (document.getElementById('inp_email')) document.getElementById('inp_email').value = 'nikhil.deshmukh@example.com';
+        if (document.getElementById('inp_ug_pct')) {
+          document.getElementById('inp_ug_pct').value = '72.0';
+          onUgInput(72.0);
+        }
+        if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = '6.5';
+        if (document.getElementById('inp_backlogs')) {
+          document.getElementById('inp_backlogs').value = '1';
+          updateBacklogChips(1);
+        }
+        if (document.getElementById('inp_course')) document.getElementById('inp_course').value = 'MSc Automotive Engineering';
+        if (document.getElementById('inp_country')) {
+          document.getElementById('inp_country').value = 'Germany';
+          setCountryCard('Germany');
+        }
+        setBudgetPreset(2500000);
         showToast('Template Loaded', 'Nikhil Deshmukh (72.0% UG • IELTS 6.5 • Germany Target).');
       } else if (type === 'elite') {
-        document.getElementById('inp_first_name').value = 'Ananya';
-        document.getElementById('inp_last_name').value = 'Iyer';
-        document.getElementById('inp_email').value = 'ananya.iyer@example.com';
-        document.getElementById('inp_ug_pct').value = '91.2';
-        document.getElementById('inp_ielts').value = '8.0';
-        document.getElementById('inp_backlogs').value = '0';
-        document.getElementById('inp_course').value = 'MS in Computer Science';
-        document.getElementById('inp_country').value = 'United States';
-        document.getElementById('inp_budget').value = '6500000';
-        document.getElementById('inp_budget_range').value = '6500000';
-        updateBudgetDisplay(6500000);
-        onUgInput(91.2);
+        if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = 'Ananya';
+        if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = 'Iyer';
+        if (document.getElementById('inp_email')) document.getElementById('inp_email').value = 'ananya.iyer@example.com';
+        if (document.getElementById('inp_ug_pct')) {
+          document.getElementById('inp_ug_pct').value = '91.2';
+          onUgInput(91.2);
+        }
+        if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = '8.0';
+        if (document.getElementById('inp_backlogs')) {
+          document.getElementById('inp_backlogs').value = '0';
+          updateBacklogChips(0);
+        }
+        if (document.getElementById('inp_course')) document.getElementById('inp_course').value = 'MS in Computer Science';
+        if (document.getElementById('inp_country')) {
+          document.getElementById('inp_country').value = 'United States';
+          setCountryCard('United States');
+        }
+        setBudgetPreset(6500000);
         showToast('Template Loaded', 'Ananya Iyer (91.2% UG • IELTS 8.0 • Ivy Aspirant).');
       }
     }
@@ -3947,8 +3970,8 @@
       await loadDashboardStats();
       await loadSystemDiagnostics();
 
-      // Pre-generate dynamic Lead ID for intake form
-      generateFreshLeadId();
+      // Pre-generate dynamic Lead ID for intake form silently
+      generateFreshLeadId(true);
 
       // Start on Admissions Dashboard by default
       switchNavView('dashboard');
