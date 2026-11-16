@@ -2146,6 +2146,201 @@
     </div>
   </dialog>
 
+  <!-- ==================== 5B. COLLEGE & ADMISSIONS CRITERIA DEEP DOSSIER MODAL ==================== -->
+  <dialog id="modal-college-detail" class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-2xl w-full bg-white text-stone-900 backdrop:bg-stone-900/60 overflow-hidden">
+    <div class="flex flex-col max-h-[90vh]">
+      
+      <!-- Header Banner -->
+      <div class="p-6 bg-gradient-to-r from-[#FAF6F2] via-white to-[#FFF2EB] border-b border-[#E5DCD4] relative">
+        <button type="button" onclick="document.getElementById('modal-college-detail').close()" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white border border-[#E5DCD4] text-stone-500 hover:text-stone-900 hover:border-stone-400 flex items-center justify-center font-bold text-sm transition cursor-pointer shadow-xs">
+          ✕
+        </button>
+
+        <div class="flex items-center space-x-2 flex-wrap gap-y-1 mb-2">
+          <span id="mcd-category-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">
+            Safe Match
+          </span>
+          <span id="mcd-country-badge" class="text-xs font-mono font-bold text-stone-600 bg-white px-2 py-0.5 rounded-md border border-[#E5DCD4]">
+            United Kingdom
+          </span>
+          <span id="mcd-qs-badge" class="text-xs font-mono font-bold text-[#FC7133] bg-[#FFF2EB] px-2 py-0.5 rounded-md border border-[#FC7133]/30">
+            QS #6
+          </span>
+          <span id="mcd-duration-badge" class="text-xs font-mono font-bold text-stone-600 bg-white px-2 py-0.5 rounded-md border border-[#E5DCD4]">
+            12 Months (1 Year)
+          </span>
+        </div>
+
+        <h3 id="mcd-university-name" class="text-xl font-extrabold text-stone-900 tracking-tight">
+          Imperial College London
+        </h3>
+        <p id="mcd-course-name" class="text-sm font-bold text-[#FC7133] mt-0.5">
+          MSc Computing (Artificial Intelligence and Machine Learning)
+        </p>
+        <div class="flex items-center space-x-2 text-[11px] text-stone-500 mt-1.5 flex-wrap">
+          <span id="mcd-location-text">London • Urban Research Campus</span>
+          <span>•</span>
+          <span id="mcd-accreditations-text" class="font-medium text-stone-700">Russell Group • AMBA Accredited</span>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-6 space-y-6 overflow-y-auto text-xs">
+        
+        <!-- Section 1: Comparative Entry Criteria Matrix -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-mono uppercase tracking-wider text-stone-700 font-extrabold flex items-center space-x-1.5">
+              <span>📋</span>
+              <span>Admissions Criteria Benchmark vs Candidate</span>
+            </h4>
+            <span id="mcd-confidence-score" class="text-[11px] font-mono font-bold text-[#246b5c] bg-[#eff8f6] px-2 py-0.5 rounded-full border border-[#7DC1B1]/40">
+              Confidence: 95%
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            
+            <!-- UG Criteria -->
+            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Undergraduate Cutoff</span>
+              <div class="flex items-baseline justify-between">
+                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ug">≥65.0%</strong></span>
+                <span id="mcd-ug-status" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">You: 78.5% ✓</span>
+              </div>
+              <p class="text-[10px] text-stone-500">First Class Honours or 2:1 equivalent standard.</p>
+            </div>
+
+            <!-- English Language -->
+            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Language Requirement</span>
+              <div class="flex items-baseline justify-between">
+                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ielts">IELTS 6.5</strong></span>
+                <span id="mcd-ielts-status" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">You: 7.0 Band ✓</span>
+              </div>
+              <p id="mcd-equiv-tests" class="text-[10px] text-stone-500">Min 6.0 subscores • TOEFL 92+ • PTE 65+ accepted.</p>
+            </div>
+
+            <!-- Standardized Tests (GRE/GMAT) -->
+            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Standardized Tests (GRE/GMAT)</span>
+              <div class="flex items-baseline justify-between">
+                <span id="mcd-req-gre" class="text-xs font-bold text-stone-800">Waived / Not Required</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">Standard</span>
+              </div>
+              <p id="mcd-gre-note" class="text-[10px] text-stone-500">UK Taught Postgraduate exemptions apply.</p>
+            </div>
+
+            <!-- Backlogs & Experience -->
+            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Backlog & Experience Tolerance</span>
+              <div class="flex items-baseline justify-between">
+                <span id="mcd-req-backlogs" class="text-xs text-stone-700">Max Backlogs: <strong>≤10 History</strong></span>
+                <span id="mcd-backlog-status" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">0 Active ✓</span>
+              </div>
+              <p id="mcd-exp-note" class="text-[10px] text-stone-500">Fresher eligible • Relevant internships recognized.</p>
+            </div>
+
+          </div>
+
+          <!-- Eligibility Engine Explanation -->
+          <div class="p-3 rounded-2xl bg-[#eff8f6]/60 border border-[#7DC1B1]/40 text-stone-700 text-xs leading-relaxed">
+            <span class="font-bold text-[#246b5c] block mb-0.5">Fiduciary Advisory Match Rationale:</span>
+            <p id="mcd-rationale-text" class="text-[11px] text-stone-600">
+              Candidate profile strongly satisfies all published institutional admissions thresholds.
+            </p>
+          </div>
+        </div>
+
+        <!-- Section 2: Complete Financial Architecture & Living Costs -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-mono uppercase tracking-wider text-stone-700 font-extrabold flex items-center space-x-1.5">
+            <span>💰</span>
+            <span>Comprehensive Financial Architecture & Living Proof</span>
+          </h4>
+
+          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
+                <span class="text-[10px] text-stone-500 block">Annual Tuition</span>
+                <strong id="mcd-fin-tuition" class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹45.9 Lakhs</strong>
+                <span id="mcd-fin-tuition-local" class="text-[10px] font-mono text-stone-500">£45,000</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
+                <span class="text-[10px] text-stone-500 block">Est. Living Proof</span>
+                <strong id="mcd-fin-living" class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹14.0 Lakhs</strong>
+                <span id="mcd-fin-living-local" class="text-[10px] font-mono text-stone-500">£12,006 / yr</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
+                <span class="text-[10px] text-stone-500 block">Initial Deposit</span>
+                <strong id="mcd-fin-deposit" class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹2.1 Lakhs</strong>
+                <span id="mcd-fin-deposit-local" class="text-[10px] font-mono text-stone-500">£2,000 deposit</span>
+              </div>
+              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
+                <span class="text-[10px] text-stone-500 block">Year-1 Visa Proof</span>
+                <strong id="mcd-fin-total" class="text-sm font-mono font-bold text-[#FC7133] block mt-0.5">₹59.9 Lakhs</strong>
+                <span id="mcd-fin-total-local" class="text-[10px] font-mono text-stone-500">£57,006</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
+              <span class="text-stone-600">Living Requirement Benchmark:</span>
+              <strong id="mcd-living-benchmark-text" class="text-stone-800 font-mono">UKVI London Mandate: £1,334/mo for 9 months</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Immigration, Stay-Back & Deadlines -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-mono uppercase tracking-wider text-stone-700 font-extrabold flex items-center space-x-1.5">
+            <span>🎓</span>
+            <span>Immigration, Post-Study Work Visa & Deadlines</span>
+          </h4>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Post-Study Work Permit</span>
+              <strong id="mcd-visa-route" class="text-xs text-stone-900 block">2-Year Graduate Route (Unsponsored)</strong>
+              <p class="text-[10px] text-stone-500">Full working rights across UK employers post graduation.</p>
+            </div>
+            <div class="p-3 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
+              <span class="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Intake & Deadlines</span>
+              <strong id="mcd-deadline-text" class="text-xs text-stone-900 block">Fall 2027 Priority: June 30, 2027</strong>
+              <p class="text-[10px] text-stone-500">Early application advised for merit scholarships.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official Provenance Verification Link -->
+        <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] flex items-center justify-between flex-wrap gap-2 text-xs">
+          <div class="flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
+            <span class="text-[11px] font-bold text-stone-700">Official Institution Registry:</span>
+            <span id="mcd-confidence-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] font-bold">VERIFIED_OFFICIAL</span>
+          </div>
+          <a id="mcd-official-link" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-[#FC7133] hover:underline flex items-center space-x-1">
+            <span>Visit University Portal ↗</span>
+          </a>
+        </div>
+
+      </div>
+
+      <!-- Footer Action Bar -->
+      <div class="p-4 bg-[#FAF6F2] border-t border-[#E5DCD4] flex items-center justify-between flex-wrap gap-3">
+        <button type="button" onclick="document.getElementById('modal-college-detail').close()" class="px-4 py-2 rounded-xl bg-white hover:bg-stone-100 text-stone-700 font-bold border border-[#E5DCD4] text-xs transition cursor-pointer">
+          Close Dossier
+        </button>
+
+        <div class="flex items-center space-x-2">
+          <button id="mcd-btn-shortlist" type="button" onclick="handleModalShortlistToggle(event)" class="px-5 py-2 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold text-xs transition shadow-sm flex items-center space-x-1.5 cursor-pointer">
+            <span>★ Shortlist Program</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </dialog>
+
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
   <script>
     // Global Error Protection
@@ -3426,6 +3621,263 @@
       }
     }
 
+    // ==================== LIGHT POP BLAST (CANVAS CONFETTI ENGINE) ====================
+    let popBlastCanvas = null;
+    let popBlastCtx = null;
+    let popParticles = [];
+    let popAnimFrame = null;
+
+    function initPopBlastCanvas() {
+      popBlastCanvas = document.getElementById('pop-blast-canvas');
+      if (!popBlastCanvas) return;
+      popBlastCtx = popBlastCanvas.getContext('2d');
+      resizePopBlastCanvas();
+      window.addEventListener('resize', resizePopBlastCanvas);
+    }
+
+    function resizePopBlastCanvas() {
+      if (!popBlastCanvas) return;
+      popBlastCanvas.width = window.innerWidth;
+      popBlastCanvas.height = window.innerHeight;
+    }
+
+    function triggerPopBlast(x, y, count = 38) {
+      if (!popBlastCanvas || !popBlastCtx) initPopBlastCanvas();
+      if (!popBlastCanvas || !popBlastCtx) return;
+
+      const originX = (x != null && !isNaN(x) && x > 0) ? x : window.innerWidth / 2;
+      const originY = (y != null && !isNaN(y) && y > 0) ? y : window.innerHeight / 2;
+
+      // Brand Palette: Coral (#FC7133), Golden Sun (#F9D440), Sage Green (#7DC1B1), Blue (#BBCDE2), White (#FFF)
+      const colors = ['#FC7133', '#F9D440', '#7DC1B1', '#BBCDE2', '#FFFFFF', '#FFA573', '#FFDE6A'];
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3.5 + Math.random() * 8.5;
+        popParticles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (1.5 + Math.random() * 2), // upward energetic burst
+          size: 3 + Math.random() * 4.5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1.0,
+          decay: 0.02 + Math.random() * 0.022,
+          gravity: 0.16,
+          shape: Math.random() > 0.4 ? 'circle' : 'rect',
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 0.25
+        });
+      }
+
+      if (!popAnimFrame) {
+        popAnimFrame = requestAnimationFrame(updatePopBlast);
+      }
+    }
+
+    function updatePopBlast() {
+      if (!popBlastCtx || !popBlastCanvas) return;
+      popBlastCtx.clearRect(0, 0, popBlastCanvas.width, popBlastCanvas.height);
+
+      for (let i = popParticles.length - 1; i >= 0; i--) {
+        const p = popParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.96; // air drag
+        p.rotation += p.rotSpeed;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          popParticles.splice(i, 1);
+          continue;
+        }
+
+        popBlastCtx.save();
+        popBlastCtx.globalAlpha = Math.max(0, p.alpha);
+        popBlastCtx.translate(p.x, p.y);
+        popBlastCtx.rotate(p.rotation);
+        popBlastCtx.fillStyle = p.color;
+
+        if (p.shape === 'circle') {
+          popBlastCtx.beginPath();
+          popBlastCtx.arc(0, 0, p.size, 0, Math.PI * 2);
+          popBlastCtx.fill();
+        } else {
+          popBlastCtx.fillRect(-p.size, -p.size / 2, p.size * 2, p.size);
+        }
+        popBlastCtx.restore();
+      }
+
+      if (popParticles.length > 0) {
+        popAnimFrame = requestAnimationFrame(updatePopBlast);
+      } else {
+        popAnimFrame = null;
+        popBlastCtx.clearRect(0, 0, popBlastCanvas.width, popBlastCanvas.height);
+      }
+    }
+
+    // ==================== COLLEGE & ADMISSIONS CRITERIA MODAL ====================
+    let activeModalCourseId = null;
+
+    function openCollegeDetailModal(recId, e) {
+      if (e && e.clientX && e.clientY) {
+        triggerPopBlast(e.clientX, e.clientY, 35);
+      } else {
+        triggerPopBlast(window.innerWidth / 2, window.innerHeight / 2, 35);
+      }
+
+      const r = allRecommendations.find(item => item.id === recId || item.course_id === recId);
+      if (!r) return;
+
+      activeModalCourseId = r.id;
+
+      // Header Banner Info
+      document.getElementById('mcd-university-name').innerText = r.university_name;
+      document.getElementById('mcd-course-name').innerText = r.course_name;
+      document.getElementById('mcd-country-badge').innerText = r.country;
+      document.getElementById('mcd-qs-badge').innerText = r.qs_ranking ? `QS #${r.qs_ranking}` : 'Top Ranked';
+      const dur = r.duration_months || 12;
+      document.getElementById('mcd-duration-badge').innerText = `${dur} Months (${Math.round(dur/12)} Year${dur > 12 ? 's' : ''})`;
+      document.getElementById('mcd-location-text').innerText = `${r.city} • ${r.campus_setting || 'Urban Campus'}`;
+      
+      const accList = (r.accreditations && r.accreditations.length > 0) ? r.accreditations.join(' • ') : 'Accredited Higher Education Institution';
+      document.getElementById('mcd-accreditations-text').innerText = accList;
+
+      // Category Pill
+      const tierBadge = document.getElementById('mcd-category-badge');
+      const cat = r.calculatedCat || r.category || 'MODERATE';
+      if (cat === 'SAFE') {
+        tierBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40';
+        tierBadge.innerText = 'Safe Match';
+      } else if (cat === 'MODERATE') {
+        tierBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60';
+        tierBadge.innerText = 'Target Match';
+      } else if (cat === 'COMPETITIVE') {
+        tierBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60';
+        tierBadge.innerText = 'Reach / Ambitious';
+      } else {
+        tierBadge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/40';
+        tierBadge.innerText = 'Profile Boost Needed';
+      }
+
+      // Confidence score
+      document.getElementById('mcd-confidence-score').innerText = `Confidence: ${r.chance || r.matching_score || 85}%`;
+
+      // 1. Criteria Breakdown
+      const minUg = r.min_ug_percentage || 65.0;
+      const userUG = simulated.ug_pct || 75.0;
+      document.getElementById('mcd-req-ug').innerText = `≥${minUg.toFixed(1)}%`;
+      const ugStatus = document.getElementById('mcd-ug-status');
+      if (userUG >= minUg) {
+        ugStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]';
+        ugStatus.innerText = `You: ${userUG}% (Exceeds +${(userUG - minUg).toFixed(1)}%) ✓`;
+      } else {
+        ugStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133]';
+        ugStatus.innerText = `You: ${userUG}% (Deficit -${(minUg - userUG).toFixed(1)}%) ⚠`;
+      }
+
+      const minIelts = r.min_ielts_overall || 6.5;
+      const userIelts = simulated.ielts || 6.5;
+      document.getElementById('mcd-req-ielts').innerText = `IELTS ${minIelts}`;
+      const ieltsStatus = document.getElementById('mcd-ielts-status');
+      if (userIelts >= minIelts) {
+        ieltsStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]';
+        ieltsStatus.innerText = `You: ${userIelts} Band ✓`;
+      } else {
+        ieltsStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133]';
+        ieltsStatus.innerText = `You: ${userIelts} Band ⚠`;
+      }
+      document.getElementById('mcd-equiv-tests').innerText = `Min ${r.min_ielts_subscore || 6.0} subscores • TOEFL ${r.min_toefl_overall || 90}+ • PTE ${r.min_pte_overall || 65}+ accepted.`;
+
+      if (r.gre_required) {
+        document.getElementById('mcd-req-gre').innerText = `Required: Min Quant ${r.min_gre_quant || 160}`;
+        document.getElementById('mcd-gre-note').innerText = 'Mandatory for direct academic evaluation.';
+      } else {
+        document.getElementById('mcd-req-gre').innerText = 'Waived / Not Required';
+        document.getElementById('mcd-gre-note').innerText = `${r.country} Taught Postgraduate exemptions apply.`;
+      }
+
+      document.getElementById('mcd-req-backlogs').innerHTML = `Max Backlogs: <strong>≤${r.max_backlogs_allowed || 10} History</strong>`;
+      const backlogs = currentStudent?.academics?.total_backlogs_history || 0;
+      const bStatus = document.getElementById('mcd-backlog-status');
+      if (backlogs <= (r.max_backlogs_allowed || 10)) {
+        bStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]';
+        bStatus.innerText = `${backlogs} Backlogs ✓`;
+      } else {
+        bStatus.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133]';
+        bStatus.innerText = `${backlogs} Backlogs ⚠`;
+      }
+      document.getElementById('mcd-exp-note').innerText = (r.work_experience_min_months || 0) > 0 ? `Requires min ${r.work_experience_min_months} months relevant industry experience.` : 'Fresher eligible • Relevant internships recognized.';
+
+      document.getElementById('mcd-rationale-text').innerText = r.eligibility_explanation || 'Candidate profile satisfies admissions cutoff thresholds with strong alignment to departmental intake standards.';
+
+      // 2. Financial Architecture & Living Costs
+      const feeINR = r.annual_tuition_fee_inr || 4000000;
+      const feeLocal = r.annual_tuition_fee_local || r.annual_tuition_fee || 40000;
+      const curr = r.currency || r.tuition_fee_currency || 'GBP';
+      const livingINR = r.estimated_living_cost_inr || 1200000;
+      const livingLocal = r.estimated_living_cost_local || 12000;
+      const depositINR = (r.initial_deposit_required || 2000) * (feeINR / feeLocal);
+      const depositLocal = r.initial_deposit_required || 2000;
+      const totalINR = feeINR + livingINR;
+      const totalLocal = feeLocal + livingLocal;
+
+      document.getElementById('mcd-fin-tuition').innerText = formatINR(feeINR);
+      document.getElementById('mcd-fin-tuition-local').innerText = formatForeign(feeLocal, curr);
+      document.getElementById('mcd-fin-living').innerText = formatINR(livingINR);
+      document.getElementById('mcd-fin-living-local').innerText = formatForeign(livingLocal, curr) + ' / yr';
+      document.getElementById('mcd-fin-deposit').innerText = formatINR(depositINR);
+      document.getElementById('mcd-fin-deposit-local').innerText = formatForeign(depositLocal, curr) + ' deposit';
+      document.getElementById('mcd-fin-total').innerText = formatINR(totalINR);
+      document.getElementById('mcd-fin-total-local').innerText = formatForeign(totalLocal, curr);
+
+      // Living Benchmark
+      if (r.country === 'United Kingdom') {
+        document.getElementById('mcd-living-benchmark-text').innerText = r.city.includes('London') ? 'UKVI London Mandate: £1,334/mo for 9 months (~£12,006)' : 'UKVI Outside London Mandate: £1,023/mo for 9 months (~£9,207)';
+      } else if (r.country === 'Germany') {
+        document.getElementById('mcd-living-benchmark-text').innerText = 'German Visa Sperrkonto Requirement: €11,904/year in blocked account';
+      } else if (r.country === 'Ireland') {
+        document.getElementById('mcd-living-benchmark-text').innerText = 'Irish Immigration Service Requirement: €10,000/year proof of funds';
+      } else if (r.country === 'United States') {
+        document.getElementById('mcd-living-benchmark-text').innerText = 'US I-20 Mandated Living Funds: ~$17,000/academic year';
+      } else if (r.country === 'Australia') {
+        document.getElementById('mcd-living-benchmark-text').innerText = 'Australia Migration Living Cost: AUD 29,710/year requirement';
+      } else {
+        document.getElementById('mcd-living-benchmark-text').innerText = 'Mandated National Living Cost Requirement: ~$15,000/year';
+      }
+
+      // 3. Visa & Deadlines
+      document.getElementById('mcd-visa-route').innerText = r.post_study_work_visa || '2-Year Post-Study Work Permit';
+      document.getElementById('mcd-deadline-text').innerText = r.application_deadline ? `Fall 2027 Priority: ${r.application_deadline}` : 'Fall 2027: Rolling Admissions';
+
+      const link = document.getElementById('mcd-official-link');
+      link.href = r.source_url || r.official_website || '#';
+
+      updateModalShortlistButton(r.id);
+
+      document.getElementById('modal-college-detail').showModal();
+    }
+
+    function handleModalShortlistToggle(e) {
+      if (!activeModalCourseId) return;
+      toggleShortlist(activeModalCourseId, e);
+      updateModalShortlistButton(activeModalCourseId);
+    }
+
+    function updateModalShortlistButton(courseId) {
+      const btn = document.getElementById('mcd-btn-shortlist');
+      if (!btn) return;
+      const isShortlisted = shortlistedIds.has(courseId);
+      if (isShortlisted) {
+        btn.className = "px-5 py-2 rounded-xl bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1] font-bold text-xs transition shadow-xs flex items-center space-x-1.5 cursor-pointer";
+        btn.innerHTML = "<span>✓ Shortlisted in Docket</span>";
+      } else {
+        btn.className = "px-5 py-2 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold text-xs transition shadow-sm flex items-center space-x-1.5 cursor-pointer";
+        btn.innerHTML = "<span>★ Shortlist Program</span>";
+      }
+    }
+
     // University Cards Renderer (Section 6A & 6B)
     function renderCards() {
       const container = document.getElementById('university-cards-grid');
@@ -3514,11 +3966,14 @@
         const tierLabel = isSafe ? 'Safe Match' : isMod ? 'Target Match' : isReach ? 'Reach / Ambitious' : 'Profile Boost Needed';
         const isShortlisted = shortlistedIds.has(r.id);
 
-        const feeFormatted = currentCurrency === 'INR' ? formatINR(r.annual_tuition_fee_inr) : formatForeign(r.annual_tuition_fee, r.tuition_fee_currency);
-        const livingFormatted = currentCurrency === 'INR' ? formatINR(r.estimated_living_cost_inr) : formatForeign(r.estimated_living_cost, r.tuition_fee_currency);
+        const dur = r.duration_months || 12;
+        const durationFormatted = `${dur} Months (${Math.round(dur/12)} Year${dur > 12 ? 's' : ''})`;
+        const feeFormatted = currentCurrency === 'INR' ? formatINR(r.annual_tuition_fee_inr) : formatForeign(r.annual_tuition_fee_local || r.annual_tuition_fee, r.currency || r.tuition_fee_currency || 'GBP');
+        const livingFormatted = currentCurrency === 'INR' ? formatINR(r.estimated_living_cost_inr || 1200000) : formatForeign(r.estimated_living_cost_local || 12000, r.currency || r.tuition_fee_currency || 'GBP');
 
         const card = document.createElement('div');
-        card.className = `lo-card rounded-3xl p-5 space-y-4 transition duration-200 hover:border-[#FC7133] flex flex-col justify-between ${isShortlisted ? 'ring-2 ring-[#7DC1B1] bg-gradient-to-b from-[#f7fbf9] to-white' : ''}`;
+        card.className = `lo-card rounded-3xl p-5 space-y-4 transition-all duration-200 hover:border-[#FC7133] hover:shadow-lg hover:-translate-y-0.5 cursor-pointer flex flex-col justify-between group ${isShortlisted ? 'ring-2 ring-[#7DC1B1] bg-gradient-to-b from-[#f7fbf9] to-white' : ''}`;
+        card.onclick = (e) => openCollegeDetailModal(r.id, e);
 
         card.innerHTML = `
           <div class="space-y-3">
@@ -3532,9 +3987,12 @@
             </div>
 
             <div>
-              <h4 class="text-sm font-extrabold text-stone-900 group-hover:text-[#FC7133] transition">${r.university_name}</h4>
+              <div class="flex items-center justify-between">
+                <h4 class="text-sm font-extrabold text-stone-900 group-hover:text-[#FC7133] transition">${r.university_name}</h4>
+                <span class="text-[10px] font-mono text-[#FC7133] font-bold opacity-0 group-hover:opacity-100 transition">View Details ↗</span>
+              </div>
               <p class="text-xs text-[#FC7133] font-semibold mt-0.5">${r.course_name}</p>
-              <span class="text-[11px] text-stone-500">${r.city} • ${r.duration_months} Months</span>
+              <span class="text-[11px] text-stone-500">${r.city} • ${durationFormatted}</span>
             </div>
 
             <!-- Financials Strip -->
@@ -3553,7 +4011,7 @@
             <div class="space-y-1 text-[11px] text-stone-600">
               <div class="flex items-center space-x-1.5">
                 <span class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'} font-bold">✓</span>
-                <span>Min UG Marks: <strong>${r.min_ug_percentage || 65}%</strong> (You: ${userUG}%)</span>
+                <span>Min UG Marks: <strong>${(r.min_ug_percentage || 65).toFixed(0)}%</strong> (You: ${userUG}%)</span>
               </div>
               <div class="flex items-center space-x-1.5">
                 <span class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'} font-bold">✓</span>
@@ -3563,20 +4021,28 @@
           </div>
 
           <!-- Card Actions -->
-          <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between">
-            <span class="text-[11px] font-mono text-stone-500">
-              Confidence: <strong class="text-stone-900">${r.chance}%</strong>
-            </span>
-            <button onclick="toggleShortlist('${r.id}')" class="text-xs font-bold px-3.5 py-1.5 rounded-xl transition ${isShortlisted ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]' : 'bg-[#FAF6F2] hover:bg-[#FC7133] hover:text-white border border-[#E5DCD4] text-stone-700'} cursor-pointer">
-              ${isShortlisted ? '✓ Shortlisted' : '+ Shortlist'}
+          <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between" onclick="event.stopPropagation()">
+            <button type="button" onclick="openCollegeDetailModal('${r.id}', event)" class="text-xs font-bold text-[#FC7133] hover:text-[#e85f22] flex items-center space-x-1 cursor-pointer">
+              <span>Criteria & Details ↗</span>
             </button>
+            <div class="flex items-center space-x-2">
+              <span class="text-[11px] font-mono text-stone-500 hidden sm:inline">
+                ${r.chance}% Fit
+              </span>
+              <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-bold px-3.5 py-1.5 rounded-xl transition ${isShortlisted ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]' : 'bg-[#FAF6F2] hover:bg-[#FC7133] hover:text-white border border-[#E5DCD4] text-stone-700'} cursor-pointer">
+                ${isShortlisted ? '✓ Shortlisted' : '+ Shortlist'}
+              </button>
+            </div>
           </div>
         `;
         container.appendChild(card);
       });
     }
 
-    function toggleShortlist(id) {
+    function toggleShortlist(id, e) {
+      if (e && e.clientX && e.clientY) {
+        triggerPopBlast(e.clientX, e.clientY, 30);
+      }
       if (shortlistedIds.has(id)) {
         shortlistedIds.delete(id);
         showToast('Shortlist Updated', 'Program removed from candidate docket.');
@@ -3586,6 +4052,7 @@
       }
       renderCards();
       updateShortlistDock();
+      updateModalShortlistButton(id);
     }
 
     function updateShortlistDock() {
@@ -3891,6 +4358,13 @@
 
     // Initial Startup: Hydrate Pure Dynamic Architecture
     window.addEventListener('DOMContentLoaded', async () => {
+      // 0. Initialize Light Pop Blast Canvas
+      try {
+        initPopBlastCanvas();
+      } catch (err) {
+        console.warn('initPopBlastCanvas warning:', err);
+      }
+
       // 1. Activate Dashboard View immediately so layout & navigation are instantly interactive
       try {
         switchNavView('dashboard');
@@ -3933,6 +4407,9 @@
       }
     });
   </script>
+
+  <!-- Light Pop Blast Canvas Overlay -->
+  <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
 
 </body>
 </html>

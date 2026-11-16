@@ -42,6 +42,25 @@ class RecommendationResponse(BaseModel):
     source_url: str
     confidence_level: str
     
+    # Comprehensive Program & University Detail Attributes
+    duration_months: int = 12
+    estimated_living_cost_inr: float = 1200000.0
+    estimated_living_cost_local: float = 12000.0
+    initial_deposit_required: float = 0.0
+    min_ug_percentage: float = 65.0
+    min_ielts_overall: Optional[float] = 6.5
+    min_ielts_subscore: Optional[float] = 6.0
+    min_toefl_overall: Optional[int] = 90
+    min_pte_overall: Optional[int] = 65
+    gre_required: bool = False
+    min_gre_quant: Optional[int] = None
+    max_backlogs_allowed: int = 10
+    work_experience_min_months: int = 0
+    accreditations: List[str] = Field(default_factory=list)
+    campus_setting: str = "URBAN"
+    official_website: str = ""
+    post_study_work_visa: Optional[str] = None
+    
     is_counsellor_approved: bool = False
     counsellor_override_reason: Optional[str] = None
     created_at: datetime

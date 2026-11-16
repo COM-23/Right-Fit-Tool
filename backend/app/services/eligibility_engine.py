@@ -98,6 +98,31 @@ class EligibilityEngine:
                 "Assessment Result: Does not meet current requirements. Profile improvements required."
             )
 
+        living_map_inr = {
+            "United Kingdom": 1400000.0 if "London" in university.city else 1150000.0,
+            "United States": 1450000.0,
+            "Germany": 1080000.0,
+            "Ireland": 1250000.0,
+            "Canada": 1300000.0,
+            "Australia": 1650000.0
+        }
+        living_map_local = {
+            "United Kingdom": 12006.0 if "London" in university.city else 9207.0,
+            "United States": 17000.0,
+            "Germany": 11904.0,
+            "Ireland": 10000.0,
+            "Canada": 20635.0,
+            "Australia": 29710.0
+        }
+        visa_map = {
+            "United Kingdom": "2-Year Graduate Route (Unsponsored Post-Study Work)",
+            "Germany": "18-Month Jobseeker Residence Permit (§20 AufenthG)",
+            "United States": "3-Year STEM OPT Extension (F-1 Post-Graduation)",
+            "Ireland": "2-Year Third Level Graduate Scheme (Stamp 1G)",
+            "Canada": "Up to 3-Year Post-Graduation Work Permit (PGWP)",
+            "Australia": "2 to 4-Year Temporary Graduate Visa (Subclass 485)"
+        }
+
         return {
             "course_id": course.id,
             "course_name": course.course_name,
@@ -116,10 +141,27 @@ class EligibilityEngine:
             "eligibility_explanation": " | ".join(explanation_parts),
             "improvements_needed": [imp.model_dump() for imp in all_improvements],
             "missing_requirements": all_gaps,
-            "application_deadline": course.application_deadline_fall or course.application_deadline_spring,
+            "application_deadline": course.application_deadline_fall or course.application_deadline_spring or "Rolling Admissions",
             "intake": "FALL",
             "source_url": course.source_url,
-            "confidence_level": course.confidence_level
+            "confidence_level": course.confidence_level,
+            "duration_months": course.duration_months or 12,
+            "estimated_living_cost_inr": living_map_inr.get(university.country, 1200000.0),
+            "estimated_living_cost_local": living_map_local.get(university.country, 12000.0),
+            "initial_deposit_required": course.initial_deposit_required or 0.0,
+            "min_ug_percentage": course.min_ug_percentage or 65.0,
+            "min_ielts_overall": course.min_ielts_overall or 6.5,
+            "min_ielts_subscore": course.min_ielts_subscore or 6.0,
+            "min_toefl_overall": course.min_toefl_overall or 90,
+            "min_pte_overall": course.min_pte_overall or 65,
+            "gre_required": course.gre_required or False,
+            "min_gre_quant": course.min_gre_quant,
+            "max_backlogs_allowed": course.max_backlogs_allowed or 10,
+            "work_experience_min_months": course.work_experience_min_months or 0,
+            "accreditations": university.accreditations or [],
+            "campus_setting": university.campus_setting or "URBAN",
+            "official_website": university.official_website or "",
+            "post_study_work_visa": visa_map.get(university.country, "Post-Study Work Permit Available")
         }
 
     @staticmethod
