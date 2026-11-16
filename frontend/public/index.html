@@ -482,7 +482,7 @@
           </div>
         </div>
 
-        <!-- Dynamic Action Toolbar: Fresh Lead ID, Blank Reset & Quick Evaluation Templates -->
+        <!-- Intake Action Toolbar -->
         <div class="flex items-center justify-between flex-wrap gap-2.5 p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs">
           <div class="flex items-center space-x-2">
             <button type="button" onclick="generateFreshLeadId()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFF2EB] text-[#FC7133] border border-[#E5DCD4] hover:border-[#FC7133] font-bold transition shadow-2xs flex items-center space-x-1 cursor-pointer">
@@ -492,18 +492,7 @@
               <span>Clear Form</span>
             </button>
           </div>
-          <div class="flex items-center space-x-1.5 flex-wrap">
-            <span class="text-[10px] font-mono text-stone-500 font-bold uppercase tracking-wider mr-1">Quick Evaluate:</span>
-            <button type="button" onclick="fillCandidateTemplate('tech')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 font-bold text-[11px] transition cursor-pointer">
-              Tech Scholar (78.5%)
-            </button>
-            <button type="button" onclick="fillCandidateTemplate('germany')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60 font-bold text-[11px] transition cursor-pointer">
-              Mech/Auto (72.0%)
-            </button>
-            <button type="button" onclick="fillCandidateTemplate('elite')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60 font-bold text-[11px] transition cursor-pointer">
-              Ivy Aspirant (91.2%)
-            </button>
-          </div>
+          <span class="text-[11px] text-stone-500 font-medium">Standard Study Abroad Advisory Intake Desk</span>
         </div>
 
         <!-- The Simplified Consultation Form -->
@@ -2159,6 +2148,12 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
   <script>
+    // Global Error Protection
+    window.onerror = function(msg, url, line, col, error) {
+      console.warn("Global UI caught:", msg, "at line", line, col, error);
+      return false;
+    };
+
     // Global State
     let currentStage = 'INTAKE'; // 'INTAKE' or 'DOSSIER'
     let currentStudentId = null;
@@ -2385,7 +2380,7 @@
                   '<td class="py-3 font-medium text-stone-700 max-w-[200px] truncate">' + escapeHtml(s.preferred_course || 'MSc Applied Computer Science') + '</td>' +
                   '<td class="py-3 font-bold text-stone-800">' + flag + ' ' + escapeHtml(country) + '</td>' +
                   '<td class="py-3"><span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'CERTIFIED') + '</span></td>' +
-                  '<td class="py-3 text-right space-x-1.5"><button type="button" onclick="openStudentFromDirectory('' + s.id + '')" class="text-xs px-3 py-1 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] font-bold border border-[#E5DCD4] hover:border-[#FC7133] transition cursor-pointer">Open Studio →</button></td>' +
+                  '<td class="py-3 text-right space-x-1.5"><button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] font-bold border border-[#E5DCD4] hover:border-[#FC7133] transition cursor-pointer">Open Studio →</button></td>' +
                 '</tr>';
               }).join('');
             }
@@ -2878,71 +2873,6 @@
       showToast('Form Cleared', 'Ready for blank student intake.');
     }
 
-    function fillCandidateTemplate(type) {
-      generateFreshLeadId(true);
-      if (type === 'tech') {
-        if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = 'Aarav';
-        if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = 'Sharma';
-        if (document.getElementById('inp_email')) document.getElementById('inp_email').value = 'aarav.sharma@example.com';
-        if (document.getElementById('inp_ug_pct')) {
-          document.getElementById('inp_ug_pct').value = '78.5';
-          onUgInput(78.5);
-        }
-        if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = '7.0';
-        if (document.getElementById('inp_backlogs')) {
-          document.getElementById('inp_backlogs').value = '0';
-          updateBacklogChips(0);
-        }
-        if (document.getElementById('inp_course')) document.getElementById('inp_course').value = 'MSc Computing (Artificial Intelligence and Machine Learning)';
-        if (document.getElementById('inp_country')) {
-          document.getElementById('inp_country').value = 'United Kingdom';
-          setCountryCard('United Kingdom');
-        }
-        setBudgetPreset(4500000);
-        showToast('Template Loaded', 'Aarav Sharma (78.5% UG • IELTS 7.0 • UK Target).');
-      } else if (type === 'germany') {
-        if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = 'Nikhil';
-        if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = 'Deshmukh';
-        if (document.getElementById('inp_email')) document.getElementById('inp_email').value = 'nikhil.deshmukh@example.com';
-        if (document.getElementById('inp_ug_pct')) {
-          document.getElementById('inp_ug_pct').value = '72.0';
-          onUgInput(72.0);
-        }
-        if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = '6.5';
-        if (document.getElementById('inp_backlogs')) {
-          document.getElementById('inp_backlogs').value = '1';
-          updateBacklogChips(1);
-        }
-        if (document.getElementById('inp_course')) document.getElementById('inp_course').value = 'MSc Automotive Engineering';
-        if (document.getElementById('inp_country')) {
-          document.getElementById('inp_country').value = 'Germany';
-          setCountryCard('Germany');
-        }
-        setBudgetPreset(2500000);
-        showToast('Template Loaded', 'Nikhil Deshmukh (72.0% UG • IELTS 6.5 • Germany Target).');
-      } else if (type === 'elite') {
-        if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = 'Ananya';
-        if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = 'Iyer';
-        if (document.getElementById('inp_email')) document.getElementById('inp_email').value = 'ananya.iyer@example.com';
-        if (document.getElementById('inp_ug_pct')) {
-          document.getElementById('inp_ug_pct').value = '91.2';
-          onUgInput(91.2);
-        }
-        if (document.getElementById('inp_ielts')) document.getElementById('inp_ielts').value = '8.0';
-        if (document.getElementById('inp_backlogs')) {
-          document.getElementById('inp_backlogs').value = '0';
-          updateBacklogChips(0);
-        }
-        if (document.getElementById('inp_course')) document.getElementById('inp_course').value = 'MS in Computer Science';
-        if (document.getElementById('inp_country')) {
-          document.getElementById('inp_country').value = 'United States';
-          setCountryCard('United States');
-        }
-        setBudgetPreset(6500000);
-        showToast('Template Loaded', 'Ananya Iyer (91.2% UG • IELTS 8.0 • Ivy Aspirant).');
-      }
-    }
-
     function escapeHtml(str) {
       if (!str) return '';
       return String(str)
@@ -3029,8 +2959,7 @@
     }
 
     function resetIntakeDefaults() {
-      selectArchetype('tech', false);
-      showToast('Form Reset', 'Default profile vectors restored.');
+      resetConsultationForm();
     }
 
     function onUgInput(val) {
@@ -3962,28 +3891,41 @@
 
     // Initial Startup: Hydrate Pure Dynamic Architecture
     window.addEventListener('DOMContentLoaded', async () => {
-      await initAuth();
-      // Initialize dynamic configurations
-      await loadFiduciaryRules();
-      await loadBranchSettings();
-      await loadUserProfile();
-      await loadDashboardStats();
-      await loadSystemDiagnostics();
+      // 1. Activate Dashboard View immediately so layout & navigation are instantly interactive
+      try {
+        switchNavView('dashboard');
+      } catch (err) {
+        console.warn('Initial switchNavView warning:', err);
+      }
 
-      // Pre-generate dynamic Lead ID for intake form silently
-      generateFreshLeadId(true);
+      // 2. Authenticate
+      try {
+        await initAuth();
+      } catch (err) {
+        console.warn('initAuth warning:', err);
+      }
 
-      // Start on Admissions Dashboard by default
-      switchNavView('dashboard');
-      
+      // 3. Hydrate dynamic subsystems independently
+      try { await loadUserProfile(); } catch (e) { console.warn('loadUserProfile warning:', e); }
+      try { await loadFiduciaryRules(); } catch (e) { console.warn('loadFiduciaryRules warning:', e); }
+      try { await loadBranchSettings(); } catch (e) { console.warn('loadBranchSettings warning:', e); }
+      try { await loadDashboardStats(); } catch (e) { console.warn('loadDashboardStats warning:', e); }
+      try { await loadSystemDiagnostics(); } catch (e) { console.warn('loadSystemDiagnostics warning:', e); }
+
+      // 4. Pre-generate dynamic Lead ID for intake form silently
+      try {
+        generateFreshLeadId(true);
+      } catch (e) {
+        console.warn('generateFreshLeadId warning:', e);
+      }
+
+      // 5. Pre-fetch student directory cache in background
       try {
         const stRes = await fetch('/api/v1/students', { headers: getAuthHeaders() });
         if (stRes.ok) {
-          const students = await stRes.json();
-          cachedStudents = students;
-          if (students.length > 0) {
-            currentStudentId = students[0].id;
-            await loadStudentDetails(currentStudentId);
+          cachedStudents = await stRes.json();
+          if (cachedStudents.length > 0) {
+            currentStudentId = cachedStudents[0].id;
           }
         }
       } catch (e) {
