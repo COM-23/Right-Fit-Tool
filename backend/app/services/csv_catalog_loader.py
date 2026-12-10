@@ -1,4 +1,5 @@
 import csv
+import gzip
 import json
 import os
 import re
@@ -21,6 +22,7 @@ class CSVCatalogLoader:
 
     BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
     CACHE_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/csv_catalog_cache.json"))
+    CACHE_FILE_GZ = CACHE_FILE + ".gz"
 
     QS_FILE = os.path.join(BASE_DIR, "QS_World_Universities_And_Courses_Complete.csv")
     EDVOY_FILE = os.path.join(BASE_DIR, "edvoy data.csv")
@@ -245,20 +247,24 @@ class CSVCatalogLoader:
         Loads the normalized university and course catalog from the 3 CSV files.
         Uses cached JSON if available and up-to-date.
         """
-        if not force_refresh and os.path.exists(cls.CACHE_FILE):
-            try:
-                cache_mtime = os.path.getmtime(cls.CACHE_FILE)
-                csv_mtimes = [
-                    os.path.getmtime(p) for p in [cls.QS_FILE, cls.EDVOY_FILE, cls.SIUK_FILE] if os.path.exists(p)
-                ]
-                if csv_mtimes and cache_mtime > max(csv_mtimes):
-                    with open(cls.CACHE_FILE, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    if data and len(data) > 0:
-                        print(f"[CSV_CATALOG] Loaded {len(data)} universities from cache.", flush=True)
-                        return data
-            except Exception as e:
-                print(f"[CSV_CATALOG] Cache read error, rebuilding: {e}", flush=True)
+        if not force_refresh:
+            csv_mtimes = [
+                os.path.getmtime(p) for p in [cls.QS_FILE, cls.EDVOY_FILE, cls.SIUK_FILE] if os.path.exists(p)
+            ]
+            for cache_path, is_gz in [(cls.CACHE_FILE, False), (cls.CACHE_FILE_GZ, True)]:
+                if not os.path.exists(cache_path):
+                    continue
+                try:
+                    cache_mtime = os.path.getmtime(cache_path)
+                    if not csv_mtimes or cache_mtime > max(csv_mtimes):
+                        opener = gzip.open if is_gz else open
+                        with opener(cache_path, "rt", encoding="utf-8") as f:
+                            data = json.load(f)
+                        if data and len(data) > 0:
+                            print(f"[CSV_CATALOG] Loaded {len(data)} universities from cache.", flush=True)
+                            return data
+                except Exception as e:
+                    print(f"[CSV_CATALOG] Cache read error ({cache_path}), continuing: {e}", flush=True)
 
         print("[CSV_CATALOG] Parsing 3 CSV datasets into verified catalog...", flush=True)
         unis: Dict[str, Dict[str, Any]] = {}
