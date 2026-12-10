@@ -10740,10 +10740,31 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   } catch (err) { }
 
-  // Restore saved sidebar collapse state
+  // Restore saved sidebar collapse state & adapt cleanly on window resize (Chrome/Brave/Safari)
   try {
-    if (localStorage.getItem('lo_sidebar_collapsed') === '1') {
-      toggleSidebar(true);
+    const syncResponsiveSidebar = () => {
+      if (window.innerWidth < 1024) {
+        toggleSidebar(true);
+      } else {
+        toggleSidebar(localStorage.getItem('lo_sidebar_collapsed') === '1');
+      }
+    };
+    syncResponsiveSidebar();
+    if (!window._loResizeBound) {
+      window._loResizeBound = true;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth < 1024) {
+          const aside = document.getElementById('app-sidebar');
+          if (aside && !aside.classList.contains('sidebar-collapsed')) {
+            aside.classList.add('sidebar-collapsed');
+          }
+        } else {
+          const aside = document.getElementById('app-sidebar');
+          if (aside && localStorage.getItem('lo_sidebar_collapsed') !== '1') {
+            aside.classList.remove('sidebar-collapsed');
+          }
+        }
+      });
     }
   } catch (e) { }
 

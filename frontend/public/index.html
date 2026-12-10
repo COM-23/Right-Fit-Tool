@@ -59,11 +59,49 @@
       font-size: 11.5px !important;
     }
 
+    html,
     body {
       background-color: #F3EAE3;
       color: #1C1917;
       font-family: 'Plus Jakarta Sans', sans-serif;
+      max-width: 100%;
       overflow-x: hidden;
+    }
+
+    #main-content-wrapper {
+      flex: 1 1 0%;
+      min-width: 0;
+      width: 100%;
+    }
+
+    #app-sidebar {
+      transition: transform 0.24s ease, width 0.24s ease, min-width 0.24s ease;
+    }
+
+    #app-sidebar.sidebar-collapsed {
+      width: 0 !important;
+      min-width: 0 !important;
+      border-right-width: 0 !important;
+      overflow: hidden !important;
+    }
+
+    @media (max-width: 1023px) {
+      #app-sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 60;
+        width: 260px !important;
+        min-width: 260px !important;
+        transform: translateX(0);
+      }
+
+      #app-sidebar.sidebar-collapsed {
+        width: 260px !important;
+        min-width: 260px !important;
+        transform: translateX(-100%);
+      }
     }
 
     .lo-card {
@@ -664,11 +702,20 @@
 
     <!-- Top Sticky Bar (Clean & Uncluttered) -->
     <header
-      class="bg-white/95 backdrop-blur-md border-b border-[#E5DCD4] sticky top-0 z-30 px-6 py-3.5 flex items-center justify-between flex-wrap gap-3">
-      <div>
-        <h1 id="topbar-title" class="text-base font-black text-stone-900 tracking-tight">Home</h1>
-        <p id="topbar-subtitle" class="text-xs text-stone-500 font-medium">Find matching colleges abroad in simple steps
-        </p>
+      class="bg-white/95 backdrop-blur-md border-b border-[#E5DCD4] sticky top-0 z-30 px-4 sm:px-6 py-3.5 flex items-center justify-between flex-wrap gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" id="btn-toggle-sidebar" onclick="toggleSidebar()"
+          class="w-9 h-9 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:bg-[#FFF2EB] hover:border-[#FC7133]/50 text-stone-700 flex items-center justify-center cursor-pointer shrink-0 transition"
+          title="Toggle Menu" aria-expanded="true">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+        </button>
+        <div class="min-w-0">
+          <h1 id="topbar-title" class="text-base font-black text-stone-900 tracking-tight truncate">Home</h1>
+          <p id="topbar-subtitle" class="text-xs text-stone-500 font-medium truncate">Find matching colleges abroad in simple steps
+          </p>
+        </div>
       </div>
 
       <div class="flex items-center space-x-2.5">
