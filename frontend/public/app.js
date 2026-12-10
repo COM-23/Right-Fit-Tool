@@ -321,8 +321,12 @@ async function handleLoginSubmit(event) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: identifier, email: identifier, password })
     });
-    const data = await res.json().catch(() => ({}));
+    const contentType = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+    const data = contentType.includes('application/json') ? await res.json().catch(() => ({})) : {};
     if (!res.ok) {
+      if (res.status === 404 || res.status >= 500 || !contentType.includes('application/json')) {
+        throw new Error(`Backend API not connected (HTTP ${res.status}). On Netlify, host the Python backend and configure /api/* in netlify.toml.`);
+      }
       throw new Error(data.detail || 'Invalid username/email or password.');
     }
     authToken = data.access_token;
