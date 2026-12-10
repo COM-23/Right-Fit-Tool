@@ -230,23 +230,130 @@ function showToast(title, msg, type = 'success') {
   }, 3500);
 }
 
-// Auto-login
+function showLoginGate(show) {
+  const gate = document.getElementById('auth-login-gate');
+  if (gate) gate.classList.toggle('hidden', !show);
+}
+
+async function updateLoggedOutGitVersion() {
+  const el = document.getElementById('logged-out-git-version');
+  if (!el) return;
+  const verShort = (window.APP_CLIENT_VERSION || 'v83').split('-').pop() || 'v83';
+  try {
+    const res = await fetch('/api/v1/ai/status');
+    if (res.ok) {
+      const data = await res.json();
+      const sha = data.git_version || '01fa82e';
+      el.innerText = `${verShort} • Git ${sha}`;
+      return;
+    }
+  } catch (_) { }
+  el.innerText = `${verShort} • Git 01fa82e`;
+}
+
+function applyLoggedInUserUI(user) {
+  if (!user) return;
+  const name = user.full_name || user.email || 'Counselor';
+  const role = user.role || 'COUNSELLOR';
+  const initials = name.split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase() || 'CO';
+  const nameEl = document.getElementById('sidebar-counsellor-name');
+  const roleEl = document.getElementById('sidebar-counsellor-role');
+  const avatarEl = document.getElementById('sidebar-user-avatar');
+  const emailEl = document.getElementById('prof-email');
+  if (nameEl) nameEl.innerText = name;
+  if (roleEl) roleEl.innerText = role;
+  if (avatarEl) avatarEl.innerText = initials;
+  if (emailEl && user.email) emailEl.value = user.email;
+}
+
 async function initAuth() {
+  const savedToken = localStorage.getItem('lo_token') || authToken || '';
+  if (!savedToken) {
+    authToken = null;
+    showLoginGate(true);
+    updateLoggedOutGitVersion();
+    return false;
+  }
+  try {
+    const res = await fetch('/api/v1/auth/me', {
+      headers: { 'Authorization': `Bearer ${savedToken}` }
+    });
+    if (res.ok) {
+      const user = await res.json();
+      authToken = savedToken;
+      localStorage.setItem('lo_token', authToken);
+      applyLoggedInUserUI(user);
+      showLoginGate(false);
+      return true;
+    }
+  } catch (e) {
+    console.warn('Auth session check:', e);
+  }
+  authToken = null;
+  localStorage.removeItem('lo_token');
+  showLoginGate(true);
+  updateLoggedOutGitVersion();
+  return false;
+}
+
+async function handleLoginSubmit(event) {
+  if (event) event.preventDefault();
+  const userInp = document.getElementById('login-username');
+  const pwdInp = document.getElementById('login-password');
+  const errBox = document.getElementById('login-error-box');
+  const btn = document.getElementById('btn-login-submit');
+
+  const identifier = (userInp?.value || '').trim();
+  const password = pwdInp?.value || '';
+  if (errBox) errBox.classList.add('hidden');
+  if (!identifier || !password) {
+    if (errBox) {
+      errBox.innerText = 'Please enter both username/email and password.';
+      errBox.classList.remove('hidden');
+    }
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.innerText = 'Signing In...'; }
   try {
     const res = await fetch('/api/v1/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'counsellor@learnoverseas.com', password: 'LearnOverseas2026!' })
+      body: JSON.stringify({ username: identifier, email: identifier, password })
     });
-    if (res.ok) {
-      const data = await res.json();
-      authToken = data.access_token;
-      localStorage.setItem('lo_token', authToken);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || 'Invalid username/email or password.');
     }
-  } catch (e) {
-    console.warn('Auth auto-login:', e);
+    authToken = data.access_token;
+    localStorage.setItem('lo_token', authToken);
+    applyLoggedInUserUI({ full_name: data.full_name, role: data.role, email: data.email || identifier });
+    if (pwdInp) pwdInp.value = '';
+    showLoginGate(false);
+    await hydrateAuthenticatedWorkspace();
+    showToast('Signed In', `Welcome back, ${data.full_name || identifier}.`, 'success');
+  } catch (err) {
+    if (errBox) {
+      errBox.innerText = err.message || 'Sign in failed.';
+      errBox.classList.remove('hidden');
+    }
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Sign In'; }
   }
 }
+window.handleLoginSubmit = handleLoginSubmit;
+
+function logoutUser() {
+  authToken = null;
+  localStorage.removeItem('lo_token');
+  const pwdInp = document.getElementById('login-password');
+  if (pwdInp) pwdInp.value = '';
+  const errBox = document.getElementById('login-error-box');
+  if (errBox) errBox.classList.add('hidden');
+  showLoginGate(true);
+  updateLoggedOutGitVersion();
+}
+window.logoutUser = logoutUser;
 
 function getAuthHeaders() {
   return {
@@ -10180,7 +10287,7 @@ function openAiSettingsFromHeader() {
   testAiEngineConnection(false);
 }
 
-window.APP_CLIENT_VERSION = '2026-12-07-simple-ui-v82';
+window.APP_CLIENT_VERSION = '2026-12-07-simple-ui-v83';
 
 async function checkAiServerStatus(showToastNotice = false) {
   const pill = document.getElementById('ai-server-status-pill');
@@ -10636,28 +10743,28 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   } catch (e) { }
 
-  // 1. Activate Dashboard View immediately so layout & navigation are instantly interactive
+  // 1. Activate Dashboard View immediately so layout & navigation are ready
   try {
     switchNavView('dashboard');
   } catch (err) {
     console.warn('Initial switchNavView warning:', err);
   }
 
-  // 2. Authenticate
+  // 2. Require valid session; only hydrate workspace if authenticated
+  let isAuthed = false;
   try {
-    await initAuth();
+    isAuthed = await initAuth();
   } catch (err) {
     console.warn('initAuth warning:', err);
   }
 
-  // Initialize AI host switcher UI immediately from saved settings
-  try {
-    await loadAiSettings();
-  } catch (err) {
-    console.warn('loadAiSettings warning:', err);
+  if (isAuthed) {
+    await hydrateAuthenticatedWorkspace();
   }
+});
 
-  // 3. Hydrate dynamic subsystems independently
+async function hydrateAuthenticatedWorkspace() {
+  try { await loadAiSettings(); } catch (err) { console.warn('loadAiSettings warning:', err); }
   try { await loadCountriesCatalog(); } catch (e) { console.warn('loadCountriesCatalog warning:', e); }
   try { await loadLiveFxRates(false); } catch (e) { console.warn('loadLiveFxRates warning:', e); }
   try { await loadUserProfile(); } catch (e) { console.warn('loadUserProfile warning:', e); }
@@ -10668,37 +10775,19 @@ window.addEventListener('DOMContentLoaded', async () => {
   try { await loadSupportSettings(); } catch (e) { console.warn('loadSupportSettings warning:', e); }
   try { await loadRbacMatrix(); } catch (e) { console.warn('loadRbacMatrix warning:', e); }
   try { await loadSecuritySettings(); } catch (e) { console.warn('loadSecuritySettings warning:', e); }
-
-  // Populate 20-Stage Dynamic Roadmap protocols immediately so Drawer 4 is populated on startup
-  try {
-    if (typeof renderRoadmap === 'function') renderRoadmap(true);
-  } catch (e) {
-    console.warn('renderRoadmap error:', e);
-  }
-
-  // 4. Live check and ping of configured Ollama AI Server
+  try { if (typeof renderRoadmap === 'function') renderRoadmap(true); } catch (e) { console.warn('renderRoadmap error:', e); }
   try {
     await checkAiServerStatus(false);
-    setInterval(() => checkAiServerStatus(false), 30000);
-  } catch (e) {
-    console.warn('AI status check warning:', e);
-  }
-
-  // 5. Pre-generate dynamic Lead ID for intake form silently & ensure form starts 100% blank
+    if (!window._aiStatusTimer) {
+      window._aiStatusTimer = setInterval(() => checkAiServerStatus(false), 30000);
+    }
+  } catch (e) { console.warn('AI status check warning:', e); }
   try {
     resetConsultationForm();
     resetDossierToPending();
-  } catch (e) {
-    console.warn('resetConsultationForm on init warning:', e);
-  }
-
-  // 6. Pre-fetch student directory cache in background
+  } catch (e) { console.warn('resetConsultationForm on init warning:', e); }
   try {
     const stRes = await fetch('/api/v1/students', { headers: getAuthHeaders() });
-    if (stRes.ok) {
-      cachedStudents = await stRes.json();
-    }
-  } catch (e) {
-    console.warn('Initial student lookup:', e);
-  }
-});
+    if (stRes.ok) cachedStudents = await stRes.json();
+  } catch (e) { console.warn('Initial student lookup:', e); }
+}

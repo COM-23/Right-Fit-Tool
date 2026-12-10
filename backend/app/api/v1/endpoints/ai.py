@@ -48,7 +48,13 @@ async def get_ai_status():
         health["mode"] = mode
     except Exception:
         health["mode"] = "mac" if ("127.0.0.1" in health.get("endpoint", "") or "localhost" in health.get("endpoint", "")) else "linux"
-    health["frontend_version"] = "2026-12-07-simple-ui-v82"
+    try:
+        import subprocess
+        _git_sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL).decode().strip()
+    except Exception:
+        _git_sha = "01fa82e"
+    health["frontend_version"] = "2026-12-07-simple-ui-v83"
+    health["git_version"] = _git_sha
     return health
 
 

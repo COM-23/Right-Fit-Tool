@@ -3,7 +3,7 @@ from typing import Any, Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -15,7 +15,8 @@ router = APIRouter()
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: Optional[str] = None
+    username: Optional[str] = None
     password: str
 
 
@@ -32,6 +33,7 @@ class TokenResponse(BaseModel):
     role: str
     user_id: str
     full_name: str
+    email: str
 
 
 class UserResponse(BaseModel):
@@ -67,12 +69,26 @@ async def register_user(request: RegisterRequest, db: AsyncSession = Depends(get
 
 @router.post("/login", response_model=TokenResponse)
 async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
-    query = await db.execute(select(User).where(User.email == request.email))
+    identifier = (request.username or request.email or "").strip().lower()
+    if not identifier:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Username or email is required."
+        )
+    query = await db.execute(select(User).where(func.lower(User.email) == identifier))
     user = query.scalars().first()
+    if not user and "@" not in identifier:
+        q2 = await db.execute(
+            select(User).where(
+                (func.lower(User.email).like(f"{identifier}@%"))
+                | (func.lower(User.full_name) == identifier)
+            )
+        )
+        user = q2.scalars().first()
     if not user or not verify_password(request.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password."
+            detail="Incorrect username/email or password."
         )
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Inactive account.")
@@ -82,7 +98,8 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
         access_token=token,
         role=user.role,
         user_id=user.id,
-        full_name=user.full_name
+        full_name=user.full_name,
+        email=user.email
     )
 
 
