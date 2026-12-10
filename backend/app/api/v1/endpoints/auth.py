@@ -39,6 +39,8 @@ class UserResponse(BaseModel):
     email: str
     full_name: str
     role: str
+    phone: Optional[str] = None
+    branch: Optional[str] = None
     is_active: bool
 
 
@@ -116,6 +118,8 @@ async def update_profile(
         current_user.email = payload.email
 
     current_user.full_name = payload.full_name
+    if payload.phone is not None:
+        current_user.phone = payload.phone
     await db.commit()
     await db.refresh(current_user)
     return {
@@ -125,7 +129,9 @@ async def update_profile(
             "id": current_user.id,
             "full_name": current_user.full_name,
             "email": current_user.email,
-            "role": current_user.role
+            "role": current_user.role,
+            "phone": current_user.phone,
+            "branch": current_user.branch
         }
     }
 
@@ -164,6 +170,8 @@ class UserDetailResponse(BaseModel):
     email: str
     full_name: str
     role: str
+    phone: Optional[str] = None
+    branch: Optional[str] = None
     is_active: bool
     created_at: Optional[datetime] = None
 

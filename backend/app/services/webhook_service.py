@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 
 from app.core.security import verify_superleap_signature, calculate_payload_hash
 from app.models.webhook import WebhookEvent
+from app.models.recommendation import Recommendation
 from app.models.student import (
     Student,
     StudentAcademics,
@@ -154,6 +155,18 @@ class WebhookService:
             except ValueError:
                 dob = None
 
+        passport_exp = None
+        if getattr(payload.student, "passport_expiry", None):
+            try:
+                passport_exp = datetime.strptime(payload.student.passport_expiry, "%Y-%m-%d").date()
+            except ValueError:
+                passport_exp = None
+        marital_status = (getattr(payload.student, "marital_status", None) or "SINGLE").strip().upper()[:30]
+        passport_status = (getattr(payload.student, "passport_status", None) or "UNKNOWN").strip().upper()[:30]
+        passport_validity = (getattr(payload.student, "passport_validity", None) or None)
+        if passport_validity:
+            passport_validity = str(passport_validity).strip().upper()[:40]
+
         if not student:
             student = Student(
                 crm_lead_id=payload.crm_lead_id,
@@ -164,6 +177,10 @@ class WebhookService:
                 date_of_birth=dob,
                 nationality=payload.student.nationality,
                 current_city=payload.student.current_city,
+                marital_status=marital_status,
+                passport_status=passport_status,
+                passport_validity=passport_validity,
+                passport_expiry=passport_exp,
                 status="INTAKE_RECEIVED",
                 consent_recorded=payload.dpdp_consent.consent_given if payload.dpdp_consent else True
             )
@@ -173,10 +190,14 @@ class WebhookService:
             student.first_name = payload.student.first_name
             student.last_name = payload.student.last_name
             student.email = payload.student.email
+            student.marital_status = marital_status
             student.phone = payload.student.phone
             student.date_of_birth = dob
             student.nationality = payload.student.nationality
             student.current_city = payload.student.current_city
+            student.passport_status = passport_status
+            student.passport_validity = passport_validity
+            student.passport_expiry = passport_exp
             student.status = "INTAKE_RECEIVED"
             await db.flush()
 
@@ -302,6 +323,16 @@ class WebhookService:
             financials.financial_sponsor = payload.financials.financial_sponsor
             financials.sponsorship_capacity_inr = payload.financials.sponsorship_capacity_inr
             financials.has_property_collateral = payload.financials.has_property_collateral
+
+        # Clear unapproved cached recommendations when profile is updated so matches always reflect new choices
+        stale_recs = await db.execute(
+            select(Recommendation).where(
+                Recommendation.student_id == student.id,
+                Recommendation.is_counsellor_approved == False,
+            )
+        )
+        for old_rec in stale_recs.scalars().all():
+            await db.delete(old_rec)
 
         await db.flush()
         return student

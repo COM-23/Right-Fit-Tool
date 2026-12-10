@@ -21,6 +21,10 @@ class CounsellorAssessment(Base):
     opportunities_analysis = Column(JSON, default=list)
     risks_analysis = Column(JSON, default=list)
     counsellor_next_steps = Column(JSON, default=list)
+    university_matches_analysis = Column(JSON, nullable=True)
+    financial_analysis = Column(JSON, nullable=True)
+    roadmap_analysis = Column(JSON, nullable=True)
+    ai_model = Column(String(100), nullable=True)
     approval_status = Column(String(50), default="PENDING_REVIEW")  # PENDING_REVIEW, APPROVED, REVISION_REQUESTED
     counsellor_notes = Column(Text, nullable=True)
     signed_off_at = Column(DateTime, nullable=True)

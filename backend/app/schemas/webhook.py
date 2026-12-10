@@ -19,6 +19,10 @@ class StudentPersonalPayload(BaseModel):
     date_of_birth: Optional[str] = None
     nationality: str = "Indian"
     current_city: Optional[str] = None
+    marital_status: Optional[str] = "SINGLE"
+    passport_status: Optional[str] = "UNKNOWN"
+    passport_validity: Optional[str] = None
+    passport_expiry: Optional[str] = None
 
 
 class SuperleapWebhookPayload(BaseModel):

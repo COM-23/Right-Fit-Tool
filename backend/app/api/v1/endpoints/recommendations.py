@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -7,12 +7,48 @@ from sqlalchemy.orm import selectinload
 from app.core.database import get_db
 from app.api.deps import get_current_user, require_roles
 from app.models.user import User
+from app.models.student import Student
 from app.models.recommendation import Recommendation
 from app.models.university import Course, University
 from app.services.recommendation_service import RecommendationService
+from app.services.eligibility_engine import EligibilityEngine
+from app.services.application_fee_service import ApplicationFeeService
+from app.services.accommodation_service import AccommodationService
 from app.schemas.recommendation import RecommendationResponse, RecommendationOverrideRequest
+from app.schemas.student import StudentProfilePatch
 
 router = APIRouter()
+
+
+@router.get(
+    "/destinations/{student_id}",
+    summary="Get Autonomous AI Destination Suitability Ranking for Student"
+)
+async def get_student_destinations(
+    student_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    query = await db.execute(
+        select(Student)
+        .options(
+            selectinload(Student.academics),
+            selectinload(Student.examinations),
+            selectinload(Student.preferences),
+            selectinload(Student.financials)
+        )
+        .where(Student.id == student_id)
+    )
+    student = query.scalars().first()
+    if not student:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
+    
+    suitability = EligibilityEngine.evaluate_country_suitability(student)
+    return {
+        "student_id": student.id,
+        "lead_id": student.crm_lead_id,
+        "destinations": suitability
+    }
 
 
 @router.post(
@@ -35,10 +71,16 @@ async def generate_recommendations(
 @router.get(
     "/student/{student_id}",
     response_model=List[RecommendationResponse],
-    summary="Get Recommendations for Student"
+    summary="Get Recommendations for Student with AI Ranking & Top-K Pagination"
 )
 async def get_student_recommendations(
     student_id: str,
+    country: Optional[str] = None,
+    tier: Optional[str] = None,
+    limit: Optional[int] = None,
+    offset: int = 0,
+    top_k_per_country: Optional[int] = None,
+    search: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -50,41 +92,104 @@ async def get_student_recommendations(
         )
         .where(Recommendation.student_id == student_id)
     )
-    records = query.scalars().all()
+    records = list(query.scalars().all())
+
+    if not records:
+        try:
+            await RecommendationService.generate_recommendations_for_student(student_id, db)
+            query = await db.execute(
+                select(Recommendation)
+                .options(
+                    selectinload(Recommendation.course).selectinload(Course.university),
+                    selectinload(Recommendation.improvements)
+                )
+                .where(Recommendation.student_id == student_id)
+            )
+            records = list(query.scalars().all())
+        except Exception:
+            pass
     
     # If student is viewing, filter only counsellor approved recommendations
     if current_user.role == "STUDENT":
         records = [r for r in records if r.is_counsellor_approved]
 
-    living_map_inr = {
-        "United Kingdom": 1400000.0 if "London" in uni.city else 1150000.0,
-        "United States": 1450000.0,
-        "Germany": 1080000.0,
-        "Ireland": 1250000.0,
-        "Canada": 1300000.0,
-        "Australia": 1650000.0
-    }
-    living_map_local = {
-        "United Kingdom": 12006.0 if "London" in uni.city else 9207.0,
-        "United States": 17000.0,
-        "Germany": 11904.0,
-        "Ireland": 10000.0,
-        "Canada": 20635.0,
-        "Australia": 29710.0
-    }
+    # Country filter
+    if country and country.lower() != "all":
+        records = [r for r in records if r.course.university.country.lower() == country.lower()]
+
+    # Tier filter
+    if tier and tier.upper() != "ALL":
+        t_up = tier.upper()
+        if t_up == "REACH":
+            records = [r for r in records if r.category in {"REACH", "COMPETITIVE"}]
+        else:
+            records = [r for r in records if r.category == t_up]
+
+    # Keyword Search filter
+    if search:
+        s = search.lower().strip()
+        records = [
+            r for r in records
+            if s in r.course.course_name.lower() or s in r.course.university.name.lower() or s in (r.course.university.city or "").lower() or s in r.course.university.country.lower()
+        ]
+
+    # Deduplicate: Strictly 1 distinct best course per university (Zero Course Duplication)
+    unique_records = []
+    seen_unis = set()
+    for r in records:
+        u_name = r.course.university.name.lower().strip()
+        if u_name not in seen_unis:
+            seen_unis.add(u_name)
+            unique_records.append(r)
+    records = unique_records
+
     visa_map = {
         "United Kingdom": "2-Year Graduate Route (Unsponsored Post-Study Work)",
         "Germany": "18-Month Jobseeker Residence Permit (§20 AufenthG)",
         "United States": "3-Year STEM OPT Extension (F-1 Post-Graduation)",
         "Ireland": "2-Year Third Level Graduate Scheme (Stamp 1G)",
         "Canada": "Up to 3-Year Post-Graduation Work Permit (PGWP)",
-        "Australia": "2 to 4-Year Temporary Graduate Visa (Subclass 485)"
+        "Australia": "2 to 4-Year Temporary Graduate Visa (Subclass 485)",
+        "United Arab Emirates": "2 to 5-Year UAE Golden / Student Residence Visa"
     }
 
     response = []
     for r in records:
         course = r.course
         uni = course.university
+        app_fee_info = ApplicationFeeService.get_fee_for_university(uni.name, uni.country, course.course_name)
+        acc_info = AccommodationService.get_live_accommodation_benchmark(
+            country=uni.country,
+            city=uni.city or "Central",
+            university_name=uni.name
+        )
+
+        uni_city = uni.city or ""
+        if uni.country == "United Kingdom":
+            est_living_inr = 1400000.0 if "London" in uni_city else 1150000.0
+            est_living_local = 12006.0 if "London" in uni_city else 9207.0
+        elif uni.country == "United States":
+            est_living_inr = 1450000.0
+            est_living_local = 17000.0
+        elif uni.country == "Germany":
+            est_living_inr = 1080000.0
+            est_living_local = 11904.0
+        elif uni.country == "Ireland":
+            est_living_inr = 1250000.0
+            est_living_local = 10000.0
+        elif uni.country == "Canada":
+            est_living_inr = 1300000.0
+            est_living_local = 20635.0
+        elif uni.country == "Australia":
+            est_living_inr = 1650000.0
+            est_living_local = 29710.0
+        elif uni.country == "United Arab Emirates":
+            est_living_inr = 950000.0
+            est_living_local = 38000.0
+        else:
+            est_living_inr = float(acc_info.get("total_living_annual_inr") or 1200000.0)
+            est_living_local = float(acc_info.get("total_living_annual_local") or 12000.0)
+
         response.append(RecommendationResponse(
             id=r.id,
             student_id=r.student_id,
@@ -122,9 +227,15 @@ async def get_student_recommendations(
             source_url=course.source_url,
             confidence_level=course.confidence_level,
             duration_months=course.duration_months or 12,
-            estimated_living_cost_inr=living_map_inr.get(uni.country, 1200000.0),
-            estimated_living_cost_local=living_map_local.get(uni.country, 12000.0),
+            estimated_living_cost_inr=est_living_inr,
+            estimated_living_cost_local=est_living_local,
             initial_deposit_required=course.initial_deposit_required or 0.0,
+            housing_model=acc_info.get("housing_model"),
+            monthly_accommodation_inr=acc_info.get("monthly_range_inr"),
+            annual_accommodation_fee_inr=acc_info.get("annual_accommodation_inr"),
+            annual_accommodation_fee_local=acc_info.get("annual_accommodation_local"),
+            visa_housing_requirement=acc_info.get("visa_housing_requirement"),
+            live_exchange_rate=acc_info.get("live_fx_rate_to_inr"),
             min_ug_percentage=course.min_ug_percentage or 65.0,
             min_ielts_overall=course.min_ielts_overall or 6.5,
             min_ielts_subscore=course.min_ielts_subscore or 6.0,
@@ -132,17 +243,66 @@ async def get_student_recommendations(
             min_pte_overall=course.min_pte_overall or 65,
             gre_required=course.gre_required or False,
             min_gre_quant=course.min_gre_quant,
-            max_backlogs_allowed=course.max_backlogs_allowed or 10,
+            max_backlogs_allowed=course.max_backlogs_allowed if course.max_backlogs_allowed is not None else 10,
             work_experience_min_months=course.work_experience_min_months or 0,
             accreditations=uni.accreditations or [],
             campus_setting=uni.campus_setting or "URBAN",
             official_website=uni.official_website or "",
             post_study_work_visa=visa_map.get(uni.country, "Post-Study Work Permit Available"),
+            application_fee_local=app_fee_info["amount_local"],
+            application_fee_inr=app_fee_info["amount_inr"],
+            application_fee_currency=app_fee_info["currency"],
+            application_fee_display=app_fee_info["display"],
+            application_fee_waiver=app_fee_info["waiver_status"],
+            application_fee_source=app_fee_info["source"],
+            application_fee_google_url=app_fee_info["google_search_url"],
             is_counsellor_approved=r.is_counsellor_approved,
             counsellor_override_reason=r.counsellor_override_reason,
             created_at=r.created_at
         ))
+
+    category_order = {
+        "SAFE": 1,
+        "MODERATE": 2,
+        "REACH": 3,
+        "COMPETITIVE": 3,
+        "AMBITIOUS": 4,
+        "POTENTIALLY_ELIGIBLE": 5,
+        "INELIGIBLE": 6
+    }
+    response.sort(key=lambda x: (category_order.get(x.category, 99), -x.matching_score))
+
+    # Top-K per country
+    if top_k_per_country and top_k_per_country > 0:
+        by_country = {}
+        for rec in response:
+            by_country.setdefault(rec.country, []).append(rec)
+        grouped_response = []
+        for c, recs_list in by_country.items():
+            grouped_response.extend(recs_list[:top_k_per_country])
+        response = grouped_response
+
+    # Limit and Offset pagination
+    if limit is not None:
+        response = response[offset : offset + limit]
+
     return response
+
+
+@router.post(
+    "/simulate/{student_id}",
+    summary="Simulate Full Catalog Matching without Saving to DB"
+)
+async def simulate_recommendations(
+    student_id: str,
+    payload: StudentProfilePatch,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_roles("COUNSELLOR", "ADMIN", "ADVISOR"))
+):
+    try:
+        return await RecommendationService.simulate_recommendations_for_student(student_id, payload, db)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @router.post(
@@ -172,3 +332,18 @@ async def override_recommendation(
         }
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+
+@router.get(
+    "/application-fee/live",
+    summary="Live Application Fee Lookup Grounded via Google Search"
+)
+async def get_live_application_fee(
+    university: str,
+    country: Optional[str] = "United Kingdom",
+    course: Optional[str] = ""
+):
+    """
+    Returns live application fee data for a university course grounded on official admissions policies and Google search.
+    """
+    return ApplicationFeeService.get_fee_for_university(university, country, course)

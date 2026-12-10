@@ -9,6 +9,8 @@ from app.schemas.financial import (
     LoanOption,
     FinancialFeasibilityReport
 )
+from app.services.currency_service import CurrencyService
+from app.services.accommodation_service import AccommodationService
 
 
 class FinancialEngine:
@@ -77,76 +79,42 @@ class FinancialEngine:
         }
     }
 
-    # Partner Banking Profiles
+    # Official Loan Partners (Loan Vidya Desk)
     BANKING_PARTNERS = [
         {
-            "bank_name": "State Bank of India (Global Ed-Vantage)",
-            "loan_type": "Secured Education Loan",
-            "indicative_interest_rate_percent": 9.15,
-            "interest_type": "Floating (EBLR linked)",
+            "bank_name": "Loan Vidya — Secured Education Loan",
+            "loan_type": "Secured Abroad Education Loan (Property / FD Collateral)",
+            "indicative_interest_rate_percent": 9.25,
+            "interest_type": "Floating (Indicative Partner Desk Rate)",
             "max_loan_amount_inr": 15000000.0,
             "tenure_years": 15,
             "moratorium_months": 18,
             "processing_fee_percent": 0.50,
             "collateral_required": True,
             "required_documentation": [
-                "Property title deeds and municipal tax receipts",
-                "ITR filings of parents / co-applicant (last 3 years)",
+                "Property title deeds / collateral documents",
+                "ITR filings of co-applicant (last 2–3 years)",
                 "Bank statements of co-applicant (last 6 months)",
                 "Student academic marksheets and entrance scores",
                 "University offer letter and fee structure estimate"
             ]
         },
         {
-            "bank_name": "HDFC Credila",
-            "loan_type": "Customised Education Loan (Secured / Unsecured)",
-            "indicative_interest_rate_percent": 11.25,
-            "interest_type": "Floating",
-            "max_loan_amount_inr": 7500000.0,
+            "bank_name": "Loan Vidya — Non-Collateral Education Loan",
+            "loan_type": "Unsecured Abroad Education Loan (Co-Applicant Profile)",
+            "indicative_interest_rate_percent": 10.75,
+            "interest_type": "Floating (Indicative Partner Desk Rate)",
+            "max_loan_amount_inr": 5000000.0,
             "tenure_years": 12,
             "moratorium_months": 12,
             "processing_fee_percent": 1.0,
             "collateral_required": False,
             "required_documentation": [
-                "Salary slips of co-borrower (last 3 months)",
+                "Salary slips / income proof of co-applicant (last 3 months)",
                 "Form 16 and ITR (last 2 years)",
-                "Bank statement showing salary credits (last 6 months)",
-                "KYC documents of student and co-borrower",
-                "Admission letter and cost breakdown"
-            ]
-        },
-        {
-            "bank_name": "Avanse Financial Services",
-            "loan_type": "Unsecured Education Loan",
-            "indicative_interest_rate_percent": 12.50,
-            "interest_type": "Floating",
-            "max_loan_amount_inr": 5000000.0,
-            "tenure_years": 10,
-            "moratorium_months": 6,
-            "processing_fee_percent": 1.25,
-            "collateral_required": False,
-            "required_documentation": [
-                "Co-borrower income documents (ITR + Form 16)",
-                "Electricity bill / proof of residence",
-                "Admission confirmation and I-20 / CAS statement",
-                "Academic transcripts"
-            ]
-        },
-        {
-            "bank_name": "Prodigy Finance",
-            "loan_type": "USD Non-Cosigner / No Collateral Loan",
-            "indicative_interest_rate_percent": 13.20,
-            "interest_type": "Variable (30-day SOFR + margin)",
-            "max_loan_amount_inr": 8000000.0,
-            "tenure_years": 10,
-            "moratorium_months": 6,
-            "processing_fee_percent": 2.5,
-            "collateral_required": False,
-            "required_documentation": [
-                "Valid Indian passport",
-                "Official university acceptance letter",
-                "Credit report (CIBIL / Experian)",
-                "Undergraduate degree certificate and transcripts"
+                "Bank statement showing income credits (last 6 months)",
+                "KYC documents of student and co-applicant",
+                "Admission letter / offer confirmation and fee breakdown"
             ]
         }
     ]
@@ -169,14 +137,20 @@ class FinancialEngine:
     ) -> FinancialFeasibilityReport:
         financials: Optional[StudentFinancials] = student.financials
         country = university.country
-        bench = FinancialEngine.COUNTRY_LIVING_BENCHMARKS.get(country, FinancialEngine.COUNTRY_LIVING_BENCHMARKS["United Kingdom"])
-        fx = bench["fx_rate_inr"]
+        curr = course.tuition_fee_currency or "USD"
+        fx = CurrencyService.get_rate_to_inr(curr)
+        acc = AccommodationService.get_live_accommodation_benchmark(
+            country=country,
+            city=university.city,
+            university_name=university.name
+        )
 
-        # 1. Education Expenses
-        annual_tuition_inr = course.annual_tuition_fee_inr
-        duration_years = max(1.0, course.duration_months / 12.0)
+        # 1. Education Expenses (Calculated dynamically with real-time FX)
+        annual_tuition_inr = CurrencyService.convert(course.annual_tuition_fee, curr, "INR") if course.annual_tuition_fee > 0 else (course.annual_tuition_fee_inr or 0.0)
+        duration_years = max(1.0, (course.duration_months or 12) / 12.0)
         total_course_tuition_inr = round(annual_tuition_inr * duration_years, 2)
-        initial_deposit_inr = round(course.initial_deposit_required * fx, 2)
+        deposit_local = course.initial_deposit_required if course.initial_deposit_required is not None else round(course.annual_tuition_fee * 0.10, 2)
+        initial_deposit_inr = round(CurrencyService.convert(deposit_local, curr, "INR"), 2)
         app_fees_inr = 15000.0
         exam_fees_inr = 25000.0
         cert_fees_inr = 10000.0
@@ -192,20 +166,15 @@ class FinancialEngine:
             subtotal_education_inr=subtotal_edu_inr
         )
 
-        # 2. Living Expenses (Annual)
-        is_london = "London" in university.city and country == "United Kingdom"
-        if is_london:
-            rent_local = bench.get("monthly_rent_inner_london_gbp", 1050.0)
-        else:
-            rent_local = bench.get("monthly_rent_outer_london_gbp", bench.get("monthly_rent_eur", bench.get("monthly_rent_usd", 800.0)))
-        
-        monthly_rent_inr = round(rent_local * fx, 2)
-        annual_rent_inr = round(monthly_rent_inr * 12, 2)
-        food_inr = round(bench.get("food_annual_gbp", bench.get("food_annual_eur", bench.get("food_annual_usd", 2500.0))) * fx, 2)
-        transport_inr = round(bench.get("transport_annual_gbp", bench.get("transport_annual_eur", bench.get("transport_annual_usd", 1000.0))) * fx, 2)
-        utilities_inr = round(bench.get("utilities_annual_gbp", bench.get("utilities_annual_eur", bench.get("utilities_annual_usd", 1000.0))) * fx, 2)
-        health_inr = round(bench.get("health_insurance_annual_gbp", bench.get("health_insurance_annual_eur", bench.get("health_insurance_annual_usd", 1000.0))) * fx, 2)
-        personal_inr = round(bench.get("personal_annual_gbp", bench.get("personal_annual_eur", bench.get("personal_annual_usd", 1500.0))) * fx, 2)
+        # 2. Living Expenses (Annual) - Derived from AccommodationService benchmarks and real forex
+        monthly_rent_inr = acc["monthly_accommodation_inr"]
+        annual_rent_inr = acc["annual_accommodation_inr"]
+        acc_fx = acc["live_fx_rate_to_inr"]
+        food_inr = round(200.0 * 12.0 * acc_fx, 2)
+        transport_inr = round(100.0 * 12.0 * acc_fx, 2)
+        utilities_inr = round(80.0 * 12.0 * acc_fx, 2)
+        health_inr = round(776.0 * fx if country == "United Kingdom" else 1200.0 * acc_fx, 2)
+        personal_inr = round(1500.0 * fx, 2)
         subtotal_living_inr = annual_rent_inr + food_inr + transport_inr + utilities_inr + health_inr + personal_inr
 
         living_exp = LivingExpenses(
@@ -235,6 +204,7 @@ class FinancialEngine:
         family_contribution_inr = financials.total_family_budget_inr if financials else 0.0
         annual_available_inr = financials.annual_budget_inr if financials else 0.0
         has_collateral = financials.has_property_collateral if financials else False
+        effective_budget = max(annual_available_inr, family_contribution_inr)
 
         # Loan requirement
         loan_needed = max(0.0, total_first_year_inr - annual_available_inr)
@@ -244,7 +214,7 @@ class FinancialEngine:
         initial_pre_departure = initial_deposit_inr + travel_exp.subtotal_travel_inr + health_inr + (monthly_rent_inr * 2)
 
         # Determine Feasibility Status
-        if annual_available_inr >= total_first_year_inr:
+        if effective_budget >= total_first_year_inr:
             status = "FULLY_FUNDED"
             notes = "Family budget fully satisfies the estimated year-1 cost of attendance without requiring loans."
             is_feasible = True

@@ -3,7 +3,9 @@ from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
-_DEFAULT_DB_PATH = os.path.join(_BASE_DIR, "backend", "rightfit.db")
+_ROOT_DB_PATH = os.path.join(_BASE_DIR, "rightfit.db")
+_BACKEND_DB_PATH = os.path.join(_BASE_DIR, "backend", "rightfit.db")
+_DEFAULT_DB_PATH = _ROOT_DB_PATH if os.path.exists(_ROOT_DB_PATH) else _BACKEND_DB_PATH
 
 
 class Settings(BaseSettings):
@@ -30,8 +32,10 @@ class Settings(BaseSettings):
     
     # AI Engine Settings
     AI_PROVIDER: str = "deterministic_with_llm_fallback"
-    LLM_API_KEY: str = "mock_or_env_provided_key"
-    LLM_MODEL: str = "fable-5.1"
+    LLM_API_KEY: str = "lo_live_qDYoGoQFKz7bM35ijtVa-9BwznoFZhqO"
+    LLM_MODEL: str = "qwen2.5:3b"
+    OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
+    OLLAMA_MODEL: str = "qwen2.5:3b"
     
     model_config = SettingsConfigDict(case_sensitive=True, env_file=".env")
 

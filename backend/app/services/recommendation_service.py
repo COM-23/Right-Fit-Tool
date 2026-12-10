@@ -1,27 +1,637 @@
+import re
+from types import SimpleNamespace
+from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from sqlalchemy.orm import selectinload
 
 from app.models.student import Student
 from app.models.university import Course, University
 from app.models.recommendation import Recommendation, ProfileImprovement
 from app.models.audit import AuditLog
+from app.schemas.student import StudentProfilePatch, normalize_exam_type
 from app.services.eligibility_engine import EligibilityEngine
-from app.schemas.recommendation import RecommendationResponse, ProfileImprovementItem
+from app.services.application_fee_service import ApplicationFeeService
+from app.services.domain_taxonomy import DomainTaxonomy
 
 
 class RecommendationService:
+    CORE_DESTINATIONS = [
+        "United Kingdom", "Germany", "Ireland",
+        "United States", "Canada", "Australia", "United Arab Emirates"
+    ]
+
+    ANCHOR_INSTITUTIONS = {
+        "Northumbria University", "University of Leeds", "Imperial College London",
+        "University of Oxford", "University of Cambridge", "University of Manchester",
+        "Technical University of Munich", "Ludwig-Maximilians-Universität München",
+        "Trinity College Dublin", "National College of Ireland", "University College Dublin",
+        "University of Windsor", "University of Toronto", "McGill University",
+        "Deakin University", "University of Melbourne", "University of Sydney",
+        "Massachusetts Institute of Technology (MIT)", "Harvard University", "Northeastern University",
+        "Global Banking School Dubai"
+    }
+
+    @classmethod
+    def _calculate_semantic_rank(
+        cls,
+        student: Student,
+        course: Course,
+        university: University,
+        evaluation: Dict[str, Any],
+        pref_countries: List[str],
+        pref_course: str,
+        student_domain_tokens: set
+    ) -> float:
+        """
+        Computes genuine multi-factor Right-Fit alignment score (0 - 100) synthesizing
+        career/program match, academic fit, affordability relative to declared budget + loan,
+        country priority, and institutional tier.
+        """
+        c_name = course.course_name.lower()
+        c_spec = (course.specialisation or "").lower()
+        course_tokens = set(re.findall(r'[a-z]{3,}', f"{c_name} {c_spec}"))
+
+        # 1. Semantic Domain Alignment (0 - 34 pts)
+        semantic_score = 10.0
+        pref_clean = re.sub(
+            r'^(msc|ms|master of science in|master of|mba in|bachelor of science in|bachelor of business administration|bachelor of arts in|bachelor of commerce in|bachelor of|btech in|beng in|meng in)\s+',
+            '',
+            pref_course.lower()
+        ).strip()
+        career_low = (student.preferences.career_objectives or "").lower() if student.preferences else ""
+        intent_text = f"{pref_course.lower()} {career_low}"
+
+        is_actuarial_target = "actuarial" in intent_text
+        is_phd_target = any(k in intent_text for k in ["phd", "ph.d", "doctor of philosophy", "doctorate", "dphil"])
+        is_mcom_target = (not is_phd_target) and any(k in intent_text for k in ["mcom", "m.com", "master of commerce", "bcom", "b.com", "bachelor of commerce", "commerce", "actuarial", "accounting", "accountancy"]) and not ("mba" in pref_course.lower())
+        is_mba_target = (not is_mcom_target) and (not is_phd_target) and (any(k in pref_course.lower() for k in ["mba", "master of business administration", "engineering management", "mim", "master in management"]) or ("mba" in career_low and not is_mcom_target and "bba" not in pref_course.lower() and "bachelor" not in pref_course.lower()))
+        is_cs_target = (not is_phd_target) and any(k in intent_text for k in ["computer science", "computer engineering", "software engineering", "artificial intelligence", "data science", "cybersecurity", "mca", "bca"])
+        is_auto_pref = any(k in pref_course.lower() for k in ["automot", "vehicle", "motorsport"])
+        is_auto_course = any(k in c_name for k in ["automot", "vehicle", "motorsport"])
+        is_bba_pref = any(k in pref_course.lower() for k in ["bba", "business administration", "business management"])
+        is_bba_course = any(k in c_name for k in ["bba", "business administration", "business management", "bachelor of business", "international business"])
+
+        if is_phd_target:
+            if any(k in c_name for k in ["phd", "ph.d", "doctor of", "dphil", "doctorate"]):
+                semantic_score += 20.0
+            topic_tokens = {w for w in student_domain_tokens if w not in {"phd", "doctor", "philosophy", "doctorate", "dphil", "research"}}
+            topic_hits = sum(1 for tok in topic_tokens if tok in course_tokens)
+            semantic_score += min(16.0, topic_hits * 7.0)
+        elif is_mcom_target:
+            if is_actuarial_target and "actuarial" in c_name:
+                semantic_score += 26.0
+            elif any(k in c_name for k in ["master of commerce", "mcom", "m.com", "bachelor of commerce", "bcom", "b.com"]):
+                semantic_score += 26.0
+                if "translation" not in c_name and "engineering science" not in c_name and "information technology" not in c_name:
+                    semantic_score += 2.0
+            elif any(k in c_name for k in ["accounting", "accountancy", "commerce"]):
+                semantic_score += 22.0
+            elif any(k in c_name for k in ["finance", "financial", "risk", "audit", "taxation", "economics", "banking"]):
+                semantic_score += 17.0
+            elif "actuarial" in c_name:
+                semantic_score += 10.0
+            elif any(k in c_name for k in ["management", "business", "mba", "mim"]):
+                semantic_score += 9.0
+            if any(k in c_name for k in ["computer science", "artificial intelligence", "clinical", "digital health", "data analytics", "information science"]):
+                semantic_score -= 10.0
+        elif is_mba_target:
+            wants_exec = any(k in intent_text for k in ["executive", "emba"])
+            if "mba" in c_name or "master of business administration" in c_name:
+                semantic_score += (16.0 if ("executive" in c_name and not wants_exec) else 22.0)
+            elif any(k in c_name for k in ["master in management", "mim", "engineering management"]):
+                semantic_score += 18.0
+            elif any(k in c_name for k in ["management", "business", "international business", "global business"]):
+                semantic_score += 13.0
+            elif any(k in c_name for k in ["finance", "analytics", "information systems"]):
+                semantic_score += 8.0
+            # Boost specific MBA specialization match (e.g. MBA - Tourism, MBA - Accounting, MBA - Finance)
+            spec_hits = sum(1 for tok in (student_domain_tokens - {"mba", "master", "business", "administration"}) if tok in course_tokens)
+            semantic_score += min(10.0, spec_hits * 5.0)
+            if any(k in c_name for k in ["graduate certificate", "diploma", "certificate"]):
+                semantic_score -= 8.0
+        elif is_cs_target:
+            wants_ai = any(k in intent_text for k in ["artificial intelligence", "machine learning", "deep learning"])
+            wants_ds = any(k in intent_text for k in ["data science", "data analytics", "big data"])
+            wants_cyber = any(k in intent_text for k in ["cyber", "infosec", "security"])
+            wants_se = any(k in intent_text for k in ["software engineering", "software development"])
+            wants_cs = any(k in intent_text for k in ["computer science", "computer engineering", "computing", "mca", "bca"])
+
+            if wants_ai and any(k in c_name for k in ["artificial intelligence", "machine learning", "ai)"]):
+                semantic_score += 28.0
+            elif wants_ds and any(k in c_name for k in ["data science", "data analytics"]):
+                semantic_score += 28.0
+            elif wants_cyber and any(k in c_name for k in ["cyber", "security"]):
+                semantic_score += 28.0
+            elif wants_se and any(k in c_name for k in ["software engineering", "software development"]):
+                semantic_score += 28.0
+            elif wants_cs and any(k in c_name for k in ["computer science", "computer engineering", "computing"]):
+                semantic_score += 27.0
+            elif any(k in c_name for k in ["computer science", "computer engineering", "computing", "artificial intelligence", "data science", "cyber"]):
+                semantic_score += 21.0
+            elif any(k in c_name for k in ["software engineering", "software development", "machine learning", "informatics", "information technology"]):
+                semantic_score += 17.0
+            elif any(k in c_name for k in ["data analytics", "information systems", "cloud"]):
+                semantic_score += 13.0
+            if any(k in c_name for k in ["electrical engineering", "electronic engineering", "mechanical", "aerospace", "chemical"]):
+                semantic_score -= 12.0
+        elif is_auto_pref and is_auto_course:
+            semantic_score += 20.0
+        elif is_bba_pref and is_bba_course:
+            semantic_score += 20.0
+        elif pref_clean and pref_clean != "auto" and (pref_clean in c_name or c_name in pref_clean):
+            semantic_score += 20.0
+        elif is_auto_pref and any(k in c_name for k in ["mechanical", "manufacturing", "powertrain"]):
+            semantic_score += 15.0
+        elif student_domain_tokens:
+            generic_words = {"engineering", "science", "studies", "technology", "applied", "advanced", "international", "systems", "management", "master", "bachelor"}
+            specific_tokens = student_domain_tokens - generic_words
+            specific_course_tokens = course_tokens - generic_words
+            overlap = specific_tokens.intersection(specific_course_tokens)
+            if overlap:
+                semantic_score += min(18.0, len(overlap) * 8.0)
+            elif student_domain_tokens.intersection(course_tokens):
+                semantic_score += 6.0
+
+        # 2. Financial Affordability Bonus/Penalty (-8 to +15 pts)
+        fin = student.financials
+        budget = float(fin.total_family_budget_inr or 2500000.0) if fin else 2500000.0
+        has_loan = bool(fin.loan_required) if fin else False
+        has_collat = bool(fin.has_property_collateral) if fin else False
+        effective_budget = budget + ((4500000.0 if has_collat else 3000000.0) if has_loan else 0.0)
+        est_total_cost = float(course.annual_tuition_fee_inr or 0.0) + float(evaluation.get("estimated_living_cost_inr") or 1200000.0)
+        if est_total_cost <= budget:
+            affordability_score = 15.0
+        elif est_total_cost <= effective_budget:
+            affordability_score = 10.0
+        else:
+            affordability_score = 2.0
+
+        # 3. Destination Country Priority (0 - 12 pts)
+        u_country = university.country.lower().strip()
+        if pref_countries:
+            country_score = 12.0 if u_country in pref_countries else 5.0
+        else:
+            country_score = 10.0
+
+        # 4. Institutional Quality / QS Prestige (0 - 10 pts)
+        qs = university.qs_ranking or 800
+        if qs <= 50:
+            prestige_score = 10.0
+        elif qs <= 150:
+            prestige_score = 8.5
+        elif qs <= 300:
+            prestige_score = 7.0
+        elif qs <= 600:
+            prestige_score = 5.5
+        else:
+            prestige_score = 4.0
+
+        # 5. Admissions Probability & Viability (0 - 31 pts)
+        match_score = float(evaluation.get("matching_score", 70.0))
+        cat = evaluation.get("category", "MODERATE")
+        cat_mult = (
+            1.0 if cat == "SAFE"
+            else 0.94 if cat == "MODERATE"
+            else 0.86 if cat in {"REACH", "COMPETITIVE"}
+            else 0.80 if cat == "AMBITIOUS"
+            else 0.72 if cat == "POTENTIALLY_ELIGIBLE"
+            else 0.2
+        )
+        fiduciary_score = (match_score / 100.0) * 31.0 * cat_mult
+
+        composite = semantic_score + affordability_score + country_score + prestige_score + fiduciary_score
+        return round(min(98.5, max(10.0, composite)), 1)
+
+    @staticmethod
+    def _clone_student_with_patch(student: Student, patch: Optional[StudentProfilePatch] = None) -> Any:
+        """Creates detached in-memory copy of student & relations with What-If overrides applied."""
+        acad = student.academics
+        prefs = student.preferences
+        fin = student.financials
+        exams = list(student.examinations or [])
+
+        sim_acad = SimpleNamespace(
+            highest_qualification=getattr(acad, "highest_qualification", "") or "",
+            completion_year=getattr(acad, "completion_year", 2025) or 2025,
+            stream_specialisation=getattr(acad, "stream_specialisation", "") or "",
+            tenth_percentage=getattr(acad, "tenth_percentage", None),
+            twelfth_percentage=getattr(acad, "twelfth_percentage", None),
+            undergraduate_gpa=getattr(acad, "undergraduate_gpa", None),
+            undergraduate_scale=getattr(acad, "undergraduate_scale", 10.0),
+            undergraduate_percentage=getattr(acad, "undergraduate_percentage", None),
+            postgraduate_gpa=getattr(acad, "postgraduate_gpa", None),
+            postgraduate_percentage=getattr(acad, "postgraduate_percentage", None),
+            active_backlogs=getattr(acad, "active_backlogs", 0) or 0,
+            total_backlogs_history=getattr(acad, "total_backlogs_history", 0) or 0,
+            academic_gap_years=getattr(acad, "academic_gap_years", 0.0) or 0.0,
+            gap_explanation=getattr(acad, "gap_explanation", None),
+            work_experience_months=getattr(acad, "work_experience_months", 0) or 0,
+            work_experience_details=getattr(acad, "work_experience_details", None),
+        )
+        sim_prefs = SimpleNamespace(
+            preferred_course=getattr(prefs, "preferred_course", "") or "",
+            preferred_specialisation=getattr(prefs, "preferred_specialisation", None),
+            career_objectives=getattr(prefs, "career_objectives", None),
+            target_intake_season=getattr(prefs, "target_intake_season", "FALL") or "FALL",
+            target_intake_year=getattr(prefs, "target_intake_year", 2026) or 2026,
+            preferred_countries=list(getattr(prefs, "preferred_countries", []) or []),
+            preferred_cities=list(getattr(prefs, "preferred_cities", []) or []),
+            preferred_university_type=getattr(prefs, "preferred_university_type", "ANY") or "ANY",
+            preferred_course_duration=getattr(prefs, "preferred_course_duration", "ANY") or "ANY",
+            part_time_work_required=getattr(prefs, "part_time_work_required", True),
+            post_study_work_priority=getattr(prefs, "post_study_work_priority", "HIGH") or "HIGH",
+        )
+        sim_fin = SimpleNamespace(
+            total_family_budget_inr=float(getattr(fin, "total_family_budget_inr", 2500000.0) or 2500000.0),
+            annual_budget_inr=float(getattr(fin, "annual_budget_inr", 1250000.0) or 1250000.0),
+            loan_required=bool(getattr(fin, "loan_required", False)),
+            loan_amount_needed_inr=float(getattr(fin, "loan_amount_needed_inr", 0.0) or 0.0),
+            loan_eligibility_status=getattr(fin, "loan_eligibility_status", "UNKNOWN") or "UNKNOWN",
+            financial_sponsor=getattr(fin, "financial_sponsor", "PARENTS") or "PARENTS",
+            sponsorship_capacity_inr=float(getattr(fin, "sponsorship_capacity_inr", 0.0) or 0.0),
+            has_property_collateral=bool(getattr(fin, "has_property_collateral", False)),
+        )
+        sim_exams = [
+            SimpleNamespace(
+                exam_type=e.exam_type,
+                status=e.status,
+                exam_date=e.exam_date,
+                overall_score=e.overall_score,
+                score_sub_reading=e.score_sub_reading,
+                score_sub_writing=e.score_sub_writing,
+                score_sub_listening=e.score_sub_listening,
+                score_sub_speaking=e.score_sub_speaking,
+                score_sub_quant=e.score_sub_quant,
+                score_sub_verbal=e.score_sub_verbal,
+                score_sub_awa=e.score_sub_awa,
+            )
+            for e in exams
+        ]
+        sim_student = SimpleNamespace(
+            id=student.id,
+            crm_lead_id=student.crm_lead_id,
+            first_name=student.first_name,
+            last_name=student.last_name,
+            passport_status=getattr(student, "passport_status", "UNKNOWN"),
+            passport_validity=getattr(student, "passport_validity", None),
+            academics=sim_acad,
+            preferences=sim_prefs,
+            financials=sim_fin,
+            examinations=sim_exams,
+        )
+
+        if not patch:
+            return sim_student
+
+        if patch.passport_status is not None:
+            sim_student.passport_status = patch.passport_status
+        if patch.passport_validity is not None:
+            sim_student.passport_validity = patch.passport_validity
+        if patch.tenth_percentage is not None:
+            sim_acad.tenth_percentage = patch.tenth_percentage
+        if patch.twelfth_percentage is not None:
+            sim_acad.twelfth_percentage = patch.twelfth_percentage
+        if patch.undergraduate_percentage is not None:
+            sim_acad.undergraduate_percentage = patch.undergraduate_percentage
+        if patch.active_backlogs is not None:
+            sim_acad.active_backlogs = patch.active_backlogs
+            if sim_acad.total_backlogs_history < patch.active_backlogs:
+                sim_acad.total_backlogs_history = patch.active_backlogs
+        if patch.total_backlogs_history is not None:
+            sim_acad.total_backlogs_history = max(patch.total_backlogs_history, sim_acad.active_backlogs or 0)
+        if patch.academic_gap_years is not None:
+            sim_acad.academic_gap_years = patch.academic_gap_years
+            if patch.academic_gap_years > 0 and not sim_acad.gap_explanation:
+                sim_acad.gap_explanation = "Simulated timeline review"
+        if patch.work_experience_months is not None:
+            sim_acad.work_experience_months = patch.work_experience_months
+        if patch.total_family_budget_inr is not None:
+            sim_fin.total_family_budget_inr = patch.total_family_budget_inr
+            sim_fin.annual_budget_inr = round(patch.total_family_budget_inr / 2.0, 2)
+        if patch.loan_required is not None:
+            sim_fin.loan_required = patch.loan_required
+        if patch.loan_amount_needed_inr is not None:
+            sim_fin.loan_amount_needed_inr = patch.loan_amount_needed_inr
+        if patch.has_property_collateral is not None:
+            sim_fin.has_property_collateral = patch.has_property_collateral
+        if patch.preferred_countries is not None:
+            sim_prefs.preferred_countries = patch.preferred_countries
+        if patch.preferred_course is not None:
+            sim_prefs.preferred_course = patch.preferred_course
+
+        def _upsert_sim_exam(raw_type: Optional[str], score_val: Optional[float], category_set: set):
+            if score_val is None and not raw_type:
+                return
+            ex_type = normalize_exam_type(raw_type or next(iter(category_set)))
+            target = next((x for x in sim_exams if normalize_exam_type(x.exam_type) == ex_type), None)
+            if target is None:
+                target = next((x for x in sim_exams if normalize_exam_type(x.exam_type) in category_set), None)
+            if target is None:
+                target = SimpleNamespace(
+                    exam_type=ex_type, status="COMPLETED", exam_date=None,
+                    overall_score=score_val, score_sub_reading=None, score_sub_writing=None,
+                    score_sub_listening=None, score_sub_speaking=None,
+                    score_sub_quant=None, score_sub_verbal=None, score_sub_awa=None,
+                )
+                sim_exams.append(target)
+            else:
+                target.exam_type = ex_type
+                if score_val is not None:
+                    target.overall_score = score_val
+                    target.status = "COMPLETED" if score_val > 0 else "NOT_ATTEMPTED"
+            if ex_type == "IELTS" and score_val is not None and score_val > 0:
+                min_s = max(5.0, round(score_val - 0.5, 1))
+                target.score_sub_reading = target.score_sub_reading or min_s
+                target.score_sub_writing = target.score_sub_writing or min_s
+                target.score_sub_listening = target.score_sub_listening or score_val
+                target.score_sub_speaking = target.score_sub_speaking or score_val
+            if ex_type == "GRE" and score_val is not None and score_val > 0:
+                target.score_sub_quant = min(170, max(130, int(round(score_val * 0.52))))
+                target.score_sub_verbal = max(130, int(round(score_val - target.score_sub_quant)))
+
+        if patch.english_score is not None or patch.english_exam_type is not None:
+            _upsert_sim_exam(patch.english_exam_type or "IELTS", patch.english_score, {"IELTS", "TOEFL", "PTE", "DUOLINGO"})
+        if patch.aptitude_score is not None:
+            _upsert_sim_exam(patch.aptitude_exam_type or "GRE", patch.aptitude_score, {"GRE", "GMAT", "SAT", "ACT"})
+
+        return sim_student
+
+    @staticmethod
+    async def _compute_ranked_candidates(
+        student: Any,
+        db: AsyncSession
+    ) -> List[Dict[str, Any]]:
+        """Shared deterministic matching + country-balanced 4-tier Top-K selection across SQLite catalog."""
+
+        track = EligibilityEngine._detect_student_track(student)
+        student_pct, _ = EligibilityEngine._effective_score_for_track(student.academics, track)
+
+        pref_countries = [
+            c.lower().strip()
+            for c in (student.preferences.preferred_countries or [])
+            if c and c.upper() not in ["AUTO", "ALL", "GLOBAL"]
+        ] if student.preferences else []
+        pref_course = (student.preferences.preferred_course or "").lower().strip() if student.preferences else ""
+        career_goal = (student.preferences.career_objectives or "").lower().strip() if student.preferences else ""
+        student_stream = (student.academics.stream_specialisation or "").lower().strip() if student.academics else ""
+        student_qual = (student.academics.highest_qualification or "").lower().strip() if student.academics else ""
+
+        target_or_stream = pref_course if (pref_course and pref_course not in {"auto", "best fit"}) else f"{career_goal} {student_stream} {student_qual}"
+        target_signal = f"{pref_course} {career_goal}".strip()
+        student_domain = DomainTaxonomy.classify_student_target(
+            preferred_course=pref_course,
+            career_objectives=career_goal,
+            stream_specialisation=student_stream,
+            track=track,
+        )
+        student_domain_tokens = DomainTaxonomy.extract_specific_tokens(target_or_stream)
+        sql_terms = DomainTaxonomy.sql_terms_for_domain(student_domain)
+
+        # SQL-level filtering by track / degree_level / domain / percentage floor so we never waste 20k slots on wrong domains
+        verified_tiers = ["VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "ESTIMATED_PARTNER_FEE"]
+        stmt = (
+            select(Course)
+            .join(University)
+            .options(selectinload(Course.university))
+            .where(Course.confidence_level.in_(verified_tiers))
+            .where(or_(University.country == "Germany", Course.annual_tuition_fee_inr >= 300000.0))
+        )
+        if track == "CLASS_10":
+            stmt = stmt.where(
+                or_(
+                    Course.course_name.ilike("%foundation%"),
+                    Course.course_name.ilike("%diploma%"),
+                    Course.course_name.ilike("%pathway%"),
+                    Course.degree_level == "UNDERGRADUATE",
+                )
+            )
+        elif track == "PU_12":
+            stmt = stmt.where(Course.degree_level == "UNDERGRADUATE")
+        elif track == "DOCTORATE":
+            stmt = stmt.where(
+                or_(
+                    Course.degree_level == "DOCTORATE",
+                    Course.course_name.ilike("%phd%"),
+                    Course.course_name.ilike("%ph.d%"),
+                    Course.course_name.ilike("%doctor of%"),
+                    Course.course_name.ilike("%doctoral%"),
+                    Course.course_name.ilike("%dphil%"),
+                )
+            )
+        else:
+            stmt = stmt.where(Course.degree_level == "POSTGRADUATE")
+
+        if pref_countries:
+            stmt = stmt.where(func.lower(University.country).in_([c.lower() for c in pref_countries]))
+        else:
+            dest_list = list(RecommendationService.CORE_DESTINATIONS)
+            if student_domain == "MCOM_COMMERCE" and "New Zealand" not in dest_list:
+                dest_list.append("New Zealand")
+            stmt = stmt.where(University.country.in_(dest_list))
+
+        if sql_terms:
+            stmt = stmt.where(or_(*[Course.course_name.ilike(t) for t in sql_terms]))
+
+        if student_pct > 0:
+            stmt = stmt.where(Course.min_ug_percentage <= min(100.0, student_pct + 4.0))
+
+        # Order by best academic fit closeness + QS ranking + tuition friendliness
+        stmt = stmt.order_by(
+            Course.min_ug_percentage.desc(),
+            University.qs_ranking.asc().nullslast(),
+            Course.annual_tuition_fee_inr.asc(),
+        ).limit(20000)
+
+        course_query = await db.execute(stmt)
+        all_courses = course_query.scalars().all()
+
+        # Fallback broader fetch across all 164 countries (preserving domain SQL filter first) if core countries yielded sparse matches
+        if len(all_courses) < 25:
+            fb_stmt = (
+                select(Course)
+                .join(University)
+                .options(selectinload(Course.university))
+                .where(Course.confidence_level.in_(verified_tiers))
+                .where(or_(University.country == "Germany", Course.annual_tuition_fee_inr >= 300000.0))
+            )
+            if track in {"CLASS_10", "PU_12"}:
+                fb_stmt = fb_stmt.where(Course.degree_level == "UNDERGRADUATE")
+            elif track == "DOCTORATE":
+                fb_stmt = fb_stmt.where(
+                    or_(
+                        Course.degree_level == "DOCTORATE",
+                        Course.course_name.ilike("%phd%"),
+                        Course.course_name.ilike("%ph.d%"),
+                        Course.course_name.ilike("%doctor of%"),
+                        Course.course_name.ilike("%doctoral%"),
+                        Course.course_name.ilike("%dphil%"),
+                    )
+                )
+            else:
+                fb_stmt = fb_stmt.where(Course.degree_level == "POSTGRADUATE")
+            if sql_terms:
+                fb_stmt = fb_stmt.where(or_(*[Course.course_name.ilike(t) for t in sql_terms]))
+            if student_pct > 0:
+                fb_stmt = fb_stmt.where(Course.min_ug_percentage <= min(100.0, student_pct + 5.0))
+            fb_res = await db.execute(fb_stmt.limit(15000))
+            all_courses = fb_res.scalars().all()
+
+        candidate_pool = []
+        for course in all_courses:
+            uni = course.university
+            c_name = course.course_name.lower().strip()
+            c_spec = (course.specialisation or "").lower().strip()
+
+            # Exclude noise, placeholder titles, and non-visa-eligible online/part-time/summer programs
+            if DomainTaxonomy.is_noise_course(c_name):
+                continue
+
+            # Strict degree-level guard using title + DB metadata (zero M.Sc. in UG/12th, zero UG in PG/PhD)
+            classified_level = EligibilityEngine.classify_course_level(course.course_name, course.degree_level)
+            if track in {"CLASS_10", "PU_12"} and classified_level in {"POSTGRADUATE", "DOCTORATE"}:
+                continue
+            if track == "DOCTORATE" and classified_level != "DOCTORATE":
+                continue
+            if track in {"POSTGRADUATE", "MBA"} and classified_level in {"UNDERGRADUATE", "FOUNDATION"}:
+                continue
+
+            # Exclude Doctorates unless Doctor/PhD track
+            if track != "DOCTORATE" and (classified_level == "DOCTORATE" or course.degree_level == "DOCTORATE" or any(k in c_name for k in ["phd", "dphil", "doctor of", "doctorate"])):
+                continue
+
+            # Single canonical Domain Taxonomy gate (prevents any future cross-domain leakage)
+            domain_ok, _, _ = DomainTaxonomy.check_domain_compatibility(
+                student_domain=student_domain,
+                course_name=course.course_name,
+                specialisation=c_spec,
+                target_signal=target_signal,
+                student_stream=student_stream,
+            )
+            if not domain_ok:
+                continue
+
+            evaluation = EligibilityEngine.evaluate_course_match(
+                student=student,
+                course=course,
+                university=uni,
+            )
+
+            # Strict Fiduciary Integrity: Never recommend INELIGIBLE courses
+            if evaluation.get("category") == "INELIGIBLE":
+                continue
+
+            ai_rank = RecommendationService._calculate_semantic_rank(
+                student=student,
+                course=course,
+                university=uni,
+                evaluation=evaluation,
+                pref_countries=pref_countries,
+                pref_course=pref_course,
+                student_domain_tokens=student_domain_tokens,
+            )
+            candidate_pool.append({
+                "course": course,
+                "university": uni,
+                "evaluation": evaluation,
+                "ai_rank_score": ai_rank,
+                "category": evaluation["category"],
+                "country": uni.country,
+            })
+
+        # Step 2: Country-balanced Top-K selection with ZERO university duplication
+        candidates_by_country = {}
+        for item in candidate_pool:
+            candidates_by_country.setdefault(item["country"], []).append(item)
+
+        category_order = {
+            "SAFE": 1,
+            "MODERATE": 2,
+            "REACH": 3,
+            "COMPETITIVE": 3,
+            "AMBITIOUS": 4,
+            "POTENTIALLY_ELIGIBLE": 5,
+            "INELIGIBLE": 6,
+        }
+
+        selected_candidates = []
+        for country, items in candidates_by_country.items():
+            by_cat = {}
+            for it in items:
+                by_cat.setdefault(it["category"], []).append(it)
+
+            for cat_items in by_cat.values():
+                cat_items.sort(key=lambda x: (
+                    0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
+                    -x["ai_rank_score"],
+                    -x["evaluation"]["matching_score"],
+                    x["university"].qs_ranking or 9999,
+                ))
+
+            target_counts = {
+                "SAFE": 4,
+                "MODERATE": 3,
+                "REACH": 2,
+                "AMBITIOUS": 2,
+                "POTENTIALLY_ELIGIBLE": 3,
+            }
+            country_selected = []
+            seen_unis_in_country = set()
+
+            for cat in ["SAFE", "MODERATE", "REACH", "AMBITIOUS", "POTENTIALLY_ELIGIBLE"]:
+                quota = target_counts.get(cat, 2)
+                taken = 0
+                for it in by_cat.get(cat, []):
+                    u_key = it["university"].name.lower().strip()
+                    if u_key not in seen_unis_in_country:
+                        seen_unis_in_country.add(u_key)
+                        country_selected.append(it)
+                        taken += 1
+                        if taken >= quota:
+                            break
+
+            if len(country_selected) < 10:
+                items_sorted = sorted(items, key=lambda x: (-x["ai_rank_score"], -x["evaluation"]["matching_score"]))
+                for it in items_sorted:
+                    u_key = it["university"].name.lower().strip()
+                    if u_key not in seen_unis_in_country:
+                        seen_unis_in_country.add(u_key)
+                        country_selected.append(it)
+                        if len(country_selected) >= 10:
+                            break
+
+            selected_candidates.extend(country_selected)
+
+        def global_sort_key(item):
+            u_country = item["country"].lower().strip()
+            country_prio = 0 if (pref_countries and u_country in pref_countries) else 1
+            cat_prio = category_order.get(item["category"], 99)
+            conf_prio = 0 if item["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1
+            ai_score = -float(item["ai_rank_score"])
+            qs_rank = item["university"].qs_ranking or 9999
+            return (country_prio, cat_prio, conf_prio, ai_score, qs_rank)
+
+        selected_candidates.sort(key=global_sort_key)
+
+        unique_selected = []
+        global_seen_unis = set()
+        for it in selected_candidates:
+            u_key = it["university"].name.lower().strip()
+            if u_key not in global_seen_unis:
+                global_seen_unis.add(u_key)
+                unique_selected.append(it)
+        return unique_selected
+
     @staticmethod
     async def generate_recommendations_for_student(
         student_id: str,
         db: AsyncSession
     ) -> List[Dict[str, Any]]:
         """
-        Runs the deterministic matching engine across all active catalog courses for a student.
-        Persists and returns recommendations categorized as SAFE, MODERATE, COMPETITIVE, POTENTIALLY_ELIGIBLE.
+        Runs semantic + Right-Fit candidate filtering across UNDERGRADUATE, POSTGRADUATE,
+        Foundation/Diploma, and cross-stream MBA/Management programs and persists results.
         """
-        # Fetch student with all relations
         query = await db.execute(
             select(Student)
             .options(
@@ -29,7 +639,7 @@ class RecommendationService:
                 selectinload(Student.examinations),
                 selectinload(Student.preferences),
                 selectinload(Student.financials),
-                selectinload(Student.recommendations).selectinload(Recommendation.improvements)
+                selectinload(Student.recommendations).selectinload(Recommendation.improvements),
             )
             .where(Student.id == student_id)
         )
@@ -37,88 +647,128 @@ class RecommendationService:
         if not student:
             raise ValueError(f"Student with ID {student_id} not found.")
 
-        # Clean up prior unapproved draft recommendations for this student
         existing_recs = await db.execute(
             select(Recommendation).where(
                 Recommendation.student_id == student.id,
-                Recommendation.is_counsellor_approved == False
+                Recommendation.is_counsellor_approved == False,
             )
         )
         for old_rec in existing_recs.scalars().all():
             await db.delete(old_rec)
         await db.flush()
 
-        # Fetch all courses with universities
-        course_query = await db.execute(
-            select(Course).options(selectinload(Course.university))
-        )
-        all_courses = course_query.scalars().all()
+        selected_candidates = await RecommendationService._compute_ranked_candidates(student, db)
 
         results = []
+        for it in selected_candidates:
+            course = it["course"]
+            evaluation = it["evaluation"]
 
-        for course in all_courses:
-            university = course.university
-            evaluation = EligibilityEngine.evaluate_course_match(
-                student=student,
-                course=course,
-                university=university
+            rec = Recommendation(
+                student_id=student.id,
+                course_id=course.id,
+                category=evaluation["category"],
+                matching_score=it["ai_rank_score"],
+                academic_match_status=evaluation["academic_match_status"],
+                exam_match_status=evaluation["exam_match_status"],
+                financial_match_status=evaluation["financial_match_status"],
+                eligibility_explanation=evaluation["eligibility_explanation"],
+                missing_requirements=evaluation["missing_requirements"],
+                is_counsellor_approved=False,
             )
+            db.add(rec)
+            await db.flush()
 
-            # Only retain matches that are SAFE, MODERATE, COMPETITIVE, or POTENTIALLY_ELIGIBLE
-            if evaluation["category"] in ["SAFE", "MODERATE", "COMPETITIVE", "POTENTIALLY_ELIGIBLE"]:
-                rec = Recommendation(
-                    student_id=student.id,
-                    course_id=course.id,
-                    category=evaluation["category"],
-                    matching_score=evaluation["matching_score"],
-                    academic_match_status=evaluation["academic_match_status"],
-                    exam_match_status=evaluation["exam_match_status"],
-                    financial_match_status=evaluation["financial_match_status"],
-                    eligibility_explanation=evaluation["eligibility_explanation"],
-                    missing_requirements=evaluation["missing_requirements"],
-                    is_counsellor_approved=False
+            for imp_data in evaluation["improvements_needed"]:
+                improvement = ProfileImprovement(
+                    recommendation_id=rec.id,
+                    parameter_name=imp_data["parameter_name"],
+                    current_value=imp_data["current_value"],
+                    required_value=imp_data["required_value"],
+                    gap_description=imp_data["gap_description"],
+                    is_achievable=imp_data["is_achievable"],
+                    recommended_action=imp_data["recommended_action"],
+                    estimated_time_weeks=imp_data["estimated_time_weeks"],
+                    expected_outcome=imp_data["expected_outcome"],
                 )
-                db.add(rec)
-                await db.flush()
+                db.add(improvement)
 
-                # Add profile improvements
-                for imp_data in evaluation["improvements_needed"]:
-                    improvement = ProfileImprovement(
-                        recommendation_id=rec.id,
-                        parameter_name=imp_data["parameter_name"],
-                        current_value=imp_data["current_value"],
-                        required_value=imp_data["required_value"],
-                        gap_description=imp_data["gap_description"],
-                        is_achievable=imp_data["is_achievable"],
-                        recommended_action=imp_data["recommended_action"],
-                        estimated_time_weeks=imp_data["estimated_time_weeks"],
-                        expected_outcome=imp_data["expected_outcome"]
-                    )
-                    db.add(improvement)
-
-                eval_copy = dict(evaluation)
-                eval_copy["id"] = rec.id
-                eval_copy["student_id"] = student.id
-                eval_copy["is_counsellor_approved"] = False
-                eval_copy["counsellor_override_reason"] = None
-                eval_copy["created_at"] = rec.created_at
-                results.append(eval_copy)
+            eval_copy = dict(evaluation)
+            eval_copy["id"] = rec.id
+            eval_copy["student_id"] = student.id
+            eval_copy["is_counsellor_approved"] = False
+            eval_copy["counsellor_override_reason"] = None
+            eval_copy["created_at"] = rec.created_at
+            eval_copy["ai_rank_score"] = it["ai_rank_score"]
+            results.append(eval_copy)
 
         await db.commit()
         return results
 
     @staticmethod
+    async def simulate_recommendations_for_student(
+        student_id: str,
+        patch: Optional[StudentProfilePatch],
+        db: AsyncSession
+    ) -> Dict[str, Any]:
+        """Simulates full-catalog matches + destination suitability in memory without mutating SQLite."""
+        query = await db.execute(
+            select(Student)
+            .options(
+                selectinload(Student.academics),
+                selectinload(Student.examinations),
+                selectinload(Student.preferences),
+                selectinload(Student.financials),
+            )
+            .where(Student.id == student_id)
+        )
+        student = query.scalars().first()
+        if not student:
+            raise ValueError(f"Student with ID {student_id} not found.")
+
+        sim_student = RecommendationService._clone_student_with_patch(student, patch)
+        selected_candidates = await RecommendationService._compute_ranked_candidates(sim_student, db)
+        destinations = EligibilityEngine.evaluate_country_suitability(sim_student)
+
+        now_utc = datetime.now(timezone.utc)
+        sim_results = []
+        for it in selected_candidates:
+            course = it["course"]
+            uni = it["university"]
+            eval_copy = dict(it["evaluation"])
+            app_fee_info = ApplicationFeeService.get_fee_for_university(uni.name, uni.country, course.course_name)
+            eval_copy["id"] = f"sim-{course.id}"
+            eval_copy["student_id"] = student.id
+            eval_copy["matching_score"] = it["ai_rank_score"]
+            eval_copy["ai_rank_score"] = it["ai_rank_score"]
+            eval_copy["application_fee_local"] = app_fee_info["amount_local"]
+            eval_copy["application_fee_inr"] = app_fee_info["amount_inr"]
+            eval_copy["application_fee_currency"] = app_fee_info["currency"]
+            eval_copy["application_fee_display"] = app_fee_info["display"]
+            eval_copy["application_fee_waiver"] = app_fee_info["waiver_status"]
+            eval_copy["application_fee_source"] = app_fee_info["source"]
+            eval_copy["application_fee_google_url"] = app_fee_info["google_search_url"]
+            eval_copy["is_counsellor_approved"] = False
+            eval_copy["counsellor_override_reason"] = None
+            eval_copy["created_at"] = now_utc
+            sim_results.append(eval_copy)
+
+        return {
+            "simulated": True,
+            "student_id": student.id,
+            "recommendations": sim_results,
+            "destinations": destinations,
+        }
+
+    @staticmethod
     async def override_recommendation(
         recommendation_id: str,
-        action: str,  # APPROVE, REJECT, UPDATE_CATEGORY
+        action: str,
         counsellor_reason: str,
         new_category: Optional[str],
         actor_id: str,
         db: AsyncSession
     ) -> Recommendation:
-        """
-        Enables counsellor to review, approve, override, or reject recommendations with mandatory audit log.
-        """
         query = await db.execute(
             select(Recommendation).where(Recommendation.id == recommendation_id)
         )
@@ -148,8 +798,8 @@ class RecommendationService:
                 "previous_category": old_category,
                 "new_category": rec.category,
                 "reason": counsellor_reason,
-                "approved": rec.is_counsellor_approved
-            }
+                "approved": rec.is_counsellor_approved,
+            },
         )
         db.add(audit)
         await db.commit()

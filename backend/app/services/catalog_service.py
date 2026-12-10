@@ -20,14 +20,26 @@ from app.services.roadmap_engine import RoadmapEngine
 class CatalogService:
     @staticmethod
     async def seed_university_catalog(db: AsyncSession) -> int:
-        """Seeds verified universities and courses if they do not exist."""
+        """Seeds verified universities and courses from CSV datasets if they do not exist."""
         courses_added = 0
-        for uni_data in SAMPLE_UNIVERSITIES:
-            q = await db.execute(select(University).where(University.name == uni_data["name"]))
-            university = q.scalars().first()
+        now = datetime.now(timezone.utc)
+
+        # Pre-load existing universities and courses for high-performance bulk check
+        uni_res = await db.execute(select(University))
+        existing_unis = {u.name: u for u in uni_res.scalars().all()}
+
+        course_res = await db.execute(select(Course))
+        existing_courses = {(c.university_id, c.course_name.lower()) for c in course_res.scalars().all()}
+
+        # Seed authentic universities and courses across all countries from CSV catalog
+        universities_to_seed = SAMPLE_UNIVERSITIES
+
+        for uni_data in universities_to_seed:
+            uni_name = uni_data["name"]
+            university = existing_unis.get(uni_name)
             if not university:
                 university = University(
-                    name=uni_data["name"],
+                    name=uni_name,
                     country=uni_data["country"],
                     city=uni_data["city"],
                     qs_ranking=uni_data.get("qs_ranking"),
@@ -38,27 +50,33 @@ class CatalogService:
                 )
                 db.add(university)
                 await db.flush()
+                existing_unis[uni_name] = university
 
             for c_data in uni_data["courses"]:
-                cq = await db.execute(
-                    select(Course).where(
-                        Course.university_id == university.id,
-                        Course.course_name == c_data["course_name"]
-                    )
-                )
-                existing_course = cq.scalars().first()
-                if not existing_course:
+                key = (university.id, c_data["course_name"].lower())
+                if key not in existing_courses:
+                    raw_dt = c_data.get("last_verified_at")
+                    if isinstance(raw_dt, str):
+                        try:
+                            verified_dt = datetime.fromisoformat(raw_dt)
+                        except Exception:
+                            verified_dt = now
+                    elif isinstance(raw_dt, datetime):
+                        verified_dt = raw_dt
+                    else:
+                        verified_dt = now
+
                     course = Course(
                         university_id=university.id,
                         course_name=c_data["course_name"],
-                        degree_level=c_data["degree_level"],
+                        degree_level=c_data.get("degree_level", "POSTGRADUATE"),
                         specialisation=c_data.get("specialisation"),
-                        duration_months=c_data["duration_months"],
-                        tuition_fee_currency=c_data["tuition_fee_currency"],
-                        annual_tuition_fee=c_data["annual_tuition_fee"],
-                        annual_tuition_fee_inr=c_data["annual_tuition_fee_inr"],
+                        duration_months=c_data.get("duration_months", 12),
+                        tuition_fee_currency=c_data.get("tuition_fee_currency", "GBP"),
+                        annual_tuition_fee=c_data.get("annual_tuition_fee", 0.0),
+                        annual_tuition_fee_inr=c_data.get("annual_tuition_fee_inr", 0.0),
                         initial_deposit_required=c_data.get("initial_deposit_required", 0.0),
-                        min_ug_percentage=c_data["min_ug_percentage"],
+                        min_ug_percentage=c_data.get("min_ug_percentage", 60.0),
                         min_ielts_overall=c_data.get("min_ielts_overall"),
                         min_ielts_subscore=c_data.get("min_ielts_subscore"),
                         min_toefl_overall=c_data.get("min_toefl_overall"),
@@ -71,12 +89,13 @@ class CatalogService:
                         work_experience_min_months=c_data.get("work_experience_min_months", 0),
                         application_deadline_fall=c_data.get("application_deadline_fall"),
                         application_deadline_spring=c_data.get("application_deadline_spring"),
-                        intake_availability=c_data.get("intake_availability", []),
-                        source_url=c_data["source_url"],
-                        last_verified_at=c_data["last_verified_at"],
-                        confidence_level=c_data["confidence_level"]
+                        intake_availability=c_data.get("intake_availability", ["FALL"]),
+                        source_url=c_data.get("source_url", university.official_website),
+                        last_verified_at=verified_dt,
+                        confidence_level=c_data.get("confidence_level", "VERIFIED_OFFICIAL")
                     )
                     db.add(course)
+                    existing_courses.add(key)
                     courses_added += 1
 
         await db.commit()

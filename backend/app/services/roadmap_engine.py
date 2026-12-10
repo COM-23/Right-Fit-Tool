@@ -16,11 +16,13 @@ class RoadmapEngine:
     @staticmethod
     async def generate_student_roadmap(
         student_id: str,
-        db: AsyncSession
+        db: AsyncSession,
+        allow_provisional: bool = False
     ) -> RoadmapResponse:
         """
         Generates an intake-aligned 20-stage dynamic roadmap.
-        MANDATORY GATE: Requires that the student's assessment has been APPROVED by a counsellor.
+        MANDATORY GATE: Requires that the student's assessment has been APPROVED by a counsellor,
+        unless allow_provisional is True for preview/draft export.
         """
         # Fetch student and assessment
         query = await db.execute(
@@ -39,12 +41,13 @@ class RoadmapEngine:
             raise ValueError(f"Student {student_id} not found.")
 
         # Gate Check: Is assessment approved?
-        if not student.assessment or student.assessment.approval_status != "APPROVED":
-            raise PermissionError(
-                "Cannot generate student roadmap: Counsellor review and sign-off is mandatory. "
-                "Current assessment status: "
-                f"{student.assessment.approval_status if student.assessment else 'NOT_GENERATED'}."
-            )
+        if not allow_provisional:
+            if not student.assessment or student.assessment.approval_status != "APPROVED":
+                raise PermissionError(
+                    "Cannot generate student roadmap: Counsellor review and sign-off is mandatory. "
+                    "Current assessment status: "
+                    f"{student.assessment.approval_status if student.assessment else 'NOT_GENERATED'}."
+                )
 
         prefs = student.preferences
         target_intake_season = prefs.target_intake_season if prefs else "FALL"
@@ -85,6 +88,21 @@ class RoadmapEngine:
             roadmap.target_departure_date = departure_date
             await db.flush()
 
+        p_status = (getattr(student, "passport_status", None) or "").upper()
+        p_val = (getattr(student, "passport_validity", None) or "").upper()
+        passport_task_title = "Passport Verification & Blank Pages Check"
+        passport_task_desc = "Verify passport has 2+ blank visa pages and required destination validity (e.g. 12m Ireland, 6m+ USA)."
+        passport_task_status = "COMPLETED" if (p_status == "VALID" and p_val in {"VALID_5_10Y", "VALID_2_4Y"}) else "IN_PROGRESS"
+        if p_status == "NOT_AVAILABLE":
+            passport_task_title = "Apply for Fresh 10-Yr Indian Passport (Urgent)"
+            passport_task_desc = "Submit PSK application immediately (normal 3–6 weeks or Tatkaal 1–3 days) prior to offer/CAS/I-20."
+        elif p_status == "EXPIRED_RENEWING" or p_val in {"UNDER_6M", "VALID_6_12M"}:
+            passport_task_title = "Passport Re-Issue / Tatkaal Renewal Before Visa"
+            passport_task_desc = "Renew expiring passport via PSK/Tatkaal before visa filing (prevents Ireland 12m failure & Canada permit truncation)."
+        elif p_val == "MINOR_5Y_OR_18":
+            passport_task_title = "Upgrade Minor Passport to 10-Yr Adult Validity"
+            passport_task_desc = "Eligible applicants aged 15–18 should upgrade to a full 10-year passport before multi-year UG departure."
+
         # Generate Tailored 20-Stage Tasks
         tasks_spec = [
             # Stage 1: Profiling & Intake
@@ -99,6 +117,17 @@ class RoadmapEngine:
                 "docs": ["Academic marksheets (10th, 12th, UG)", "Resume / CV", "ID proof (Passport)"],
                 "status": "COMPLETED"
             },
+            {
+                "stage": "1. Passport & Travel Readiness",
+                "title": passport_task_title,
+                "desc": passport_task_desc,
+                "owner": "STUDENT",
+                "priority": "CRITICAL" if passport_task_status != "COMPLETED" else "MEDIUM",
+                "days_from_start": 1,
+                "duration_days": 14,
+                "docs": ["Valid Indian Passport (Front & Back)", "PSK Application / Tatkaal Receipt (if renewing)"],
+                "status": passport_task_status
+            },
             # Stage 2: Shortlisting
             {
                 "stage": "2. University Shortlisting",
@@ -108,7 +137,7 @@ class RoadmapEngine:
                 "priority": "CRITICAL",
                 "days_from_start": 4,
                 "duration_days": 7,
-                "docs": ["Right Fit University Recommendation Report"],
+                "docs": ["Learn Overseas University Recommendation Report"],
                 "status": "COMPLETED"
             },
             # Stage 3 & 4: Exam Prep & Test
@@ -208,7 +237,7 @@ class RoadmapEngine:
             {
                 "stage": "11. Education Loan Processing",
                 "title": "Bank Loan File Processing & Sanction Letter",
-                "desc": "Execute loan application with banking partner (SBI / HDFC Credila); secure formal sanction.",
+                "desc": "Execute loan application with Loan Vidya (Learn Overseas loan partner); secure formal sanction.",
                 "owner": "SHARED",
                 "priority": "CRITICAL",
                 "days_from_start": 125,
@@ -320,6 +349,19 @@ class RoadmapEngine:
                 "status": "PENDING"
             }
         ]
+
+        if (getattr(student, "marital_status", None) or "").upper() == "MARRIED":
+            tasks_spec.append({
+                "stage": "14B. Spouse / Dependent Visa Prep",
+                "title": "Marriage Certificate Attestation & Dependent Visa Rules",
+                "desc": "Verify dependent/spouse visa eligibility (e.g., UK allows dependents mainly for PhD/Research, while Canada/Australia/Germany require marriage certificate apostille & extra living funds).",
+                "owner": "SHARED",
+                "priority": "HIGH",
+                "days_from_start": 165,
+                "duration_days": 14,
+                "docs": ["Official Marriage Certificate (Apostilled/Translated)", "Spouse Passport & Additional Living Funds Proof"],
+                "status": "PENDING"
+            })
 
         task_responses = []
         for t in tasks_spec:

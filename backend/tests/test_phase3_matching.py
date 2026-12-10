@@ -199,3 +199,14 @@ async def test_phase3_catalog_seeding_and_matching():
         ov_data = ov_res.json()
         assert ov_data["is_approved"] is True
         assert "exceptional academic project" in ov_data["audit_reason"]
+
+        # 7. Test Autonomous AI Destination Suitability Ranking
+        dest_res = await ac.get(f"/api/v1/recommendations/destinations/{strong_student_id}", headers=headers)
+        assert dest_res.status_code == 200
+        dest_data = dest_res.json()
+        assert "destinations" in dest_data
+        assert len(dest_data["destinations"]) == 6
+        top_dest = dest_data["destinations"][0]
+        assert top_dest["fit_score"] >= 80
+        assert any(d["country"] == "United Kingdom" for d in dest_data["destinations"])
+        assert any(d["country"] == "Germany" for d in dest_data["destinations"])

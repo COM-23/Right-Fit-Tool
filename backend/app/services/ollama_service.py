@@ -1,0 +1,855 @@
+from typing import Dict, Any, List, Optional, Tuple
+import asyncio
+import httpx
+import time
+import json
+import os
+import re
+from app.models.student import Student
+from app.models.recommendation import Recommendation
+from app.services.eligibility_engine import EligibilityEngine
+
+
+DEFAULT_AI_MODEL = "qwen2.5:3b"
+DEFAULT_MAC_ENDPOINT = "http://127.0.0.1:11434"
+
+
+class OllamaService:
+    CANDIDATE_ENDPOINTS: List[str] = [
+        "http://127.0.0.1:11434",
+        "http://localhost:11434",
+        "http://192.168.0.66:11434",
+        "http://100.108.167.89:11434",
+    ]
+
+    _cached_endpoint: Optional[str] = None
+    _cached_model: Optional[str] = None
+    _last_check_time: float = 0.0
+
+    @classmethod
+    def get_headers(cls, url: str) -> Dict[str, str]:
+        return {"Content-Type": "application/json"}
+
+    @classmethod
+    def read_env_config(cls) -> Tuple[Optional[str], Optional[str]]:
+        for env_file in [
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../../.env")),
+            os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.env")),
+            os.path.abspath(os.path.join(os.getcwd(), ".env")),
+        ]:
+            if os.path.exists(env_file):
+                try:
+                    ep = None
+                    md = None
+                    with open(env_file, "r", encoding="utf-8") as f:
+                        for line in f:
+                            line = line.strip()
+                            if line.startswith("OLLAMA_BASE_URL="):
+                                ep = line.split("=", 1)[1].strip().strip('"\'')
+                            elif line.startswith("OLLAMA_MODEL="):
+                                md = line.split("=", 1)[1].strip().strip('"\'')
+                    if ep:
+                        return ep.rstrip("/"), md or DEFAULT_AI_MODEL
+                except Exception:
+                    pass
+        if os.environ.get("OLLAMA_BASE_URL"):
+            return (
+                os.environ.get("OLLAMA_BASE_URL", "").strip('"\'').rstrip("/"),
+                os.environ.get("OLLAMA_MODEL", DEFAULT_AI_MODEL).strip('"\''),
+            )
+        return None, None
+
+    @classmethod
+    def invalidate_cache(cls) -> None:
+        cls._cached_endpoint = None
+        cls._cached_model = None
+        cls._last_check_time = 0.0
+
+    @classmethod
+    def get_config(cls, force_refresh: bool = False) -> Tuple[str, str]:
+        if not force_refresh and cls._cached_endpoint and cls._cached_model and (time.time() - cls._last_check_time < 20):
+            return cls._cached_endpoint, cls._cached_model
+
+        env_ep, env_model = cls.read_env_config()
+        settings_ep = None
+        settings_model = None
+        settings_mode = None
+        settings_file = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/system_settings.json"))
+
+        if os.path.exists(settings_file):
+            try:
+                with open(settings_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    ai_st = data.get("ai_engine", {})
+                    settings_ep = ai_st.get("endpoint")
+                    settings_model = ai_st.get("model")
+                    settings_mode = (ai_st.get("mode") or "").lower().strip()
+            except Exception:
+                pass
+
+        if settings_mode == "mac":
+            ep = DEFAULT_MAC_ENDPOINT
+            md = settings_model or env_model or DEFAULT_AI_MODEL
+        elif settings_mode == "linux" and settings_ep and not ("127.0.0.1" in settings_ep or "localhost" in settings_ep):
+            ep = settings_ep.rstrip("/")
+            md = settings_model or env_model or DEFAULT_AI_MODEL
+        else:
+            ep = (settings_ep or env_ep or DEFAULT_MAC_ENDPOINT).rstrip("/")
+            md = settings_model or env_model or DEFAULT_AI_MODEL
+
+        cls._cached_endpoint = ep
+        cls._cached_model = md
+        cls._last_check_time = time.time()
+        return ep, md
+
+    @classmethod
+    def save_config(cls, endpoint: str, model: str) -> None:
+        clean_ep = endpoint.strip().rstrip("/")
+        clean_md = model.strip()
+        is_local = "127.0.0.1" in clean_ep or "localhost" in clean_ep
+        os.environ["OLLAMA_BASE_URL"] = clean_ep
+        os.environ["OLLAMA_MODEL"] = clean_md
+
+        settings_file = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/system_settings.json"))
+        try:
+            data = {}
+            if os.path.exists(settings_file):
+                with open(settings_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            data.setdefault("ai_engine", {})
+            data["ai_engine"].update({
+                "enabled": True,
+                "endpoint": clean_ep,
+                "model": clean_md,
+                "mode": "mac" if is_local else "linux",
+            })
+            with open(settings_file, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+        except Exception:
+            pass
+
+        env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../../.env"))
+        if os.path.exists(env_path):
+            try:
+                with open(env_path, "r", encoding="utf-8") as f:
+                    lines = f.readlines()
+                out = []
+                for ln in lines:
+                    if ln.startswith("OLLAMA_BASE_URL="):
+                        out.append(f'OLLAMA_BASE_URL="{clean_ep}"\n')
+                    elif ln.startswith("OLLAMA_MODEL="):
+                        out.append(f'OLLAMA_MODEL="{clean_md}"\n')
+                    else:
+                        out.append(ln)
+                with open(env_path, "w", encoding="utf-8") as f:
+                    f.writelines(out)
+            except Exception:
+                pass
+
+        cls.invalidate_cache()
+        cls._cached_endpoint = clean_ep
+        cls._cached_model = clean_md
+        cls._last_check_time = time.time()
+
+    @classmethod
+    async def resolve_linux_endpoint(cls) -> str:
+        cfg_ep, _ = cls.get_config(force_refresh=True)
+        for ep in [cfg_ep, "http://192.168.0.66:11434", "http://100.108.167.89:11434"]:
+            if not ep or "127.0.0.1" in ep or "localhost" in ep:
+                continue
+            try:
+                async with httpx.AsyncClient(timeout=1.5, trust_env=False) as client:
+                    res = await client.get(f"{ep.rstrip('/')}/api/tags")
+                    if res.status_code == 200:
+                        return ep.rstrip("/")
+            except Exception:
+                continue
+        return "http://192.168.0.66:11434"
+
+    @classmethod
+    async def check_health(cls) -> Dict[str, Any]:
+        configured_ep, target_model = cls.get_config(force_refresh=True)
+        clean_cfg = configured_ep.rstrip("/")
+        is_local = "127.0.0.1" in clean_cfg or "localhost" in clean_cfg
+
+        endpoints = (
+            [clean_cfg, "http://127.0.0.1:11434", "http://localhost:11434"]
+            if is_local
+            else [clean_cfg, "http://127.0.0.1:11434"]
+        )
+        seen = set()
+        ordered = [ep.rstrip("/") for ep in endpoints if not (ep.rstrip("/") in seen or seen.add(ep.rstrip("/")))]
+
+        for ep in ordered:
+            start = time.perf_counter()
+            try:
+                async with httpx.AsyncClient(timeout=1.5, trust_env=False) as client:
+                    res = await client.get(f"{ep}/api/tags")
+                    latency_ms = int((time.perf_counter() - start) * 1000)
+                    if res.status_code == 200:
+                        models = [m.get("name") for m in res.json().get("models", [])]
+                        chosen = target_model
+                        if target_model not in models and models:
+                            pref = [m for m in models if any(k in m for k in ["qwen2.5:3b", "qwen2.5", "llama3.2", "mistral"])]
+                            chosen = pref[0] if pref else models[0]
+                        cls._cached_endpoint = ep
+                        cls._cached_model = chosen
+                        cls._last_check_time = time.time()
+                        return {
+                            "status": "online",
+                            "endpoint": ep,
+                            "model": chosen,
+                            "available_models": models,
+                            "latency_ms": latency_ms,
+                            "mode": "mac" if ("127.0.0.1" in ep or "localhost" in ep) else "linux",
+                        }
+            except Exception:
+                continue
+
+        return {
+            "status": "offline",
+            "endpoint": clean_cfg,
+            "model": target_model,
+            "error": "Local Ollama service not responding on port 11434",
+            "mode": "mac" if is_local else "linux",
+        }
+
+    @classmethod
+    async def generate(
+        cls,
+        prompt: str,
+        system: Optional[str] = None,
+        temperature: float = 0.15,
+        max_tokens: int = 160,
+        format_json: bool = False,
+        timeout: float = 35.0
+    ) -> Dict[str, Any]:
+        health = await cls.check_health()
+        if health.get("status") != "online":
+            raise ConnectionError(health.get("error") or "Ollama offline")
+
+        base_url = health["endpoint"]
+        model = health["model"]
+        payload: Dict[str, Any] = {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "keep_alive": "10m",
+            "options": {
+                "temperature": temperature,
+                "num_predict": max_tokens,
+                "num_ctx": 1024,
+            },
+        }
+        if system:
+            payload["system"] = system
+        if format_json:
+            payload["format"] = "json"
+
+        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
+            res = await client.post(f"{base_url}/api/generate", json=payload)
+            res.raise_for_status()
+            return res.json()
+
+    @staticmethod
+    def _parse_json_safe(raw_str: str) -> Dict[str, Any]:
+        clean = (raw_str or "").strip()
+        if "```" in clean:
+            clean = re.sub(r"```(?:json)?", "", clean).strip()
+        try:
+            obj = json.loads(clean)
+            return obj if isinstance(obj, dict) else {}
+        except Exception:
+            m = re.search(r"\{[\s\S]*\}", clean)
+            if m:
+                try:
+                    obj = json.loads(m.group(0))
+                    return obj if isinstance(obj, dict) else {}
+                except Exception:
+                    pass
+        return {}
+
+    @classmethod
+    def _extract_facts(cls, student: Student, recommendations: List[Recommendation]) -> Dict[str, Any]:
+        acad = student.academics
+        prefs = student.preferences
+        fin = student.financials
+        exams = student.examinations or []
+
+        track = EligibilityEngine._detect_student_track(student)
+        pct, pct_lbl = EligibilityEngine._effective_score_for_track(acad, track)
+        if pct <= 0:
+            pct = 70.0
+
+        active_backlogs = acad.active_backlogs if acad and acad.active_backlogs is not None else 0
+        total_backlogs = acad.total_backlogs_history if acad and acad.total_backlogs_history is not None else active_backlogs
+        cleared_backlogs = max(0, total_backlogs - active_backlogs)
+        work_exp = acad.work_experience_months if acad and acad.work_experience_months else 0
+        qual_name = acad.highest_qualification if acad else "Qualification"
+        qual_stream = acad.stream_specialisation if acad else "General"
+
+        active_exams = [e for e in exams if e.status != "NOT_ATTEMPTED" and e.overall_score is not None]
+        completed_exam_names = set()
+        expired_exams = []
+        if active_exams:
+            parts = []
+            for e in active_exams:
+                et = EligibilityEngine._canonical_exam_type(e.exam_type)
+                is_val, exp_msg, _ = EligibilityEngine._exam_validity_status(et, getattr(e, "exam_date", None))
+                if (e.status or "").upper() == "COMPLETED":
+                    if is_val:
+                        completed_exam_names.add(et)
+                    else:
+                        expired_exams.append(f"{et} {e.overall_score} (Expired)")
+                label = f"{e.exam_type} {e.overall_score}" + (f" (Q:{e.score_sub_quant})" if e.score_sub_quant else "")
+                if not is_val:
+                    label += " [EXPIRED]"
+                parts.append(label)
+            ielts_str = ", ".join(parts)
+        else:
+            ielts_str = "English Test Pending"
+
+        budget_inr = float(fin.total_family_budget_inr if fin and fin.total_family_budget_inr else 2500000.0)
+        has_collateral = bool(fin and fin.has_property_collateral)
+        loan_needed = bool(fin and fin.loan_required)
+        loan_cap = 4500000.0 if has_collateral else 3000000.0
+        max_capacity = budget_inr + (loan_cap if loan_needed else 0.0)
+
+        target_course = prefs.preferred_course if prefs else "Degree Program"
+        raw_countries = [c for c in (prefs.preferred_countries if prefs and prefs.preferred_countries else []) if c and c.upper() not in {"AUTO", "ALL", "GLOBAL"}]
+        intake_str = f"{(prefs.target_intake_season if prefs else 'FALL').title()} {prefs.target_intake_year if prefs else 2027}"
+
+        eligible_recs = [r for r in recommendations if r.category != "INELIGIBLE"]
+        safe_cnt = sum(1 for r in eligible_recs if r.category == "SAFE")
+        mod_cnt = sum(1 for r in eligible_recs if r.category == "MODERATE")
+        reach_cnt = sum(1 for r in eligible_recs if r.category in {"REACH", "COMPETITIVE"})
+        ambitious_cnt = sum(1 for r in eligible_recs if r.category == "AMBITIOUS")
+        boost_cnt = sum(1 for r in eligible_recs if r.category == "POTENTIALLY_ELIGIBLE")
+
+        # Prefer an affordable SAFE/MODERATE recommendation for the financial reality reference
+        ranked_for_fin = sorted(
+            eligible_recs,
+            key=lambda r: (
+                0 if (r.category in {"SAFE", "MODERATE"}) else 1,
+                0 if ((getattr(r.course, "annual_tuition_fee_inr", 0) or 0) + 1200000.0 <= max_capacity) else 1,
+                getattr(r.course, "annual_tuition_fee_inr", 99999999.0) or 99999999.0,
+            ),
+        )
+
+        top_unis = []
+        top_uni_name = "Matched Target University"
+        top_country = raw_countries[0] if raw_countries else "United Kingdom"
+        top_tuition_inr = 2200000.0
+
+        for idx, r in enumerate(ranked_for_fin[:5]):
+            u_name = getattr(getattr(r, "course", None), "university", None)
+            u_title = getattr(u_name, "name", "University")
+            u_country = getattr(u_name, "country", top_country)
+            c_title = getattr(getattr(r, "course", None), "course_name", "Program")
+            t_inr = float(getattr(getattr(r, "course", None), "annual_tuition_fee_inr", 0.0) or 0.0)
+            if idx == 0 and t_inr > 0:
+                top_uni_name = u_title
+                top_country = u_country
+                top_tuition_inr = t_inr
+            top_unis.append(f"{u_title} ({c_title}, {r.category})")
+
+        top_unis_str = "; ".join(top_unis) if top_unis else "Verified Right-Fit Universities"
+        dest_countries = ", ".join(raw_countries) if raw_countries else top_country
+
+        est_living_inr = 1200000.0
+        tl = top_country.lower()
+        tu = top_uni_name.lower()
+        if "united kingdom" in tl or tl == "uk":
+            est_living_inr = 1400000.0 if ("london" in tu or "imperial" in tu or "ucl" in tu or "king's" in tu) else 1150000.0
+        elif "germany" in tl:
+            est_living_inr = 1080000.0
+        elif "united states" in tl or tl == "usa":
+            est_living_inr = 1450000.0
+        elif "australia" in tl:
+            est_living_inr = 1650000.0
+        elif "ireland" in tl:
+            est_living_inr = 1250000.0
+        elif "canada" in tl:
+            est_living_inr = 1300000.0
+        elif "emirates" in tl or "uae" in tl:
+            est_living_inr = 950000.0
+
+        total_coa_inr = top_tuition_inr + est_living_inr
+        shortfall_inr = max(0.0, total_coa_inr - budget_inr)
+
+        p_status = (getattr(student, "passport_status", None) or "UNKNOWN").upper()
+        p_val = (getattr(student, "passport_validity", None) or "").upper()
+        p_val_labels = {
+            "VALID_5_10Y": "5-10 Years",
+            "VALID_2_4Y": "2-4 Years",
+            "VALID_1_2Y": "1-2 Years",
+            "VALID_6_12M": "6-12 Months",
+            "UNDER_6M": "Under 6 Months",
+            "MINOR_5Y_OR_18": "Minor (<18)",
+            "NOT_SURE_VALID": "Validity Unsure",
+        }
+        if p_status == "NOT_AVAILABLE":
+            passport_str = "No Passport (Apply Immediately)"
+        elif p_status == "EXPIRED_RENEWING":
+            passport_str = "Renewal in Progress"
+        elif p_status == "VALID":
+            passport_str = f"Valid ({p_val_labels.get(p_val, 'Verified')})"
+        else:
+            passport_str = "Not Specified"
+
+        return {
+            "track": track,
+            "pct": pct,
+            "pct_lbl": pct_lbl,
+            "active_backlogs": active_backlogs,
+            "total_backlogs": total_backlogs,
+            "cleared_backlogs": cleared_backlogs,
+            "work_exp": work_exp,
+            "qual_name": qual_name,
+            "qual_stream": qual_stream,
+            "ielts_str": ielts_str,
+            "completed_exam_names": sorted(completed_exam_names),
+            "expired_exams": expired_exams,
+            "passport_status": p_status,
+            "passport_validity": p_val,
+            "passport_str": passport_str,
+            "budget_inr": budget_inr,
+            "has_collateral": has_collateral,
+            "loan_needed": loan_needed,
+            "target_course": target_course,
+            "dest_countries": dest_countries,
+            "top_country": top_country,
+            "intake_str": intake_str,
+            "eligible_count": len(eligible_recs),
+            "safe_cnt": safe_cnt,
+            "mod_cnt": mod_cnt,
+            "reach_cnt": reach_cnt,
+            "ambitious_cnt": ambitious_cnt,
+            "boost_cnt": boost_cnt,
+            "top_uni_name": top_uni_name,
+            "top_unis_str": top_unis_str,
+            "top_tuition_inr": top_tuition_inr,
+            "est_living_inr": est_living_inr,
+            "total_coa_inr": total_coa_inr,
+            "shortfall_inr": shortfall_inr,
+        }
+
+    @classmethod
+    def _deterministic_pillar_fallback(cls, pillar: str, student: Student, f: Dict[str, Any]) -> Dict[str, Any]:
+        track = f["track"]
+        pct = f["pct"]
+        pct_lbl = f["pct_lbl"]
+        act_bl = f["active_backlogs"]
+        clr_bl = f["cleared_backlogs"]
+        ielts_str = f["ielts_str"]
+
+        if pillar == "matches":
+            top_first = f["top_unis_str"].split(";")[0]
+            if act_bl > 0:
+                verdict = f"Student has {act_bl} active backlog(s) pending clearance; target conditional offers while completing supplementary exams."
+                remediation = f"Clear all {act_bl} active backlog(s) before CAS/I-20 issuance and upload final passing transcripts."
+            elif track == "CLASS_10":
+                verdict = f"Class 10 profile ({pct:.1f}%) qualifies for {f['eligible_count']} Foundation / Year-Zero Diploma pathways leading to Bachelor's degrees."
+                remediation = "Complete International Foundation Year cleanly to unlock guaranteed progression into Year 1 of Bachelor's study."
+            elif track == "PU_12":
+                verdict = f"12th/PU score ({pct:.1f}%) with {ielts_str} matches {f['eligible_count']} direct Undergraduate/Bachelor's programs ({f['safe_cnt']} Safe, {f['mod_cnt']} Moderate)."
+                remediation = "Submit final 12th/PU marksheets alongside strong Academic SOP and teacher reference."
+            elif track == "DOCTORATE":
+                verdict = f"Master's profile ({pct:.1f}%) with {ielts_str} qualifies for {f['eligible_count']} Doctorate / PhD research programs ({f['safe_cnt']} Safe, {f['mod_cnt']} Moderate)."
+                remediation = "Prepare a targeted Research Proposal and align faculty supervisors before formal PhD submission."
+            else:
+                verdict = f"Profile qualifies for {f['eligible_count']} Right-Fit programs ({f['safe_cnt']} Safe, {f['mod_cnt']} Moderate, {f['reach_cnt']} Competitive) with {ielts_str}."
+                if clr_bl >= 5:
+                    remediation = f"Because of {clr_bl} cleared backlogs, attach a Consolidated Marks Card + Attempt Certificate and target UK Modern/USA/Canada Tier-2."
+                elif track == "MBA" and f["work_exp"] < 24:
+                    remediation = "With under 2 years work experience, pair MBA choices with MiM (Master in Management) and MSc Engineering Management options."
+                else:
+                    remediation = f"{pct_lbl} ({pct:.1f}%) and {ielts_str} meet target cutoffs; strong SOP will strengthen scholarship eligibility."
+
+            return {
+                "verdict": verdict,
+                "application_sequence": [
+                    f"Round 1 (Safe Anchor): Apply immediately to verified top fit {top_first}.",
+                    "Round 2 (Target/Growth): Submit Moderate & Competitive choices with tailored SOP and LORs.",
+                    "Round 3 (Scholarship & Loan): Complete merit aid forms and start Loan Vidya pre-sanction.",
+                ],
+                "remediation_advice": remediation,
+            }
+
+        if pillar == "swot":
+            weaknesses = []
+            if act_bl > 0:
+                weaknesses.append(f"{act_bl} active backlog(s) prevent unconditional offers until cleared.")
+            if clr_bl >= 5:
+                weaknesses.append(f"{clr_bl} cleared attempts create multiple marksheets requiring a Consolidated Transcript & Backlog Summary Certificate.")
+            if track == "CLASS_10":
+                weaknesses.append("10th-pass applicants require Foundation/Diploma pathway before entering Bachelor's study.")
+            elif track == "MBA" and f["work_exp"] < 24:
+                weaknesses.append("Top-tier MBA programs prefer 24+ months experience; MiM/MEM options are safer direct targets.")
+            if "Pending" in ielts_str:
+                weaknesses.append("Verified English test score is pending for unconditional admissions.")
+            if f.get("expired_exams"):
+                weaknesses.append(f"Expired scorecard(s) on file ({', '.join(f['expired_exams'])}): fresh test sitting required.")
+            if not weaknesses:
+                weaknesses.append(f"Competitive cohorts require tailored SOP demonstrating alignment with {f['target_course']}.")
+
+            next_steps = [
+                f"Consolidate all {clr_bl} re-attempt marksheets + Backlog/No-Arrear Certificate into one chronological PDF."
+                if clr_bl >= 5
+                else "Prepare official marksheets, 2 recommendation letters (LORs), and updated academic CV.",
+                f"Finalize 3–4 Right-Fit universities targeting {f['intake_str']} intake.",
+                "Initiate Loan Vidya assessment for education loan pre-sanction if additional funds are needed.",
+            ]
+            return {
+                "overview": f"{student.first_name} {student.last_name} ({f['qual_name']}, {pct:.1f}%) is targeting {f['target_course']} for {f['intake_str']} with {ielts_str} and ₹{f['budget_inr']:,.0f} budget.",
+                "strengths": [
+                    f"{pct_lbl} of {pct:.1f}% meets published Right-Fit academic cutoffs.",
+                    f"Language readiness status: {ielts_str}.",
+                    f"Declared family budget of ₹{f['budget_inr']:,.0f} available for Year-1 expenses.",
+                ],
+                "weaknesses": weaknesses[:3],
+                "opportunities": [
+                    f"{f['safe_cnt'] + f['mod_cnt']} Safe and Moderate direct matches available across {f['dest_countries']}.",
+                    "Early Round-1 applications improve priority scholarship consideration.",
+                ],
+                "risks": [
+                    "Delaying document consolidation risks missing Round-1 deadlines and visa slots."
+                ],
+                "next_steps": next_steps,
+            }
+
+        if pillar == "finances":
+            gap_msg = (
+                "covers Year-1 expenses cleanly."
+                if f["shortfall_inr"] <= 0
+                else f"leaves an estimated gap of ₹{f['shortfall_inr']:,.0f} to bridge via Loan Vidya education loan or scholarship."
+            )
+            return {
+                "feasibility_verdict": f"Estimated Year-1 cost at {f['top_uni_name']} is ₹{f['total_coa_inr']:,.0f} (Tuition ₹{f['top_tuition_inr']:,.0f} + Living ₹{f['est_living_inr']:,.0f}). Family budget of ₹{f['budget_inr']:,.0f} {gap_msg}",
+                "loan_recommendation": (
+                    "Eligible for Loan Vidya secured education loan options (~9.25% indicative) with property/FD collateral."
+                    if f["has_collateral"]
+                    else "Recommend Loan Vidya non-collateral education loan options (~10.75% indicative) for pre-visa sanction."
+                ),
+                "currency_risk": "Keep a 5–7% exchange-rate buffer before paying university tuition deposits.",
+            }
+
+        p_stat = f.get("passport_status", "")
+        p_val = f.get("passport_validity", "")
+        passport_risk_msg = None
+        if p_stat == "NOT_AVAILABLE":
+            passport_risk_msg = "Student holds no passport yet; apply at PSK immediately to prevent offer/visa bottlenecks."
+        elif p_stat == "EXPIRED_RENEWING" or p_val == "UNDER_6M":
+            passport_risk_msg = "Passport expired or under 6 months remaining; complete Tatkaal renewal before visa lodgement."
+        elif p_val == "VALID_6_12M":
+            passport_risk_msg = "6-12 months passport validity fails Ireland's 12-month mandate and shortens Canada permits; renew before visa."
+        elif p_val == "MINOR_5Y_OR_18":
+            passport_risk_msg = "Minor passport held; consider 10-year adult re-issue (available ages 15-18) before long-duration UG travel."
+
+        # roadmap
+        bottleneck_msg = (
+            passport_risk_msg
+            if passport_risk_msg
+            else f"Allow buffer for {f['top_country']} tuition deposit clearance, financial solvency proof, and visa biometrics."
+        )
+        return {
+            "critical_path": f"Targeting {f['intake_str']} in {f['top_country']}: complete documents, SOP, and Round 1 submissions within 45–60 days (Passport: {f.get('passport_str', 'Verified')}).",
+            "bottleneck_stage": bottleneck_msg,
+            "certification_readiness": "All 20 admission and visa steps verified against destination criteria; ready for counsellor sign-off.",
+        }
+
+    @staticmethod
+    def _clean_text_field(val: Any) -> str:
+        """Converts any LLM output value (including accidental list/dict JSON) to clean plain text without brackets."""
+        if val is None:
+            return ""
+        if isinstance(val, list):
+            parts = [OllamaService._clean_text_field(x) for x in val]
+            return "; ".join(p for p in parts if p)
+        if isinstance(val, dict):
+            parts = [f"{k}: {OllamaService._clean_text_field(v)}" for k, v in val.items() if v is not None]
+            return "; ".join(p for p in parts if p)
+        s = str(val).strip()
+        # Strip accidental Python list literal strings like "['Uni A', 'Uni B']"
+        if s.startswith("[") and s.endswith("]"):
+            try:
+                parsed = json.loads(s.replace("'", '"'))
+                if isinstance(parsed, list):
+                    return "; ".join(str(x).strip() for x in parsed if str(x).strip())
+            except Exception:
+                s = re.sub(r"^\[|\]$", "", s).replace("'", "").replace('"', "").strip()
+        return s
+
+    @classmethod
+    def _build_split_prompt(cls, pillar: str, student: Student, f: Dict[str, Any]) -> Tuple[str, str, int]:
+        track = f["track"]
+        is_school = track in {"CLASS_10", "PU_12"}
+        work_clause = (
+            "Education Stage: High School / 12th Student (no work experience expected)"
+            if is_school
+            else f"Work Exp: {f['work_exp']}m"
+        )
+        backlog_clause = "" if is_school else f"Active Backlogs: {f['active_backlogs']}, Cleared Backlogs: {f['cleared_backlogs']}, "
+        completed_list = f.get("completed_exam_names") or []
+        completed_str = ", ".join(completed_list)
+        eng_done = bool(any(x in completed_list for x in ("IELTS", "TOEFL", "PTE", "DUOLINGO"))) or ("Pending" not in f["ielts_str"] and "Not Taken" not in f["ielts_str"] and "[EXPIRED]" not in f["ielts_str"])
+        facts = (
+            f"Student: {student.first_name} {student.last_name}, Track: {track}, Qual: {f['qual_name']} ({f['qual_stream']}), "
+            f"{f['pct_lbl']}: {f['pct']:.1f}%, {backlog_clause}"
+            f"{work_clause}, English & Tests: {f['ielts_str']}, Passport: {f.get('passport_str', 'Not Specified')}, Budget: INR {f['budget_inr']:,.0f}, "
+            f"Target: {f['target_course']} ({f['intake_str']}), Matches: {f['safe_cnt']} Safe, {f['mod_cnt']} Target, {f['reach_cnt']} Reach, {f.get('ambitious_cnt', 0)} Ambitious."
+        )
+        base_context_guard = "Current cycle is 2026-2027 full-time ON-CAMPUS study: NEVER mention COVID/pandemic/lockdowns and NEVER suggest Online/Distance degrees."
+        exam_guard_str = f"Already completed valid exams ({completed_str}): NEVER advise preparing for, taking, or retaking them." if completed_str else ""
+        rule = f"Reply with valid single-line JSON ONLY. Values must be plain natural English strings (NO raw arrays inside strings, NO brackets, NO emojis). {base_context_guard} {exam_guard_str}"
+        if pillar == "matches":
+            sys_p = f"Study-abroad admissions advisor. {rule} Keys: verdict (1 plain sentence summary), application_sequence (JSON array of 3 plain sentence strings), remediation_advice (1 plain sentence)."
+            usr_p = f"{facts} Top choices: {f['top_unis_str']}."
+            return sys_p, usr_p, 190
+        if pillar == "swot":
+            guard_clauses = []
+            if is_school or track != "MBA" or f["work_exp"] >= 12:
+                guard_clauses.append("NEVER mention 'no work experience' or lacking work experience in weaknesses or risks.")
+            if f["active_backlogs"] == 0:
+                guard_clauses.append("Active Backlogs is 0: NEVER claim student has active backlogs in weaknesses or risks.")
+            if f["shortfall_inr"] <= 0:
+                guard_clauses.append("Family budget covers Year-1 cost (Shortfall INR 0): NEVER mention budget constraints or insufficient funds.")
+            extra_rule = " ".join(guard_clauses)
+            sys_p = f"Senior admissions counsellor. {rule} {extra_rule} Keys: overview (1 sentence), strengths (array of 3), weaknesses (array of 2), opportunities (array of 2), risks (array of 2), next_steps (array of 3)."
+            usr_p = f"{facts}"
+            return sys_p, usr_p, 240
+        if pillar == "finances":
+            sys_p = (
+                f"Education finance advisor exclusively partnered with Loan Vidya. {rule} "
+                f"ONLY reference university '{f['top_uni_name']}' ({f['top_country']}) and ONLY partner 'Loan Vidya' (NEVER invent other universities or banks like SBI/HDFC/Avanse/Prodigy). "
+                f"Keys: feasibility_verdict (1 sentence comparing Budget INR {f['budget_inr']:,.0f} vs Total Year-1 COA INR {f['total_coa_inr']:,.0f} for {f['top_uni_name']}), "
+                f"loan_recommendation (1 sentence mentioning Loan Vidya only), "
+                f"currency_risk (1 sentence referencing {f['top_country']} destination currency vs INR)."
+            )
+            usr_p = f"{facts} Top affordable match {f['top_uni_name']} ({f['top_country']}): Total INR {f['total_coa_inr']:,.0f}, Shortfall INR {f['shortfall_inr']:,.0f}, Collateral: {f['has_collateral']}."
+            return sys_p, usr_p, 180
+        eng_rule = (
+            f"English test is ALREADY COMPLETED ({f['ielts_str']}): NEVER advise taking or preparing for {', '.join(completed_list) or 'IELTS'}. "
+            if eng_done
+            else "Student needs English proficiency completion before unconditional admission. "
+        )
+        sys_p = f"Study-abroad visa & timeline specialist. {rule} {eng_rule}Keys: critical_path (1 sentence), bottleneck_stage (1 sentence), certification_readiness (1 sentence)."
+        usr_p = f"{facts} Top country: {f['top_country']}, Target uni: {f['top_uni_name']}."
+        return sys_p, usr_p, 170
+
+    @staticmethod
+    def _has_outdated_hallucination(text_lower: str) -> bool:
+        outdated_terms = (
+            "pandemic", "covid", "coronavirus", "lockdown",
+            "online mba", "online degree", "online program", "online course",
+            "distance learning", "distance education", "remote degree",
+        )
+        return any(term in text_lower for term in outdated_terms)
+
+    @staticmethod
+    def _mentions_completed_exam_prep(text_lower: str, completed_names: List[str]) -> bool:
+        if not completed_names:
+            return False
+        prep_verbs = ("preparation", "prepare", "preparing", "prep ", "retake", "re-take", "take ", "complete ", "test readiness", "readiness")
+        if not any(pv in text_lower for pv in prep_verbs):
+            return False
+        return any(name.lower() in text_lower for name in completed_names)
+
+    @classmethod
+    async def analyze_single_pillar(
+        cls,
+        student: Student,
+        recommendations: List[Recommendation],
+        pillar: str
+    ) -> Dict[str, Any]:
+        """Runs a fast, focused split micro-task for a single advisory pillar with strict factual consistency guards."""
+        pillar_clean = pillar.lower().strip()
+        f = cls._extract_facts(student, recommendations)
+        is_school = f["track"] in {"CLASS_10", "PU_12"}
+        is_mba = f["track"] == "MBA"
+        completed_names = f.get("completed_exam_names") or []
+        eng_done = bool(any(x in completed_names for x in ("IELTS", "TOEFL", "PTE", "DUOLINGO"))) or ("Pending" not in f["ielts_str"] and "Not Taken" not in f["ielts_str"] and "[EXPIRED]" not in f["ielts_str"])
+        fb = cls._deterministic_pillar_fallback(pillar_clean, student, f)
+        sys_p, usr_p, max_tok = cls._build_split_prompt(pillar_clean, student, f)
+
+        try:
+            raw = await cls.generate(prompt=usr_p, system=sys_p, temperature=0.15, max_tokens=max_tok, format_json=True, timeout=35.0)
+            parsed = cls._parse_json_safe(raw.get("response", ""))
+            model_used = raw.get("model") or cls.get_config()[1]
+            latency_ms = int(raw.get("total_duration", 0) / 1_000_000)
+
+            payload = {}
+            for k, default_val in fb.items():
+                val = parsed.get(k)
+                if isinstance(default_val, list):
+                    if isinstance(val, list):
+                        cleaned = [cls._clean_text_field(x) for x in val]
+                        cleaned = [x for x in cleaned if x]
+                    else:
+                        single = cls._clean_text_field(val)
+                        cleaned = [single] if single else []
+                    # Hard factual guards across ALL list fields
+                    filtered = []
+                    for item in cleaned:
+                        il = item.lower()
+                        if cls._has_outdated_hallucination(il):
+                            continue
+                        if k in {"weaknesses", "risks"}:
+                            if (is_school or not is_mba or f["work_exp"] >= 12) and any(
+                                bw in il for bw in ["work experience", "working experience", "job experience", "employment history", "professional experience"]
+                            ):
+                                continue
+                            if f["active_backlogs"] == 0 and any(bw in il for bw in ["active backlog", "pending backlog", "unresolved backlog"]):
+                                continue
+                            if f["active_backlogs"] == 0 and f["cleared_backlogs"] == 0 and ("backlog" in il or "arrear" in il):
+                                continue
+                            if f["shortfall_inr"] <= 0 and any(
+                                bw in il for bw in ["budget constraint", "limited budget", "insufficient fund", "financial constraint", "funding shortfall"]
+                            ):
+                                continue
+                            if eng_done and any(bw in il for bw in ["no ielts", "ielts pending", "take ielts", "missing english", "lack of english"]):
+                                continue
+                        if k in {"next_steps", "application_sequence"} and cls._mentions_completed_exam_prep(il, completed_names):
+                            continue
+                        filtered.append(item)
+                    payload[k] = filtered[:len(default_val) + 1] if filtered else default_val
+                else:
+                    s_val = cls._clean_text_field(val)
+                    sl = s_val.lower()
+                    if cls._has_outdated_hallucination(sl):
+                        s_val = default_val
+                        sl = s_val.lower()
+                    competitor_banks = ("sbi", "hdfc", "credila", "avanse", "prodigy", "incred", "auxilo")
+                    if pillar_clean == "finances":
+                        if k == "feasibility_verdict":
+                            u_stop = {"university", "college", "school", "institute", "business", "academy", "international", "global", "the", "and", "for"}
+                            top_u_tokens = [w for w in re.findall(r"[a-z]{3,}", (f["top_uni_name"] or "").lower()) if w not in u_stop]
+                            has_real_anchor = (
+                                any(w in sl for w in top_u_tokens)
+                                if top_u_tokens
+                                else (f["top_country"].lower() in sl)
+                            )
+                            has_competitor = any(cb in sl for cb in competitor_banks)
+                            if not s_val or not has_real_anchor or has_competitor:
+                                s_val = default_val
+                        elif k == "loan_recommendation":
+                            if not s_val or ("loan vidya" not in sl) or any(cb in sl for cb in competitor_banks):
+                                s_val = default_val
+                        elif k == "currency_risk":
+                            if not s_val or "currency, inr" in sl or ("inr" in sl and not any(fc in sl for fc in ("gbp", "eur", "usd", "cad", "aud", "aed", "exchange", "forex", "foreign"))):
+                                s_val = default_val
+                    elif pillar_clean == "roadmap":
+                        if cls._mentions_completed_exam_prep(sl, completed_names) or (eng_done and any(phrase in sl for phrase in (
+                            "ielts preparation", "prepare for ielts", "take ielts",
+                            "complete ielts", "english test prep", "ielts test readiness", "ielts readiness"
+                        ))):
+                            s_val = default_val
+                        elif f["active_backlogs"] == 0 and any(phrase in sl for phrase in ("clear active backlog", "pending backlog")):
+                            s_val = default_val
+                    elif pillar_clean == "matches" and (
+                        (f["active_backlogs"] == 0 and "active backlog" in sl)
+                        or cls._mentions_completed_exam_prep(sl, completed_names)
+                    ):
+                        s_val = default_val
+                    payload[k] = s_val if s_val else default_val
+
+            return {"status": "SUCCESS", "pillar": pillar_clean, "source_mode": "ai", "ai_model": model_used, "latency_ms": latency_ms, "data": payload}
+        except Exception as err:
+            print(f"[OLLAMA SPLIT ERROR] pillar={pillar_clean}: {err}", flush=True)
+            return {"status": "FALLBACK", "pillar": pillar_clean, "source_mode": "fallback", "ai_model": "Verified Guidelines", "latency_ms": 5, "data": fb}
+
+    @classmethod
+    async def stream_four_pillar_analysis(
+        cls,
+        student: Student,
+        recommendations: List[Recommendation]
+    ):
+        """
+        Executes 4 lean, split AI micro-tasks sequentially with low memory footprint
+        and progressive UI step events.
+        """
+        f = cls._extract_facts(student, recommendations)
+        health = await cls.check_health()
+
+        if health.get("status") != "online":
+            yield {
+                "event": "offline_fallback",
+                "error": health.get("error") or "Ollama offline",
+                "matches": cls._deterministic_pillar_fallback("matches", student, f),
+                "swot": cls._deterministic_pillar_fallback("swot", student, f),
+                "finances": cls._deterministic_pillar_fallback("finances", student, f),
+                "roadmap": cls._deterministic_pillar_fallback("roadmap", student, f),
+                "ai_model": "Verified Guidelines",
+                "source_mode": "fallback",
+            }
+            return
+
+        t_start = time.perf_counter()
+        yield {"event": "step", "step": "ingest", "state": "active", "endpoint": health.get("endpoint"), "model": health.get("model")}
+
+        # Launch all 4 split micro-tasks concurrently so Ollama queues & runs them without HTTP wait gaps
+        pillar_step = {"matches": "ingest", "swot": "matrix", "finances": "neural", "roadmap": "roadmap"}
+        next_map = {"matches": "matrix", "swot": "neural", "finances": "roadmap", "roadmap": None}
+
+        async def _run_tagged(p: str):
+            r = await cls.analyze_single_pillar(student, recommendations, p)
+            return p, r
+
+        tasks = [asyncio.create_task(_run_tagged(p)) for p in ("matches", "swot", "finances", "roadmap")]
+        results: Dict[str, Any] = {}
+        model_used = health.get("model") or DEFAULT_AI_MODEL
+        used_ai = False
+
+        for fut in asyncio.as_completed(tasks):
+            p, res = await fut
+            results[p] = res["data"]
+            if res.get("source_mode") == "ai":
+                used_ai = True
+                model_used = res.get("ai_model") or model_used
+            yield {"event": "step", "step": pillar_step[p], "state": "done"}
+            if next_map[p] and next_map[p] not in [pillar_step[k] for k in results]:
+                yield {"event": "step", "step": next_map[p], "state": "active"}
+
+        total_ms = int((time.perf_counter() - t_start) * 1000)
+        yield {
+            "event": "ready_to_save",
+            "matches": results["matches"],
+            "swot": results["swot"],
+            "finances": results["finances"],
+            "roadmap": results["roadmap"],
+            "ai_model": model_used if used_ai else "Verified Guidelines",
+            "source_mode": "ai" if used_ai else "fallback",
+            "latency_ms": total_ms,
+            "tokens": 0,
+        }
+
+    @classmethod
+    async def generate_counsellor_assessment(
+        cls,
+        student: Student,
+        recommendations: List[Recommendation]
+    ) -> Dict[str, Any]:
+        """Split-task compatibility wrapper for /assessment/generate-live endpoint."""
+        t_start = time.perf_counter()
+        m_res, s_res, f_res, r_res = await asyncio.gather(
+            cls.analyze_single_pillar(student, recommendations, "matches"),
+            cls.analyze_single_pillar(student, recommendations, "swot"),
+            cls.analyze_single_pillar(student, recommendations, "finances"),
+            cls.analyze_single_pillar(student, recommendations, "roadmap"),
+        )
+        swot = s_res["data"]
+        used_ai = any(r.get("source_mode") == "ai" for r in (m_res, s_res, f_res, r_res))
+        return {
+            "success": True,
+            "overview": swot.get("overview", ""),
+            "strengths": swot.get("strengths", []),
+            "weaknesses": swot.get("weaknesses", []),
+            "opportunities": swot.get("opportunities", []),
+            "risks": swot.get("risks", []),
+            "next_steps": swot.get("next_steps", []),
+            "university_matches_analysis": m_res["data"],
+            "financial_analysis": f_res["data"],
+            "roadmap_analysis": r_res["data"],
+            "model_used": m_res.get("ai_model") if used_ai else "Verified Guidelines",
+            "total_duration_ms": int((time.perf_counter() - t_start) * 1000),
+        }

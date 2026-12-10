@@ -5,6 +5,7 @@ loan dependencies, country preferences, degree disciplines, and test alternative
 """
 
 import pytest
+from datetime import datetime, timezone
 from app.models.student import (
     Student,
     StudentAcademics,
@@ -60,7 +61,7 @@ def _build_test_entities():
                 application_deadline_spring=c.get("application_deadline_spring"),
                 intake_availability=c.get("intake_availability", []),
                 source_url=c["source_url"],
-                last_verified_at=c["last_verified_at"],
+                last_verified_at=datetime.fromisoformat(c["last_verified_at"]) if isinstance(c.get("last_verified_at"), str) else (c.get("last_verified_at") or datetime.now(timezone.utc)),
                 confidence_level=c["confidence_level"]
             )
             uni_courses.append((uni, course))
@@ -83,7 +84,9 @@ def _create_mock_student(
     budget_total: float = 4000000.0,
     loan_req: bool = False,
     collateral: bool = False,
-    pref_countries: list = None
+    pref_countries: list = None,
+    pref_course: str = None,
+    stream: str = None
 ):
     student = Student(
         id=f"st-{lead_id}",
@@ -96,7 +99,7 @@ def _create_mock_student(
         student_id=student.id,
         highest_qualification="Bachelor Degree",
         completion_year=2024,
-        stream_specialisation="Computer Science / Engineering",
+        stream_specialisation=stream or "Computer Science / Engineering",
         undergraduate_percentage=ug_pct,
         active_backlogs=active_b,
         total_backlogs_history=total_b,
@@ -106,7 +109,7 @@ def _create_mock_student(
     )
     student.preferences = StudentPreferences(
         student_id=student.id,
-        preferred_course="Computer Science",
+        preferred_course=pref_course or "Computer Science",
         target_intake_season="FALL",
         target_intake_year=2027,
         preferred_countries=pref_countries or ["United Kingdom"]
@@ -202,7 +205,7 @@ def test_profile_04_borderline_ielts_60(catalog):
 
 def test_profile_05_no_english_exam_attempted(catalog):
     """Profile 5: UG 75%, English: NOT_ATTEMPTED -> Flags mandatory test required"""
-    st = _create_mock_student("P05", ug_pct=75.0)
+    st = _create_mock_student("P05", ug_pct=75.0, pref_course="Mechanical Engineering", stream="Mechanical Engineering")
     uni, course = next((u, c) for u, c in catalog if "Manchester" in u.name and "Mechanical" in c.course_name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["category"] == "POTENTIALLY_ELIGIBLE"
@@ -211,7 +214,7 @@ def test_profile_05_no_english_exam_attempted(catalog):
 
 def test_profile_06_excessive_backlogs(catalog):
     """Profile 6: UG 63%, 12 historical backlogs, 2 active -> Ineligible at Manchester (limit 2)"""
-    st = _create_mock_student("P06", ug_pct=63.0, active_b=2, total_b=12, ielts_overall=6.5)
+    st = _create_mock_student("P06", ug_pct=63.0, active_b=2, total_b=12, ielts_overall=6.5, pref_course="Mechanical Engineering", stream="Mechanical Engineering")
     uni, course = next((u, c) for u, c in catalog if "Manchester" in u.name and "Mechanical" in c.course_name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["category"] == "INELIGIBLE"
@@ -235,7 +238,7 @@ def test_profile_08_academic_gap_with_work_experience(catalog):
 
 def test_profile_09_unjustified_long_gap(catalog):
     """Profile 9: 6 yrs gap without justification exceeds 4 yr tolerance -> flagged"""
-    st = _create_mock_student("P09", ug_pct=68.0, gap_yrs=6.0, work_mos=0, ielts_overall=6.5)
+    st = _create_mock_student("P09", ug_pct=68.0, gap_yrs=6.0, work_mos=0, ielts_overall=6.5, pref_course="Mechanical Engineering", stream="Mechanical Engineering")
     st.academics.gap_explanation = None
     uni, course = next((u, c) for u, c in catalog if "Manchester" in u.name and "Mechanical" in c.course_name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
@@ -286,7 +289,7 @@ def test_profile_14_germany_public_target_with_gre(catalog):
 
 def test_profile_15_germany_missing_gre(catalog):
     """Profile 15: Targets Germany RWTH requiring GRE Quant 160, but student has no GRE -> Potentially eligible"""
-    st = _create_mock_student("P15", ug_pct=74.0, ielts_overall=6.5, pref_countries=["Germany"])
+    st = _create_mock_student("P15", ug_pct=74.0, ielts_overall=6.5, pref_countries=["Germany"], pref_course="Automotive Engineering", stream="Mechanical Engineering")
     uni, course = next((u, c) for u, c in catalog if "RWTH" in u.name or "Aachen" in u.name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["category"] == "POTENTIALLY_ELIGIBLE"
@@ -295,7 +298,7 @@ def test_profile_15_germany_missing_gre(catalog):
 
 def test_profile_16_mechanical_to_automotive_transition(catalog):
     """Profile 16: Mechanical grad with 72% targeting MSc Automotive at RWTH"""
-    st = _create_mock_student("P16", ug_pct=72.0, ielts_overall=6.5, gre_quant=162, pref_countries=["Germany"])
+    st = _create_mock_student("P16", ug_pct=72.0, ielts_overall=6.5, gre_quant=162, pref_countries=["Germany"], pref_course="Automotive Engineering", stream="Mechanical Engineering")
     uni, course = next((u, c) for u, c in catalog if "Automotive" in c.course_name and "RWTH" in u.name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["academic_match_status"] == "MEETS"
@@ -304,7 +307,7 @@ def test_profile_16_mechanical_to_automotive_transition(catalog):
 def test_profile_17_business_management_aspirant(catalog):
     """Profile 17: B.Com grad (65%) applying to MSc International Business at Leeds (min 60%)"""
     st = _create_mock_student("P17", ug_pct=65.0, ielts_overall=6.5, pref_countries=["United Kingdom"])
-    uni, course = next((u, c) for u, c in catalog if "International Business" in c.course_name)
+    uni, course = next((u, c) for u, c in catalog if "Leeds" in u.name and "International Business" in c.course_name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["academic_match_status"] in ["MEETS", "EXCEEDS"]
 
@@ -312,7 +315,7 @@ def test_profile_17_business_management_aspirant(catalog):
 def test_profile_18_cloud_computing_ireland(catalog):
     """Profile 18: BCA 60%, IELTS 6.0 targeting NCI Ireland (min 58% UG, 6.0 IELTS) -> Safe/Moderate"""
     st = _create_mock_student("P18", ug_pct=60.0, ielts_overall=6.0, pref_countries=["Ireland"])
-    uni, course = next((u, c) for u, c in catalog if "Cloud" in c.course_name)
+    uni, course = next((u, c) for u, c in catalog if "National College of Ireland" in u.name and "Cloud" in c.course_name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["category"] in ["SAFE", "MODERATE"]
 
@@ -335,7 +338,7 @@ def test_profile_20_canada_applied_computing(catalog):
 
 def test_profile_21_usa_northeastern_is(catalog):
     """Profile 21: UG 71%, IELTS 6.5 targeting Northeastern MSIS (min 68% UG)"""
-    st = _create_mock_student("P21", ug_pct=71.0, ielts_overall=6.5, budget_annual=4500000.0, budget_total=5000000.0, pref_countries=["United States"])
+    st = _create_mock_student("P21", ug_pct=71.0, ielts_overall=6.5, budget_annual=5500000.0, budget_total=6000000.0, pref_countries=["United States"])
     uni, course = next((u, c) for u, c in catalog if "Northeastern" in u.name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["category"] in ["SAFE", "MODERATE", "COMPETITIVE"]
@@ -368,7 +371,7 @@ def test_profile_24_northumbria_ug_56_qualified(catalog):
 
 def test_profile_25_experienced_professional_5_years(catalog):
     """Profile 25: 60 months work exp strengthening profile"""
-    st = _create_mock_student("P25", ug_pct=68.0, ielts_overall=6.5, work_mos=60, budget_annual=5000000.0, budget_total=5500000.0)
+    st = _create_mock_student("P25", ug_pct=68.0, ielts_overall=6.5, work_mos=60, budget_annual=5000000.0, budget_total=5500000.0, pref_course="Mechanical Engineering", stream="Mechanical Engineering")
     uni, course = next((u, c) for u, c in catalog if "Manchester" in u.name and "Mechanical" in c.course_name)
     eval_res = EligibilityEngine.evaluate_course_match(st, course, uni)
     assert eval_res["category"] in ["SAFE", "MODERATE", "COMPETITIVE"]

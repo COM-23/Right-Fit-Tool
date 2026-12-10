@@ -113,10 +113,9 @@ async def test_phase4_financial_feasibility_api():
         assert fin_data["feasibility_status"] == "LOAN_ELIGIBLE"
         assert len(fin_data["matching_loan_options"]) > 0
 
-        # Verify partner banks included SBI and HDFC Credila
+        # Verify Loan Vidya is included in matching loan options
         bank_names = [b["bank_name"] for b in fin_data["matching_loan_options"]]
-        assert any("State Bank of India" in b for b in bank_names)
-        assert any("HDFC Credila" in b for b in bank_names)
+        assert any("Loan Vidya" in b for b in bank_names)
 
         # Test Country Intelligence endpoint
         intl_res = await ac.get("/api/v1/financial/intelligence/country/United%20Kingdom", headers=headers)

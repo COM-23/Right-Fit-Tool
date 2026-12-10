@@ -56,9 +56,24 @@ async def get_current_user(
     )
 
 
+STAFF_ROLE_ALIASES = {
+    "SENIOR_COUNSELLOR", "COUNSELLOR", "BRANCH_MANAGER",
+    "ADMISSIONS_OFFICER", "ADVISOR", "ADMIN", "SUPER_ADMIN"
+}
+
+
 def require_roles(*allowed_roles: str):
     async def role_checker(current_user: User = Depends(get_current_user)) -> User:
-        if current_user.role not in allowed_roles:
+        user_role = (current_user.role or "").upper().strip()
+        allowed_upper = {r.upper().strip() for r in allowed_roles}
+        # SUPER_ADMIN inherits all ADMIN permissions; enterprise counselor roles map cleanly to COUNSELLOR workflows
+        effective_roles = {user_role}
+        if user_role == "SUPER_ADMIN":
+            effective_roles.update({"ADMIN", "COUNSELLOR", "ADVISOR"})
+        elif user_role in {"SENIOR_COUNSELLOR", "BRANCH_MANAGER", "ADMISSIONS_OFFICER", "ADVISOR"}:
+            effective_roles.add("COUNSELLOR")
+
+        if effective_roles.isdisjoint(allowed_upper):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"User role '{current_user.role}' lacks permission for this action. Required: {allowed_roles}"

@@ -1,5 +1,5 @@
-from typing import Dict, Any, List
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Dict, Any, List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -10,9 +10,57 @@ from app.models.student import Student
 from app.models.university import Course, University
 from app.services.financial_engine import FinancialEngine
 from app.services.additional_intelligence import AdditionalIntelligenceService
+from app.services.currency_service import CurrencyService
+from app.services.accommodation_service import AccommodationService
 from app.schemas.financial import FinancialFeasibilityReport
 
 router = APIRouter()
+
+
+@router.get("/currency/rates", summary="Get Live Real-Time Forex Exchange Rates Table")
+async def get_live_currency_rates():
+    """
+    Returns live real-time currency conversion rates for all international destinations
+    (USD, GBP, EUR, CAD, AUD, AED, INR, SGD, NZD, CHF, SEK, MYR, KRW).
+    """
+    try:
+        await CurrencyService.fetch_live_rates()
+    except Exception:
+        pass
+    return CurrencyService.get_live_rates_table()
+
+
+@router.get("/currency/convert", summary="Convert Amount Between Currencies in Real-Time")
+async def convert_currency(
+    amount: float = Query(..., gt=0),
+    from_currency: str = Query("USD"),
+    to_currency: str = Query("INR")
+):
+    """
+    Converts any amount between currencies using live exchange rates.
+    """
+    try:
+        await CurrencyService.fetch_live_rates()
+    except Exception:
+        pass
+    return CurrencyService.convert_details(amount, from_currency, to_currency)
+
+
+@router.get("/accommodation/live", summary="Get Live Real-Time Accommodation & Living Benchmarks")
+async def get_live_accommodation(
+    country: str = Query("United Kingdom"),
+    city: Optional[str] = Query(None),
+    university_name: Optional[str] = Query(None)
+):
+    """
+    Calculates live accommodation and student living expenses for any university hub,
+    converted to INR using live real-time forex rates.
+    """
+    try:
+        await CurrencyService.fetch_live_rates()
+    except Exception:
+        pass
+    return AccommodationService.get_live_accommodation_benchmark(country, city, university_name)
 
 
 @router.get(

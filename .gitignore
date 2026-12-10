@@ -21,3 +21,12 @@ coverage.xml
 *.sqlite3
 .DS_Store
 .env
+node_modules/
+.next/
+next-env.d.ts
+*.log
+package-lock.json
+QS_World_Universities_And_Courses_Complete.csv
+SI-Uk_cleaned.csv
+edvoy data.csv
+backend/app/data/csv_catalog_cache.json

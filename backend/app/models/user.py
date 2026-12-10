@@ -16,6 +16,8 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     full_name = Column(String(150), nullable=False)
     role = Column(String(30), nullable=False, default="COUNSELLOR")  # ADMIN, COUNSELLOR, ADVISOR, STUDENT
+    phone = Column(String(50), nullable=True, default="+91 98450 12345")
+    branch = Column(String(100), nullable=True, default="Learn Overseas")
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=utc_now)
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)

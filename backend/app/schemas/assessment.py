@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field
 from datetime import datetime
 
@@ -17,6 +17,11 @@ class CounsellorAssessmentResponse(BaseModel):
     student_overview: str
     swot: SWOTAnalysis
     prioritized_next_steps: List[str] = Field(default_factory=list)
+    university_matches_analysis: Optional[Dict[str, Any]] = None
+    financial_analysis: Optional[Dict[str, Any]] = None
+    roadmap_analysis: Optional[Dict[str, Any]] = None
+    ai_model: Optional[str] = None
+    latency_ms: Optional[int] = None
     approval_status: str  # PENDING_REVIEW, APPROVED, REVISION_REQUESTED
     counsellor_notes: Optional[str] = None
     signed_off_at: Optional[datetime] = None

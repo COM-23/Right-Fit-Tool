@@ -1,0 +1,329 @@
+"""
+Unified Canonical Domain Taxonomy for Right Fit AI Assistant.
+
+Single source of truth shared by EligibilityEngine and RecommendationService so
+every student target (MCom, Actuarial Science, MBA, Finance, CS/AI, Law,
+Psychology, Sports Science, Biotech, Mechanical, Civil, Architecture, Design,
+Hospitality, etc.) resolves deterministically without cross-domain distortion
+or keyword-substring hijacking (e.g., "Actuarial Science" -> Computer Science).
+"""
+
+import re
+from typing import Dict, List, Set, Tuple
+
+
+_GENERIC_DEGREE_TOKENS: Set[str] = {
+    "and", "the", "for", "with", "from", "in", "of", "to", "a", "an",
+    "msc", "ms", "ma", "meng", "mtech", "mba", "mcom", "bba", "bcom", "bsc",
+    "bachelor", "bachelors", "master", "masters", "degree", "program", "programme",
+    "course", "studies", "study", "science", "sciences", "applied", "advanced",
+    "international", "global", "general", "honours", "hons", "systems", "management",
+    "auto", "best", "fit", "aiming", "phd", "doctor", "philosophy", "doctorate", "dphil",
+}
+
+_NOISE_COURSE_TERMS: Tuple[str, ...] = (
+    "institutional profile", "academic programs", "semesters)",
+    "summer school", "online", "distance education", "distance learning",
+    "part-time", "part time", "short course", "evening",
+)
+
+# SQL ILIKE filter patterns per canonical domain so SQLite fetch(limit=20000)
+# never truncates relevant domain courses behind 50k unrelated degrees.
+_DOMAIN_SQL_TERMS: Dict[str, List[str]] = {
+    "MCOM_COMMERCE": ["%commerce%", "%mcom%", "%actuarial%", "%accounting%", "%accountancy%", "%finance%", "%audit%", "%tax%"],
+    "FINANCE_ECONOMICS": ["%finance%", "%financial%", "%fintech%", "%banking%", "%economics%", "%econometric%", "%investment%", "%risk%"],
+    "BUSINESS_ANALYTICS": ["%business analytics%", "%financial analytics%", "%marketing analytics%", "%business intelligence%", "%analytics%"],
+    "MBA_MANAGEMENT": ["%mba%", "%management%", "%business%", "%bba%", "%commerce%", "%finance%", "%marketing%", "%supply chain%", "%logistics%", "%entrepreneur%"],
+    "CS_AI_DATA": ["%computer%", "%computing%", "%data%", "%artificial intelligence%", "%machine learning%", "%software%", "%cyber%", "%cloud%", "%informatics%", "%information technology%", "%information systems%"],
+    "AUTOMOTIVE_MECH": ["%automot%", "%vehicle%", "%motorsport%", "%powertrain%", "%mechanic%", "%mechatronic%", "%robotics%", "%manufacturing%", "%aerospac%"],
+    "ECE_EMBEDDED": ["%electr%", "%embedded%", "%vlsi%", "%telecom%", "%iot%", "%signal%", "%robotics%", "%mechatronic%", "%power%"],
+    "CIVIL_STRUCTURAL": ["%civil%", "%structural%", "%construction%", "%geotech%", "%urban%", "%transport%"],
+    "ENGINEERING_GENERAL": ["%engineering%", "%b.eng%", "%m.eng%", "%b.tech%", "%m.tech%"],
+    "ARCHITECTURE": ["%architect%", "%urban design%", "%landscape%"],
+    "MEDICINE_CLINICAL": ["%medicine%", "%medical%", "%mbbs%", "%nursing%", "%midwifery%", "%public health%", "%mph%", "%pharma%", "%dentist%", "%veterinary%", "%epidemiolog%", "%nutrition%", "%dietetic%", "%optometry%", "%health informatics%", "%clinical%", "%biomed%"],
+    "BIOTECH_HEALTH": ["%biotech%", "%bioinfo%", "%biology%", "%genetics%", "%microbiolog%", "%biochem%", "%life science%", "%molecular%"],
+    "AGRICULTURE_ENV": ["%agricult%", "%agronom%", "%horticult%", "%forestry%", "%fisheries%", "%aquaculture%", "%food science%", "%food technology%", "%environmental science%", "%sustainability%", "%crop%", "%soil%", "%rural development%"],
+    "CHEMICAL_MATERIALS": ["%chemical engineering%", "%materials science%", "%metallurg%", "%petroleum%", "%mining engineering%", "%polymer%", "%process engineering%"],
+    "PHYSICAL_SCIENCES": ["%physics%", "%astrophysics%", "%quantum%", "%chemistry%", "%biochemistry%", "%geology%", "%earth science%", "%meteorology%", "%oceanography%", "%astronomy%"],
+    "MATH_STATISTICS": ["%mathematic%", "%statistic%", "%operations research%", "%quantitative finance%", "%cryptography%"],
+    "SOCIAL_SCIENCES": ["%sociology%", "%anthropolog%", "%criminolog%", "%social work%", "%political science%", "%international relations%", "%public policy%", "%public administration%", "%development studies%", "%urban planning%"],
+    "ARTS_HUMANITIES": ["%history%", "%archaeolog%", "%classics%", "%theology%", "%divinity%", "%literature%", "%linguistics%", "%creative writing%", "%translation%"],
+    "EDUCATION_TEACHING": ["%education%", "%pedagogy%", "%tesol%", "%tefl%", "%curriculum%", "%teaching%"],
+    "LAW_LEGAL": ["%law%", "%legal%", "%llb%", "%llm%", "%criminolog%", "%arbitration%", "%juris%"],
+    "PSYCHOLOGY": ["%psycholog%", "%neuroscience%", "%counselling%", "%counseling%", "%cognitive%"],
+    "DESIGN_MEDIA": ["%graphic design%", "%ui/ux%", "%ux design%", "%interior design%", "%industrial design%", "%fashion%", "%media%", "%journal%", "%film%", "%animation%", "%fine art%", "%mass communication%"],
+    "HOSPITALITY_TOURISM": ["%hospitality%", "%hotel%", "%tourism%", "%culinary%", "%event management%"],
+    "SPORTS_SCIENCE": ["%sport%", "%kinesiology%", "%exercise%", "%physiotherap%"],
+}
+
+# Primary keyword checks using word boundaries where short acronyms could collide.
+_LAW_RX = re.compile(r"\b(law|laws|llb|llm|legal|criminology|jurisprudence|arbitration)\b", re.I)
+_AI_RX = re.compile(r"\b(ai|ml|bca|mca)\b", re.I)
+_ECE_ACRONYM_RX = re.compile(r"\b(ece|eee|iot|vlsi)\b", re.I)
+
+
+class DomainTaxonomy:
+    """Deterministic multi-domain matcher preventing cross-field distortion."""
+
+    @staticmethod
+    def is_noise_course(course_name: str) -> bool:
+        c_low = (course_name or "").lower().strip()
+        return len(c_low) < 4 or any(k in c_low for k in _NOISE_COURSE_TERMS)
+
+    @staticmethod
+    def extract_specific_tokens(text: str) -> Set[str]:
+        return {
+            w for w in re.findall(r"[a-z]{3,}", (text or "").lower())
+            if w not in _GENERIC_DEGREE_TOKENS
+        }
+
+    @staticmethod
+    def sql_terms_for_domain(domain: str) -> List[str]:
+        return list(_DOMAIN_SQL_TERMS.get(domain, []))
+
+    @classmethod
+    def classify_student_target(
+        cls,
+        preferred_course: str,
+        career_objectives: str,
+        stream_specialisation: str,
+        track: str,
+    ) -> str:
+        """Resolves student's canonical domain from target intent FIRST, falling back to stream only when AUTO/empty."""
+        pref = (preferred_course or "").lower().strip()
+        career = (career_objectives or "").lower().strip()
+        stream = (stream_specialisation or "").lower().strip()
+
+        pref_is_auto = (not pref) or pref in {"auto", "best fit"}
+        intent = f"{pref} {career}".strip() if not pref_is_auto else career.strip()
+
+        if track == "CLASS_10":
+            return "FOUNDATION"
+
+        src = intent if intent else stream
+
+        # Explicit degree priority first: MBA-* (e.g. MBA - Accounting, MBA Tourism) stays MBA_MANAGEMENT
+        is_explicit_mcom = bool(re.search(r"\b(mcom|m\.com|master of commerce|bcom|b\.com|bachelor of commerce)\b", pref or src))
+        is_explicit_mba = bool(re.search(r"\b(mba|emba|executive mba|master of business administration|mim|master in management|engineering management)\b", pref or src)) and not is_explicit_mcom
+        if is_explicit_mba or track == "MBA":
+            return "MBA_MANAGEMENT"
+
+        # 1. Highly specific Commerce / MCom / Actuarial / Law / Psychology / Sports / Design / Hospitality
+        if any(k in src for k in ["mcom", "m.com", "master of commerce", "bcom", "b.com", "bachelor of commerce", "actuarial", "commerce", "accounting", "accountancy", "chartered accountant"]):
+            return "MCOM_COMMERCE"
+        if any(k in src for k in ["sport science", "sports science", "kinesiology", "exercise science", "physiotherapy", "sports management"]):
+            return "SPORTS_SCIENCE"
+        if _LAW_RX.search(src):
+            return "LAW_LEGAL"
+        if any(k in src for k in ["psycholog", "counselling", "cognitive neuroscience", "mental health"]):
+            return "PSYCHOLOGY"
+        if any(k in src for k in ["agricult", "agronom", "horticult", "forestry", "fisheries", "aquaculture", "food science", "food technology", "environmental science", "sustainability", "wildlife conservation", "crop science", "soil science", "rural development"]):
+            return "AGRICULTURE_ENV"
+        if any(k in src for k in ["hospitality", "hotel management", "culinary", "tourism", "event management"]):
+            return "HOSPITALITY_TOURISM"
+        if any(k in src for k in ["architecture", "b.arch", "m.arch", "urban design", "landscape architecture"]):
+            return "ARCHITECTURE"
+        if any(k in src for k in ["graphic design", "fashion", "ux ", "ui ", "industrial design", "interior design", "design", "journalism", "film", "animation", "media", "fine arts"]):
+            return "DESIGN_MEDIA"
+        if any(k in src for k in ["business analytics", "financial analytics", "marketing analytics", "business intelligence"]):
+            return "BUSINESS_ANALYTICS"
+        if any(k in src for k in ["finance", "financial", "fintech", "banking", "investment", "wealth management", "economics", "econometrics"]):
+            return "FINANCE_ECONOMICS"
+        if any(k in src for k in ["mba", "master of business administration", "master in management", "mim", "engineering management", "bba", "business", "management", "marketing", "consult", "supply chain", "logistics", "human resource"]):
+            return "MBA_MANAGEMENT"
+        if any(k in src for k in ["bachelor of education", "master of education", "b.ed", "m.ed", "pedagogy", "tesol", "tefl", "curriculum", "early childhood education", "special education", "educational leadership", "education", "teaching"]) and "physical education" not in src:
+            return "EDUCATION_TEACHING"
+        if any(k in src for k in ["history", "archaeolog", "classics", "theology", "divinity", "literature", "linguistics", "creative writing", "translation", "arts humanities", "humanities", "languages", "liberal arts"]):
+            return "ARTS_HUMANITIES"
+        if any(k in src for k in ["sociology", "anthropolog", "social work", "political science", "international relations", "public policy", "public administration", "development studies", "urban planning"]):
+            return "SOCIAL_SCIENCES"
+        if any(k in src for k in ["mathematic", "statistic", "operations research", "quantitative finance", "cryptography"]):
+            return "MATH_STATISTICS"
+        if any(k in src for k in ["physics", "astrophysics", "quantum", "chemistry", "earth science", "geology", "meteorology", "oceanography", "astronomy"]) and "chemical engineering" not in src:
+            return "PHYSICAL_SCIENCES"
+        if any(k in src for k in ["chemical engineering", "materials science", "metallurg", "petroleum", "mining engineering", "polymer"]):
+            return "CHEMICAL_MATERIALS"
+        if any(k in src for k in ["pharma", "public health", "mph", "mha", "mbbs", "bds", "dds", "nursing", "midwifery", "medical", "medicine", "veterinary", "dentist", "epidemiolog", "nutrition", "dietetic", "optometry", "biomed", "clinical", "health informatics", "good manufacturing practice"]):
+            return "MEDICINE_CLINICAL"
+        if any(k in src for k in ["biotech", "bioinfo", "biology", "life science", "genetics", "microbiology", "biochem", "molecular"]):
+            return "BIOTECH_HEALTH"
+        if any(k in src for k in ["automot", "vehicle", "motorsport", "powertrain", "mechanic", "aerospac", "thermal", "robotics", "manufacturing", "mechatronic"]):
+            return "AUTOMOTIVE_MECH"
+        if any(k in src for k in ["civil", "structural", "construction", "urban engineering", "geotech", "transport engineering"]):
+            return "CIVIL_STRUCTURAL"
+        # Check Computer Science / Computer Engineering BEFORE Electrical/Electronics so "Computer Engineering" stays CS_AI_DATA
+        if any(k in src for k in ["computer science", "computer engineering", "computer", "computing", "data science", "data analytics", "artificial intelligence", "machine learning", "software", "cloud", "cyber", "informatics", "information systems", "information technology"]) or _AI_RX.search(src):
+            return "CS_AI_DATA"
+        if any(k in src for k in ["electr", "embedded", "telecom"]) or _ECE_ACRONYM_RX.search(src):
+            return "ECE_EMBEDDED"
+        if "engineering" in src:
+            return "ENGINEERING_GENERAL"
+
+        return "GENERAL"
+
+    @classmethod
+    def classify_course_domain(cls, course_name: str, specialisation: str = "") -> str:
+        """Classifies a catalog course cleanly with CS/Clinical checked before Business catch-alls."""
+        c_name = (course_name or "").lower().strip()
+        c_spec = (specialisation or "").lower().strip()
+        c_full = f"{c_name} {c_spec}".strip()
+
+        # Pure CS / AI / Clinical / Law / Design / Psych / Sports MUST be recognized before generic "business"/"management"/"science"
+        if _LAW_RX.search(c_name):
+            return "LAW_LEGAL"
+        if any(k in c_name for k in ["psycholog", "cognitive neuroscience", "psychotherapy"]):
+            return "PSYCHOLOGY"
+        if any(k in c_name for k in ["sport", "kinesiology", "exercise science", "physiotherap"]):
+            return "SPORTS_SCIENCE"
+        if any(k in c_name for k in ["hospitality", "hotel management", "culinary", "tourism"]):
+            return "HOSPITALITY_TOURISM"
+        if any(k in c_name for k in ["architecture", "b.arch", "m.arch", "urban design", "landscape architecture"]):
+            return "ARCHITECTURE"
+        if any(k in c_name for k in ["graphic design", "fashion", "ux ", "ui ", "interior design", "industrial design", "journalism", "film", "animation"]):
+            return "DESIGN_MEDIA"
+
+        if any(k in c_name for k in ["master of commerce", "mcom", "m.com", "actuarial", "accounting", "accountancy", "auditing", "taxation"]) or (
+            "commerce" in c_name and not any(x in c_name for x in ["e-commerce", "ecommerce", "commercial law", "llm"])
+        ):
+            return "MCOM_COMMERCE"
+
+        is_explicit_biz_analytics = any(k in c_name for k in ["business analytics", "financial analytics", "marketing analytics", "business intelligence"])
+        if is_explicit_biz_analytics:
+            return "BUSINESS_ANALYTICS"
+
+        if (any(k in c_name for k in [
+            "computer science", "artificial intelligence", "machine learning", "software engineering",
+            "cyber", "cloud computing", "data science", "information science", "computer engineering",
+            "computational", "informatics", "information technology"
+        ]) or (
+            any(k in c_name for k in ["computer", "computing", "data analytics", "information systems"])
+            and not any(k in c_name for k in ["business", "finance", "commerce", "accounting", "mba"])
+        )) and not any(ed in c_name for ed in ["bachelor of education", "master of education", "secondary education", "elementary education", "teaching "]):
+            return "CS_AI_DATA"
+
+        if any(k in c_name for k in ["agricult", "agronom", "horticult", "forestry", "fisheries", "aquaculture", "food science", "food technology", "environmental science", "sustainability", "wildlife conservation", "crop science", "soil science", "rural development"]):
+            return "AGRICULTURE_ENV"
+        if any(k in c_name for k in ["bachelor of education", "master of education", "b.ed", "m.ed", "pedagogy", "tesol", "tefl", "curriculum", "early childhood education", "special education", "educational leadership", "secondary education", "elementary education"]):
+            return "EDUCATION_TEACHING"
+        if any(k in c_name for k in ["history", "archaeolog", "classics", "theology", "divinity", "literature", "linguistics", "creative writing", "translation"]):
+            return "ARTS_HUMANITIES"
+        if any(k in c_name for k in ["sociology", "anthropolog", "social work", "political science", "international relations", "public policy", "public administration", "development studies", "urban planning"]):
+            return "SOCIAL_SCIENCES"
+        if any(k in c_name for k in ["mathematic", "statistic", "operations research", "quantitative finance", "cryptography"]):
+            return "MATH_STATISTICS"
+        if any(k in c_name for k in ["chemical engineering", "materials science", "metallurg", "petroleum", "mining engineering", "polymer"]):
+            return "CHEMICAL_MATERIALS"
+        if any(k in c_name for k in ["physics", "astrophysics", "quantum", "chemistry", "earth science", "geology", "meteorology", "oceanography", "astronomy"]) and "chemical engineering" not in c_name:
+            return "PHYSICAL_SCIENCES"
+        if any(k in c_name for k in ["pharma", "public health", "mph", "mha", "mbbs", "bds", "dds", "nursing", "midwifery", "medicine", "medical", "veterinary", "dentist", "epidemiolog", "nutrition", "dietetic", "optometry", "biomed", "clinical", "health informatics", "good manufacturing practice"]):
+            return "MEDICINE_CLINICAL"
+        if any(k in c_name for k in ["biotech", "bioinfo", "biology", "genetics", "microbiology", "biochem", "life science", "molecular"]):
+            return "BIOTECH_HEALTH"
+
+        if any(k in c_full for k in ["finance", "financial", "fintech", "banking", "investment", "economics", "econometric"]) and not any(x in c_name for x in ["engineering"]):
+            return "FINANCE_ECONOMICS"
+
+        if any(k in c_full for k in ["mba", "master of business administration", "engineering management", "mim", "bba", "b.com", "bcom", "business administration", "business management", "management", "business", "marketing", "supply chain", "logistics", "entrepreneur", "human resource"]):
+            return "MBA_MANAGEMENT"
+
+        if any(k in c_full for k in ["automot", "vehicle", "motorsport", "powertrain", "mechanic", "aerospac", "thermal", "robotics", "manufacturing", "mechatronic"]):
+            return "AUTOMOTIVE_MECH"
+        if any(k in c_full for k in ["civil", "structural", "construction", "geotech", "urban engineering", "transport engineering"]):
+            return "CIVIL_STRUCTURAL"
+        if any(k in c_full for k in ["design", "media", "arts", "electronic art", "digital art", "bfa ", "mass communication", "journalism", "film", "animation"]) and not any(x in c_full for x in ["communication systems", "telecommunication", "wireless communication", "data communication"]):
+            return "DESIGN_MEDIA"
+        if any(k in c_full for k in ["electr", "embedded", "telecom", "signal", "hardware"]) or _ECE_ACRONYM_RX.search(c_full):
+            return "ECE_EMBEDDED"
+        if any(k in c_full for k in ["computer", "computing", "software", "data", "network"]):
+            return "CS_AI_DATA"
+        return "GENERAL"
+
+    @classmethod
+    def check_domain_compatibility(
+        cls,
+        student_domain: str,
+        course_name: str,
+        specialisation: str,
+        target_signal: str,
+        student_stream: str = "",
+    ) -> Tuple[bool, float, str]:
+        """
+        Single unified eligibility & filter gate used by both RecommendationService & EligibilityEngine.
+        Returns (is_compatible, domain_score, rationale_note).
+        """
+        if student_domain == "FOUNDATION":
+            c_low = (course_name or "").lower()
+            if any(k in c_low for k in ["foundation", "diploma", "pathway", "certificate", "preparatory", "associate"]):
+                return True, 100.0, "Foundation / Year-Zero progression pathway for Class 10th."
+            return False, 15.0, "Class 10 applicants require Foundation / Diploma pathways."
+
+        c_domain = cls.classify_course_domain(course_name, specialisation)
+        c_low = (course_name or "").lower()
+        t_low = (target_signal or "").lower()
+
+        if student_domain == "GENERAL" or c_domain == student_domain:
+            # Fine-grained automotive protection so automotive targets don't get pure space/aeronautics
+            if student_domain == "AUTOMOTIVE_MECH" and any(k in t_low for k in ["automot", "vehicle", "motorsport", "powertrain"]):
+                if any(k in c_low for k in ["aerospace", "aeronautic", "astronau", "space"]) and not any(k in c_low for k in ["automot", "vehicle", "motorsport"]):
+                    return False, 20.0, f"Course ({course_name}) is pure aerospace rather than automotive/mechanical."
+            return True, 100.0, f"Domain Alignment: Directly matches target specialization ({student_domain})."
+
+        # Strict domain families — what adjacent domains are legitimately acceptable
+        if student_domain == "MCOM_COMMERCE":
+            if c_domain == "FINANCE_ECONOMICS":
+                return True, 92.0, "Aligned Postgraduate Commerce/Finance degree (direct international equivalent to MCom)."
+            if c_domain == "BUSINESS_ANALYTICS" and any(k in c_low for k in ["accounting", "finance", "commerce"]):
+                return True, 88.0, "Aligned Accounting & Analytics degree."
+            if c_domain == "MBA_MANAGEMENT" and any(k in c_low for k in ["commerce", "accounting", "finance", "international business", "global business"]):
+                return True, 82.0, "Aligned Postgraduate Business & Commerce pathway."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) does not match MCom / Commerce / Actuarial target."
+
+        if student_domain == "FINANCE_ECONOMICS":
+            if c_domain in {"MCOM_COMMERCE", "BUSINESS_ANALYTICS"} or (c_domain == "MBA_MANAGEMENT" and any(k in c_low for k in ["finance", "fintech", "banking", "accounting", "economics"])):
+                return True, 90.0, "Aligned postgraduate Finance / Commerce degree."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is outside Finance & Economics."
+
+        if student_domain == "BUSINESS_ANALYTICS":
+            if c_domain in {"MBA_MANAGEMENT", "FINANCE_ECONOMICS", "CS_AI_DATA"} and any(k in c_low for k in ["analytics", "business", "data", "intelligence", "finance"]):
+                return True, 90.0, "Aligned Analytics & Management degree."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is outside Business Analytics."
+
+        if student_domain == "MBA_MANAGEMENT":
+            if c_domain in {"FINANCE_ECONOMICS", "MCOM_COMMERCE", "BUSINESS_ANALYTICS"}:
+                return True, 92.0, f"Cross-Stream Management Fit: Valid {student_stream or 'graduate'} progression."
+            if c_domain == "CS_AI_DATA" and any(k in c_low for k in ["information systems", "engineering management", "technology management"]):
+                return True, 88.0, "Aligned Tech/Information Management transition."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) does not match MBA / Business Management."
+
+        if student_domain == "CS_AI_DATA":
+            if c_domain == "BUSINESS_ANALYTICS" or (c_domain == "ECE_EMBEDDED" and any(k in c_low for k in ["computing", "embedded", "robotics", "iot", "ai"])):
+                return True, 86.0, "Adjacent Computing / Analytics specialization."
+            if c_domain == "GENERAL" and any(k in c_low for k in ["information systems", "cloud", "computing", "software"]):
+                return True, 85.0, "Aligned Computing pathway."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is not Computer Science / Data / AI."
+
+        if student_domain == "AUTOMOTIVE_MECH":
+            if c_domain == "ECE_EMBEDDED" and any(k in c_low for k in ["mechatronic", "robotics", "control", "autonomous"]):
+                return True, 85.0, "Adjacent Mechatronics / Robotics degree."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is outside Mechanical / Automotive."
+
+        if student_domain == "ECE_EMBEDDED":
+            if c_domain == "AUTOMOTIVE_MECH" and any(k in c_low for k in ["robotics", "mechatronic", "autonomous"]):
+                return True, 85.0, "Adjacent Robotics / Mechatronics engineering."
+            if c_domain == "CS_AI_DATA" and any(k in c_low for k in ["embedded", "iot", "robotics", "hardware", "signal"]):
+                return True, 84.0, "Adjacent Computing / Embedded Systems specialization."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is outside Electrical / Electronics."
+
+        if student_domain == "CIVIL_STRUCTURAL" and c_domain == "ARCHITECTURE" and any(k in c_low for k in ["construction", "urban", "structural"]):
+            return True, 82.0, "Adjacent Urban / Construction Engineering."
+
+        if student_domain == "ARCHITECTURE" and c_domain == "CIVIL_STRUCTURAL" and any(k in c_low for k in ["urban", "sustainable", "design"]):
+            return True, 82.0, "Adjacent Sustainable Urban Design."
+
+        if student_domain == "ENGINEERING_GENERAL":
+            if c_domain in {"AUTOMOTIVE_MECH", "ECE_EMBEDDED", "CIVIL_STRUCTURAL", "CHEMICAL_MATERIALS"} or "engineering" in c_low:
+                return True, 92.0, "Aligned Engineering & Technology degree."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is not an Engineering degree."
+
+        # Strict isolation for LAW_LEGAL, PSYCHOLOGY, DESIGN_MEDIA, HOSPITALITY_TOURISM, SPORTS_SCIENCE, BIOTECH_HEALTH, AGRICULTURE_ENV, MEDICINE_CLINICAL:
+        return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) does not match target field ({student_domain})."

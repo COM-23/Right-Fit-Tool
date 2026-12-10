@@ -22,6 +22,10 @@ class Student(Base):
     date_of_birth = Column(Date, nullable=True)
     nationality = Column(String(100), default="Indian")
     current_city = Column(String(100), nullable=True)
+    marital_status = Column(String(30), default="SINGLE")      # SINGLE, MARRIED, OTHER
+    passport_status = Column(String(30), default="UNKNOWN")  # VALID, EXPIRED_RENEWING, NOT_AVAILABLE, UNKNOWN
+    passport_validity = Column(String(40), nullable=True)    # VALID_5_10Y, VALID_2_4Y, VALID_1_2Y, VALID_6_12M, UNDER_6M, MINOR_5Y_OR_18, NOT_SURE_VALID
+    passport_expiry = Column(Date, nullable=True)
     status = Column(String(50), default="INTAKE_RECEIVED")  # INTAKE_RECEIVED, ANALYZING, PENDING_REVIEW, APPROVED, ACTIVE_ROADMAP
     consent_recorded = Column(Boolean, default=True)
     created_at = Column(DateTime, default=utc_now)
@@ -115,5 +119,6 @@ class StudentFinancials(Base):
     financial_sponsor = Column(String(100), default="PARENTS")
     sponsorship_capacity_inr = Column(Float, default=0.0)
     has_property_collateral = Column(Boolean, default=False)
+    loan_plan_details = Column(JSON, nullable=True)
 
     student = relationship("Student", back_populates="financials")

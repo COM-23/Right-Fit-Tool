@@ -1,10 +1,211 @@
+import re
+from datetime import date, datetime
 from typing import List, Dict, Any, Tuple, Optional
 from app.models.student import Student, StudentAcademics, StudentExamination, StudentPreferences, StudentFinancials
 from app.models.university import Course, University
 from app.schemas.recommendation import ProfileImprovementItem
+from app.services.accommodation_service import AccommodationService
+from app.services.domain_taxonomy import DomainTaxonomy
+
+
+_PG_LEVEL_RX = re.compile(
+    r"(?:^|[\s,(/])(m\.?\s*sc\.?|msc|m\.?\s*s\.?|ms\s+in|ms\s+degree|m\.?\s*a\.?\s+in|m\.?\s*a\.?\s*sc\.?|masc|m\.?\s*math|mmath|m\.?\s*engr\.?|mengr|m\.?\s*eng\.?\s*sc|msceng|m\.?\s*eng\.?|meng|m\.?\s*tech|mtech|m\.?\s*b\.?\s*a\.?|mba|emba|executive\s+mba|m\.?\s*com|mcom|mca|m\.?\s*des|mdes|m\.?\s*arch|march|m\.?\s*res|mres|m\.?\s*phil|mphil|ll\.?\s*m\.?|llm|mph|mha|mpa|mpp|mfa|mfin|m\.?\s*agr\.?|master|masters|master'?s|postgraduate|pg\s+diploma|pg\s+cert|graduate\s+diploma|graduate\s+certificate)(?=$|[\s,.)/:-])",
+    re.I,
+)
+_DOC_LEVEL_RX = re.compile(
+    r"(?:^|[\s,(/:])(ph\.?\s*d\.?|d\.?\s*phil\.?|dphil|doctor\s+of\s+philosophy|doctor\s+of\s+business\s+administration|doctor\s+of\s+education|doctorate|doctor\s+of\s+|ed\.?\s*d\.?|dba|m\.?\s*phil\s*/\s*ph\.?\s*d\.?)(?=$|[\s,.)/:-])",
+    re.I,
+)
+_UG_START_RX = re.compile(
+    r"^\s*(bachelor|bachelors|bachelor'?s|b\.?\s*sc\.?|bsc|b\.?\s*eng\.?|beng|b\.?\s*tech|btech|b\.?\s*b\.?\s*a\.?|bba|b\.?\s*com\.?|bcom|bca|b\.?\s*arch|barch|b\.?\s*des|bdes|b\.?\s*pharm|bpharm|b\.?\s*m\.?\s*s\.?|bms|b\.?\s*b\.?\s*m\.?|bbm|ll\.?\s*b\.?|llb|undergraduate|international\s+foundation|international\s+year|foundation\s+(programme|program|certificate|diploma|year)|higher\s+national\s+diploma|hnd\b|associate\s+of|associate\s+degree)\b",
+    re.I,
+)
+_UG_CASE_START_RX = re.compile(r"^(BA|B\.A\.|BS|B\.S\.)(?=$|[\s,.)/:-])")
+_UG_TOKEN_RX = re.compile(
+    r"(?:^|[\s,(/])(bachelor|b\.?\s*sc\.?|bsc|b\.?\s*eng\.?|beng|b\.?\s*tech|btech|bba|b\.?\s*com\.?|bcom|ll\.?\s*b\.?|llb|foundation|international\s+year|diploma)(?=$|[\s,.)/:-])",
+    re.I,
+)
 
 
 class EligibilityEngine:
+    ULTRA_ELITE_UNIS = (
+        "massachusetts institute of technology",
+        "mit ",
+        "(mit)",
+        "harvard university",
+        "stanford university",
+        "university of oxford",
+        "california institute of technology",
+        "caltech",
+        "eth zurich",
+        "princeton university",
+        "yale university",
+        "university of chicago",
+        "columbia university",
+        "wharton school",
+    )
+
+    BOGUS_TEMPLATE_COURSES = {
+        "international foundation programme",
+        "bachelor of business administration & management",
+        "bsc computer science & data analytics",
+        "msc global business management",
+        "master of international business & innovation",
+    }
+
+    @staticmethod
+    def classify_course_level(course_name: Optional[str], db_degree_level: Optional[str] = None) -> str:
+        """
+        Determines true academic degree level ('FOUNDATION', 'UNDERGRADUATE', 'POSTGRADUATE', 'DOCTORATE')
+        from both the course title and database metadata so mislabeled Master's courses never leak
+        into Bachelor's/12th results (and vice versa).
+        """
+        n = (course_name or "").strip()
+        nl = n.lower()
+        curr = (db_degree_level or "POSTGRADUATE").upper().strip()
+
+        if any(k in nl for k in ["foundation", "international year zero", "preparatory", "higher national certificate"]):
+            if not _PG_LEVEL_RX.search(n):
+                return "FOUNDATION"
+
+        # Dual-degree Bachelor + Master is an undergraduate-entry program
+        is_combined_ug_pg = bool(re.search(r"^\s*(bachelor|b\.?\s*sc|bsc|b\.?\s*eng|beng)\b", n, re.I)) and bool(
+            re.search(r"\b(master|m\.?\s*sc|m\.?\s*eng|meng)\b", n, re.I)
+        )
+        if is_combined_ug_pg:
+            return "UNDERGRADUATE"
+
+        if _DOC_LEVEL_RX.search(n):
+            return "DOCTORATE"
+
+        has_pg = (
+            bool(_PG_LEVEL_RX.search(n))
+            or bool(re.match(r"^(MA|M\.A\.)\s+in\b", n))
+            or (bool(re.search(r"\bgraduate\s+program(?:me)?\b", n, re.I)) and "undergraduate" not in nl)
+        )
+        has_ug = bool(_UG_START_RX.search(n) or _UG_CASE_START_RX.search(n) or _UG_TOKEN_RX.search(n))
+
+        if has_pg and not has_ug:
+            return "POSTGRADUATE"
+        if has_ug and not has_pg:
+            return "UNDERGRADUATE"
+        return curr if curr in {"UNDERGRADUATE", "POSTGRADUATE", "DOCTORATE", "FOUNDATION"} else "POSTGRADUATE"
+
+    @staticmethod
+    def _detect_student_track(student: Student) -> str:
+        """
+        Determines educational stage:
+        - 'CLASS_10': 10th / SSLC / High School Year 10 -> Foundation / Diploma Pathway only
+        - 'PU_12': 12th / PU / PUC / HSC / A-Level / IB / Polytechnic Diploma -> Undergraduate / Bachelor's
+        - 'DOCTORATE': Master's degree or PhD / DPhil target -> Doctorate / PhD research programs
+        - 'MBA': Undergraduate degree targeting MBA / MiM / Management transition
+        - 'POSTGRADUATE': Graduate targeting Master's / Postgraduate
+        """
+        acad = student.academics
+        prefs = student.preferences
+        qual = (acad.highest_qualification if acad else "") or ""
+        stream = (acad.stream_specialisation if acad else "") or ""
+        pref_course = (prefs.preferred_course if prefs else "") or ""
+        spec = (prefs.preferred_specialisation if prefs else "") or ""
+
+        qual_l = qual.lower()
+        pref_l = pref_course.lower()
+        combo_q = f"{qual_l} {stream.lower()}"
+
+        if any(k in qual_l for k in ["10th", "sslc", "matric", "class 10", "igcse", "o-level"]):
+            return "CLASS_10"
+
+        is_pref_phd = any(k in pref_l for k in ["phd", "ph.d", "dphil", "doctor of philosophy", "doctorate", "doctor of "])
+        has_master_qual = any(k in qual_l for k in [
+            "m.tech", "mtech", "m.e.", "m.sc", "msc", "mba", "pgdm", "mca", "m.com", "mcom",
+            "m.pharm", "mpharm", "ll.m", "llm", "m.arch", "march", "m.des", "mphil", "m.phil", "master of", "master "
+        ])
+        if is_pref_phd or has_master_qual:
+            return "DOCTORATE"
+
+        is_pref_ug = any(k in pref_l for k in [
+            "bachelor", "b.sc", "bsc", "b.tech", "btech", "b.eng", "beng",
+            "bba", "b.com", "bcom", "b.a.", "ba ", "undergraduate", "foundation", "diploma"
+        ])
+        is_pu_12 = any(k in combo_q for k in [
+            "12th", "2nd puc", "pu ", "puc", "pre-university", "hsc", "higher secondary",
+            "plus two", "10+2", "a-level", "a-levels", "ib diploma", "nios", "senior secondary", "polytechnic", "diploma"
+        ])
+        has_grad_degree = any(k in qual_l for k in [
+            "b.tech", "btech", "b.e.", "b.sc", "bsc", "b.com", "bcom", "bba", "bbm", "bms", "bca",
+            "b.arch", "barch", "b.des", "bdes", "b.pharm", "bpharm", "mbbs", "bds", "bpt", "llb",
+            "bhm", "ba ", "bachelor", "chartered accountant", "ca /", "master", "msc"
+        ])
+        if is_pu_12 or (is_pref_ug and not has_grad_degree):
+            return "PU_12"
+
+        if any(k in f"{pref_l} {spec.lower()}" for k in ["mba", "master of business administration", "master in management", "mim", "engineering management"]):
+            return "MBA"
+
+        return "POSTGRADUATE"
+
+    @staticmethod
+    def _effective_score_for_track(academics: Optional[StudentAcademics], track: str) -> Tuple[float, str]:
+        """Selects the relevant converted percentage for the student's current track."""
+        if not academics:
+            return 0.0, "Score"
+
+        def _norm(val: Optional[float]) -> float:
+            v = float(val or 0.0)
+            if 0.0 < v <= 10.0:
+                return round(v * 10.0, 2)
+            return round(v, 2)
+
+        if track == "CLASS_10":
+            pct = _norm(academics.tenth_percentage or academics.undergraduate_percentage)
+            return pct, "10th %"
+        if track == "PU_12":
+            pct = _norm(academics.twelfth_percentage or academics.undergraduate_percentage or academics.tenth_percentage)
+            return pct, "12th / PU %"
+
+        pct = _norm(academics.undergraduate_percentage or academics.twelfth_percentage)
+        return pct, "UG %"
+
+    @classmethod
+    def _effective_academic_cutoff(cls, course: Course, university: University) -> Tuple[float, int, float]:
+        """
+        Computes realistic admissions cutoffs using published course requirements plus
+        institutional selectivity tiers so ultra-elite universities cannot be recommended
+        to low-CGPA profiles due to noisy CSV defaults.
+        Returns: (min_pct, max_backlogs_allowed, min_ielts_overall)
+        """
+        base_pct = float(course.min_ug_percentage or 60.0)
+        base_backlogs = int(course.max_backlogs_allowed if course.max_backlogs_allowed is not None else 10)
+        base_ielts = float(course.min_ielts_overall or 6.0)
+        qs = university.qs_ranking
+        u_name = (university.name or "").lower()
+
+        is_ultra_elite = any(k in u_name for k in cls.ULTRA_ELITE_UNIS) or (qs is not None and qs == 1)
+        if is_ultra_elite:
+            return max(base_pct, 82.0), min(base_backlogs, 1), max(base_ielts, 7.0)
+
+        if qs is not None and qs <= 25:
+            # Preserves Imperial / Cambridge 75% test baseline while guarding against 55-65% matches
+            return max(base_pct, 75.0), min(base_backlogs, 2), max(base_ielts, 6.5)
+
+        if qs is not None and qs <= 50:
+            return max(base_pct, 72.0), min(base_backlogs, 3), max(base_ielts, 6.5)
+
+        if qs is not None and qs <= 100:
+            return max(base_pct, 68.0), min(base_backlogs, 5), max(base_ielts, 6.0)
+
+        # Backlog-tolerant modern institutions in UK, USA, Canada, Australia, UAE accept 10-18 cleared attempts
+        # when all backlogs are cleared and Attempt Certificate + Consolidated Transcript are attached.
+        c_name_country = (university.country or "").strip()
+        if (university.country or "").strip() == "Germany":
+            eff_bl = min(base_backlogs, 2)
+        elif c_name_country in {"United Kingdom", "United States", "Canada", "United Arab Emirates", "Australia"} and base_backlogs >= 8 and (qs is None or qs > 150):
+            eff_bl = max(base_backlogs, 18)
+        else:
+            eff_bl = base_backlogs
+
+        return base_pct, eff_bl, base_ielts
+
     @staticmethod
     def evaluate_course_match(
         student: Student,
@@ -12,115 +213,187 @@ class EligibilityEngine:
         university: University
     ) -> Dict[str, Any]:
         """
-        Pure deterministic evaluation of student profile against course-level criteria.
-        Returns match dictionary with category, score, explanations, gaps, and improvements.
+        Pure deterministic Right-Fit evaluation of student profile against course-level criteria.
+        Returns match dictionary with category, continuous match score, explanations, gaps, and improvements.
         """
         academics: Optional[StudentAcademics] = student.academics
         preferences: Optional[StudentPreferences] = student.preferences
         financials: Optional[StudentFinancials] = student.financials
         examinations: List[StudentExamination] = student.examinations or []
 
-        # 1. Academic Evaluation
-        academic_passed, academic_score, academic_notes, academic_gaps = EligibilityEngine._evaluate_academics(
-            academics, course
-        )
+        track = EligibilityEngine._detect_student_track(student)
+        eff_min_pct, eff_max_backlogs, eff_min_ielts = EligibilityEngine._effective_academic_cutoff(course, university)
 
-        # 2. Examination Evaluation (English & GRE/GMAT)
+        # Guard out noisy synthetic 55% placeholder courses attached to Top-100 universities
+        c_lower = (course.course_name or "").lower().strip()
+        if (
+            (university.qs_ranking is not None and university.qs_ranking <= 100 or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS))
+            and float(course.min_ug_percentage or 0.0) <= 55.0
+            and c_lower in EligibilityEngine.BOGUS_TEMPLATE_COURSES
+        ):
+            domain_passed, domain_score, domain_notes, domain_gaps = (
+                False,
+                0.0,
+                "Course excluded by Right-Fit catalog quality gate.",
+                ["Generic placeholder entry excluded for selective university"],
+            )
+            academic_passed, academic_score, academic_notes, academic_gaps = (
+                False,
+                0.0,
+                "Course excluded by selectivity check.",
+                ["Invalid placeholder cutoff"],
+            )
+        else:
+            domain_passed, domain_score, domain_notes, domain_gaps = EligibilityEngine._evaluate_domain_compatibility(student, course, track)
+            academic_passed, academic_score, academic_notes, academic_gaps = EligibilityEngine._evaluate_academics(
+                academics, course, university, track, eff_min_pct, eff_max_backlogs
+            )
+
         exam_passed, exam_score, exam_notes, exam_gaps, exam_improvements = EligibilityEngine._evaluate_examinations(
-            examinations, course
+            examinations, course, track, eff_min_ielts
         )
 
-        # 3. Financial Feasibility Evaluation
         fin_passed, fin_score, fin_notes, fin_gaps, fin_improvements = EligibilityEngine._evaluate_financials(
             financials, course, university
         )
 
-        # 4. Preference & Country Fit
         pref_passed, pref_notes = EligibilityEngine._evaluate_preferences(preferences, course, university)
 
-        # 5. Composite Scoring & Categorization
+        # Continuous Right-Fit Match Score (weighted toward true fit)
         total_score = round(
-            (academic_score * 0.40) + (exam_score * 0.35) + (fin_score * 0.25),
-            1
+            min(
+                98.5,
+                max(
+                    15.0,
+                    (academic_score * 0.36)
+                    + (exam_score * 0.28)
+                    + (fin_score * 0.22)
+                    + (domain_score * 0.14),
+                ),
+            ),
+            1,
         )
 
-        all_gaps = academic_gaps + exam_gaps + fin_gaps
+        all_gaps = domain_gaps + academic_gaps + exam_gaps + fin_gaps
         all_improvements = exam_improvements + fin_improvements
 
-        # Check if completely eligible right now
-        is_currently_eligible = academic_passed and exam_passed and fin_passed
+        is_currently_eligible = domain_passed and academic_passed and exam_passed and fin_passed
+        qs_val = university.qs_ranking
+        u_name_lower = (university.name or "").lower()
+        is_ambitious_institution = (qs_val is not None and qs_val <= 25) or any(
+            k in u_name_lower for k in EligibilityEngine.ULTRA_ELITE_UNIS
+        )
+        is_selective_top50 = (not is_ambitious_institution) and (qs_val is not None and qs_val <= 50)
 
-        # Check if QS ranking is elite (Top 50)
-        is_elite_institution = university.qs_ranking is not None and university.qs_ranking <= 50
+        student_pct, _ = EligibilityEngine._effective_score_for_track(academics, track)
+        margin = student_pct - eff_min_pct
 
-        category = "POTENTIALLY_ELIGIBLE"
         academic_status = "MEETS" if academic_passed else "DEFICIT"
         exam_status = "MEETS" if exam_passed else "DEFICIT"
         fin_status = "FEASIBLE" if fin_passed else "INSUFFICIENT"
 
-        if is_currently_eligible:
-            ug_pct = academics.undergraduate_percentage if academics else 0.0
-            margin = ug_pct - course.min_ug_percentage
+        is_only_active_backlog_gap = (
+            len(academic_gaps) == 1
+            and "active backlog" in academic_gaps[0].lower()
+            and student_pct >= eff_min_pct
+            and (getattr(academics, "total_backlogs_history", 0) or 0) <= eff_max_backlogs
+            and (getattr(academics, "active_backlogs", 0) or 0) <= eff_max_backlogs
+        )
+        if is_only_active_backlog_gap:
+            ab_cnt = getattr(academics, "active_backlogs", 1) or 1
+            all_improvements.append(ProfileImprovementItem(
+                parameter_name="ACTIVE_BACKLOGS",
+                current_value=f"{ab_cnt} Active",
+                required_value="0 Active Backlogs",
+                gap_description=f"{ab_cnt} active backlog(s) must be cleared prior to unconditional admission/visa.",
+                is_achievable=True,
+                recommended_action="Clear pending supplementary/re-sit exams before CAS/I-20 issuance.",
+                estimated_time_weeks=8,
+                expected_outcome="Converts conditional eligibility into direct SAFE/TARGET admission.",
+            ))
 
-            if is_elite_institution:
-                # Top 50 institutions are always competitive/ambitious
-                category = "COMPETITIVE"
-                total_score = min(total_score, 68.0)
+        has_hard_acad_blocker = any(
+            ("exceeds institutional limit" in g.lower())
+            or ("work experience" in g.lower())
+            or ("academic gap" in g.lower())
+            or ("deficit" in g.lower() and not is_only_active_backlog_gap)
+            for g in academic_gaps
+        ) or (bool(academic_gaps) and not is_only_active_backlog_gap)
+
+        if not domain_passed:
+            category = "INELIGIBLE"
+        elif is_currently_eligible:
+            if EligibilityEngine.classify_course_level(course.course_name, course.degree_level) == "DOCTORATE" or track == "DOCTORATE":
+                # PhDs cannot be "Easy Entry" (SAFE) on percentage alone; require supervisor & proposal
+                category = "REACH"
+                total_score = min(total_score, 78.0)
+                academic_notes = f"{academic_notes} Requires Supervisor & Research Proposal.".strip()
+            elif is_ambitious_institution:
+                # Hyper-selective QS <= 25 / global elite institutions (<15% admit rate even when cutoffs met)
+                category = "AMBITIOUS"
+                total_score = min(total_score, 74.0)
+            elif is_selective_top50:
+                # Top 26-50 selective institutions: credible competitive Reach
+                category = "REACH"
+                total_score = min(total_score, 79.0)
             elif margin >= 5.0 and total_score >= 82.0:
                 category = "SAFE"
                 academic_status = "EXCEEDS"
-            elif margin >= 0.0 and total_score >= 70.0:
+            elif margin >= 0.0 and total_score >= 68.0:
                 category = "MODERATE"
             else:
-                category = "COMPETITIVE"
+                category = "REACH"
         else:
-            # Check if student qualifies for Potentially Eligible (achievable gaps only)
-            # If academic criteria failed completely on historical GPA by > 5% or backlogs violated, it's NOT achievable
+            # Strict historical gate: NEVER mark permanent backlog-cap failures or ultra-elite deficits as SAFE/MODERATE/REACH
             achievable = all(imp.is_achievable for imp in all_improvements) if all_improvements else False
-            if len(academic_gaps) == 0 and achievable:
+            if (len(academic_gaps) == 0 or is_only_active_backlog_gap) and len(domain_gaps) == 0 and achievable:
                 category = "POTENTIALLY_ELIGIBLE"
+            elif (
+                not is_ambitious_institution
+                and not has_hard_acad_blocker
+                and not is_only_active_backlog_gap
+                and fin_passed
+                and margin >= -2.5
+                and (not exam_gaps or achievable)
+            ):
+                # Borderline striking distance (<= 2.5% academic gap / achievable exam retake)
+                category = "REACH"
+                total_score = min(total_score, 64.0)
             else:
-                # Fails permanently unchangeable criteria (e.g. excessive backlogs or historical GPA)
                 category = "INELIGIBLE"
 
         explanation_parts = [
+            f"Domain: {domain_notes}",
             f"Academic: {academic_notes}",
             f"Examinations: {exam_notes}",
             f"Financial: {fin_notes}",
-            f"Preferences: {pref_notes}"
+            f"Preferences: {pref_notes}",
         ]
         if is_currently_eligible:
             explanation_parts.append(
-                "Assessment Result: Meets published minimum entry requirements. Note: This assessment does not guarantee admission or visa issuance."
+                "Assessment Result: Meets published minimum entry requirements. Note: Final admission and visa decisions remain with the institution and embassy."
             )
         else:
             explanation_parts.append(
-                "Assessment Result: Does not meet current requirements. Profile improvements required."
+                "Assessment Result: Does not meet current requirements. Profile improvements or alternative pathways required."
             )
 
-        living_map_inr = {
-            "United Kingdom": 1400000.0 if "London" in university.city else 1150000.0,
-            "United States": 1450000.0,
-            "Germany": 1080000.0,
-            "Ireland": 1250000.0,
-            "Canada": 1300000.0,
-            "Australia": 1650000.0
-        }
-        living_map_local = {
-            "United Kingdom": 12006.0 if "London" in university.city else 9207.0,
-            "United States": 17000.0,
-            "Germany": 11904.0,
-            "Ireland": 10000.0,
-            "Canada": 20635.0,
-            "Australia": 29710.0
-        }
+        acc_benchmark = AccommodationService.get_live_accommodation_benchmark(
+            country=university.country,
+            city=university.city,
+            university_name=university.name,
+        )
+        estimated_living_inr = acc_benchmark["total_living_annual_inr"]
+        estimated_living_local = acc_benchmark["total_living_annual_local"]
+
         visa_map = {
             "United Kingdom": "2-Year Graduate Route (Unsponsored Post-Study Work)",
             "Germany": "18-Month Jobseeker Residence Permit (§20 AufenthG)",
             "United States": "3-Year STEM OPT Extension (F-1 Post-Graduation)",
             "Ireland": "2-Year Third Level Graduate Scheme (Stamp 1G)",
             "Canada": "Up to 3-Year Post-Graduation Work Permit (PGWP)",
-            "Australia": "2 to 4-Year Temporary Graduate Visa (Subclass 485)"
+            "Australia": "2 to 4-Year Temporary Graduate Visa (Subclass 485)",
+            "United Arab Emirates": "2 to 5-Year UAE Golden / Student Residence Visa",
         }
 
         return {
@@ -141,79 +414,172 @@ class EligibilityEngine:
             "eligibility_explanation": " | ".join(explanation_parts),
             "improvements_needed": [imp.model_dump() for imp in all_improvements],
             "missing_requirements": all_gaps,
-            "application_deadline": course.application_deadline_fall or course.application_deadline_spring or "Rolling Admissions",
-            "intake": "FALL",
+            "application_deadline": (
+                course.application_deadline_spring
+                if (preferences and (preferences.target_intake_season or "FALL").upper() == "SPRING")
+                else course.application_deadline_fall
+            ) or course.application_deadline_fall or course.application_deadline_spring or "Rolling Admissions",
+            "intake": (preferences.target_intake_season if preferences and preferences.target_intake_season else "FALL").upper(),
             "source_url": course.source_url,
             "confidence_level": course.confidence_level,
-            "duration_months": course.duration_months or 12,
-            "estimated_living_cost_inr": living_map_inr.get(university.country, 1200000.0),
-            "estimated_living_cost_local": living_map_local.get(university.country, 12000.0),
+            "duration_months": course.duration_months or (36 if track in {"PU_12", "CLASS_10"} else 12),
+            "estimated_living_cost_inr": estimated_living_inr,
+            "estimated_living_cost_local": estimated_living_local,
+            "annual_accommodation_fee_local": acc_benchmark["annual_accommodation_local"],
+            "annual_accommodation_fee_inr": acc_benchmark["annual_accommodation_inr"],
+            "monthly_accommodation_inr": acc_benchmark["monthly_range_inr"],
+            "housing_model": acc_benchmark["housing_model"],
+            "visa_housing_requirement": acc_benchmark["visa_housing_requirement"],
+            "live_exchange_rate": acc_benchmark["live_fx_rate_to_inr"],
             "initial_deposit_required": course.initial_deposit_required or 0.0,
-            "min_ug_percentage": course.min_ug_percentage or 65.0,
-            "min_ielts_overall": course.min_ielts_overall or 6.5,
+            "min_ug_percentage": eff_min_pct,
+            "min_ielts_overall": eff_min_ielts,
             "min_ielts_subscore": course.min_ielts_subscore or 6.0,
             "min_toefl_overall": course.min_toefl_overall or 90,
             "min_pte_overall": course.min_pte_overall or 65,
             "gre_required": course.gre_required or False,
             "min_gre_quant": course.min_gre_quant,
-            "max_backlogs_allowed": course.max_backlogs_allowed or 10,
+            "max_backlogs_allowed": eff_max_backlogs,
             "work_experience_min_months": course.work_experience_min_months or 0,
             "accreditations": university.accreditations or [],
             "campus_setting": university.campus_setting or "URBAN",
             "official_website": university.official_website or "",
-            "post_study_work_visa": visa_map.get(university.country, "Post-Study Work Permit Available")
+            "post_study_work_visa": visa_map.get(university.country, "Post-Study Work Permit Available"),
         }
+
+    @staticmethod
+    def _evaluate_domain_compatibility(
+        student: Student,
+        course: Course,
+        track: str = "POSTGRADUATE",
+    ) -> Tuple[bool, float, str, List[str]]:
+        """
+        Evaluates whether student's background and chosen target program align cleanly,
+        including explicit support for 10th pathways, 12th/PU UG entry, and cross-stream MBA/MEM transitions.
+        """
+        stream = (student.academics.stream_specialisation or "").lower() if student.academics else ""
+        pref_course = (student.preferences.preferred_course or "").lower() if student.preferences else ""
+        career = (student.preferences.career_objectives or "").lower() if student.preferences else ""
+        target = f"{pref_course} {career}".strip()
+
+        c_name = course.course_name.lower()
+        c_spec = (course.specialisation or "").lower()
+        c_full = f"{c_name} {c_spec}"
+        c_level = EligibilityEngine.classify_course_level(course.course_name, course.degree_level)
+
+        # Strict degree-level sanity per academic stage (blocks mislabeled M.Sc. in UG/12th & blocks UG in PG)
+        is_foundation_or_diploma = (c_level == "FOUNDATION") or any(
+            k in c_name for k in ["foundation", "diploma", "pathway", "certificate", "preparatory", "associate"]
+        )
+        if track == "CLASS_10":
+            if c_level in {"POSTGRADUATE", "DOCTORATE"}:
+                gap = f"Academic Progression Mismatch: Class 10 students require Foundation/Diploma pathway prior to '{course.course_name}'."
+                return False, 15.0, gap, [gap]
+            if is_foundation_or_diploma or c_level in {"FOUNDATION", "UNDERGRADUATE"}:
+                return True, 92.0, "Pathway Fit: International Foundation / Diploma bridge route aligned for 10th-pass progression.", []
+            gap = f"Qualification Level Mismatch: '{course.course_name}' requires Class 12 / PU completion."
+            return False, 20.0, gap, [gap]
+
+        if track == "PU_12":
+            if c_level in {"POSTGRADUATE", "DOCTORATE"}:
+                gap = f"Degree Level Mismatch: 12th / PU candidates apply for Bachelor's/Foundation programs, not Master's ('{course.course_name}')."
+                return False, 10.0, gap, [gap]
+        elif track == "DOCTORATE":
+            if c_level != "DOCTORATE":
+                gap = f"Degree Level Mismatch: Doctorate / PhD track requires PhD/DPhil programs, not '{course.course_name}'."
+                return False, 10.0, gap, [gap]
+        elif track in {"POSTGRADUATE", "MBA"}:
+            if c_level in {"UNDERGRADUATE", "FOUNDATION"}:
+                gap = f"Degree Level Mismatch: Graduate applicants require Master's/MBA programs, not undergraduate ('{course.course_name}')."
+                return False, 10.0, gap, [gap]
+            if c_level == "DOCTORATE":
+                gap = f"Degree Level Mismatch: Doctoral program '{course.course_name}' requires PhD/Doctorate track."
+                return False, 15.0, gap, [gap]
+
+        # Unified canonical domain classification & strict anti-distortion compatibility
+        student_domain = DomainTaxonomy.classify_student_target(
+            preferred_course=pref_course,
+            career_objectives=career,
+            stream_specialisation=stream,
+            track=track,
+        )
+        ok, d_score, rationale = DomainTaxonomy.check_domain_compatibility(
+            student_domain=student_domain,
+            course_name=course.course_name,
+            specialisation=course.specialisation or "",
+            target_signal=target,
+            student_stream=stream,
+        )
+        if ok:
+            return True, d_score, rationale, []
+        return False, d_score, rationale, [rationale]
 
     @staticmethod
     def _evaluate_academics(
         academics: Optional[StudentAcademics],
-        course: Course
+        course: Course,
+        university: Optional[University] = None,
+        track: str = "POSTGRADUATE",
+        eff_min_pct: Optional[float] = None,
+        eff_max_backlogs: Optional[int] = None,
     ) -> Tuple[bool, float, str, List[str]]:
         if not academics:
             return False, 0.0, "No academic records provided.", ["Missing academic records"]
 
         gaps = []
         notes = []
-        score = 100.0
+        score = 88.0
 
-        ug_pct = academics.undergraduate_percentage or 0.0
-        if ug_pct < course.min_ug_percentage:
-            diff = round(course.min_ug_percentage - ug_pct, 1)
-            gaps.append(f"Undergraduate percentage {ug_pct:.1f}% is below required {course.min_ug_percentage:.1f}% (deficit: {diff}%)")
-            notes.append(f"UG % deficit of {diff}%")
-            score -= (diff * 8.0)
+        min_req = float(eff_min_pct if eff_min_pct is not None else (course.min_ug_percentage or 60.0))
+        max_bl = int(eff_max_backlogs if eff_max_backlogs is not None else (course.max_backlogs_allowed or 10))
+
+        student_pct, score_lbl = EligibilityEngine._effective_score_for_track(academics, track)
+        if student_pct < min_req:
+            diff = round(min_req - student_pct, 1)
+            gaps.append(f"{score_lbl} {student_pct:.1f}% is below required {min_req:.1f}% (deficit: {diff}%)")
+            notes.append(f"{score_lbl} deficit of {diff}%")
+            score -= (diff * 6.5)
         else:
-            surplus = round(ug_pct - course.min_ug_percentage, 1)
-            notes.append(f"UG % {ug_pct:.1f}% satisfies minimum {course.min_ug_percentage:.1f}% (+{surplus}%)")
+            surplus = round(student_pct - min_req, 1)
+            notes.append(f"{score_lbl} {student_pct:.1f}% satisfies minimum {min_req:.1f}% (+{surplus}%)")
+            score = min(98.0, 76.0 + min(22.0, surplus * 1.1))
 
-        # Backlogs
+        # Backlogs (not applicable to 10th/12th PU school board students unless entered)
         active_b = academics.active_backlogs or 0
         total_b = academics.total_backlogs_history or 0
-        if active_b > 0:
-            gaps.append(f"Student has {active_b} active backlog(s); most universities require all backlogs cleared prior to enrolment")
-            score -= 25.0
-        if total_b > course.max_backlogs_allowed:
-            gaps.append(f"Total historical backlogs ({total_b}) exceed university maximum limit of {course.max_backlogs_allowed}")
-            score -= 30.0
+        if track not in {"CLASS_10", "PU_12"}:
+            if active_b > 0:
+                gaps.append(f"Student has {active_b} active backlog(s); universities require all active subjects cleared prior to unconditional admission/visa")
+                score -= 25.0
+            if total_b > max_bl:
+                gaps.append(f"Cleared backlog history ({total_b}) exceeds institutional limit of {max_bl} attempts")
+                score -= 30.0
+            elif total_b >= 5:
+                notes.append(
+                    f"{total_b} cleared backlogs accepted ({max_bl} max); submit Consolidated Transcript + All Attempt Marksheets + Backlog Summary Certificate"
+                )
+            else:
+                notes.append(f"Backlogs ({total_b} cleared) within tolerance ({max_bl})")
         else:
-            notes.append(f"Backlogs ({total_b}) within tolerance ({course.max_backlogs_allowed})")
+            notes.append("Direct school/PU entry assessment")
 
         # Gap Years
         gaps_years = academics.academic_gap_years or 0.0
-        if gaps_years > course.max_academic_gap_years:
+        if gaps_years > (course.max_academic_gap_years or 5.0):
             if not academics.gap_explanation:
-                gaps.append(f"Academic gap of {gaps_years} years exceeds limit of {course.max_academic_gap_years} years without documented justification")
+                gaps.append(f"Academic gap of {gaps_years} years exceeds limit of {course.max_academic_gap_years} years without justification")
                 score -= 15.0
             else:
-                notes.append(f"Academic gap of {gaps_years} years with justification provided")
+                notes.append(f"Academic gap of {gaps_years} years with documented justification")
         else:
             notes.append(f"Academic gap {gaps_years} yrs acceptable")
 
-        # Work Experience
+        # Work Experience (especially relevant for MBA vs MiM)
         work_exp = academics.work_experience_months or 0
-        if work_exp < course.work_experience_min_months:
-            needed = course.work_experience_min_months - work_exp
-            gaps.append(f"Requires {course.work_experience_min_months} months work experience; student has {work_exp} months (deficit: {needed} months)")
+        min_work = course.work_experience_min_months or 0
+        if work_exp < min_work:
+            needed = min_work - work_exp
+            gaps.append(f"Requires {min_work} months work experience; student has {work_exp} months (deficit: {needed} months — consider MiM / Early-Career MBA)")
             score -= 20.0
 
         score = max(0.0, min(100.0, score))
@@ -221,133 +587,347 @@ class EligibilityEngine:
         return passed, score, "; ".join(notes), gaps
 
     @staticmethod
+    def _canonical_exam_type(raw_type: Optional[str]) -> str:
+        clean = " ".join((raw_type or "").strip().upper().split())
+        if not clean:
+            return "OTHER"
+        alias = {
+            "IELTS ACADEMIC": "IELTS",
+            "IELTS GENERAL": "IELTS",
+            "IELTS UKVI": "IELTS",
+            "TOEFL IBT": "TOEFL",
+            "TOEFL HOME": "TOEFL",
+            "TOEFL HOME EDITION": "TOEFL",
+            "PTE ACADEMIC": "PTE",
+            "PTE UKVI": "PTE",
+            "DET": "DUOLINGO",
+            "DUOLINGO ENGLISH TEST": "DUOLINGO",
+            "GRE GENERAL": "GRE",
+            "GMAT FOCUS": "GMAT",
+            "GMAT FOCUS EDITION": "GMAT",
+            "DIGITAL SAT": "SAT",
+        }
+        if clean in alias:
+            return alias[clean]
+        for prefix in ("IELTS", "TOEFL", "PTE", "DUOLINGO", "GMAT", "GRE", "SAT", "ACT"):
+            if clean.startswith(prefix):
+                return prefix
+        return clean
+
+    @staticmethod
+    def _english_to_ielts_equiv(exam_type: str, overall_score: Optional[float]) -> float:
+        s = float(overall_score or 0.0)
+        if s <= 0:
+            return 0.0
+        if exam_type == "IELTS":
+            return s
+        if exam_type == "TOEFL":
+            if s >= 110: return 8.0
+            if s >= 102: return 7.5
+            if s >= 94: return 7.0
+            if s >= 79: return 6.5
+            if s >= 60: return 6.0
+            return 5.5
+        if exam_type == "PTE":
+            if s >= 79: return 8.0
+            if s >= 73: return 7.5
+            if s >= 65: return 7.0
+            if s >= 58: return 6.5
+            if s >= 50: return 6.0
+            return 5.5
+        if exam_type == "DUOLINGO":
+            if s >= 150: return 8.0
+            if s >= 140: return 7.5
+            if s >= 130: return 7.0
+            if s >= 120: return 6.5
+            if s >= 110: return 6.0
+            return 5.5
+        return 6.0
+
+    @staticmethod
+    def _exam_validity_status(exam_type: str, exam_date: Any) -> Tuple[bool, Optional[str], Optional[str]]:
+        """
+        Checks standardized international score validity windows:
+        - IELTS / TOEFL / PTE / Duolingo / OET: 2 years from test date
+        - GRE / GMAT / SAT / ACT: 5 years from test date
+        Returns (is_valid, expired_msg, expiring_soon_note).
+        """
+        if not exam_date:
+            return True, None, None
+        try:
+            if isinstance(exam_date, datetime):
+                d = exam_date.date()
+            elif isinstance(exam_date, str):
+                d = date.fromisoformat(exam_date[:10])
+            else:
+                d = exam_date
+            years = 5 if exam_type in {"GRE", "GMAT", "SAT", "ACT"} else 2
+            try:
+                expiry = date(d.year + years, d.month, d.day)
+            except ValueError:
+                expiry = date(d.year + years, d.month, 28)
+            today = date.today()
+            days_left = (expiry - today).days
+            if days_left < 0:
+                return (
+                    False,
+                    f"{exam_type} scorecard (taken {d.isoformat()}) has EXPIRED on {expiry.strftime('%d %b %Y')} ({years}-yr validity exceeded) — fresh sitting required",
+                    None,
+                )
+            if days_left <= 180:
+                return (
+                    True,
+                    None,
+                    f"{exam_type} valid until {expiry.strftime('%d %b %Y')} (expires within 6 months — submit before expiry)",
+                )
+            return True, None, None
+        except Exception:
+            return True, None, None
+
+    @staticmethod
     def _evaluate_examinations(
         examinations: List[StudentExamination],
-        course: Course
+        course: Course,
+        track: str = "POSTGRADUATE",
+        eff_min_ielts: Optional[float] = None,
     ) -> Tuple[bool, float, str, List[str], List[ProfileImprovementItem]]:
         gaps = []
         notes = []
         improvements: List[ProfileImprovementItem] = []
-        score = 80.0
+        score = 84.0
 
-        # English Proficiency Evaluation
-        ielts_exam = next((e for e in examinations if e.exam_type == "IELTS"), None)
-        toefl_exam = next((e for e in examinations if e.exam_type == "TOEFL"), None)
-        pte_exam = next((e for e in examinations if e.exam_type == "PTE"), None)
+        norm_exams = [
+            (EligibilityEngine._canonical_exam_type(e.exam_type), e)
+            for e in (examinations or [])
+        ]
 
-        english_met = False
+        req_ielts = float(eff_min_ielts if eff_min_ielts is not None else (course.min_ielts_overall or 6.5))
+        req_sub = float(course.min_ielts_subscore or 6.0)
+        req_toefl = course.min_toefl_overall or max(79, int(round(60 + max(0.0, req_ielts - 6.0) * 34)))
+        req_pte = course.min_pte_overall or max(58, int(round(50 + max(0.0, req_ielts - 6.0) * 15)))
+        req_det = max(105, int(round(110 + max(0.0, req_ielts - 6.0) * 20)))
 
-        if ielts_exam and ielts_exam.status == "COMPLETED" and ielts_exam.overall_score is not None:
-            req_ielts = course.min_ielts_overall or 6.5
-            req_sub = course.min_ielts_subscore or 6.0
-            curr_overall = ielts_exam.overall_score
-            sub_scores = [
-                ielts_exam.score_sub_reading or 0.0,
-                ielts_exam.score_sub_writing or 0.0,
-                ielts_exam.score_sub_listening or 0.0,
-                ielts_exam.score_sub_speaking or 0.0,
-            ]
-            min_sub = min(sub_scores) if sub_scores else 0.0
+        eng_types = {"IELTS", "TOEFL", "PTE", "DUOLINGO"}
+        completed_eng = [
+            (et, e) for et, e in norm_exams
+            if et in eng_types and (e.status or "").upper() == "COMPLETED" and e.overall_score is not None
+        ]
+        booked_eng = [
+            (et, e) for et, e in norm_exams
+            if et in eng_types and (e.status or "").upper() == "BOOKED"
+        ]
 
-            if curr_overall >= req_ielts and min_sub >= req_sub:
-                english_met = True
-                notes.append(f"IELTS {curr_overall} (min sub {min_sub}) meets requirement of {req_ielts} (min {req_sub})")
-                score += 15.0
+        evaluated_eng = []
+        expired_eng_msgs = []
+        for et, e in completed_eng:
+            is_valid, exp_msg, soon_msg = EligibilityEngine._exam_validity_status(et, getattr(e, "exam_date", None))
+            if not is_valid:
+                expired_eng_msgs.append((et, e, exp_msg))
+                continue
+            if soon_msg:
+                notes.append(soon_msg)
+            equiv = EligibilityEngine._english_to_ielts_equiv(et, e.overall_score)
+            if et == "IELTS":
+                curr_overall = float(e.overall_score)
+                sub_scores = [
+                    x for x in [
+                        e.score_sub_reading,
+                        e.score_sub_writing,
+                        e.score_sub_listening,
+                        e.score_sub_speaking,
+                    ] if x is not None
+                ]
+                min_sub = min(sub_scores) if sub_scores else None
+                passed_this = curr_overall >= req_ielts and (min_sub is None or min_sub >= req_sub)
+                evaluated_eng.append((passed_this, equiv, et, e, min_sub if min_sub is not None else curr_overall))
+            elif et == "TOEFL":
+                passed_this = float(e.overall_score) >= req_toefl
+                evaluated_eng.append((passed_this, equiv, et, e, None))
+            elif et == "PTE":
+                passed_this = float(e.overall_score) >= req_pte
+                evaluated_eng.append((passed_this, equiv, et, e, None))
+            else:  # DUOLINGO
+                passed_this = float(e.overall_score) >= req_det
+                evaluated_eng.append((passed_this, equiv, et, e, None))
+
+        if evaluated_eng:
+            # Prefer passing exam with highest IELTS equivalence; otherwise highest IELTS equivalence overall
+            evaluated_eng.sort(key=lambda item: (1 if item[0] else 0, item[1]), reverse=True)
+            best_pass, _, best_type, best_exam, best_sub = evaluated_eng[0]
+
+            if best_pass:
+                if best_type == "IELTS":
+                    notes.append(f"IELTS {best_exam.overall_score} (min sub {best_sub}) meets requirement of {req_ielts} (min {req_sub})")
+                elif best_type == "TOEFL":
+                    notes.append(f"TOEFL {best_exam.overall_score} meets requirement of {req_toefl}")
+                elif best_type == "PTE":
+                    notes.append(f"PTE {best_exam.overall_score} meets requirement of {req_pte}")
+                else:
+                    notes.append(f"Duolingo {best_exam.overall_score} meets requirement of {req_det}+")
+                if len(evaluated_eng) > 1:
+                    extra_labels = ", ".join(f"{et} {ex.overall_score}" for _, _, et, ex, _ in evaluated_eng[1:])
+                    notes.append(f"Additional English scorecard(s) on file: {extra_labels}")
+                score += 14.0
             else:
-                deficit_overall = max(0.0, req_ielts - curr_overall)
-                gap_text = f"IELTS score {curr_overall} is below required {req_ielts}"
-                if min_sub < req_sub:
-                    gap_text += f"; sub-score {min_sub} is below required {req_sub}"
-                gaps.append(gap_text)
-                improvements.append(ProfileImprovementItem(
-                    parameter_name="IELTS_SCORE",
-                    current_value=f"{curr_overall} (sub: {min_sub})",
-                    required_value=f"{req_ielts} (sub: {req_sub})",
-                    gap_description=gap_text,
-                    is_achievable=True,
-                    recommended_action=f"Enroll in intensive IELTS prep targeting a +{deficit_overall if deficit_overall > 0 else 0.5} band lift with focused writing/speaking practice.",
-                    estimated_time_weeks=6,
-                    expected_outcome=f"Achieve IELTS {req_ielts}+ meeting direct admission language thresholds."
-                ))
-                score -= 30.0
-
-        elif toefl_exam and toefl_exam.status == "COMPLETED" and toefl_exam.overall_score is not None:
-            req_toefl = course.min_toefl_overall or 85
-            if toefl_exam.overall_score >= req_toefl:
-                english_met = True
-                notes.append(f"TOEFL {toefl_exam.overall_score} meets requirement of {req_toefl}")
-                score += 15.0
-            else:
-                gaps.append(f"TOEFL score {toefl_exam.overall_score} is below required {req_toefl}")
-                improvements.append(ProfileImprovementItem(
-                    parameter_name="TOEFL_SCORE",
-                    current_value=str(toefl_exam.overall_score),
-                    required_value=str(req_toefl),
-                    gap_description=f"TOEFL score {toefl_exam.overall_score} below required {req_toefl}",
-                    is_achievable=True,
-                    recommended_action="Take targeted TOEFL mock test series focusing on weak sections.",
-                    estimated_time_weeks=5,
-                    expected_outcome=f"Reach TOEFL score {req_toefl}+"
-                ))
-                score -= 30.0
-
-        elif pte_exam and pte_exam.status == "COMPLETED" and pte_exam.overall_score is not None:
-            req_pte = course.min_pte_overall or 60
-            if pte_exam.overall_score >= req_pte:
-                english_met = True
-                notes.append(f"PTE {pte_exam.overall_score} meets requirement of {req_pte}")
-                score += 15.0
-            else:
-                gaps.append(f"PTE score {pte_exam.overall_score} below required {req_pte}")
-                improvements.append(ProfileImprovementItem(
-                    parameter_name="PTE_SCORE",
-                    current_value=str(pte_exam.overall_score),
-                    required_value=str(req_pte),
-                    gap_description=f"PTE score {pte_exam.overall_score} below required {req_pte}",
-                    is_achievable=True,
-                    recommended_action="Book PTE Academic retake following 3 weeks of template and timing practice.",
-                    estimated_time_weeks=4,
-                    expected_outcome=f"Attain PTE {req_pte}+"
-                ))
-                score -= 30.0
-
+                if best_type == "IELTS":
+                    curr_overall = float(best_exam.overall_score)
+                    deficit_overall = max(0.0, req_ielts - curr_overall)
+                    gap_text = f"IELTS score {curr_overall} is below required {req_ielts}"
+                    if best_sub is not None and best_sub < req_sub:
+                        gap_text += f"; sub-score {best_sub} is below required {req_sub}"
+                    gaps.append(gap_text)
+                    improvements.append(ProfileImprovementItem(
+                        parameter_name="IELTS_SCORE",
+                        current_value=f"{curr_overall} (sub: {best_sub})",
+                        required_value=f"{req_ielts} (sub: {req_sub})",
+                        gap_description=gap_text,
+                        is_achievable=True,
+                        recommended_action=f"Enroll in targeted IELTS prep targeting +{deficit_overall if deficit_overall > 0 else 0.5} band lift.",
+                        estimated_time_weeks=6,
+                        expected_outcome=f"Achieve IELTS {req_ielts}+ meeting direct admission language thresholds.",
+                    ))
+                elif best_type == "TOEFL":
+                    gaps.append(f"TOEFL score {best_exam.overall_score} is below required {req_toefl}")
+                    improvements.append(ProfileImprovementItem(
+                        parameter_name="TOEFL_SCORE",
+                        current_value=str(best_exam.overall_score),
+                        required_value=str(req_toefl),
+                        gap_description=f"TOEFL score {best_exam.overall_score} below required {req_toefl}",
+                        is_achievable=True,
+                        recommended_action="Complete targeted TOEFL mock practice focusing on weak sections.",
+                        estimated_time_weeks=5,
+                        expected_outcome=f"Reach TOEFL score {req_toefl}+",
+                    ))
+                elif best_type == "PTE":
+                    gaps.append(f"PTE score {best_exam.overall_score} below required {req_pte}")
+                    improvements.append(ProfileImprovementItem(
+                        parameter_name="PTE_SCORE",
+                        current_value=str(best_exam.overall_score),
+                        required_value=str(req_pte),
+                        gap_description=f"PTE score {best_exam.overall_score} below required {req_pte}",
+                        is_achievable=True,
+                        recommended_action="Book PTE Academic retake following 3 weeks of timed practice.",
+                        estimated_time_weeks=4,
+                        expected_outcome=f"Attain PTE {req_pte}+",
+                    ))
+                else:
+                    gaps.append(f"Duolingo score {best_exam.overall_score} below required {req_det}")
+                    improvements.append(ProfileImprovementItem(
+                        parameter_name="DUOLINGO_SCORE",
+                        current_value=str(best_exam.overall_score),
+                        required_value=str(req_det),
+                        gap_description=f"Duolingo score {best_exam.overall_score} below required {req_det}",
+                        is_achievable=True,
+                        recommended_action="Complete Duolingo English Test retake targeting section fluency.",
+                        estimated_time_weeks=3,
+                        expected_outcome=f"Reach Duolingo {req_det}+",
+                    ))
+                score -= 28.0
+        elif booked_eng:
+            b_type, b_exam = booked_eng[0]
+            target_str = f" (target {b_exam.overall_score})" if b_exam.overall_score else ""
+            gaps.append(f"{b_type} exam booked{target_str}; official scorecard required for unconditional offer")
+            improvements.append(ProfileImprovementItem(
+                parameter_name="ENGLISH_TEST_BOOKED",
+                current_value=f"{b_type} Booked",
+                required_value=f"IELTS {req_ielts} / TOEFL {req_toefl} / PTE {req_pte}",
+                gap_description="Final official English test scorecard is pending release.",
+                is_achievable=True,
+                recommended_action=f"Complete scheduled {b_type} sitting and upload official TRF.",
+                estimated_time_weeks=3,
+                expected_outcome="Convert conditional offer to unconditional admission.",
+            ))
+            score -= 20.0
+        elif expired_eng_msgs:
+            exp_type, exp_exam, exp_msg = expired_eng_msgs[0]
+            gaps.append(exp_msg)
+            improvements.append(ProfileImprovementItem(
+                parameter_name="ENGLISH_TEST_EXPIRED",
+                current_value=f"{exp_type} {exp_exam.overall_score} (Expired)",
+                required_value=f"Valid {exp_type} within 2 Years (IELTS {req_ielts}+ equiv)",
+                gap_description=exp_msg,
+                is_achievable=True,
+                recommended_action=f"Book a fresh {exp_type} / PTE / TOEFL sitting; scorecards older than 2 years are invalid for CAS/I-20/Study Permit.",
+                estimated_time_weeks=4,
+                expected_outcome="Restore valid 2-year English proficiency certificate for visa & admission.",
+            ))
+            score -= 34.0
         else:
-            # No English test completed
-            req_ielts = course.min_ielts_overall or 6.5
             gaps.append(f"English language test not completed; IELTS {req_ielts} or equivalent required")
             improvements.append(ProfileImprovementItem(
                 parameter_name="ENGLISH_TEST_REQUIRED",
                 current_value="NOT_ATTEMPTED",
-                required_value=f"IELTS {req_ielts} / PTE {course.min_pte_overall or 62}",
+                required_value=f"IELTS {req_ielts} / PTE {req_pte}",
                 gap_description="Mandatory English proficiency certification is missing.",
                 is_achievable=True,
-                recommended_action="Book and attempt IELTS or PTE Academic test.",
+                recommended_action="Book and complete IELTS, TOEFL, PTE Academic, or Duolingo test.",
                 estimated_time_weeks=6,
-                expected_outcome="Fulfill mandatory study visa and university language conditions."
+                expected_outcome="Fulfill mandatory study visa and university language conditions.",
             ))
-            score -= 40.0
+            score -= 36.0
 
-        # GRE / GMAT Evaluation
-        gre_exam = next((e for e in examinations if e.exam_type == "GRE"), None)
-        if course.gre_required:
-            if gre_exam and gre_exam.status == "COMPLETED" and gre_exam.score_sub_quant is not None:
+        # Aptitude evaluation (GRE / GMAT / SAT / ACT) across multiple entered tests with 5-year validity check
+        gre_exams = []
+        gmat_exams = []
+        sat_exams = []
+        act_exams = []
+        for et, e in norm_exams:
+            st_u = (e.status or "").upper()
+            if et not in {"GRE", "GMAT", "SAT", "ACT"} or st_u not in {"COMPLETED", "BOOKED"}:
+                continue
+            if st_u == "COMPLETED":
+                is_apt_valid, apt_exp_msg, apt_soon_msg = EligibilityEngine._exam_validity_status(et, getattr(e, "exam_date", None))
+                if not is_apt_valid and apt_exp_msg:
+                    gaps.append(apt_exp_msg)
+                    improvements.append(ProfileImprovementItem(
+                        parameter_name=f"{et}_EXPIRED",
+                        current_value=f"{et} {e.overall_score} (Expired)",
+                        required_value=f"Valid {et} within 5 Years",
+                        gap_description=apt_exp_msg,
+                        is_achievable=True,
+                        recommended_action=f"Retake {et} because official scores older than 5 years cannot be reported.",
+                        estimated_time_weeks=6,
+                        expected_outcome=f"Valid {et} score for admission submission.",
+                    ))
+                    score -= 12.0
+                    continue
+                if apt_soon_msg:
+                    notes.append(apt_soon_msg)
+            if et == "GRE":
+                gre_exams.append(e)
+            elif et == "GMAT":
+                gmat_exams.append(e)
+            elif et == "SAT" and st_u == "COMPLETED" and e.overall_score:
+                sat_exams.append(e)
+            elif et == "ACT" and st_u == "COMPLETED" and e.overall_score:
+                act_exams.append(e)
+
+        best_gre = max(gre_exams, key=lambda x: ((x.score_sub_quant or 0), (x.overall_score or 0)), default=None)
+        best_gmat = max(gmat_exams, key=lambda x: (x.overall_score or 0), default=None)
+
+        if track in {"POSTGRADUATE", "MBA"} and course.gre_required:
+            if best_gre and (best_gre.status or "").upper() == "COMPLETED" and (best_gre.score_sub_quant is not None or best_gre.overall_score is not None):
                 req_quant = course.min_gre_quant or 160
-                if gre_exam.score_sub_quant >= req_quant:
-                    notes.append(f"GRE Quant {gre_exam.score_sub_quant} meets requirement of {req_quant}")
-                    score += 10.0
+                curr_quant = best_gre.score_sub_quant or (int(round((best_gre.overall_score or 300) * 0.51)))
+                if curr_quant >= req_quant:
+                    notes.append(f"GRE Quant {curr_quant} meets requirement of {req_quant}")
+                    score += 8.0
                 else:
-                    gaps.append(f"GRE Quant score {gre_exam.score_sub_quant} is below required {req_quant}")
+                    gaps.append(f"GRE Quant score {curr_quant} is below required {req_quant}")
                     improvements.append(ProfileImprovementItem(
                         parameter_name="GRE_QUANT",
-                        current_value=str(gre_exam.score_sub_quant),
+                        current_value=str(curr_quant),
                         required_value=str(req_quant),
-                        gap_description=f"GRE Quantitative score {gre_exam.score_sub_quant} below required cutoff of {req_quant}",
+                        gap_description=f"GRE Quantitative score {curr_quant} below required cutoff of {req_quant}",
                         is_achievable=True,
-                        recommended_action="Structured GRE Quant tutoring covering advanced algebra and data interpretation.",
+                        recommended_action="Structured GRE Quant preparation targeting weak problem types.",
                         estimated_time_weeks=8,
-                        expected_outcome=f"Raise GRE Quant to {req_quant}+"
+                        expected_outcome=f"Raise GRE Quant to {req_quant}+",
                     ))
-                    score -= 25.0
+                    score -= 22.0
+            elif track == "MBA" and best_gmat and (best_gmat.status or "").upper() == "COMPLETED" and (best_gmat.overall_score or 0) >= 600:
+                notes.append(f"GMAT {best_gmat.overall_score} satisfies MBA quantitative test requirement")
+                score += 8.0
             else:
                 gaps.append(f"GRE is mandatory for this course (Quant cutoff: {course.min_gre_quant or 160}); student has not attempted GRE")
                 improvements.append(ProfileImprovementItem(
@@ -356,11 +936,29 @@ class EligibilityEngine:
                     required_value=f"GRE Quant {course.min_gre_quant or 160}+",
                     gap_description="Course requires GRE quantitative evaluation.",
                     is_achievable=True,
-                    recommended_action="Register for GRE and prepare with high-yield quantitative practice sets.",
+                    recommended_action="Register for GRE and prepare with quantitative practice sets.",
                     estimated_time_weeks=10,
-                    expected_outcome=f"Attain required GRE Quant {course.min_gre_quant or 160}+"
+                    expected_outcome=f"Attain required GRE Quant {course.min_gre_quant or 160}+",
                 ))
-                score -= 35.0
+                score -= 30.0
+        else:
+            if best_gre and best_gre.overall_score:
+                q_str = f" (Q:{best_gre.score_sub_quant})" if best_gre.score_sub_quant else ""
+                notes.append(f"GRE {best_gre.overall_score}{q_str} strengthens quantitative profile")
+                if best_gre.overall_score >= 310:
+                    score += 4.0
+            if best_gmat and best_gmat.overall_score:
+                notes.append(f"GMAT {best_gmat.overall_score} strengthens management profile")
+                if best_gmat.overall_score >= 620:
+                    score += 4.0
+            if track in {"CLASS_10", "PU_12"} and sat_exams:
+                best_sat = max(sat_exams, key=lambda x: x.overall_score or 0)
+                notes.append(f"SAT {best_sat.overall_score} supports merit scholarships")
+                if (best_sat.overall_score or 0) >= 1300:
+                    score += 5.0
+            if track in {"CLASS_10", "PU_12"} and act_exams:
+                best_act = max(act_exams, key=lambda x: x.overall_score or 0)
+                notes.append(f"ACT {best_act.overall_score} supports UG merit review")
 
         passed = len(gaps) == 0
         score = max(0.0, min(100.0, score))
@@ -375,14 +973,13 @@ class EligibilityEngine:
         if not financials:
             return False, 0.0, "No financial details declared.", ["Missing financial declaration"], []
 
-        # Estimated living expense benchmarks (annual in INR)
         living_cost_map = {
             "United Kingdom": 1400000.0 if "London" in university.city else 1150000.0,
             "United States": 1450000.0,
-            "Germany": 1080000.0,   # Blocked account Sperrkonto (~€11,904)
+            "Germany": 1080000.0,
             "Ireland": 1250000.0,
-            "Canada": 1300000.0,    # GIC requirement (~CAD 20,635)
-            "Australia": 1650000.0  # Migration living requirement (~AUD 29,710)
+            "Canada": 1300000.0,
+            "Australia": 1650000.0,
         }
         annual_living = living_cost_map.get(university.country, 1200000.0)
         annual_total_cost = course.annual_tuition_fee_inr + annual_living
@@ -390,38 +987,37 @@ class EligibilityEngine:
         notes = []
         gaps = []
         improvements: List[ProfileImprovementItem] = []
-        score = 80.0
 
-        available_budget = financials.total_family_budget_inr
-        annual_budget = financials.annual_budget_inr
+        available_budget = financials.total_family_budget_inr or 0.0
+        annual_budget = financials.annual_budget_inr or 0.0
 
         if annual_budget >= annual_total_cost:
             notes.append(f"Annual budget (₹{annual_budget:,.0f}) covers annual tuition + living (₹{annual_total_cost:,.0f})")
-            score = 95.0
+            score = 96.0
             passed = True
         elif available_budget >= annual_total_cost:
             notes.append(f"Total family liquid budget (₹{available_budget:,.0f}) covers Year 1 cost (₹{annual_total_cost:,.0f})")
-            score = 80.0
+            score = 86.0
             passed = True
         elif financials.loan_required:
-            deficit = annual_total_cost - annual_budget
+            deficit = annual_total_cost - max(annual_budget, available_budget)
             if financials.loan_eligibility_status in ["PRE_APPROVED", "ELIGIBLE"] or financials.has_property_collateral:
-                notes.append(f"Budget deficit of ₹{deficit:,.0f} supported by viable education loan path (Collateral: {financials.has_property_collateral})")
-                score = 75.0
+                notes.append(f"Budget deficit of ₹{max(0.0, deficit):,.0f} supported via Loan Vidya education loan sanction")
+                score = 78.0
                 passed = True
             else:
-                gaps.append(f"Estimated annual shortfall of ₹{deficit:,.0f}; education loan pre-qualification required")
+                gaps.append(f"Estimated annual shortfall of ₹{max(0.0, deficit):,.0f}; education loan pre-qualification required")
                 improvements.append(ProfileImprovementItem(
                     parameter_name="LOAN_PRE_APPROVAL",
                     current_value="UNKNOWN",
-                    required_value=f"Loan Pre-sanction of ₹{deficit:,.0f}",
-                    gap_description=f"Annual budget shortfall of ₹{deficit:,.0f} requires verified financing structure.",
+                    required_value=f"Loan Pre-sanction of ₹{max(0.0, deficit):,.0f}",
+                    gap_description=f"Annual budget shortfall of ₹{max(0.0, deficit):,.0f} requires verified financing structure.",
                     is_achievable=True,
-                    recommended_action="Initiate pre-visa education loan sanction with banking partner (SBI / HDFC Credila).",
+                    recommended_action="Initiate pre-visa education loan sanction via Loan Vidya (Learn Overseas loan partner).",
                     estimated_time_weeks=3,
-                    expected_outcome=f"Secure sanction letter for ₹{deficit:,.0f} covering tuition and visa maintenance."
+                    expected_outcome=f"Secure sanction letter for ₹{max(0.0, deficit):,.0f} covering tuition and visa maintenance.",
                 ))
-                score = 50.0
+                score = 52.0
                 passed = False
         else:
             deficit = annual_total_cost - available_budget
@@ -432,9 +1028,9 @@ class EligibilityEngine:
                 required_value=f"₹{annual_total_cost:,.0f}",
                 gap_description=f"Shortfall of ₹{deficit:,.0f} for destination {university.country}.",
                 is_achievable=True,
-                recommended_action="Explore education loan or secure sponsorship co-guarantor.",
+                recommended_action="Apply through Loan Vidya for education loan or secure additional sponsor support.",
                 estimated_time_weeks=4,
-                expected_outcome=f"Cover ₹{deficit:,.0f} funding gap."
+                expected_outcome=f"Cover ₹{deficit:,.0f} funding gap.",
             ))
             score = 40.0
             passed = False
@@ -451,7 +1047,7 @@ class EligibilityEngine:
             return True, "No country or course constraints specified."
 
         notes = []
-        if preferences.preferred_countries:
+        if preferences.preferred_countries and "AUTO" not in preferences.preferred_countries and "ALL" not in preferences.preferred_countries:
             if university.country in preferences.preferred_countries:
                 notes.append(f"Matches preferred country: {university.country}")
             else:
@@ -462,3 +1058,263 @@ class EligibilityEngine:
                 notes.append(f"Offers preferred intake: {preferences.target_intake_season}")
 
         return True, "; ".join(notes)
+
+    @staticmethod
+    def evaluate_country_suitability(student: Student) -> List[Dict[str, Any]]:
+        """
+        Autonomously evaluates core global study destinations against student's academics,
+        study track (10th / PU 12th / UG / MBA), backlogs, test scores, and budget.
+        """
+        acad: Optional[StudentAcademics] = student.academics
+        exams: List[StudentExamination] = student.examinations or []
+        fin: Optional[StudentFinancials] = student.financials
+        track = EligibilityEngine._detect_student_track(student)
+
+        ug_pct, score_lbl = EligibilityEngine._effective_score_for_track(acad, track)
+        if ug_pct <= 0.0:
+            ug_pct = 65.0
+        backlogs = acad.total_backlogs_history if acad and acad.total_backlogs_history is not None else 0
+        active_backlogs = acad.active_backlogs if acad and acad.active_backlogs is not None else 0
+
+        eng_exams = [
+            (EligibilityEngine._canonical_exam_type(e.exam_type), e)
+            for e in exams
+            if EligibilityEngine._canonical_exam_type(e.exam_type) in {"IELTS", "TOEFL", "PTE", "DUOLINGO"}
+            and (e.status or "").upper() != "NOT_ATTEMPTED"
+            and e.overall_score is not None
+        ]
+        ielts_score = max(
+            (EligibilityEngine._english_to_ielts_equiv(et, e.overall_score) for et, e in eng_exams),
+            default=6.0,
+        )
+        ielts_direct = next((e for et, e in eng_exams if et == "IELTS"), None)
+        ielts_writing = (ielts_direct.score_sub_writing if ielts_direct and ielts_direct.score_sub_writing else ielts_score)
+        has_gre = any(EligibilityEngine._canonical_exam_type(e.exam_type) == "GRE" and (e.status or "").upper() != "NOT_ATTEMPTED" for e in exams)
+        gre_quant = max((e.score_sub_quant or 0 for e in exams if EligibilityEngine._canonical_exam_type(e.exam_type) == "GRE"), default=0)
+
+        budget = fin.total_family_budget_inr if fin and fin.total_family_budget_inr else 2000000.0
+        loan_eligible = fin.loan_required if fin else True
+        has_collateral = fin.has_property_collateral if fin else False
+
+        max_loan_capacity = 4500000.0 if has_collateral else 3000000.0
+        effective_capacity = budget + (max_loan_capacity if loan_eligible else 0.0)
+
+        is_ug_or_school = track in {"CLASS_10", "PU_12"}
+        destinations = [
+            {
+                "country": "United Kingdom",
+                "code": "uk",
+                "flag": "UK",
+                "duration_desc": "36 Months (3-Yr Bachelor's / Foundation)" if is_ug_or_school else "12 Months (1-Year Master's / MBA)",
+                "est_total_inr": 3200000.0 if is_ug_or_school else 4000000.0,
+                "living_mandate": "£12,006 London / £9,207 Outside (9 Mo)",
+                "psw_visa": "2-Year Unsponsored Graduate Route",
+                "intakes": ["Fall (Sep/Oct)", "Spring (Jan/Feb)"],
+            },
+            {
+                "country": "Germany",
+                "code": "de",
+                "flag": "DE",
+                "duration_desc": "36–48 Months (Studienkolleg + Bachelor's)" if is_ug_or_school else "18–24 Months (Public Master's)",
+                "est_total_inr": 1100000.0,
+                "living_mandate": "€11,904/year Sperrkonto Blocked Account",
+                "psw_visa": "18-Month Jobseeker Residence (§20 AufenthG)",
+                "intakes": ["Winter (Oct)", "Summer (Apr)"],
+            },
+            {
+                "country": "Ireland",
+                "code": "ie",
+                "flag": "IE",
+                "duration_desc": "36–48 Months (Honours Bachelor's)" if is_ug_or_school else "12–16 Months (Postgraduate Taught)",
+                "est_total_inr": 2600000.0 if is_ug_or_school else 2800000.0,
+                "living_mandate": "€10,000/year Proof of Maintenance Funds",
+                "psw_visa": "2-Year Third Level Graduate Scheme (Stamp 1G)",
+                "intakes": ["Autumn (Sep)", "Spring (Jan)"],
+            },
+            {
+                "country": "United States",
+                "code": "us",
+                "flag": "US",
+                "duration_desc": "48 Months (4-Year Bachelor's)" if is_ug_or_school else "24 Months (2-Year MS / MBA)",
+                "est_total_inr": 4800000.0 if is_ug_or_school else 5500000.0,
+                "living_mandate": "$17,000–$22,000/academic year (I-20 Form)",
+                "psw_visa": "3-Year STEM OPT Extension (F-1 Visa)",
+                "intakes": ["Fall (Aug/Sep)", "Spring (Jan)"],
+            },
+            {
+                "country": "Canada",
+                "code": "ca",
+                "flag": "CA",
+                "duration_desc": "24–48 Months (Diploma / Bachelor's)" if is_ug_or_school else "16–24 Months (Master's / PG Diploma)",
+                "est_total_inr": 3200000.0 if is_ug_or_school else 3600000.0,
+                "living_mandate": "CAD 20,635/year Guaranteed Investment Cert (GIC)",
+                "psw_visa": "Up to 3-Year Post-Graduation Work Permit (PGWP)",
+                "intakes": ["Fall (Sep)", "Winter (Jan)"],
+            },
+            {
+                "country": "Australia",
+                "code": "au",
+                "flag": "AU",
+                "duration_desc": "36 Months (Diploma + Bachelor's)" if is_ug_or_school else "24 Months (CRICOS Master's / MBA)",
+                "est_total_inr": 3800000.0 if is_ug_or_school else 4400000.0,
+                "living_mandate": "AUD 29,710/year Living Benchmark Mandate",
+                "psw_visa": "2 to 4-Year Temporary Graduate Visa (Subclass 485)",
+                "intakes": ["Semester 1 (Feb)", "Semester 2 (Jul)"],
+            },
+        ]
+
+        p_status = (getattr(student, "passport_status", None) or "").upper()
+        p_val = (getattr(student, "passport_validity", None) or "").upper()
+
+        scored_destinations = []
+        for d in destinations:
+            c = d["country"]
+            acad_score = 70.0
+            fin_score = 70.0
+            visa_score = 86.0
+            rationale_points = []
+            alerts = []
+
+            if p_status == "NOT_AVAILABLE":
+                visa_score -= 18.0
+                alerts.append("Passport not yet held: apply via PSK immediately (3–6 weeks) before offer/visa processing.")
+            elif p_status == "EXPIRED_RENEWING" or p_val == "UNDER_6M":
+                visa_score -= 15.0
+                alerts.append("Passport under 6 months / renewing: complete PSK Tatkaal re-issue before visa filing.")
+            elif p_val == "VALID_6_12M":
+                if c == "Ireland":
+                    visa_score -= 22.0
+                    alerts.append("Ireland Study Visa strictly mandates >= 12 months passport validity after arrival.")
+                elif c in {"Canada", "United States", "Australia"}:
+                    visa_score -= 10.0
+                    alerts.append(f"{c} study permit/visa duration requires renewing passport early to cover full stay.")
+            elif p_val == "VALID_1_2Y" and is_ug_or_school and c in {"Canada", "United States", "Australia"}:
+                visa_score -= 6.0
+                alerts.append(f"For a 3–4 yr UG program in {c}, renew 1–2 yr passport early so permit covers full course.")
+
+            if c == "Germany":
+                if track == "CLASS_10":
+                    acad_score = 45.0
+                    alerts.append("Direct German university entry requires 12th/PU + Studienkolleg or 1st year Indian degree.")
+                elif active_backlogs > 0:
+                    acad_score = 15.0
+                    alerts.append(f"German public universities enforce zero active backlogs ({active_backlogs} active).")
+                elif backlogs > 2:
+                    acad_score = 25.0
+                    alerts.append(f"{backlogs} cleared backlogs exceed German public university limit (<= 1–2); focus on private EU campuses or UK/US.")
+                elif ug_pct >= 72.0:
+                    acad_score = 96.0
+                    rationale_points.append(f"Strong {score_lbl} ({ug_pct:.1f}%) and clean backlog history qualify for low-tuition German public programs.")
+                else:
+                    acad_score = 65.0
+                    alerts.append(f"{score_lbl} ({ug_pct:.1f}%) is borderline for competitive German public cutoffs (>= 70%).")
+
+            elif c == "United Kingdom":
+                if active_backlogs > 3:
+                    acad_score = 45.0
+                    alerts.append(f"{active_backlogs} active backlogs must be cleared before CAS issuance.")
+                elif backlogs <= 15 and ug_pct >= 58.0:
+                    acad_score = 95.0
+                    msg = f"High alignment with UK entry rules ({ug_pct:.1f}% {score_lbl})"
+                    if track == "CLASS_10":
+                        msg = "UK International Foundation Year + Year-Zero pathways openly admit 10th/IGCSE profiles."
+                    elif backlogs >= 5:
+                        msg += f"; UK institutions accept {backlogs} cleared backlogs with Consolidated Marks Card + Attempt Certificate"
+                    rationale_points.append(msg + ".")
+                else:
+                    acad_score = 72.0
+                    rationale_points.append("Qualifies via UK International Foundation / Pre-Master's pathway.")
+
+            elif c == "Ireland":
+                if backlogs > 4:
+                    acad_score = 48.0
+                    alerts.append(f"{backlogs} cleared backlogs limit Top Irish universities (TCD/UCD cap <= 4); look at TU / private colleges.")
+                elif ug_pct >= 62.0:
+                    acad_score = 92.0
+                    rationale_points.append(f"{score_lbl} ({ug_pct:.1f}%) aligns well with Irish Bachelor's/Master's entry standards.")
+                else:
+                    acad_score = 68.0
+
+            elif c == "United States":
+                if track in {"CLASS_10", "PU_12"}:
+                    acad_score = 86.0 if ug_pct >= 65.0 else 68.0
+                    rationale_points.append("US 4-year Bachelor's / Community College 2+2 pathways accommodate diverse 10th/12th profiles.")
+                elif not has_gre and track == "POSTGRADUATE" and "science" in (acad.stream_specialisation or "").lower():
+                    acad_score = 72.0
+                    rationale_points.append("Scores qualify for many GRE-optional US MS/MBA universities.")
+                elif gre_quant and gre_quant >= 160:
+                    acad_score = 92.0
+                    rationale_points.append(f"Competitive GRE Quant ({gre_quant}) unlocks strong US research programs.")
+                elif ug_pct >= 65.0:
+                    acad_score = 84.0
+                    rationale_points.append("Meets standard US university direct entry benchmarks (60–65%+).")
+                else:
+                    acad_score = 60.0
+
+            elif c == "Canada":
+                if ielts_writing < 6.0:
+                    acad_score = 52.0
+                    alerts.append(f"IELTS writing subscore ({ielts_writing}) is below standard 6.0 band; retake IELTS or pick non-SDS route.")
+                elif ug_pct >= 62.0:
+                    acad_score = 88.0
+                    rationale_points.append(f"{score_lbl} ({ug_pct:.1f}%) satisfies Canadian diploma, degree, and PG diploma requirements.")
+                else:
+                    acad_score = 64.0
+
+            elif c == "Australia":
+                if backlogs > 4 and ug_pct < 65.0:
+                    acad_score = 55.0
+                    alerts.append("Australian Group of Eight universities restrict > 2–4 backlogs; consider regional/modern campuses.")
+                elif ug_pct >= 62.0:
+                    acad_score = 90.0
+                    rationale_points.append("Profile fits Australian Higher Education / Foundation + Degree standards.")
+                else:
+                    acad_score = 66.0
+
+            cost = d["est_total_inr"]
+            if budget >= cost:
+                fin_score = 100.0
+                rationale_points.append(f"Family budget (₹{budget/100000:.1f}L) fully covers Year-1 estimated cost (₹{cost/100000:.1f}L).")
+            elif effective_capacity >= cost:
+                ratio = budget / cost
+                fin_score = round(65.0 + (ratio * 32.0), 1)
+                rationale_points.append(f"Feasible using ₹{budget/100000:.1f}L budget + Loan Vidya sanction support.")
+            else:
+                deficit = cost - effective_capacity
+                fin_score = max(18.0, round(52.0 - (deficit / 1000000.0) * 10, 1))
+                alerts.append(f"Cost (₹{cost/100000:.1f}L) exceeds budget + loan ceiling by ₹{deficit/100000:.1f}L.")
+
+            composite_score = round((acad_score * 0.45) + (fin_score * 0.35) + (visa_score * 0.20))
+            composite_score = min(98, max(20, composite_score))
+
+            if composite_score >= 88:
+                tier = "TOP_RECOMMENDED"
+                headline = f"Prime Destination — Highest Alignment ({composite_score}%)"
+            elif composite_score >= 75:
+                tier = "STRONG_MATCH"
+                headline = f"Strong Alternative — Highly Feasible ({composite_score}%)"
+            elif composite_score >= 55:
+                tier = "VIABLE_WITH_CONDITIONS"
+                headline = f"Viable with Financing / Pathway ({composite_score}%)"
+            else:
+                tier = "HIGH_RISK_DEFICIT"
+                headline = f"High Risk / Severe Barrier ({composite_score}%)"
+
+            scored_destinations.append({
+                "country": c,
+                "code": d["code"],
+                "flag": d["flag"],
+                "fit_score": composite_score,
+                "tier": tier,
+                "headline": headline,
+                "duration_desc": d["duration_desc"],
+                "est_total_inr": cost,
+                "est_total_formatted": f"₹{cost/100000:.1f} Lakhs",
+                "living_mandate": d["living_mandate"],
+                "psw_visa": d["psw_visa"],
+                "rationale": " ".join(rationale_points) if rationale_points else "Baseline academic eligibility met.",
+                "alerts": alerts,
+            })
+
+        scored_destinations.sort(key=lambda x: x["fit_score"], reverse=True)
+        return scored_destinations

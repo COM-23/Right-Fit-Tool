@@ -5,18 +5,84 @@
     "german_max_backlogs": 1,
     "min_ielts_standard": 6.5,
     "min_ielts_subscore": 6.0,
-    "last_updated": "2026-11-16T08:04:49.512640+00:00",
+    "last_updated": "2026-12-09T06:13:03.523911+00:00",
     "updated_by": "Priya Sharma"
   },
   "branch_compliance": {
-    "branch_name": "Bangalore Central (BLR-01)",
-    "branch_code": "BLR-01",
+    "branch_name": "Learn Overseas",
+    "branch_code": "560020",
     "state_jurisdiction": "Karnataka, India",
     "lead_compliance_officer": "Priya Sharma (Senior Advisor)",
-    "official_email": "blr.central@learnoverseas.com",
+    "official_email": "info@learnoverseas.com",
     "phone": "+91 80 4567 8900",
     "dpdp_status": "Fully Enforced",
     "ukvi_status": "Verified",
-    "fiduciary_gate_status": "Active HITL"
+    "fiduciary_gate_status": "Active HITL",
+    "last_updated": "2026-11-26T08:13:56.282074+00:00"
+  },
+  "ai_engine": {
+    "enabled": true,
+    "endpoint": "http://127.0.0.1:11434",
+    "model": "qwen2.5:3b",
+    "temperature": 0.15,
+    "max_tokens": 512,
+    "last_updated": "2026-12-10T06:44:04.485825+00:00",
+    "updated_by": "Priya Sharma",
+    "mode": "mac"
+  },
+  "security": {
+    "two_factor_enforced": true,
+    "two_factor_method": "TOTP / SMS (Bangalore Central Gateway)",
+    "last_updated": "2026-11-26T09:16:59.375435+00:00",
+    "updated_by": "Priya Sharma"
+  },
+  "support_portal": {
+    "url": "https://it.learnoverseas.co.in",
+    "email": "it.support@learnoverseas.co.in",
+    "helpline": "+91 80 4567 8900 (Ext. 404)",
+    "desk_name": "Bangalore Central IT Desk",
+    "sla": "< 2 Hours Resolution",
+    "status": "ONLINE"
+  },
+  "rbac_matrix": [
+    {
+      "capability": "New Student Intake & Profiling",
+      "super_admin": "Full Access",
+      "branch_manager": "Full Access",
+      "senior_counsellor": "Full Access",
+      "admissions_officer": "Full Access"
+    },
+    {
+      "capability": "What-If Dynamic Profile Tuning",
+      "super_admin": "Full Access",
+      "branch_manager": "Full Access",
+      "senior_counsellor": "Full Access",
+      "admissions_officer": "Full Access"
+    },
+    {
+      "capability": "Plan Certification & Counsellor Sign-Off",
+      "super_admin": "Authorize",
+      "branch_manager": "Authorize",
+      "senior_counsellor": "Authorize",
+      "admissions_officer": "Full Access"
+    },
+    {
+      "capability": "Official Study-Abroad PDF Export",
+      "super_admin": "Certified",
+      "branch_manager": "Certified",
+      "senior_counsellor": "Certified",
+      "admissions_officer": "Full Access"
+    },
+    {
+      "capability": "Staff Account Creation & Role Deletion",
+      "super_admin": "Unrestricted",
+      "branch_manager": "Restricted",
+      "senior_counsellor": "Restricted",
+      "admissions_officer": "Restricted"
+    }
+  ],
+  "rbac_matrix_meta": {
+    "last_updated": "2026-12-04T10:20:09.843204+00:00",
+    "updated_by": "Priya Sharma"
   }
 }

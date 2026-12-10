@@ -1,22 +1,212 @@
 import io
+import os
+import re
 from datetime import datetime
+from pathlib import Path
+from xml.sax.saxutils import escape as xml_escape
+
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
 from reportlab.platypus import (
-    SimpleDocTemplate,
+    HRFlowable,
+    Image,
     Paragraph,
+    SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
-    HRFlowable
 )
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.units import inch
 
-from app.models.student import Student
-from app.models.roadmap import Roadmap
 from app.models.assessment import CounsellorAssessment
-from app.models.recommendation import Recommendation
+from app.models.roadmap import Roadmap
+from app.models.student import Student
+
+
+_FONTS_REGISTERED = False
+_BASE_FONT = "Helvetica"
+_BOLD_FONT = "Helvetica-Bold"
+_ITALIC_FONT = "Helvetica-Oblique"
+
+_DOMAIN_LABELS = {
+    "AUTO": "Automotive Engineering",
+    "AERO": "Aerospace Engineering",
+    "CS_AI": "Computer Science & AI",
+    "DATA": "Data Science & Analytics",
+    "FIN": "Finance & Quantitative Economics",
+    "MBA": "Management & MBA",
+    "MECH": "Mechanical Engineering",
+    "ECE": "Electrical & Computer Engineering",
+    "BIO": "Biotechnology & Life Sciences",
+    "CHEM": "Chemical Engineering",
+    "CIVIL": "Civil & Infrastructure Engineering",
+}
+
+_TIER_BADGES = {
+    "SAFE": ("#246b5c", "#EDF7F4"),
+    "MODERATE": ("#B45309", "#FEF3C7"),
+    "AMBITIOUS": ("#C2410C", "#FFEDD5"),
+}
+
+_STATUS_LABELS = {
+    "COMPLETED": ("Completed", "#246b5c"),
+    "IN_PROGRESS": ("In Progress", "#FC7133"),
+    "PENDING": ("Scheduled", "#78716c"),
+}
+
+_OWNER_LABELS = {
+    "STUDENT": "Student",
+    "COUNSELLOR": "Counsellor",
+    "SHARED": "Shared",
+}
+
+
+def _register_clean_fonts() -> tuple[str, str, str]:
+    """Register unified Plus Jakarta Sans TTF fonts with Arial/Liberation/DejaVu/Helvetica fallback."""
+    global _FONTS_REGISTERED, _BASE_FONT, _BOLD_FONT, _ITALIC_FONT
+    if _FONTS_REGISTERED:
+        return _BASE_FONT, _BOLD_FONT, _ITALIC_FONT
+
+    fonts_dir = Path(__file__).resolve().parents[1] / "assets" / "fonts"
+    font_sets = [
+        (
+            str(fonts_dir / "PlusJakartaSans-Regular.ttf"),
+            str(fonts_dir / "PlusJakartaSans-Bold.ttf"),
+            str(fonts_dir / "PlusJakartaSans-Italic.ttf"),
+        ),
+        (
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Italic.ttf",
+        ),
+        (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf",
+        ),
+        (
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Italic.ttf",
+        ),
+    ]
+    for reg, bold, ital in font_sets:
+        if os.path.exists(reg) and os.path.exists(bold):
+            try:
+                pdfmetrics.registerFont(TTFont("LO_Sans", reg))
+                pdfmetrics.registerFont(TTFont("LO_Sans-Bold", bold))
+                if os.path.exists(ital):
+                    pdfmetrics.registerFont(TTFont("LO_Sans-Italic", ital))
+                    _ITALIC_FONT = "LO_Sans-Italic"
+                else:
+                    _ITALIC_FONT = "LO_Sans"
+                pdfmetrics.registerFontFamily(
+                    "LO_Sans",
+                    normal="LO_Sans",
+                    bold="LO_Sans-Bold",
+                    italic=_ITALIC_FONT,
+                    boldItalic="LO_Sans-Bold",
+                )
+                _BASE_FONT = "LO_Sans"
+                _BOLD_FONT = "LO_Sans-Bold"
+                break
+            except Exception:
+                continue
+
+    _FONTS_REGISTERED = True
+    return _BASE_FONT, _BOLD_FONT, _ITALIC_FONT
+
+
+def _clean_text(value: object) -> str:
+    """
+    Sanitize text for ReportLab Paragraphs:
+    - Replace Indian Rupee sign U+20B9 with 'INR ' so missing glyphs never render as boxes
+    - Expand raw uppercase domain codes inside prose
+    - Escape XML entities safely
+    """
+    text = str(value or "").strip()
+    text = text.replace("\u20b9", "INR ").replace("INR  ", "INR ")
+    text = re.sub(r"\bacross\s+([A-Z_]{2,12})\b", lambda m: f"across {_DOMAIN_LABELS.get(m.group(1), m.group(1))}", text)
+    return xml_escape(text)
+
+
+def _format_inr(amount: object) -> str:
+    try:
+        val = float(amount or 0)
+        return f"INR {val:,.0f}"
+    except Exception:
+        return "INR 0"
+
+
+def _format_intake(intake_str: str) -> str:
+    raw = (intake_str or "Fall 2027").strip()
+    parts = raw.split()
+    return " ".join(p.capitalize() if p.isalpha() else p for p in parts)
+
+
+def _task_sort_key(task) -> tuple:
+    stage = str(getattr(task, "stage_name", "") or "")
+    m = re.match(r"^\s*(\d+)", stage)
+    stage_num = int(m.group(1)) if m else 999
+    start_dt = getattr(task, "start_date", None)
+    return (stage_num, start_dt or datetime.max.date(), str(getattr(task, "task_title", "")))
+
+
+def _load_logo_flowable(size_pt: float = 34.0):
+    """Load the official Learn Overseas icon from frontend/public/lo-icon.webp as a ReportLab Image."""
+    logo_path = Path(__file__).resolve().parents[3] / "frontend" / "public" / "lo-icon.webp"
+    if not logo_path.exists():
+        return None
+    try:
+        from PIL import Image as PILImage
+
+        with PILImage.open(logo_path) as im:
+            rgb_im = im.convert("RGBA")
+            bg = PILImage.new("RGB", rgb_im.size, (255, 255, 255))
+            bg.paste(rgb_im, mask=rgb_im.split()[3])
+            png_buf = io.BytesIO()
+            bg.save(png_buf, format="PNG")
+            png_buf.seek(0)
+            return Image(png_buf, width=size_pt, height=size_pt)
+    except Exception:
+        return None
+
+
+class _NumberedCanvas(canvas.Canvas):
+    """Draw a subtle advisory footer and Page X of Y numbering on every page."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved_page_states = []
+
+    def showPage(self):
+        self._saved_page_states.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        total_pages = len(self._saved_page_states)
+        for state in self._saved_page_states:
+            self.__dict__.update(state)
+            self._draw_footer(total_pages)
+            super().showPage()
+        super().save()
+
+    def _draw_footer(self, total_pages: int):
+        base_font, _, _ = _register_clean_fonts()
+        self.saveState()
+        page_w, _ = letter
+        self.setStrokeColor(colors.HexColor("#E5DCD4"))
+        self.setLineWidth(0.6)
+        self.line(36, 30, page_w - 36, 30)
+
+        self.setFont(base_font, 7.5)
+        self.setFillColor(colors.HexColor("#78716c"))
+        self.drawString(36, 19, "Learn Overseas Admissions Advisory  |  Confidential Student Execution Plan")
+        self.drawRightString(page_w - 36, 19, f"Page {self._pageNumber} of {total_pages}")
+        self.restoreState()
 
 
 class PDFService:
@@ -28,215 +218,448 @@ class PDFService:
         approved_recommendations: list
     ) -> bytes:
         """
-        Generates a formal, printable PDF Study Abroad Action Plan & Execution Roadmap.
+        Generates a polished, branded Study-Abroad Execution Roadmap PDF for Learn Overseas.
         """
+        base_font, bold_font, italic_font = _register_clean_fonts()
+
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(
             buffer,
             pagesize=letter,
             rightMargin=36,
             leftMargin=36,
-            topMargin=36,
-            bottomMargin=36
+            topMargin=32,
+            bottomMargin=42,
+            title=f"Learn Overseas Roadmap - {student.first_name} {student.last_name}",
+            author="Learn Overseas Admissions Advisory",
         )
 
         styles = getSampleStyleSheet()
-        
-        # Custom styles
-        header_title = ParagraphStyle(
-            'HeaderTitle',
-            parent=styles['Normal'],
-            fontName='Helvetica-Bold',
-            fontSize=18,
-            leading=22,
-            textColor=colors.HexColor("#1c1917")
+
+        brand_kicker = ParagraphStyle(
+            "BrandKicker",
+            parent=styles["Normal"],
+            fontName=bold_font,
+            fontSize=8.5,
+            leading=11,
+            textColor=colors.HexColor("#FC7133"),
         )
-        sub_title = ParagraphStyle(
-            'SubTitle',
-            parent=styles['Normal'],
-            fontName='Helvetica-Bold',
-            fontSize=10,
-            leading=13,
-            textColor=colors.HexColor("#FC7133")
+        doc_title = ParagraphStyle(
+            "DocTitle",
+            parent=styles["Normal"],
+            fontName=bold_font,
+            fontSize=15,
+            leading=19,
+            textColor=colors.HexColor("#1c1917"),
+        )
+        meta_muted = ParagraphStyle(
+            "MetaMuted",
+            parent=styles["Normal"],
+            fontName=base_font,
+            fontSize=8.2,
+            leading=11,
+            textColor=colors.HexColor("#57534e"),
         )
         section_heading = ParagraphStyle(
-            'SectionHeading',
-            parent=styles['Normal'],
-            fontName='Helvetica-Bold',
-            fontSize=12,
+            "SectionHeading",
+            parent=styles["Normal"],
+            fontName=bold_font,
+            fontSize=11.5,
             leading=15,
-            textColor=colors.HexColor("#1c1917")
+            textColor=colors.HexColor("#1c1917"),
+            keepWithNext=True,
         )
         body_text = ParagraphStyle(
-            'Body',
-            parent=styles['Normal'],
-            fontName='Helvetica',
+            "BodyTextClean",
+            parent=styles["Normal"],
+            fontName=base_font,
             fontSize=8.5,
-            leading=11.5,
-            textColor=colors.HexColor("#44403c")
+            leading=11.8,
+            textColor=colors.HexColor("#292524"),
         )
-        disclaimer_text = ParagraphStyle(
-            'Disclaimer',
-            parent=styles['Normal'],
-            fontName='Helvetica-Oblique',
-            fontSize=7.0,
-            leading=9.5,
-            textColor=colors.HexColor("#78716c")
+        small_muted = ParagraphStyle(
+            "SmallMuted",
+            parent=styles["Normal"],
+            fontName=base_font,
+            fontSize=7.4,
+            leading=9.8,
+            textColor=colors.HexColor("#78716c"),
+        )
+        tbl_header = ParagraphStyle(
+            "TableHeaderClean",
+            parent=styles["Normal"],
+            fontName=bold_font,
+            fontSize=8.2,
+            leading=10.5,
+            textColor=colors.white,
+        )
+        disclaimer_style = ParagraphStyle(
+            "DisclaimerClean",
+            parent=styles["Normal"],
+            fontName=italic_font,
+            fontSize=7.2,
+            leading=9.8,
+            textColor=colors.HexColor("#57534e"),
         )
 
         elements = []
 
-        # Header
-        elements.append(Paragraph("LEARN OVERSEAS — RIGHT FIT ADVISORY", sub_title))
-        elements.append(Paragraph("Personalised Study-Abroad Execution Roadmap", header_title))
-        elements.append(Paragraph(f"Generated on {datetime.now().strftime('%B %d, %Y')} | CRM Lead ID: {student.crm_lead_id} | Counsellor: Priya Sharma", body_text))
-        elements.append(Spacer(1, 8))
-        elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#FC7133"), spaceAfter=12))
+        # --- Branded Top Header ---
+        is_certified = bool(assessment and assessment.approval_status == "APPROVED")
+        badge_bg = colors.HexColor("#EDF7F4") if is_certified else colors.HexColor("#FEF3C7")
+        badge_fg = "#246b5c" if is_certified else "#B45309"
+        badge_border = colors.HexColor("#7DC1B1") if is_certified else colors.HexColor("#F59E0B")
+        badge_label = "CERTIFIED PLAN" if is_certified else "PROVISIONAL DRAFT"
 
-        # 1. Student Summary Box
+        logo_img = _load_logo_flowable(34.0)
+        title_block = [
+            Paragraph("LEARN OVERSEAS  •  ADMISSIONS ADVISORY", brand_kicker),
+            Paragraph("Personalised Study-Abroad Execution Roadmap", doc_title),
+            Paragraph(
+                f"Prepared on {datetime.now().strftime('%B %d, %Y')}  |  Senior Advisor: Priya Sharma",
+                meta_muted,
+            ),
+        ]
+        badge_para = Paragraph(
+            f"<font color='{badge_fg}'><b>{badge_label}</b></font>",
+            ParagraphStyle(
+                "BadgeStyle",
+                parent=styles["Normal"],
+                fontName=bold_font,
+                fontSize=7.8,
+                leading=10,
+                alignment=1,
+            ),
+        )
+        badge_box = Table([[badge_para]], colWidths=[100])
+        badge_box.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), badge_bg),
+            ("BOX", (0, 0), (-1, -1), 0.75, badge_border),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+        ]))
+
+        if logo_img is not None:
+            header_table = Table(
+                [[logo_img, title_block, badge_box]],
+                colWidths=[44, 392, 104],
+            )
+            header_table.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]))
+        else:
+            header_table = Table([[title_block, badge_box]], colWidths=[430, 110])
+            header_table.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ]))
+
+        elements.append(header_table)
+        elements.append(Spacer(1, 6))
+        elements.append(HRFlowable(width="100%", thickness=1.6, color=colors.HexColor("#FC7133"), spaceAfter=10))
+
+        # --- Candidate Overview Card ---
         acad = student.academics
         prefs = student.preferences
         fin = student.financials
+
+        target_intake_str = _format_intake(roadmap.target_intake if roadmap and roadmap.target_intake else "Fall 2027")
+        target_dep_str = (
+            roadmap.target_departure_date.strftime("%B %Y")
+            if roadmap and roadmap.target_departure_date
+            else "September 2027"
+        )
+        qual_str = f"{acad.highest_qualification} ({acad.undergraduate_percentage:.1f}%)" if acad else "N/A"
+        course_str = prefs.preferred_course if prefs and prefs.preferred_course else "N/A"
+        budget_str = _format_inr(fin.total_family_budget_inr) if fin else "Not Specified"
+        cert_human = "Certified by Counsellor" if is_certified else "Pending Counsellor Sign-Off"
+
+        p_stat = (getattr(student, "passport_status", None) or "").upper()
+        p_val = (getattr(student, "passport_validity", None) or "").upper()
+        p_map = {
+            "VALID_5_10Y": "5-10 Years",
+            "VALID_2_4Y": "2-4 Years",
+            "VALID_1_2Y": "1-2 Years",
+            "VALID_6_12M": "6-12 Months",
+            "UNDER_6M": "Under 6 Months",
+            "MINOR_5Y_OR_18": "Minor (<18)",
+            "NOT_SURE_VALID": "Unsure (Verify Booklet)",
+        }
+        if p_stat == "NOT_AVAILABLE":
+            passport_human = "No (Apply Immediately)"
+        elif p_stat == "EXPIRED_RENEWING":
+            passport_human = "Renewal in Process"
+        elif p_stat == "VALID":
+            passport_human = f"Yes ({p_map.get(p_val, 'Valid')})"
+        else:
+            passport_human = "Not Recorded"
+
         student_data = [
             [
-                Paragraph(f"<b>Student Name:</b> {student.first_name} {student.last_name}", body_text),
-                Paragraph(f"<b>Target Intake:</b> {roadmap.target_intake}", body_text)
+                Paragraph(f"<font color='#78716c'>Candidate Name</font><br/><b>{_clean_text(student.first_name + ' ' + student.last_name)}</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Target Intake</font><br/><b>{_clean_text(target_intake_str)}</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Passport Status</font><br/><b>{_clean_text(passport_human)}</b>", body_text),
             ],
             [
-                Paragraph(f"<b>Current Qualification:</b> {acad.highest_qualification if acad else 'N/A'} ({acad.undergraduate_percentage if acad else 0:.1f}%)", body_text),
-                Paragraph(f"<b>Target Departure:</b> {roadmap.target_departure_date.strftime('%B %Y')}", body_text)
+                Paragraph(f"<font color='#78716c'>Qualification</font><br/><b>{_clean_text(qual_str)}</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Target Course</font><br/><b>{_clean_text(course_str)}</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Declared Budget</font><br/><b>{_clean_text(budget_str)}</b>", body_text),
             ],
             [
-                Paragraph(f"<b>Preferred Course:</b> {prefs.preferred_course if prefs else 'N/A'}", body_text),
-                Paragraph(f"<b>Declared Budget:</b> ₹{fin.total_family_budget_inr:,.0f}" if fin else "N/A", body_text)
+                Paragraph("<font color='#78716c'>Assigned Advisor</font><br/><b>Priya Sharma (Senior Advisor)</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Plan Certification</font><br/><b>{_clean_text(cert_human)}</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Shortlisted Programs</font><br/><b>{len(approved_recommendations)} Universities</b>", body_text),
             ],
-            [
-                Paragraph(f"<b>Assigned Counsellor:</b> Priya Sharma (Senior Advisor)", body_text),
-                Paragraph(f"<b>Admissions Certification:</b> {assessment.approval_status}", body_text)
-            ]
         ]
-        student_table = Table(student_data, colWidths=[270, 270])
+        student_table = Table(student_data, colWidths=[180, 180, 180])
         student_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#FAF6F2")),
-            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
-            ('INNERGRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#F0E8DF")),
-            ('TOPPADDING', (0, 0), (-1, -1), 5),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
-            ('LEFTPADDING', (0, 0), (-1, -1), 8),
-            ('RIGHTPADDING', (0, 0), (-1, -1), 8),
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FAF6F2")),
+            ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#E5DCD4")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#ECE2D8")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
         ]))
         elements.append(student_table)
-        elements.append(Spacer(1, 12))
+        elements.append(Spacer(1, 13))
 
-        # 2. Counsellor SWOT & Strategic Profile Synthesis
-        if assessment:
-            elements.append(Paragraph("1. Counsellor Intelligence & Profile Evaluation", section_heading))
+        # --- Saved Education Loan Plan (Loan Vidya) ---
+        loan_plan = getattr(fin, "loan_plan_details", None) if fin else None
+        if fin and (loan_plan or fin.loan_required):
+            lp = loan_plan if isinstance(loan_plan, dict) else {}
+            l_amt = float(lp.get("loan_amount_inr") or fin.loan_amount_needed_inr or 0)
+            l_type_raw = str(lp.get("loan_type") or ("SECURED" if fin.has_property_collateral else "UNSECURED")).upper()
+            l_type_label = (
+                "Property Collateral" if l_type_raw == "SECURED"
+                else ("FD / Liquid Security" if l_type_raw == "FD" else "Non-Collateral")
+            )
+            l_rate = lp.get("interest_rate") or (9 if l_type_raw in {"SECURED", "FD"} else 12)
+            l_tenure = lp.get("tenure_years") or (15 if l_type_raw in {"SECURED", "FD"} else 14)
+            l_emi = lp.get("estimated_emi_inr")
+            l_total = lp.get("total_repayment_inr")
+            l_uni = lp.get("university_name") or "Selected Program"
+            emi_str = f"{_format_inr(float(l_emi))} / mo" if l_emi else "Calculate in Portal"
+            tot_str = _format_inr(float(l_total)) if l_total else "Depends on moratorium"
+
+            elements.append(Paragraph("Education Loan Plan (Loan Vidya)", section_heading))
             elements.append(Spacer(1, 4))
-            
+            loan_rows = [
+                [
+                    Paragraph(f"<font color='#78716c'>Loan Amount</font><br/><b>{_clean_text(_format_inr(l_amt))}</b>", body_text),
+                    Paragraph(f"<font color='#78716c'>Loan Type</font><br/><b>{_clean_text(l_type_label)}</b>", body_text),
+                    Paragraph(f"<font color='#78716c'>Rate &amp; Tenure</font><br/><b>{l_rate}% p.a. | {l_tenure} Yrs</b>", body_text),
+                ],
+                [
+                    Paragraph(f"<font color='#78716c'>Estimated Monthly EMI</font><br/><b>{_clean_text(emi_str)}</b>", body_text),
+                    Paragraph(f"<font color='#78716c'>Total Repayment</font><br/><b>{_clean_text(tot_str)}</b>", body_text),
+                    Paragraph(f"<font color='#78716c'>Partner &amp; Flexibility</font><br/><b>Loan Vidya (0% pre-closure after 6m)</b>", body_text),
+                ],
+            ]
+            if lp.get("university_name"):
+                loan_rows.append([
+                    Paragraph(f"<font color='#78716c'>Linked University</font><br/><b>{_clean_text(str(l_uni))}</b>", body_text),
+                    Paragraph("", body_text),
+                    Paragraph("", body_text),
+                ])
+            loan_table = Table(loan_rows, colWidths=[180, 180, 180])
+            loan_table.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#EFF8F6")),
+                ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#7DC1B1")),
+                ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#D2EAE4")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+            ]))
+            elements.append(loan_table)
+            elements.append(Spacer(1, 13))
+
+        # --- Section 1: Counsellor Intelligence & Profile Evaluation ---
+        if assessment:
+            elements.append(Paragraph("1. Profile & Counsellor Assessment", section_heading))
+            elements.append(Spacer(1, 5))
+
             str_items = assessment.strengths_analysis if isinstance(assessment.strengths_analysis, list) else []
             opp_items = assessment.opportunities_analysis if isinstance(assessment.opportunities_analysis, list) else []
             risk_items = assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else []
-            
-            swot_text = ""
+
+            swot_rows = []
             if str_items:
-                swot_text += "<b>Key Candidate Strengths:</b><br/>" + "<br/>".join([f"• {s}" for s in str_items[:3]]) + "<br/><br/>"
+                bullets = "<br/>".join([f"• {_clean_text(s)}" for s in str_items[:3]])
+                swot_rows.append([
+                    Paragraph("<font color='#246b5c'><b>Strengths</b></font>", body_text),
+                    Paragraph(bullets, body_text),
+                ])
             if opp_items:
-                swot_text += "<b>Strategic Opportunities:</b><br/>" + "<br/>".join([f"• {o}" for o in opp_items[:2]]) + "<br/><br/>"
+                bullets = "<br/>".join([f"• {_clean_text(o)}" for o in opp_items[:2]])
+                swot_rows.append([
+                    Paragraph("<font color='#2563EB'><b>Opportunities</b></font>", body_text),
+                    Paragraph(bullets, body_text),
+                ])
             if risk_items:
-                swot_text += "<b>Risk Factors & Mitigation:</b><br/>" + "<br/>".join([f"• {r}" for r in risk_items[:2]])
-            
-            if swot_text:
-                swot_table = Table([[Paragraph(swot_text, body_text)]], colWidths=[540])
-                swot_table.setStyle(TableStyle([
-                    ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor("#FAF6F2")),
-                    ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#7DC1B1")),
-                    ('TOPPADDING', (0, 0), (-1, -1), 6),
-                    ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-                    ('LEFTPADDING', (0, 0), (-1, -1), 10),
-                    ('RIGHTPADDING', (0, 0), (-1, -1), 10),
-                ]))
+                bullets = "<br/>".join([f"• {_clean_text(r)}" for r in risk_items[:2]])
+                swot_rows.append([
+                    Paragraph("<font color='#C2410C'><b>Risks &amp; Action</b></font>", body_text),
+                    Paragraph(bullets, body_text),
+                ])
+
+            if swot_rows:
+                swot_table = Table(swot_rows, colWidths=[102, 438])
+                swot_style = [
+                    ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFFFFF")),
+                    ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#FAF6F2")),
+                    ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#E5DCD4")),
+                    ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#EFE7DF")),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ]
+                swot_table.setStyle(TableStyle(swot_style))
                 elements.append(swot_table)
-                elements.append(Spacer(1, 12))
+                elements.append(Spacer(1, 13))
 
-        # 3. Confirmed University Recommendations
-        elements.append(Paragraph("2. Approved University & Program Shortlist", section_heading))
-        elements.append(Spacer(1, 6))
-
-        uni_headers = [
-            Paragraph("<b>Tier</b>", body_text),
-            Paragraph("<b>University</b>", body_text),
-            Paragraph("<b>Course</b>", body_text),
-            Paragraph("<b>Country</b>", body_text),
-            Paragraph("<b>Annual Tuition</b>", body_text)
-        ]
-        uni_rows = [uni_headers]
-        for rec in approved_recommendations:
-            course = rec.course
-            uni = course.university
-            uni_rows.append([
-                Paragraph(f"<b>{rec.category}</b>", body_text),
-                Paragraph(uni.name, body_text),
-                Paragraph(course.course_name, body_text),
-                Paragraph(uni.country, body_text),
-                Paragraph(f"₹{course.annual_tuition_fee_inr:,.0f}", body_text)
-            ])
-
-        uni_table = Table(uni_rows, colWidths=[80, 140, 160, 75, 85])
-        uni_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#F0DECD")),
-            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
-            ('TOPPADDING', (0, 0), (-1, -1), 5),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 5),
-        ]))
-        elements.append(uni_table)
-        elements.append(Spacer(1, 15))
-
-        # 3. 20-Stage Graphical Timeline Table
-        elements.append(Paragraph("2. Strategic 20-Stage Action Timeline", section_heading))
-        elements.append(Spacer(1, 6))
-
-        task_headers = [
-            Paragraph("<font color='white'><b>Stage & Task</b></font>", body_text),
-            Paragraph("<font color='white'><b>Owner</b></font>", body_text),
-            Paragraph("<font color='white'><b>Start</b></font>", body_text),
-            Paragraph("<font color='white'><b>Deadline</b></font>", body_text),
-            Paragraph("<font color='white'><b>Status</b></font>", body_text)
-        ]
-        task_rows = [task_headers]
-        for t in (roadmap.tasks or []):
-            task_rows.append([
-                Paragraph(f"<b>{t.stage_name}</b><br/>{t.task_title}", body_text),
-                Paragraph(t.owner_type, body_text),
-                Paragraph(t.start_date.strftime("%d %b %Y"), body_text),
-                Paragraph(t.due_date.strftime("%d %b %Y"), body_text),
-                Paragraph(f"<b>{t.status}</b>", body_text)
-            ])
-
-        task_table = Table(task_rows, colWidths=[220, 80, 80, 80, 80])
-        task_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#FC7133")),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
-            ('BOX', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
-            ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor("#E5DCD4")),
-            ('TOPPADDING', (0, 0), (-1, -1), 4),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-        ]))
-        elements.append(task_table)
-        elements.append(Spacer(1, 15))
-
-        # 4. Mandatory Legal and Educational Disclaimers
-        elements.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#94a3b8"), spaceAfter=10))
-        disclaimer_para = (
-            "<b>IMPORTANT NOTICE & COMPLIANCE DISCLAIMER:</b><br/>"
-            "This document is an evidence-based academic and financial planning roadmap compiled by Learn Overseas "
-            "using published minimum institutional admission requirements and student-declared credentials. "
-            "Neither university admission nor visa approval is guaranteed. Final admissions decisions rest entirely with "
-            "the respective university admissions committees, and visa decisions rest exclusively with the respective "
-            "sovereign immigration authorities. Loan rates, living expenses, and currency exchange rates are subject to change."
+        # --- Section 2: University & Program Shortlist ---
+        shortlist_title = (
+            "2. Approved University & Program Shortlist"
+            if is_certified
+            else "2. Recommended University & Program Shortlist"
         )
-        elements.append(Paragraph(disclaimer_para, disclaimer_text))
+        elements.append(Paragraph(shortlist_title, section_heading))
+        elements.append(Spacer(1, 5))
 
-        doc.build(elements)
+        uni_rows = [[
+            Paragraph("<b>Tier</b>", tbl_header),
+            Paragraph("<b>University &amp; Country</b>", tbl_header),
+            Paragraph("<b>Program</b>", tbl_header),
+            Paragraph("<b>Annual Tuition</b>", tbl_header),
+        ]]
+
+        if approved_recommendations:
+            for rec in approved_recommendations:
+                course = rec.course
+                uni = course.university
+                tier_raw = (rec.category or "MATCH").upper()
+                tier_fg, _ = _TIER_BADGES.get(tier_raw, ("#44403c", "#f5f5f4"))
+                inr_str = _format_inr(course.annual_tuition_fee_inr)
+                local_curr = (getattr(course, "tuition_fee_currency", None) or "").strip()
+                local_amt = getattr(course, "annual_tuition_fee", None)
+                local_note = f"<br/><font color='#78716c'>{_clean_text(local_curr)} {float(local_amt):,.0f} / yr</font>" if (local_curr and local_amt) else ""
+
+                uni_rows.append([
+                    Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_raw)}</b></font>", body_text),
+                    Paragraph(f"<b>{_clean_text(uni.name)}</b><br/><font color='#78716c'>{_clean_text(uni.country)}</font>", body_text),
+                    Paragraph(_clean_text(course.course_name), body_text),
+                    Paragraph(f"<b>{_clean_text(inr_str)}</b>{local_note}", body_text),
+                ])
+        else:
+            uni_rows.append([
+                Paragraph("-", body_text),
+                Paragraph("No university recommendations finalised yet.", small_muted),
+                Paragraph("-", body_text),
+                Paragraph("-", body_text),
+            ])
+
+        uni_table = Table(uni_rows, colWidths=[68, 172, 195, 105], repeatRows=1)
+        uni_style = [
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#292524")),
+            ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#D6CFC7")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.45, colors.HexColor("#EAE2DA")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+        ]
+        for idx in range(1, len(uni_rows)):
+            if idx % 2 == 0:
+                uni_style.append(("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#FAF6F2")))
+        uni_table.setStyle(TableStyle(uni_style))
+        elements.append(uni_table)
+        elements.append(Spacer(1, 14))
+
+        # --- Section 3: Step-by-Step 20-Stage Admission & Visa Plan ---
+        elements.append(Paragraph("3. Step-by-Step Admission & Visa Plan", section_heading))
+        elements.append(Spacer(1, 5))
+
+        task_rows = [[
+            Paragraph("<b>Step &amp; Milestone</b>", tbl_header),
+            Paragraph("<b>Owner</b>", tbl_header),
+            Paragraph("<b>Target Window</b>", tbl_header),
+            Paragraph("<b>Status</b>", tbl_header),
+        ]]
+
+        raw_tasks = list(roadmap.tasks) if (roadmap and roadmap.tasks) else []
+        tasks_list = sorted(raw_tasks, key=_task_sort_key)
+
+        if tasks_list:
+            for t in tasks_list:
+                owner_lbl = _OWNER_LABELS.get((t.owner_type or "").upper(), (t.owner_type or "Student").title())
+                status_lbl, status_fg = _STATUS_LABELS.get((t.status or "").upper(), ("Scheduled", "#78716c"))
+                window_str = f"{t.start_date.strftime('%d %b %Y')} - {t.due_date.strftime('%d %b %Y')}"
+
+                task_rows.append([
+                    Paragraph(f"<b>{_clean_text(t.stage_name)}</b><br/><font color='#57534e'>{_clean_text(t.task_title)}</font>", body_text),
+                    Paragraph(_clean_text(owner_lbl), body_text),
+                    Paragraph(_clean_text(window_str), small_muted),
+                    Paragraph(f"<font color='{status_fg}'><b>{_clean_text(status_lbl)}</b></font>", body_text),
+                ])
+        else:
+            task_rows.append([
+                Paragraph("Timeline milestones are being prepared for this intake.", small_muted),
+                Paragraph("-", body_text),
+                Paragraph("-", body_text),
+                Paragraph("-", body_text),
+            ])
+
+        task_table = Table(task_rows, colWidths=[275, 70, 122, 73], repeatRows=1)
+        task_style = [
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#FC7133")),
+            ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#E5DCD4")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.45, colors.HexColor("#EAE2DA")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+        ]
+        for idx in range(1, len(task_rows)):
+            if idx % 2 == 0:
+                task_style.append(("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#FAF6F2")))
+        task_table.setStyle(TableStyle(task_style))
+        elements.append(task_table)
+        elements.append(Spacer(1, 14))
+
+        # --- Section 4: Compliance & Advisory Disclaimer Box ---
+        disclaimer_para = (
+            "<b>IMPORTANT NOTICE &amp; COMPLIANCE DISCLAIMER</b><br/>"
+            "This study-abroad roadmap is compiled by Learn Overseas using published institutional admission "
+            "requirements and student-declared credentials. Neither university admission nor visa approval is guaranteed; "
+            "final decisions rest exclusively with the respective university admissions committees and sovereign immigration "
+            "authorities. Tuition fees, loan rates, living costs, and foreign exchange rates are indicative and subject to change."
+        )
+        disclaimer_box = Table([[Paragraph(disclaimer_para, disclaimer_style)]], colWidths=[540])
+        disclaimer_box.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FAF6F2")),
+            ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#D6CFC7")),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("LEFTPADDING", (0, 0), (-1, -1), 9),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+        ]))
+        elements.append(disclaimer_box)
+
+        doc.build(elements, canvasmaker=_NumberedCanvas)
         buffer.seek(0)
         return buffer.getvalue()

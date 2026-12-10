@@ -1,0 +1,20 @@
+{
+  "name": "right-fit-ai",
+  "version": "1.0.0",
+  "description": "Learn Overseas Right Fit AI Assistant & Counsellor Operations Portal",
+  "scripts": {
+    "dev": "PYTHONPATH=backend backend/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload",
+    "start": "PYTHONPATH=backend backend/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    "network": "PYTHONPATH=backend backend/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8000",
+    "tunnel": "node scripts/network-tunnel.js",
+    "test": "PYTHONPATH=backend backend/.venv/bin/pytest backend/tests"
+  },
+  "keywords": [
+    "ai",
+    "education-counsellor",
+    "fastapi",
+    "admissions"
+  ],
+  "author": "Learn Overseas",
+  "license": "ISC"
+}

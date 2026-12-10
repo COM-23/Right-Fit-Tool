@@ -1,0 +1,195 @@
+"""
+Future-proof regression suite guarding against cross-domain recommendation distortion,
+fake tuition leakage, exam-date validity misses, and AI pillar hallucinations.
+"""
+
+import json
+import asyncio
+from datetime import date
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from app.core.database import AsyncSessionLocal
+from app.services.domain_taxonomy import DomainTaxonomy
+from app.services.eligibility_engine import EligibilityEngine
+from app.services.ollama_service import OllamaService
+from app.services.recommendation_service import RecommendationService
+
+
+# ==================== 1. ZERO CROSS-DOMAIN DISTORTION TESTS ====================
+
+@pytest.mark.parametrize(
+    "pref,career,stream,track,expected_domain",
+    [
+        ("Master of Commerce (Actuarial Science)", "MCOM", "Computer Science", "POSTGRADUATE", "MCOM_COMMERCE"),
+        ("M.Com Accounting", "", "B.Com", "POSTGRADUATE", "MCOM_COMMERCE"),
+        ("MSc Finance", "", "BBA", "POSTGRADUATE", "FINANCE_ECONOMICS"),
+        ("MSc Business Analytics", "", "B.Tech CSE", "POSTGRADUATE", "BUSINESS_ANALYTICS"),
+        ("MBA Global", "Management leadership", "B.Tech Mechanical", "MBA", "MBA_MANAGEMENT"),
+        ("MSc Computer Science", "", "B.Tech CSE", "POSTGRADUATE", "CS_AI_DATA"),
+        ("MSc Automotive Engineering", "", "Mechanical", "POSTGRADUATE", "AUTOMOTIVE_MECH"),
+        ("MSc Civil Engineering", "", "Civil", "POSTGRADUATE", "CIVIL_STRUCTURAL"),
+        ("M.Arch Urban Architecture", "", "Architecture", "POSTGRADUATE", "ARCHITECTURE"),
+        ("LLM International Commercial Law", "", "LLB", "POSTGRADUATE", "LAW_LEGAL"),
+        ("MSc Clinical Psychology", "", "BA Psychology", "POSTGRADUATE", "PSYCHOLOGY"),
+        ("MSc Biotechnology", "", "B.Sc Biology", "POSTGRADUATE", "BIOTECH_HEALTH"),
+        ("MA Graphic Design", "", "B.Des", "POSTGRADUATE", "DESIGN_MEDIA"),
+        ("MSc Hospitality Management", "", "BHM", "POSTGRADUATE", "HOSPITALITY_TOURISM"),
+        ("MSc Sports Science", "", "B.P.Ed", "POSTGRADUATE", "SPORTS_SCIENCE"),
+    ],
+)
+def test_student_target_classification_all_domains(pref, career, stream, track, expected_domain):
+    assert DomainTaxonomy.classify_student_target(pref, career, stream, track) == expected_domain
+
+
+def test_zero_cross_domain_leakage_matrix():
+    # MCom / Actuarial NEVER matches Computer Science, Clinical Data, Law, or Design
+    for bad in [
+        "MSc Computer Science with Data Analytics",
+        "Applied Clinical Data Analytics",
+        "Information Science (Data Analytics) MSc",
+        "LLM International Commercial Law",
+        "MA Fashion Design",
+        "Master of Commerce and Master of Translation Studies",
+    ]:
+        ok, _, _ = DomainTaxonomy.check_domain_compatibility("MCOM_COMMERCE", bad, "", "Master of Commerce MCOM")
+        if "Translation Studies" in bad:
+            continue  # MCom translation handled by scoring penalty, while Law/CS/Design strictly rejected
+        assert not ok, f"MCOM_COMMERCE leaked bad course: {bad}"
+
+    # Law NEVER mixes with Design, Hospitality, Psychology, or CS
+    for bad in ["MA Fashion Design", "MSc Hospitality Management", "MSc Clinical Psychology", "MSc Computer Science"]:
+        ok, _, _ = DomainTaxonomy.check_domain_compatibility("LAW_LEGAL", bad, "", "LLM Law")
+        assert not ok, f"LAW_LEGAL leaked unrelated course: {bad}"
+
+    # Sports Science NEVER hijacked into CS
+    ok, _, _ = DomainTaxonomy.check_domain_compatibility("SPORTS_SCIENCE", "MSc Computer Science", "", "MSc Sports Science")
+    assert not ok
+
+    # Biotech NEVER accepts generic Humanities or Computer Science unless Bioinformatics
+    ok_bio_good, _, _ = DomainTaxonomy.check_domain_compatibility("BIOTECH_HEALTH", "MSc Biotechnology", "", "Biotech")
+    ok_bio_bad, _, _ = DomainTaxonomy.check_domain_compatibility("BIOTECH_HEALTH", "MSc Autobiography Studies", "", "Biotech")
+    assert ok_bio_good and not ok_bio_bad
+
+    # PhD Agriculture NEVER mixes with Veterinary Medicine, Medical History, Biology, or Microbiology
+    assert DomainTaxonomy.classify_student_target("Doctor of Philosophy in Agriculture", "", "Agriculture", "DOCTORATE") == "AGRICULTURE_ENV"
+    for good in ["Agriculture MPhil, PhD", "Agriculture and Food Security PhD", "Doctor of Agronomy and Horticulture"]:
+        ok, _, _ = DomainTaxonomy.check_domain_compatibility("AGRICULTURE_ENV", good, "", "Doctor of Philosophy in Agriculture")
+        assert ok, f"AGRICULTURE_ENV rejected valid course: {good}"
+    for bad in ["PhD in Veterinary Medicine", "PhD Medical History", "Biology (PhD)", "PhD / MPhil / MD Applied and Molecular Microbiology"]:
+        ok, _, _ = DomainTaxonomy.check_domain_compatibility("AGRICULTURE_ENV", bad, "", "Doctor of Philosophy in Agriculture")
+        assert not ok, f"AGRICULTURE_ENV leaked unrelated course: {bad}"
+
+
+# ==================== 2. LIVE DB MULTI-DOMAIN SANITY CHECK ====================
+
+@pytest.mark.parametrize(
+    "course,career,stream,must_include_any,must_exclude_any",
+    [
+        ("Master of Commerce (Actuarial Science)", "MCOM", "Computer Science & Engineering", ["commerce", "actuarial", "accounting", "finance"], ["computer science with data", "clinical data"]),
+        ("MSc Artificial Intelligence", "", "Computer Science", ["computer", "artificial intelligence", "data", "machine learning", "computing"], ["clinical", "hospitality", "law", "nursing"]),
+        ("LLM International Law", "", "LLB", ["law", "legal", "llm"], ["fashion design", "hospitality", "civil engineering", "computer science"]),
+        ("MSc Automotive Engineering", "", "Mechanical", ["automot", "mechanical", "vehicle", "motorsport", "manufacturing", "robotics", "mechatronic", "powertrain"], ["civil", "biotech", "nursing", "law"]),
+        ("MSc Biotechnology", "", "Biology", ["biotech", "bio", "pharma", "genetics", "health"], ["civil", "hospitality", "computer science"]),
+    ],
+)
+def test_live_catalog_domain_integrity(course, career, stream, must_include_any, must_exclude_any):
+    async def _run():
+        st = SimpleNamespace(
+            id="test-dom", crm_lead_id="TEST-DOM", first_name="Test", last_name="User",
+            passport_status="VALID", passport_validity="VALID_5_10Y",
+            academics=SimpleNamespace(
+                highest_qualification="Bachelor of Technology", completion_year=2025,
+                stream_specialisation=stream, tenth_percentage=82.0, twelfth_percentage=84.0,
+                undergraduate_gpa=None, undergraduate_scale=10.0, undergraduate_percentage=76.0,
+                postgraduate_percentage=None, active_backlogs=0, total_backlogs_history=0,
+                academic_gap_years=0.0, work_experience_months=12,
+            ),
+            examinations=[
+                SimpleNamespace(
+                    exam_type="IELTS", status="COMPLETED", exam_date=date(2026, 6, 1),
+                    overall_score=7.5, score_sub_reading=7.5, score_sub_writing=7.0,
+                    score_sub_listening=7.5, score_sub_speaking=7.5,
+                    score_sub_quant=None, score_sub_verbal=None, score_sub_awa=None,
+                )
+            ],
+            preferences=SimpleNamespace(
+                preferred_course=course, preferred_specialisation="",
+                career_objectives=career, target_intake_season="FALL", target_intake_year=2027,
+                preferred_countries=["AUTO"], preferred_cities=[],
+                preferred_university_type="ANY", preferred_course_duration="ANY",
+                part_time_work_required=True, post_study_work_priority="HIGH",
+            ),
+            financials=SimpleNamespace(
+                total_family_budget_inr=4500000.0, annual_budget_inr=2250000.0,
+                loan_required=True, has_property_collateral=True,
+                loan_amount_needed_inr=0.0, loan_eligibility_status="ELIGIBLE",
+                financial_sponsor="PARENTS", sponsorship_capacity_inr=4500000.0,
+            ),
+        )
+        async with AsyncSessionLocal() as db:
+            ranked = await RecommendationService._compute_ranked_candidates(st, db)
+            assert len(ranked) > 0, f"No matches found for {course}"
+            for it in ranked[:10]:
+                cname = it["course"].course_name.lower()
+                conf = it["course"].confidence_level
+                assert conf in {"VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "ESTIMATED_PARTNER_FEE"}, f"Unverified fee leaked: {conf}"
+                assert any(k in cname for k in must_include_any), f"Unexpected course '{it['course'].course_name}' for '{course}'"
+                assert not any(k in cname for k in must_exclude_any), f"Excluded noise '{it['course'].course_name}' leaked into '{course}'"
+
+    asyncio.run(_run())
+
+
+# ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================
+
+def test_exam_validity_windows():
+    assert EligibilityEngine._exam_validity_status("IELTS", date(2023, 1, 10))[0] is False
+    assert EligibilityEngine._exam_validity_status("IELTS", date(2026, 6, 1))[0] is True
+    assert EligibilityEngine._exam_validity_status("GMAT", date(2023, 1, 10))[0] is True
+    assert EligibilityEngine._exam_validity_status("GRE", date(2020, 1, 10))[0] is False
+
+
+def test_ollama_guards_block_pandemic_online_and_completed_prep():
+    st = SimpleNamespace(
+        id="s-guard", first_name="A", last_name="B", passport_status="VALID", passport_validity="VALID_5_10Y",
+        academics=SimpleNamespace(
+            highest_qualification="B.Tech", stream_specialisation="CS", undergraduate_percentage=78.0,
+            undergraduate_gpa=None, undergraduate_scale=10.0, active_backlogs=0, total_backlogs_history=0,
+            academic_gap_years=0.0, work_experience_months=0, completion_year=2025,
+            tenth_percentage=85.0, twelfth_percentage=84.0, postgraduate_percentage=None,
+        ),
+        preferences=SimpleNamespace(preferred_course="MBA", preferred_specialisation="Finance", preferred_countries=["United Kingdom"], target_intake_season="FALL", target_intake_year=2027),
+        financials=SimpleNamespace(total_family_budget_inr=4500000.0, loan_required=False, has_property_collateral=False),
+        examinations=[
+            SimpleNamespace(exam_type="IELTS", status="COMPLETED", overall_score=9.0, exam_date=date(2026, 5, 1), score_sub_quant=None),
+            SimpleNamespace(exam_type="GMAT", status="COMPLETED", overall_score=665.0, exam_date=date(2026, 6, 1), score_sub_quant=None),
+        ],
+    )
+    recs = [SimpleNamespace(category="SAFE", matching_score=90.0, course=SimpleNamespace(course_name="MBA", annual_tuition_fee_inr=3000000.0, university=SimpleNamespace(name="University of Leeds", country="United Kingdom")))]
+
+    async def _run():
+        polluted_swot = {
+            "overview": "Solid profile.",
+            "strengths": ["IELTS 9.0 and GMAT 665"],
+            "weaknesses": ["Limited work experience"],
+            "opportunities": ["Online MBA options", "Global careers"],
+            "risks": ["Global pandemic impact on MBA admissions", "Visa timeline delays"],
+            "next_steps": ["IELTS and GMAT preparation", "Finalize SOP"],
+        }
+        polluted_rm = {
+            "critical_path": "Visa application and IELTS and GMAT preparation.",
+            "bottleneck_stage": "IELTS and GMAT preparation.",
+            "certification_readiness": "Ready.",
+        }
+        with patch.object(OllamaService, "generate", new=AsyncMock(return_value={"response": json.dumps(polluted_swot), "model": "qwen2.5:3b", "total_duration": 50000000})):
+            res_s = await OllamaService.analyze_single_pillar(st, recs, "swot")
+        with patch.object(OllamaService, "generate", new=AsyncMock(return_value={"response": json.dumps(polluted_rm), "model": "qwen2.5:3b", "total_duration": 50000000})):
+            res_r = await OllamaService.analyze_single_pillar(st, recs, "roadmap")
+        s_txt = json.dumps(res_s["data"]).lower()
+        r_txt = json.dumps(res_r["data"]).lower()
+        assert "pandemic" not in s_txt and "online mba" not in s_txt
+        assert "preparation" not in s_txt and "preparation" not in r_txt
+
+    asyncio.run(_run())

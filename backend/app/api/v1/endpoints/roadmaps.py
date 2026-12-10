@@ -125,6 +125,10 @@ async def update_task_status(
     "/export/pdf/{student_id}",
     summary="Download Official Study Abroad Execution Roadmap PDF"
 )
+@router.get(
+    "/pdf/{student_id}",
+    summary="Download Official Study Abroad Execution Roadmap PDF (Alias)"
+)
 async def export_roadmap_pdf(
     student_id: str,
     db: AsyncSession = Depends(get_db),
@@ -135,6 +139,7 @@ async def export_roadmap_pdf(
         select(Student)
         .options(
             selectinload(Student.academics),
+            selectinload(Student.examinations),
             selectinload(Student.preferences),
             selectinload(Student.financials),
             selectinload(Student.assessment),
@@ -144,17 +149,61 @@ async def export_roadmap_pdf(
         .where(Student.id == student_id)
     )
     student = sq.scalars().first()
-    if not student or not student.roadmap or not student.assessment:
+    if not student:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Student roadmap or assessment report not available for export."
+            detail="Student not found."
         )
+
+    # 1. Ensure assessment exists
+    if not student.assessment:
+        try:
+            from app.services.ai_counsellor_service import AICounsellorService
+            await AICounsellorService.generate_counsellor_assessment(student_id, db)
+            await db.refresh(student, ["assessment"])
+        except Exception:
+            pass
+
+    # 2. Ensure recommendations exist
+    if not student.recommendations or len(student.recommendations) == 0:
+        try:
+            from app.services.recommendation_service import RecommendationService
+            await RecommendationService.generate_recommendations_for_student(student_id, db)
+            sq_recs = await db.execute(
+                select(Student).options(
+                    selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university)
+                ).where(Student.id == student_id)
+            )
+            fresh_st = sq_recs.scalars().first()
+            if fresh_st:
+                student.recommendations = fresh_st.recommendations
+        except Exception:
+            pass
+
+    # 3. Ensure roadmap and its 20 tasks exist (provisional roadmap for immediate export)
+    if not student.roadmap or not student.roadmap.tasks:
+        try:
+            await RoadmapEngine.generate_student_roadmap(student_id, db, allow_provisional=True)
+            sq_rm = await db.execute(
+                select(Roadmap)
+                .options(selectinload(Roadmap.tasks))
+                .execution_options(populate_existing=True)
+                .where(Roadmap.student_id == student_id)
+            )
+            fresh_roadmap = sq_rm.scalars().first()
+            if fresh_roadmap:
+                student.roadmap = fresh_roadmap
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Could not initialize roadmap: {str(e)}"
+            )
 
     # Filter approved recommendations
     approved_recs = [r for r in (student.recommendations or []) if r.is_counsellor_approved]
     if not approved_recs:
-        # Fallback to all recommendations if none explicitly flagged
-        approved_recs = student.recommendations[:4] if student.recommendations else []
+        # Fallback to top recommendations if none explicitly flagged
+        approved_recs = student.recommendations[:5] if student.recommendations else []
 
     pdf_bytes = PDFService.generate_roadmap_pdf(
         student=student,
@@ -163,7 +212,8 @@ async def export_roadmap_pdf(
         approved_recommendations=approved_recs
     )
 
-    filename = f"LearnOverseas_Roadmap_{student.crm_lead_id}.pdf"
+    safe_name = f"{student.first_name}_{student.last_name}".strip().replace(" ", "_") or "Student"
+    filename = f"LearnOverseas_Roadmap_{safe_name}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
