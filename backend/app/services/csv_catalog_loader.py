@@ -23,6 +23,7 @@ class CSVCatalogLoader:
     BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
     CACHE_FILE = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/csv_catalog_cache.json"))
     CACHE_FILE_GZ = CACHE_FILE + ".gz"
+    RENDER_CACHE_FILE_GZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/render_catalog_cache.json.gz"))
 
     QS_FILE = os.path.join(BASE_DIR, "QS_World_Universities_And_Courses_Complete.csv")
     EDVOY_FILE = os.path.join(BASE_DIR, "edvoy data.csv")
@@ -248,6 +249,16 @@ class CSVCatalogLoader:
         Uses cached JSON if available and up-to-date.
         """
         if not force_refresh:
+            is_low_mem = bool(os.environ.get("RENDER") or os.environ.get("LOW_MEM_SEED") == "1")
+            if is_low_mem and os.path.exists(cls.RENDER_CACHE_FILE_GZ):
+                try:
+                    with gzip.open(cls.RENDER_CACHE_FILE_GZ, "rt", encoding="utf-8") as f:
+                        data = json.load(f)
+                    if data and len(data) > 0:
+                        print(f"[CSV_CATALOG] Loaded {len(data)} universities from low-memory Render cache.", flush=True)
+                        return data
+                except Exception as e:
+                    print(f"[CSV_CATALOG] Render cache read error: {e}", flush=True)
             csv_mtimes = [
                 os.path.getmtime(p) for p in [cls.QS_FILE, cls.EDVOY_FILE, cls.SIUK_FILE] if os.path.exists(p)
             ]

@@ -1,9 +1,10 @@
+import gc
 import json
 import hmac
 import hashlib
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.core.config import settings
 from app.models.university import University, Course
@@ -21,6 +22,10 @@ class CatalogService:
     @staticmethod
     async def seed_university_catalog(db: AsyncSession) -> int:
         """Seeds verified universities and courses from CSV datasets if they do not exist."""
+        existing_count = (await db.execute(select(func.count(University.id)))).scalar() or 0
+        if existing_count >= 500:
+            return 0
+
         courses_added = 0
         now = datetime.now(timezone.utc)
 
@@ -34,7 +39,7 @@ class CatalogService:
         # Seed authentic universities and courses across all countries from CSV catalog
         universities_to_seed = SAMPLE_UNIVERSITIES
 
-        for uni_data in universities_to_seed:
+        for idx, uni_data in enumerate(universities_to_seed, start=1):
             uni_name = uni_data["name"]
             university = existing_unis.get(uni_name)
             if not university:
@@ -98,7 +103,13 @@ class CatalogService:
                     existing_courses.add(key)
                     courses_added += 1
 
+            if idx % 200 == 0:
+                await db.commit()
+                db.expunge_all()
+
         await db.commit()
+        db.expunge_all()
+        gc.collect()
         return courses_added
 
     @staticmethod
