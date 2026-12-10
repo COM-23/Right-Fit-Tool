@@ -28,6 +28,7 @@ class Settings(BaseSettings):
         "http://localhost:3000",
         "http://localhost:8000",
         "https://counsellor.learnoverseas.com",
+        "https://rightfitapp.netlify.app",
     ]
     
     # AI Engine Settings
