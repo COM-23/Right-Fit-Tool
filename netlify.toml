@@ -1,0 +1,20 @@
+[build]
+  publish = "frontend/public"
+  command = ""
+
+[[redirects]]
+  from = "/static/*"
+  to = "/:splat"
+  status = 200
+
+# Uncomment and set your hosted FastAPI backend URL (e.g. Render / Railway / VPS) so login and AI APIs work on Netlify:
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://YOUR-BACKEND-URL/api/:splat"
+#   status = 200
+#   force = true
+
+[[redirects]]
+  from = "/"
+  to = "/studio.html"
+  status = 200
