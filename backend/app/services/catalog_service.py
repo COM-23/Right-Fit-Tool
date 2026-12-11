@@ -11,7 +11,6 @@ from app.models.university import University, Course
 from app.models.student import Student
 from app.models.user import User
 from app.core.security import get_password_hash
-from app.data.university_catalog import SAMPLE_UNIVERSITIES
 from app.services.webhook_service import WebhookService
 from app.services.recommendation_service import RecommendationService
 from app.services.ai_counsellor_service import AICounsellorService
@@ -21,11 +20,19 @@ from app.services.roadmap_engine import RoadmapEngine
 class CatalogService:
     @staticmethod
     async def seed_university_catalog(db: AsyncSession) -> int:
-        """Seeds verified universities and courses from CSV datasets if they do not exist."""
+        """Seeds verified universities and courses from CSV datasets if enabled and not yet seeded."""
+        try:
+            from app.api.v1.endpoints.settings import load_settings
+            if load_settings().get("auto_seed_catalog", True) is False:
+                return 0
+        except Exception:
+            pass
+
         existing_count = (await db.execute(select(func.count(University.id)))).scalar() or 0
         if existing_count >= 500:
             return 0
 
+        from app.data.university_catalog import SAMPLE_UNIVERSITIES
         courses_added = 0
         now = datetime.now(timezone.utc)
 
