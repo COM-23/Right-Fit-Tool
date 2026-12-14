@@ -311,7 +311,14 @@ class WebhookService:
                 loan_eligibility_status=payload.financials.loan_eligibility_status,
                 financial_sponsor=payload.financials.financial_sponsor,
                 sponsorship_capacity_inr=payload.financials.sponsorship_capacity_inr,
-                has_property_collateral=payload.financials.has_property_collateral
+                has_property_collateral=payload.financials.has_property_collateral,
+                is_orphan_applicant=bool(
+                    getattr(payload.financials, "is_orphan_applicant", False)
+                    or getattr(payload.financials, "student_co_applicant_status", "") in {"ORPHAN", "NONE_ORPHAN_OR_INDEPENDENT"}
+                ),
+                student_co_applicant_status=getattr(payload.financials, "student_co_applicant_status", "PARENTS_AVAILABLE") or "PARENTS_AVAILABLE",
+                is_currently_salaried=bool(getattr(payload.financials, "is_currently_salaried", False)),
+                monthly_salary_inr=float(getattr(payload.financials, "monthly_salary_inr", 0.0) or 0.0),
             )
             db.add(financials)
         else:
@@ -323,6 +330,12 @@ class WebhookService:
             financials.financial_sponsor = payload.financials.financial_sponsor
             financials.sponsorship_capacity_inr = payload.financials.sponsorship_capacity_inr
             financials.has_property_collateral = payload.financials.has_property_collateral
+            co_status = getattr(payload.financials, "student_co_applicant_status", "PARENTS_AVAILABLE") or "PARENTS_AVAILABLE"
+            is_orphan = bool(getattr(payload.financials, "is_orphan_applicant", False) or co_status in {"ORPHAN", "NONE_ORPHAN_OR_INDEPENDENT"})
+            financials.is_orphan_applicant = is_orphan
+            financials.student_co_applicant_status = co_status
+            financials.is_currently_salaried = bool(getattr(payload.financials, "is_currently_salaried", False))
+            financials.monthly_salary_inr = float(getattr(payload.financials, "monthly_salary_inr", 0.0) or 0.0)
 
         # Clear unapproved cached recommendations when profile is updated so matches always reflect new choices
         stale_recs = await db.execute(

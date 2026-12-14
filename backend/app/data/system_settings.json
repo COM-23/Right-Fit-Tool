@@ -85,5 +85,15 @@
   "rbac_matrix_meta": {
     "last_updated": "2026-12-04T10:20:09.843204+00:00",
     "updated_by": "Priya Sharma"
+  },
+  "n8n_workflow": {
+    "enabled": true,
+    "mode": "builtin",
+    "webhook_url": "",
+    "auth_secret": "",
+    "batch_limit": 5,
+    "last_sync_at": "2026-12-14T04:20:16.193030+00:00",
+    "last_sync_summary": "Built-in Sync: checked 5 official pages, updated 5 courses",
+    "updated_by": "Priya Sharma"
   }
 }

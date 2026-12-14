@@ -117,6 +117,16 @@ class FinancialInfo(BaseModel):
     financial_sponsor: Literal["PARENTS", "SELF", "FAMILY_MEMBER", "GOVERNMENT", "MIXED"] = "PARENTS"
     sponsorship_capacity_inr: float = Field(default=0.0, ge=0.0)
     has_property_collateral: bool = False
+    is_orphan_applicant: bool = False
+    student_co_applicant_status: Literal[
+        "STANDARD",
+        "ORPHAN",
+        "PARENTS_AVAILABLE",
+        "LEGAL_GUARDIAN_OR_SIBLING",
+        "NONE_ORPHAN_OR_INDEPENDENT",
+    ] = "PARENTS_AVAILABLE"
+    is_currently_salaried: bool = False
+    monthly_salary_inr: Optional[float] = Field(default=0.0, ge=0.0)
 
 
 class PersonalPreferences(BaseModel):
@@ -181,6 +191,10 @@ class StudentProfilePatch(BaseModel):
     loan_required: Optional[bool] = None
     loan_amount_needed_inr: Optional[float] = Field(None, ge=0.0)
     has_property_collateral: Optional[bool] = None
+    is_orphan_applicant: Optional[bool] = None
+    student_co_applicant_status: Optional[str] = None
+    is_currently_salaried: Optional[bool] = None
+    monthly_salary_inr: Optional[float] = Field(None, ge=0.0)
     loan_plan_details: Optional[Dict[str, Any]] = None
     preferred_countries: Optional[List[str]] = None
     preferred_course: Optional[str] = Field(None, max_length=200)

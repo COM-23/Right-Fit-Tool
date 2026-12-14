@@ -56,11 +56,14 @@ class RecommendationResponse(BaseModel):
     min_ug_percentage: float = 65.0
     min_ielts_overall: Optional[float] = 6.5
     min_ielts_subscore: Optional[float] = 6.0
-    min_toefl_overall: Optional[int] = 90
-    min_pte_overall: Optional[int] = 65
+    min_toefl_overall: Optional[float] = 90.0
+    min_pte_overall: Optional[float] = 59.5
+    min_duolingo_overall: Optional[int] = None
+    accepts_det: Optional[bool] = False
+    accepts_any_background: Optional[bool] = None
     gre_required: bool = False
     min_gre_quant: Optional[int] = None
-    max_backlogs_allowed: int = 10
+    max_backlogs_allowed: Optional[int] = None
     work_experience_min_months: int = 0
     accreditations: List[str] = Field(default_factory=list)
     campus_setting: str = "URBAN"

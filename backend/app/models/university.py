@@ -41,27 +41,109 @@ class Course(Base):
     initial_deposit_required = Column(Float, default=0.0)
 
     # Admission Requirements & Cutoffs
+    program_id = Column(String(120), nullable=True, index=True)
+    min_10th_pct = Column(Float, nullable=True)
+    min_12th_pct = Column(Float, nullable=True)
     min_ug_percentage = Column(Float, nullable=False)
+    min_pg_pct = Column(Float, nullable=True)
     min_ielts_overall = Column(Float, nullable=True)
     min_ielts_subscore = Column(Float, nullable=True)
-    min_toefl_overall = Column(Integer, nullable=True)
-    min_pte_overall = Column(Integer, nullable=True)
+    min_toefl_overall = Column(Float, nullable=True)
+    min_pte_overall = Column(Float, nullable=True)
+    min_duolingo_overall = Column(Integer, nullable=True)
+    accepts_det = Column(Boolean, default=False)
+    is_moi_waiver = Column(Boolean, default=False)
     gre_required = Column(Boolean, default=False)
     min_gre_quant = Column(Integer, nullable=True)
     gmat_required = Column(Boolean, default=False)
     max_backlogs_allowed = Column(Integer, default=10)
     max_academic_gap_years = Column(Float, default=5.0)
     work_experience_min_months = Column(Integer, default=0)
+    accepts_any_background = Column(Boolean, default=False)
+    is_pathway_program = Column(Boolean, default=False)
+    tuition_tbd = Column(Boolean, default=False)
 
-    # Deadlines & Intakes
+    # Deadlines, Fees & Intakes
     application_deadline_fall = Column(String(50), nullable=True)
     application_deadline_spring = Column(String(50), nullable=True)
     intake_availability = Column(JSON, default=list)
+    intake_status = Column(String(20), default="OPEN")
+    application_fee_amount = Column(Float, default=0.0)
+    application_fee_currency = Column(String(10), nullable=True)
+    app_fee_waiver_available = Column(Boolean, default=False)
 
-    # Provenance Tracking
+    # Provenance & Delta Sync Tracking
     source_url = Column(String(500), nullable=False)
     last_verified_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
     confidence_level = Column(String(30), default="VERIFIED_OFFICIAL")  # VERIFIED_OFFICIAL, VERIFIED_PARTNER, AGGREGATED
+    row_hash = Column(String(64), nullable=True, index=True)
+    needs_ai_remediation = Column(Boolean, default=False)
 
     university = relationship("University", back_populates="courses")
     recommendations = relationship("Recommendation", back_populates="course")
+
+
+class CourseStaging(Base):
+    """Temporary staging table for atomic CSV ingestion before upserting to courses."""
+    __tablename__ = "courses_staging"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    program_id = Column(String(120), nullable=False, index=True)
+    source_file = Column(String(120), nullable=False)
+    university_name = Column(String(255), nullable=False)
+    country = Column(String(100), nullable=False)
+    city = Column(String(100), nullable=False)
+    qs_ranking = Column(Integer, nullable=True)
+    official_website = Column(String(500), nullable=False)
+    course_name = Column(String(255), nullable=False)
+    degree_level = Column(String(50), nullable=False)
+    specialisation = Column(String(200), nullable=True)
+    duration_months = Column(Integer, default=12)
+    tuition_fee_currency = Column(String(10), default="GBP")
+    annual_tuition_fee = Column(Float, default=0.0)
+    annual_tuition_fee_inr = Column(Float, default=0.0)
+    initial_deposit_required = Column(Float, default=0.0)
+    tuition_tbd = Column(Boolean, default=False)
+    min_10th_pct = Column(Float, nullable=True)
+    min_12th_pct = Column(Float, nullable=True)
+    min_ug_percentage = Column(Float, default=60.0)
+    min_pg_pct = Column(Float, nullable=True)
+    min_ielts_overall = Column(Float, nullable=True)
+    min_ielts_subscore = Column(Float, nullable=True)
+    min_toefl_overall = Column(Float, nullable=True)
+    min_pte_overall = Column(Float, nullable=True)
+    min_duolingo_overall = Column(Integer, nullable=True)
+    accepts_det = Column(Boolean, default=False)
+    is_moi_waiver = Column(Boolean, default=False)
+    gre_required = Column(Boolean, default=False)
+    gmat_required = Column(Boolean, default=False)
+    max_backlogs_allowed = Column(Integer, default=10)
+    max_academic_gap_years = Column(Float, default=5.0)
+    work_experience_min_months = Column(Integer, default=0)
+    accepts_any_background = Column(Boolean, default=False)
+    is_pathway_program = Column(Boolean, default=False)
+    application_deadline_fall = Column(String(50), nullable=True)
+    application_deadline_spring = Column(String(50), nullable=True)
+    intake_availability = Column(JSON, default=list)
+    intake_status = Column(String(20), default="OPEN")
+    application_fee_amount = Column(Float, default=0.0)
+    application_fee_currency = Column(String(10), nullable=True)
+    app_fee_waiver_available = Column(Boolean, default=False)
+    source_url = Column(String(500), nullable=False)
+    row_hash = Column(String(64), nullable=False, index=True)
+    created_at = Column(DateTime, default=utc_now)
+
+
+class QuarantineLog(Base):
+    """Stores rejected or malformed CSV rows with exact error code and reason."""
+    __tablename__ = "quarantine_logs"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    source_file = Column(String(200), nullable=False, index=True)
+    row_number = Column(Integer, nullable=False)
+    program_id = Column(String(120), nullable=True)
+    error_code = Column(String(60), nullable=False, index=True)
+    error_reason = Column(Text, nullable=False)
+    raw_payload = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=utc_now)

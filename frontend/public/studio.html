@@ -498,8 +498,7 @@
 <body class="min-h-screen flex bg-[#F3EAE3] text-stone-900 antialiased">
 
   <!-- ==================== LOGGED-OUT AUTH LOGIN GATE ==================== -->
-  <div id="auth-login-gate"
-    class="fixed inset-0 z-[100] bg-[#F3EAE3] flex items-center justify-center p-4">
+  <div id="auth-login-gate" class="fixed inset-0 z-[100] bg-[#F3EAE3] flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white border border-[#E5DCD4] rounded-3xl p-7 sm:p-8 shadow-xl space-y-6">
       <div class="flex items-center space-x-3">
         <img src="/static/lo-icon.webp" alt="Learn Overseas Logo"
@@ -519,7 +518,9 @@
       <div id="login-error-box"
         class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700"></div>
 
-      <form id="login-gate-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+      <form id="login-gate-form"
+        onsubmit="event.preventDefault(); if (typeof handleLoginSubmit === 'function') handleLoginSubmit(event); return false;"
+        class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-stone-700 mb-1.5">Username or Email *</label>
           <input type="text" id="login-username" required autocomplete="username"
@@ -553,7 +554,7 @@
 
       <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between text-[11px] text-stone-500">
         <span class="font-semibold">Protected Session</span>
-        <span id="logged-out-git-version" class="font-mono font-bold text-stone-700">v83 • Git 01fa82e</span>
+        <span id="logged-out-git-version" class="font-mono font-bold text-stone-700">v84 • Git 85ec0af</span>
       </div>
     </div>
   </div>
@@ -719,7 +720,8 @@
         </button>
         <div class="min-w-0">
           <h1 id="topbar-title" class="text-base font-black text-stone-900 tracking-tight truncate">Home</h1>
-          <p id="topbar-subtitle" class="text-xs text-stone-500 font-medium truncate">Find matching colleges abroad in simple steps
+          <p id="topbar-subtitle" class="text-xs text-stone-500 font-medium truncate">Find matching colleges abroad in
+            simple steps
           </p>
         </div>
       </div>
@@ -769,9 +771,11 @@
                 class="text-[11px] font-bold text-[#246b5c] px-2.5 py-0.5 rounded-full bg-[#EFF8F6] border border-[#7DC1B1]/40">Live
                 Overview</span>
             </div>
-            <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">Student Profile &amp; University Matching</h2>
+            <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">Student Profile &amp; University
+              Matching</h2>
             <p class="text-xs text-stone-600 max-w-xl leading-relaxed">
-              Start a new student evaluation, check education loan eligibility with Loan Vidya, or jump straight back into
+              Start a new student evaluation, check education loan eligibility with Loan Vidya, or jump straight back
+              into
               a saved student portfolio.
             </p>
           </div>
@@ -1337,7 +1341,7 @@
                       <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">10th Pass
                         Year</label>
                       <input type="number" min="1995" max="2030" id="inp_tenth_year" placeholder="e.g. 2020" value=""
-                        oninput="onSchoolPassYearChange()"
+                        oninput="this.dataset.manualEdit='1'; onSchoolPassYearChange()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                     </div>
 
@@ -1354,7 +1358,7 @@
                       <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th Pass
                         Year</label>
                       <input type="number" min="1997" max="2032" id="inp_twelfth_year" placeholder="e.g. 2022" value=""
-                        oninput="onSchoolPassYearChange()"
+                        oninput="this.dataset.manualEdit='1'; onSchoolPassYearChange()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                     </div>
 
@@ -1906,7 +1910,9 @@
                     <div id="exp-type-wrap" class="hidden sm:col-span-8 min-w-0 space-y-2">
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="min-w-0">
-                          <label class="block text-xs font-bold text-stone-700 mb-1.5 h-[18px] leading-[18px] whitespace-nowrap">Job Type</label>
+                          <label
+                            class="block text-xs font-bold text-stone-700 mb-1.5 h-[18px] leading-[18px] whitespace-nowrap">Job
+                            Type</label>
                           <select id="inp_exp_type" onchange="onEducationDropdownChange()"
                             class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                             <option value="" selected disabled>Choose...</option>
@@ -1915,22 +1921,36 @@
                           </select>
                         </div>
                         <div class="min-w-0">
-                          <label class="block text-xs font-bold text-stone-700 mb-1.5 h-[18px] leading-[18px] whitespace-nowrap">Work Domain</label>
+                          <label
+                            class="block text-xs font-bold text-stone-700 mb-1.5 h-[18px] leading-[18px] whitespace-nowrap">Work
+                            Domain</label>
                           <select id="inp_work_domain" onchange="setSelectSelectedStyle(this)"
                             class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                             <option value="" selected disabled>Choose Work Domain...</option>
-                            <option value="Engineering & Technology" class="text-stone-900 font-bold">Engineering &amp; Technology</option>
-                            <option value="Computer Science, Data & IT" class="text-stone-900 font-bold">Computer Science, Data &amp; IT</option>
-                            <option value="Business, Management & Commerce" class="text-stone-900 font-bold">Business, Management &amp; Commerce</option>
-                            <option value="Medicine, Healthcare & Allied Health" class="text-stone-900 font-bold">Medicine, Healthcare &amp; Allied Health</option>
-                            <option value="Natural & Physical Sciences" class="text-stone-900 font-bold">Natural &amp; Physical Sciences</option>
-                            <option value="Mathematics & Statistics" class="text-stone-900 font-bold">Mathematics &amp; Statistics</option>
-                            <option value="Social Sciences & Economics" class="text-stone-900 font-bold">Social Sciences &amp; Economics</option>
-                            <option value="Arts, Humanities & Languages" class="text-stone-900 font-bold">Arts, Humanities &amp; Languages</option>
-                            <option value="Creative Arts, Design & Media" class="text-stone-900 font-bold">Creative Arts, Design &amp; Media</option>
-                            <option value="Law & Legal Studies" class="text-stone-900 font-bold">Law &amp; Legal Studies</option>
-                            <option value="Education & Teaching" class="text-stone-900 font-bold">Education &amp; Teaching</option>
-                            <option value="Agriculture, Environment & Services" class="text-stone-900 font-bold">Agriculture, Environment &amp; Services</option>
+                            <option value="Engineering & Technology" class="text-stone-900 font-bold">Engineering &amp;
+                              Technology</option>
+                            <option value="Computer Science, Data & IT" class="text-stone-900 font-bold">Computer
+                              Science, Data &amp; IT</option>
+                            <option value="Business, Management & Commerce" class="text-stone-900 font-bold">Business,
+                              Management &amp; Commerce</option>
+                            <option value="Medicine, Healthcare & Allied Health" class="text-stone-900 font-bold">
+                              Medicine, Healthcare &amp; Allied Health</option>
+                            <option value="Natural & Physical Sciences" class="text-stone-900 font-bold">Natural &amp;
+                              Physical Sciences</option>
+                            <option value="Mathematics & Statistics" class="text-stone-900 font-bold">Mathematics &amp;
+                              Statistics</option>
+                            <option value="Social Sciences & Economics" class="text-stone-900 font-bold">Social Sciences
+                              &amp; Economics</option>
+                            <option value="Arts, Humanities & Languages" class="text-stone-900 font-bold">Arts,
+                              Humanities &amp; Languages</option>
+                            <option value="Creative Arts, Design & Media" class="text-stone-900 font-bold">Creative
+                              Arts, Design &amp; Media</option>
+                            <option value="Law & Legal Studies" class="text-stone-900 font-bold">Law &amp; Legal Studies
+                            </option>
+                            <option value="Education & Teaching" class="text-stone-900 font-bold">Education &amp;
+                              Teaching</option>
+                            <option value="Agriculture, Environment & Services" class="text-stone-900 font-bold">
+                              Agriculture, Environment &amp; Services</option>
                             <option value="Other" class="text-stone-900 font-bold">Other</option>
                           </select>
                         </div>
@@ -2351,21 +2371,15 @@
                   <div
                     class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
                     <div id="eng-type-wrap" class="sm:col-span-4 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Test Scores</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">English Proficiency Test</label>
                       <select id="inp_exam_type" onchange="onPrimaryEnglishInput()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Select Test...</option>
-                        <option value="GRE">GRE</option>
-                        <option value="GMAT">GMAT</option>
-                        <option value="SAT">SAT</option>
-                        <option value="NEET">NEET</option>
-                        <option value="UKCAT">UKCAT</option>
-                        <option value="LSAT">LSAT</option>
+                        <option value="" selected disabled>Select English Test...</option>
                         <option value="IELTS">IELTS</option>
                         <option value="TOEFL">TOEFL</option>
                         <option value="PTE">PTE</option>
-                        <option value="Duolingo">Duolingo</option>
-                        <option value="Other">Other</option>
+                        <option value="Duolingo">Duolingo (DET)</option>
+                        <option value="MOI">MOI / Waiver</option>
                         <option value="Not Taken">Not Taken</option>
                       </select>
                     </div>
@@ -2379,6 +2393,7 @@
                         <option value="PLANNED">Booked</option>
                         <option value="RETAKING">Retaking</option>
                         <option value="WAIVER_NA">Not Needed</option>
+                        <option value="NOT_ATTEMPTED">Not Taken</option>
                       </select>
                     </div>
                     <div id="eng-score-wrap" class="sm:col-span-2 min-w-0">
@@ -2402,7 +2417,7 @@
                   <div>
                     <button type="button" id="btn-add-extra-test" onclick="addExtraTestRow()"
                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FFF5EE] text-[#FC7133] border border-[#FC7133]/35 hover:bg-[#FC7133] hover:text-white transition cursor-pointer">
-                      <span>+ Add Another Test (GRE, GMAT, SAT, etc.)</span>
+                      <span>+ Add Academic / Entrance Exam (GRE, GMAT, SAT, UCAT, LSAT, NEET)</span>
                     </button>
                   </div>
                 </div>
@@ -2518,9 +2533,14 @@
 
               <!-- Student Name & Status -->
               <div class="flex items-center space-x-4">
-                <div id="res-avatar"
-                  class="w-14 h-14 rounded-2xl bg-[#FC7133] text-white font-black text-xl flex items-center justify-center shadow-md shadow-[#FC7133]/20 shrink-0">
-                  DK
+                <div id="res-readiness-ring-wrap" class="relative w-14 h-14 shrink-0 flex items-center justify-center" title="Profile Readiness Score">
+                  <svg class="w-14 h-14 -rotate-90" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="#E5DCD4" stroke-width="6"></circle>
+                    <circle id="res-readiness-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#246b5c" stroke-width="6"
+                      stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="24.50"
+                      class="transition-all duration-500"></circle>
+                  </svg>
+                  <span id="res-readiness-ring-pct" class="absolute text-xs font-black text-stone-900">--%</span>
                 </div>
                 <div>
                   <div class="flex items-center space-x-2.5 flex-wrap">
@@ -2700,15 +2720,11 @@
                       </button>
                       <button onclick="setTierFilter('SAFE')" id="filter-safe"
                         class="tier-pill bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 hover:border-[#7DC1B1] px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">
-                        Easy Entry (<span id="count-safe">0</span>)
+                        Safe (<span id="count-safe">0</span>)
                       </button>
                       <button onclick="setTierFilter('MODERATE')" id="filter-mod"
                         class="tier-pill bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60 hover:border-[#BBCDE2] px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">
-                        Good Fit (<span id="count-mod">0</span>)
-                      </button>
-                      <button onclick="setTierFilter('REACH')" id="filter-reach"
-                        class="tier-pill bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60 hover:border-[#F9D440] px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">
-                        Reach (<span id="count-reach">0</span>)
+                        Moderate (<span id="count-mod">0</span>)
                       </button>
                       <button onclick="setTierFilter('AMBITIOUS')" id="filter-ambitious"
                         class="tier-pill bg-[#f5f3ff] text-[#4c1d95] border border-[#c4b5fd]/70 hover:border-[#8b5cf6] px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">
@@ -2779,21 +2795,25 @@
                     <span class="text-[11px] font-bold text-stone-500 mr-1 shrink-0">Country:</span>
                     <button type="button" onclick="onCountrySelect('All')" id="country-pill-All"
                       class="country-pill active px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">All
-                      Countries</button>
+                      Countries (<span id="country-count-All">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('United Kingdom')" id="country-pill-uk"
                       class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">United
-                      Kingdom</button>
+                      Kingdom (<span id="country-count-uk">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('Germany')" id="country-pill-de"
-                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Germany</button>
+                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Germany
+                      (<span id="country-count-de">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('Ireland')" id="country-pill-ie"
-                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Ireland</button>
+                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Ireland
+                      (<span id="country-count-ie">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('Canada')" id="country-pill-ca"
-                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Canada</button>
+                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Canada
+                      (<span id="country-count-ca">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('United States')" id="country-pill-us"
                       class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">United
-                      States</button>
+                      States (<span id="country-count-us">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('Australia')" id="country-pill-au"
-                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Australia</button>
+                      class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Australia
+                      (<span id="country-count-au">0</span>)</button>
                   </div>
 
                   <!-- Hidden Forex Ticker DOM (kept for JS rate sync without visual clutter) -->
@@ -3498,8 +3518,8 @@
           </div>
 
           <!-- Search & Filter Controls -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="sm:col-span-2 relative">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+            <div class="lg:col-span-2 relative">
               <input type="text" id="students-search-input" oninput="onStudentSearchInput(this.value)"
                 placeholder="Search student name, email, or course..."
                 class="lo-input w-full p-2.5 pl-9 rounded-xl text-xs font-medium">
@@ -3512,13 +3532,37 @@
             <div>
               <select id="students-country-filter" onchange="onStudentCountryFilter(this.value)"
                 class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer">
-                <option value="ALL">All Destination Countries</option>
+                <option value="ALL">All Countries</option>
                 <option value="United Kingdom">United Kingdom</option>
                 <option value="Germany">Germany</option>
                 <option value="Ireland">Ireland</option>
                 <option value="United States">United States</option>
                 <option value="Australia">Australia</option>
                 <option value="Canada">Canada</option>
+              </select>
+            </div>
+            <div>
+              <select id="students-date-filter" onchange="renderFilteredStudents()"
+                class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                <option value="ALL">All Dates</option>
+                <option value="TODAY">Added Today</option>
+                <option value="7D">Last 7 Days</option>
+                <option value="30D">Last 30 Days</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <select id="students-status-filter" onchange="renderFilteredStudents()"
+                class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE_ROADMAP">Certified</option>
+                <option value="PENDING">Pending</option>
+              </select>
+              <select id="students-sort-filter" onchange="renderFilteredStudents()"
+                class="lo-input w-full p-2.5 rounded-xl text-xs font-bold cursor-pointer">
+                <option value="NEWEST">Newest</option>
+                <option value="OLDEST">Oldest</option>
+                <option value="MARKS_DESC">Marks %</option>
+                <option value="NAME_ASC">A-Z</option>
               </select>
             </div>
           </div>
@@ -4443,6 +4487,66 @@
 
           </div>
 
+          <!-- n8n Official University Webpage Fee & Accommodation Sync -->
+          <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E5DCD4] pb-4">
+              <div>
+                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">n8n Official Fee &amp;
+                  Accommodation Sync</h3>
+                <p class="text-xs text-stone-500">Fetch verified tuition, accommodation, and application fees directly
+                  from official university webpages via n8n</p>
+              </div>
+              <span id="n8n-sync-status"
+                class="text-[11px] font-mono font-bold px-3 py-1 rounded-full bg-[#FAF6F2] text-stone-600 border border-[#E5DCD4]">Not
+                run yet</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-3">
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Sync Runner Mode</label>
+                <select id="n8n-sync-mode" class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
+                  <option value="builtin" selected>Built-in Runner (Works Now)</option>
+                  <option value="webhook">External n8n (Linux Server)</option>
+                </select>
+              </div>
+              <div class="md:col-span-5">
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">n8n Webhook URL (Optional for Linux
+                  n8n)</label>
+                <input type="url" id="n8n-webhook-url"
+                  placeholder="http://127.0.0.1:5678/webhook/rightfit-official-fees"
+                  class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-mono">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Courses Per Run</label>
+                <input type="number" id="n8n-batch-limit" value="5" min="1" max="100"
+                  class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-mono font-bold">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-stone-700 mb-1.5">Secret</label>
+                <input type="password" id="n8n-auth-secret" placeholder="Optional"
+                  class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-mono">
+              </div>
+            </div>
+
+            <div class="flex items-center flex-wrap gap-2.5 pt-1">
+              <button type="button" onclick="saveN8nSettings()"
+                class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition cursor-pointer">
+                Save Workflow Config
+              </button>
+              <button type="button" id="btn-trigger-n8n" onclick="triggerN8nSync()"
+                class="px-4 py-2.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                Run Official Fee Sync Now
+              </button>
+              <button type="button" onclick="downloadN8nWorkflow()"
+                class="px-4 py-2.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] border border-[#E5DCD4] hover:border-[#FC7133] text-xs font-bold transition cursor-pointer">
+                Download n8n Workflow JSON
+              </button>
+            </div>
+            <div id="n8n-sync-results"
+              class="hidden p-3.5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs space-y-1.5 max-h-56 overflow-y-auto">
+            </div>
+          </div>
+
         </div>
         <div id="panel-settings-compliance" class="space-y-6 hidden">
 
@@ -5155,7 +5259,7 @@
           </span>
           <span id="mcd-category-badge"
             class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 shadow-2xs">
-            Easy Entry
+            Safe
           </span>
           <span id="mcd-country-badge"
             class="text-xs font-mono font-bold text-stone-700 bg-white px-2 py-0.5 rounded-md border border-[#E5DCD4]">
@@ -5221,7 +5325,7 @@
                 <span id="mcd-ug-status"
                   class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">You: 78.5% ✓</span>
               </div>
-              <p class="text-[10px] text-stone-500">First Class Honours or 2:1 equivalent standard.</p>
+              <p id="mcd-ug-tier-note" class="text-[10px] text-stone-500">Bachelor's degree cutoff standard.</p>
             </div>
 
             <!-- English Language -->
@@ -5383,7 +5487,8 @@
                 Permit</span>
               <strong id="mcd-visa-route" class="text-xs text-stone-900 block">2-Year Graduate Route
                 (Unsponsored)</strong>
-              <p class="text-[10px] text-stone-500">Full working rights across UK employers post graduation.</p>
+              <p id="mcd-visa-subtext" class="text-[10px] text-stone-500">Post-study work options subject to destination
+                immigration rules.</p>
             </div>
             <div class="p-3 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
               <span class="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Intake &
@@ -5400,9 +5505,7 @@
           <div class="flex items-center justify-between flex-wrap gap-2">
             <div class="flex items-center space-x-2">
               <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-              <span class="text-[11px] font-bold text-stone-700">Official Institution Registry:</span>
-              <span id="mcd-confidence-badge"
-                class="text-[10px] font-mono px-2 py-0.5 rounded bg-[#eff8f6] text-[#246b5c] font-bold">VERIFIED_OFFICIAL</span>
+              <span class="text-[11px] font-bold text-stone-700">Official Institution Links:</span>
             </div>
             <div class="flex items-center space-x-3 flex-wrap">
               <a id="mcd-course-page-link" href="#" target="_blank" rel="noopener noreferrer"
@@ -5458,7 +5561,7 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v83"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v108"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

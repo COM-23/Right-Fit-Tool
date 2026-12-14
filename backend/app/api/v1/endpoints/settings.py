@@ -48,6 +48,15 @@ DEFAULT_SETTINGS = {
         "status": "ONLINE",
         "last_updated": datetime.now(timezone.utc).isoformat()
     },
+    "n8n_workflow": {
+        "enabled": True,
+        "mode": "builtin",
+        "webhook_url": "",
+        "auth_secret": "",
+        "batch_limit": 5,
+        "last_sync_at": None,
+        "last_sync_summary": "Ready (Built-in Mode)"
+    },
     "support_portal": {
         "url": "https://it.learnoverseas.co.in",
         "email": "it.support@learnoverseas.co.in",
@@ -457,3 +466,212 @@ async def get_system_diagnostics(db: AsyncSession = Depends(get_db)):
         "support_portal": support,
         "timestamp": datetime.now(timezone.utc).isoformat()
     }
+
+
+class N8nSettingsPayload(BaseModel):
+    enabled: bool = True
+    mode: str = "builtin"
+    webhook_url: str = ""
+    auth_secret: Optional[str] = ""
+    batch_limit: int = 5
+
+
+@router.get("/n8n", summary="Get n8n Official College Webpage Scraper Workflow Settings")
+async def get_n8n_settings():
+    settings = load_settings()
+    n8n = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
+    return {"status": "success", "n8n_workflow": {k: v for k, v in n8n.items() if k != "auth_secret"}, "has_secret": bool(n8n.get("auth_secret"))}
+
+
+@router.put("/n8n", summary="Save n8n Official College Webpage Scraper Workflow Settings")
+async def update_n8n_settings(
+    payload: N8nSettingsPayload,
+    current_user: User = Depends(get_current_user),
+):
+    settings = load_settings()
+    prev = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
+    settings["n8n_workflow"] = {
+        "enabled": payload.enabled,
+        "mode": payload.mode if payload.mode in {"builtin", "webhook"} else "builtin",
+        "webhook_url": (payload.webhook_url or "").strip(),
+        "auth_secret": payload.auth_secret.strip() if payload.auth_secret is not None else prev.get("auth_secret", ""),
+        "batch_limit": max(1, min(100, int(payload.batch_limit or 5))),
+        "last_sync_at": prev.get("last_sync_at"),
+        "last_sync_summary": prev.get("last_sync_summary", "Saved"),
+        "updated_by": current_user.full_name,
+    }
+    save_settings(settings)
+    return {"status": "success", "message": "Workflow settings saved."}
+
+
+@router.post("/n8n/trigger", summary="Run Official Fee & Accommodation Sync (Built-in Runner or External n8n Webhook)")
+async def trigger_n8n_sync(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import re
+    import httpx
+    from app.services.currency_service import CurrencyService
+    from app.services.ollama_service import OllamaService
+
+    settings = load_settings()
+    n8n = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
+    mode = n8n.get("mode", "builtin")
+    webhook_url = (n8n.get("webhook_url") or "").strip()
+    limit = max(1, min(100, int(n8n.get("batch_limit") or 5)))
+
+    rows = (
+        await db.execute(
+            select(Course, University)
+            .join(University, Course.university_id == University.id)
+            .where((Course.tuition_tbd == True) | (Course.application_fee_amount == 0) | (Course.application_fee_amount.is_(None)))
+            .where(~University.official_website.ilike("%learnoverseas.com%"))
+            .order_by(University.qs_ranking.asc().nullslast())
+            .limit(limit if mode == "webhook" else min(limit, 8))
+        )
+    ).all()
+
+    if mode == "webhook":
+        if not webhook_url:
+            raise HTTPException(status_code=400, detail="Enter and save your n8n Webhook URL, or switch to Built-in Mode.")
+        batch = [
+            {
+                "program_id": c.program_id or c.id,
+                "course_id": c.id,
+                "university_name": u.name,
+                "country": u.country,
+                "course_name": c.course_name,
+                "official_website": c.source_url or u.official_website,
+            }
+            for c, u in rows
+        ]
+        headers = {"Content-Type": "application/json"}
+        if n8n.get("auth_secret"):
+            headers["X-N8N-Secret"] = n8n["auth_secret"]
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(webhook_url, json={"courses": batch, "callback_path": "/api/v1/universities/n8n-ingest"}, headers=headers)
+                resp.raise_for_status()
+            summary = f"Dispatched {len(batch)} courses to n8n (HTTP {resp.status_code})"
+            n8n["last_sync_at"] = datetime.now(timezone.utc).isoformat()
+            n8n["last_sync_summary"] = summary
+            settings["n8n_workflow"] = n8n
+            save_settings(settings)
+            return {"status": "success", "mode": "webhook", "dispatched": len(batch), "message": summary, "results": []}
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Could not reach n8n webhook at {webhook_url}: {exc}")
+
+    # Built-in Mode: Fetch official webpage + extract fees via active Ollama model directly
+    def _extract_fee_context(raw_html: str) -> str:
+        clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", raw_html, flags=re.S | re.I)
+        clean = re.sub(r"<[^>]+>", " ", clean)
+        clean = clean.replace("&nbsp;", " ").replace("&amp;", "&").replace("&#163;", "GBP ").replace("&pound;", "GBP ")
+        clean = " ".join(clean.split())
+        if len(clean) <= 5500:
+            return clean
+        # Pass 1: Prioritize actual currency amounts & explicit fee/deadline numbers first
+        priority_pattern = re.compile(
+            r"((?:£|\$|€|GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD)\s*[\d,]{2,}|[\d,]{3,}\s*(?:GBP|USD|EUR|AUD|CAD|per year|p\.a\.)|application fee|no fee|closing date|application deadline)",
+            re.I,
+        )
+        fallback_pattern = re.compile(
+            r"(tuition|international fee|annual fee|per year|deadline|accommodation|living cost)",
+            re.I,
+        )
+        windows = []
+        seen_starts = []
+        total_len = 0
+        for pat in (priority_pattern, fallback_pattern):
+            for m in pat.finditer(clean):
+                start = max(0, m.start() - 220)
+                if any(abs(s - start) < 280 for s in seen_starts):
+                    continue
+                end = min(len(clean), m.end() + 420)
+                chunk = clean[start:end]
+                seen_starts.append(start)
+                windows.append(chunk)
+                total_len += len(chunk) + 5
+                if total_len >= 5500:
+                    break
+            if total_len >= 5500:
+                break
+        return (" ... ".join(windows) if windows else clean)[:5500]
+
+    updated = 0
+    results = []
+    now = datetime.now(timezone.utc)
+    browser_headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=browser_headers) as client:
+        for course, uni in rows:
+            url = (course.source_url if course.source_url and "learnoverseas.com" not in course.source_url else uni.official_website) or ""
+            if not url.startswith("http"):
+                continue
+            item_res = {"university": uni.name, "course": course.course_name, "url": url, "status": "FETCHED"}
+            try:
+                page_resp = await client.get(url)
+                if page_resp.status_code >= 400:
+                    item_res["status"] = f"HTTP_{page_resp.status_code}"
+                    results.append(item_res)
+                    continue
+                clean_txt = _extract_fee_context(page_resp.text)
+                prompt = (
+                    f"Extract ONLY explicitly stated official fees as JSON for '{course.course_name}' at '{uni.name}'. "
+                    f"NEVER guess or invent numbers; return null if not explicitly written in the text. "
+                    f"Keys: annual_tuition_fee (number or null), tuition_fee_currency (3-letter code or null), "
+                    f"application_fee_amount (number or null), application_fee_currency (3-letter code or null), "
+                    f"app_fee_waiver_available (boolean), application_deadline_fall (string or null).\nText: {clean_txt}"
+                )
+                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.1, max_tokens=220, num_ctx=4096)
+                raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
+                parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
+                changed = False
+                tf = parsed.get("annual_tuition_fee")
+                if isinstance(tf, (int, float)) and tf > 0:
+                    curr = str(parsed.get("tuition_fee_currency") or course.tuition_fee_currency or "GBP").upper()[:10]
+                    course.annual_tuition_fee = float(tf)
+                    course.tuition_fee_currency = curr
+                    course.annual_tuition_fee_inr = CurrencyService.convert(float(tf), curr, "INR")
+                    course.tuition_tbd = False
+                    changed = True
+                af = parsed.get("application_fee_amount")
+                if isinstance(af, (int, float)) and af >= 0:
+                    course.application_fee_amount = float(af)
+                    if parsed.get("application_fee_currency"):
+                        course.application_fee_currency = str(parsed["application_fee_currency"]).upper()[:10]
+                    changed = True
+                if parsed.get("application_deadline_fall"):
+                    course.application_deadline_fall = str(parsed["application_deadline_fall"])[:50]
+                    changed = True
+                if changed:
+                    course.confidence_level = "VERIFIED_OFFICIAL"
+                    course.last_verified_at = now
+                    course.updated_at = now
+                    updated += 1
+                    item_res["status"] = "UPDATED"
+                    item_res["extracted"] = parsed
+                else:
+                    item_res["status"] = "NO_FEE_FOUND_ON_PAGE"
+            except Exception as ex:
+                item_res["status"] = f"SKIPPED ({str(ex)[:60]})"
+            results.append(item_res)
+
+    await db.commit()
+    summary = f"Built-in Sync: checked {len(results)} official pages, updated {updated} courses"
+    n8n["last_sync_at"] = now.isoformat()
+    n8n["last_sync_summary"] = summary
+    settings["n8n_workflow"] = n8n
+    save_settings(settings)
+    return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": updated, "message": summary, "results": results}
+
+
+@router.get("/n8n/workflow-template", summary="Download Ready-to-Import n8n Workflow JSON")
+async def download_n8n_workflow_template():
+    from pathlib import Path
+    workflow_path = Path(__file__).resolve().parents[5] / "n8n" / "rightfit-official-fees-workflow.json"
+    if workflow_path.exists():
+        return json.loads(workflow_path.read_text(encoding="utf-8"))
+    raise HTTPException(status_code=404, detail="n8n workflow template file not found")

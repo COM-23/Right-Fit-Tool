@@ -89,7 +89,15 @@ class EligibilityEngine:
             return "POSTGRADUATE"
         if has_ug and not has_pg:
             return "UNDERGRADUATE"
-        return curr if curr in {"UNDERGRADUATE", "POSTGRADUATE", "DOCTORATE", "FOUNDATION"} else "POSTGRADUATE"
+        if curr in {"UG", "UNDERGRADUATE"}:
+            return "UNDERGRADUATE"
+        if curr in {"PG", "POSTGRADUATE"}:
+            return "POSTGRADUATE"
+        if curr in {"PHD", "DOCTORATE"}:
+            return "DOCTORATE"
+        if curr in {"DIPLOMA", "FOUNDATION"}:
+            return "FOUNDATION"
+        return "POSTGRADUATE"
 
     @staticmethod
     def _detect_student_track(student: Student) -> str:
@@ -250,7 +258,7 @@ class EligibilityEngine:
             )
 
         exam_passed, exam_score, exam_notes, exam_gaps, exam_improvements = EligibilityEngine._evaluate_examinations(
-            examinations, course, track, eff_min_ielts
+            examinations, course, track, eff_min_ielts, university
         )
 
         fin_passed, fin_score, fin_notes, fin_gaps, fin_improvements = EligibilityEngine._evaluate_financials(
@@ -280,10 +288,10 @@ class EligibilityEngine:
         is_currently_eligible = domain_passed and academic_passed and exam_passed and fin_passed
         qs_val = university.qs_ranking
         u_name_lower = (university.name or "").lower()
-        is_ambitious_institution = (qs_val is not None and qs_val <= 25) or any(
+        is_ambitious_institution = (qs_val is not None and qs_val <= 100) or any(
             k in u_name_lower for k in EligibilityEngine.ULTRA_ELITE_UNIS
         )
-        is_selective_top50 = (not is_ambitious_institution) and (qs_val is not None and qs_val <= 50)
+        is_mid_tier_ranked = (not is_ambitious_institution) and (qs_val is not None and qs_val <= 450)
 
         student_pct, _ = EligibilityEngine._effective_score_for_track(academics, track)
         margin = student_pct - eff_min_pct
@@ -312,41 +320,76 @@ class EligibilityEngine:
                 expected_outcome="Converts conditional eligibility into direct SAFE/TARGET admission.",
             ))
 
+        is_only_work_exp_gap = (
+            len(academic_gaps) == 1
+            and ("work experience" in academic_gaps[0].lower() or "managerial experience" in academic_gaps[0].lower())
+            and student_pct >= eff_min_pct
+            and (getattr(academics, "total_backlogs_history", 0) or 0) <= eff_max_backlogs
+            and (getattr(academics, "active_backlogs", 0) or 0) <= eff_max_backlogs
+        )
+        if is_only_work_exp_gap:
+            cur_exp = getattr(academics, "work_experience_months", 0) or 0
+            req_exp = course.work_experience_min_months or 0
+            needed_m = max(1, req_exp - cur_exp)
+            yrs_needed = max(1, (needed_m + 11) // 12)
+            base_yr = (getattr(preferences, "target_intake_year", None) or 2027)
+            elig_yr = base_yr + yrs_needed
+            all_improvements.append(ProfileImprovementItem(
+                parameter_name="WORK_EXPERIENCE",
+                current_value=f"{cur_exp} Months",
+                required_value=f"{req_exp} Months ({yrs_needed} Yr{'s' if yrs_needed > 1 else ''})",
+                gap_description=f"Requires {yrs_needed} Yr{'s' if yrs_needed > 1 else ''} Post-Grad Work Exp — Eligible from {elig_yr} Intake",
+                is_achievable=True,
+                recommended_action=f"Gain {needed_m} months verified full-time post-grad experience, or pick a Fresher-Friendly Early-Career MBA / MiM / MEM.",
+                estimated_time_weeks=needed_m * 4,
+                expected_outcome=f"Unlocks post-experience MBA eligibility for {elig_yr} intake.",
+            ))
+
         has_hard_acad_blocker = any(
             ("exceeds institutional limit" in g.lower())
-            or ("work experience" in g.lower())
+            or ("work experience" in g.lower() and not is_only_work_exp_gap)
             or ("academic gap" in g.lower())
             or ("deficit" in g.lower() and not is_only_active_backlog_gap)
             for g in academic_gaps
-        ) or (bool(academic_gaps) and not is_only_active_backlog_gap)
+        ) or (bool(academic_gaps) and not is_only_active_backlog_gap and not is_only_work_exp_gap)
 
+        is_trial_track_only = any("CONDITIONAL_TRIAL_TRACK" in g for g in academic_gaps) and not any(
+            ("exceeds institutional limit" in g.lower()) or ("active backlog" in g.lower()) or ("exceeds 10-year" in g.lower())
+            for g in academic_gaps
+        )
         if not domain_passed:
             category = "INELIGIBLE"
         elif is_currently_eligible:
             if EligibilityEngine.classify_course_level(course.course_name, course.degree_level) == "DOCTORATE" or track == "DOCTORATE":
-                # PhDs cannot be "Easy Entry" (SAFE) on percentage alone; require supervisor & proposal
-                category = "REACH"
+                # PhDs cannot be Safe on percentage alone; require supervisor & proposal
+                category = "AMBITIOUS"
                 total_score = min(total_score, 78.0)
                 academic_notes = f"{academic_notes} Requires Supervisor & Research Proposal.".strip()
             elif is_ambitious_institution:
-                # Hyper-selective QS <= 25 / global elite institutions (<15% admit rate even when cutoffs met)
+                # Selective Top-100 / global elite institutions
                 category = "AMBITIOUS"
-                total_score = min(total_score, 74.0)
-            elif is_selective_top50:
-                # Top 26-50 selective institutions: credible competitive Reach
-                category = "REACH"
-                total_score = min(total_score, 79.0)
-            elif margin >= 5.0 and total_score >= 82.0:
+                total_score = min(total_score, 78.0)
+            elif is_mid_tier_ranked:
+                # QS 101-450 established universities: Moderate when comfortably above cutoff, Ambitious when tight
+                if margin >= 5.0 and total_score >= 76.0:
+                    category = "MODERATE"
+                    total_score = min(total_score, 89.0)
+                else:
+                    category = "AMBITIOUS"
+                    total_score = min(total_score, 79.0)
+            elif margin >= 12.0 and total_score >= 85.0:
                 category = "SAFE"
                 academic_status = "EXCEEDS"
             elif margin >= 0.0 and total_score >= 68.0:
                 category = "MODERATE"
             else:
-                category = "REACH"
+                category = "AMBITIOUS"
         else:
-            # Strict historical gate: NEVER mark permanent backlog-cap failures or ultra-elite deficits as SAFE/MODERATE/REACH
+            # Strict historical gate: NEVER mark permanent backlog-cap failures or ultra-elite deficits as SAFE/MODERATE/AMBITIOUS
             achievable = all(imp.is_achievable for imp in all_improvements) if all_improvements else False
-            if (len(academic_gaps) == 0 or is_only_active_backlog_gap) and len(domain_gaps) == 0 and achievable:
+            if is_trial_track_only and not is_ambitious_institution and fin_passed:
+                category = "POTENTIALLY_ELIGIBLE"
+            elif (len(academic_gaps) == 0 or is_only_active_backlog_gap or is_only_work_exp_gap) and len(domain_gaps) == 0 and achievable:
                 category = "POTENTIALLY_ELIGIBLE"
             elif (
                 not is_ambitious_institution
@@ -357,7 +400,7 @@ class EligibilityEngine:
                 and (not exam_gaps or achievable)
             ):
                 # Borderline striking distance (<= 2.5% academic gap / achievable exam retake)
-                category = "REACH"
+                category = "AMBITIOUS"
                 total_score = min(total_score, 64.0)
             else:
                 category = "INELIGIBLE"
@@ -367,8 +410,9 @@ class EligibilityEngine:
             f"Academic: {academic_notes}",
             f"Examinations: {exam_notes}",
             f"Financial: {fin_notes}",
-            f"Preferences: {pref_notes}",
         ]
+        if pref_notes:
+            explanation_parts.append(f"Preferences: {pref_notes}")
         if is_currently_eligible:
             explanation_parts.append(
                 "Assessment Result: Meets published minimum entry requirements. Note: Final admission and visa decisions remain with the institution and embassy."
@@ -387,7 +431,7 @@ class EligibilityEngine:
         estimated_living_local = acc_benchmark["total_living_annual_local"]
 
         visa_map = {
-            "United Kingdom": "2-Year Graduate Route (Unsponsored Post-Study Work)",
+            "United Kingdom": "UK Graduate Route (2 Yrs until Dec 2026 / 18 Mos from Jan 2027)",
             "Germany": "18-Month Jobseeker Residence Permit (§20 AufenthG)",
             "United States": "3-Year STEM OPT Extension (F-1 Post-Graduation)",
             "Ireland": "2-Year Third Level Graduate Scheme (Stamp 1G)",
@@ -435,12 +479,17 @@ class EligibilityEngine:
             "min_ug_percentage": eff_min_pct,
             "min_ielts_overall": eff_min_ielts,
             "min_ielts_subscore": course.min_ielts_subscore or 6.0,
-            "min_toefl_overall": course.min_toefl_overall or 90,
-            "min_pte_overall": course.min_pte_overall or 65,
+            "min_toefl_overall": float(course.min_toefl_overall or 90.0),
+            "min_pte_overall": float(course.min_pte_overall or 59.5),
+            "min_duolingo_overall": int(getattr(course, "min_duolingo_overall", None) or 120),
+            "accepts_det": bool(getattr(course, "accepts_det", False)),
             "gre_required": course.gre_required or False,
             "min_gre_quant": course.min_gre_quant,
             "max_backlogs_allowed": eff_max_backlogs,
             "work_experience_min_months": course.work_experience_min_months or 0,
+            "management_track": EligibilityEngine.classify_management_track(
+                course.course_name, course.degree_level, course.work_experience_min_months or 0
+            ),
             "accreditations": university.accreditations or [],
             "campus_setting": university.campus_setting or "URBAN",
             "official_website": university.official_website or "",
@@ -534,11 +583,24 @@ class EligibilityEngine:
         max_bl = int(eff_max_backlogs if eff_max_backlogs is not None else (course.max_backlogs_allowed or 10))
 
         student_pct, score_lbl = EligibilityEngine._effective_score_for_track(academics, track)
+        work_exp = academics.work_experience_months or 0
+        is_trial_tier = (58.0 <= student_pct <= 61.74)  # CGPA 6.10 - 6.49 Conditional / Trial Track
+        is_pathway = bool(getattr(course, "is_pathway_program", False)) or any(
+            k in (course.course_name or "").lower() for k in ["pathway", "pre-master", "extended master", "foundation"]
+        )
         if student_pct < min_req:
             diff = round(min_req - student_pct, 1)
-            gaps.append(f"{score_lbl} {student_pct:.1f}% is below required {min_req:.1f}% (deficit: {diff}%)")
-            notes.append(f"{score_lbl} deficit of {diff}%")
-            score -= (diff * 6.5)
+            is_ultra = bool(university and ((university.qs_ranking is not None and university.qs_ranking <= 25) or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS)))
+            if is_trial_tier and (is_pathway or not is_ultra or work_exp >= 24):
+                gaps.append(
+                    f"CONDITIONAL_TRIAL_TRACK: {score_lbl} {student_pct:.1f}% (CGPA 6.10-6.49 tier) below {min_req:.1f}% — eligible via Pre-Master's/Pathway, Probationary Term-1 Offer, or Holistic Waiver (2+ yrs work exp / strong SOP)"
+                )
+                notes.append("Conditional / Trial Pathway eligible")
+                score -= max(8.0, min(22.0, diff * 2.5))
+            else:
+                gaps.append(f"{score_lbl} {student_pct:.1f}% is below required {min_req:.1f}% (deficit: {diff}%)")
+                notes.append(f"{score_lbl} deficit of {diff}%")
+                score -= (diff * 6.5)
         else:
             surplus = round(student_pct - min_req, 1)
             notes.append(f"{score_lbl} {student_pct:.1f}% satisfies minimum {min_req:.1f}% (+{surplus}%)")
@@ -563,28 +625,61 @@ class EligibilityEngine:
         else:
             notes.append("Direct school/PU entry assessment")
 
-        # Gap Years
+        # Study Gap Rules (<= 6 mo unexplained pass; > 6 mo requires justification; <= 10 yrs w/ work exp)
         gaps_years = academics.academic_gap_years or 0.0
-        if gaps_years > (course.max_academic_gap_years or 5.0):
-            if not academics.gap_explanation:
-                gaps.append(f"Academic gap of {gaps_years} years exceeds limit of {course.max_academic_gap_years} years without justification")
-                score -= 15.0
+        gap_months = round(gaps_years * 12)
+        if work_exp <= 0:
+            if gap_months > 6:
+                if not academics.gap_explanation:
+                    gaps.append(
+                        f"GAP_JUSTIFICATION_REQ: {gap_months} months unexplained gap (> 6 months without work experience) — provide exam/medical/certification proof"
+                    )
+                    score -= 15.0
+                else:
+                    notes.append(f"Study gap ({gap_months} mo) documented")
             else:
-                notes.append(f"Academic gap of {gaps_years} years with documented justification")
+                notes.append("Study gap <= 6 months (Direct Pass)")
         else:
-            notes.append(f"Academic gap {gaps_years} yrs acceptable")
+            if gap_months > 120:
+                gaps.append(
+                    f"Study gap of {gaps_years:.1f} years exceeds 10-year (120 months) limit; Admission Head review required"
+                )
+                score -= 18.0
+            else:
+                notes.append(f"Mature Applicant Track: {work_exp} months work exp covers gap")
 
-        # Work Experience (especially relevant for MBA vs MiM)
-        work_exp = academics.work_experience_months or 0
+        # Work Experience & B.Tech -> MBA Transition
         min_work = course.work_experience_min_months or 0
         if work_exp < min_work:
             needed = min_work - work_exp
-            gaps.append(f"Requires {min_work} months work experience; student has {work_exp} months (deficit: {needed} months — consider MiM / Early-Career MBA)")
+            if track == "MBA" and work_exp < 12:
+                gaps.append(
+                    f"Requires {min_work} months post-grad work experience; student has {work_exp} months — route to Early-Career MBA / MiM / MEM"
+                )
+            else:
+                gaps.append(f"Requires {min_work} months work experience; student has {work_exp} months (deficit: {needed} months)")
             score -= 20.0
+        elif track == "MBA" and work_exp < 12 and min_work == 0:
+            notes.append("Fresher-Friendly MBA / Management Alternative (0 Yr Work Exp)")
 
         score = max(0.0, min(100.0, score))
         passed = len(gaps) == 0
         return passed, score, "; ".join(notes), gaps
+
+    @staticmethod
+    def classify_management_track(course_name: str, degree_level: str = "", min_work_months: int = 0) -> Optional[str]:
+        """Classify management programs into the 4 counselor pathways."""
+        cname = (course_name or "").lower()
+        dlev = (degree_level or "").upper()
+        if dlev not in {"PG", "MBA", "MASTER", "MASTERS", "POSTGRADUATE", ""} and "master" not in cname and "mba" not in cname and "msc" not in cname and "mim" not in cname and "mem" not in cname:
+            return None
+        if any(k in cname for k in ("engineering management", "technology management", "tech management")) or re.search(r"\bmem\b", cname):
+            return "MEM"
+        if re.search(r"\bmba\b", cname) or "master of business administration" in cname:
+            return "Traditional MBA" if (min_work_months or 0) >= 24 else "Direct-Entry MBA"
+        if any(k in cname for k in ("master in management", "master of management", "msc management", "international management", "cems", "business management")) or re.search(r"\bmim\b", cname):
+            return "MiM"
+        return None
 
     @staticmethod
     def _canonical_exam_type(raw_type: Optional[str]) -> str:
@@ -622,9 +717,15 @@ class EligibilityEngine:
         if exam_type == "IELTS":
             return s
         if exam_type == "TOEFL":
+            if s <= 6.0:  # 2026 1-6 TOEFL iBT scale
+                if s >= 5.5: return 8.0
+                if s >= 5.0: return 7.0
+                if s >= 4.5: return 6.5
+                return 6.0
             if s >= 110: return 8.0
             if s >= 102: return 7.5
             if s >= 94: return 7.0
+            if s >= 90: return 6.5
             if s >= 79: return 6.5
             if s >= 60: return 6.0
             return 5.5
@@ -632,7 +733,7 @@ class EligibilityEngine:
             if s >= 79: return 8.0
             if s >= 73: return 7.5
             if s >= 65: return 7.0
-            if s >= 58: return 6.5
+            if s >= 59.5: return 6.5
             if s >= 50: return 6.0
             return 5.5
         if exam_type == "DUOLINGO":
@@ -690,6 +791,7 @@ class EligibilityEngine:
         course: Course,
         track: str = "POSTGRADUATE",
         eff_min_ielts: Optional[float] = None,
+        university: Optional[University] = None,
     ) -> Tuple[bool, float, str, List[str], List[ProfileImprovementItem]]:
         gaps = []
         notes = []
@@ -703,9 +805,9 @@ class EligibilityEngine:
 
         req_ielts = float(eff_min_ielts if eff_min_ielts is not None else (course.min_ielts_overall or 6.5))
         req_sub = float(course.min_ielts_subscore or 6.0)
-        req_toefl = course.min_toefl_overall or max(79, int(round(60 + max(0.0, req_ielts - 6.0) * 34)))
-        req_pte = course.min_pte_overall or max(58, int(round(50 + max(0.0, req_ielts - 6.0) * 15)))
-        req_det = max(105, int(round(110 + max(0.0, req_ielts - 6.0) * 20)))
+        req_toefl = float(course.min_toefl_overall or max(90, int(round(60 + max(0.0, req_ielts - 6.0) * 34))))
+        req_pte = float(course.min_pte_overall or max(59.5, round(50 + max(0.0, req_ielts - 6.0) * 19, 1)))
+        req_det = int(getattr(course, "min_duolingo_overall", None) or max(120, int(round(110 + max(0.0, req_ielts - 6.0) * 20))))
 
         eng_types = {"IELTS", "TOEFL", "PTE", "DUOLINGO"}
         completed_eng = [
@@ -741,13 +843,17 @@ class EligibilityEngine:
                 passed_this = curr_overall >= req_ielts and (min_sub is None or min_sub >= req_sub)
                 evaluated_eng.append((passed_this, equiv, et, e, min_sub if min_sub is not None else curr_overall))
             elif et == "TOEFL":
-                passed_this = float(e.overall_score) >= req_toefl
+                t_val = float(e.overall_score)
+                passed_this = (t_val >= 4.5) if t_val <= 6.0 else (t_val >= req_toefl)
                 evaluated_eng.append((passed_this, equiv, et, e, None))
             elif et == "PTE":
                 passed_this = float(e.overall_score) >= req_pte
                 evaluated_eng.append((passed_this, equiv, et, e, None))
             else:  # DUOLINGO
-                passed_this = float(e.overall_score) >= req_det
+                det_accepted = getattr(course, "accepts_det", None)
+                c_country = (university.country if university else "").strip().lower()
+                is_aus_blocked = c_country == "australia" and getattr(course, "confidence_level", "") != "VERIFIED_OFFICIAL"
+                passed_this = (float(e.overall_score) >= req_det) and (det_accepted is True) and (not is_aus_blocked)
                 evaluated_eng.append((passed_this, equiv, et, e, None))
 
         if evaluated_eng:
@@ -860,7 +966,11 @@ class EligibilityEngine:
                 required_value=f"IELTS {req_ielts} / PTE {req_pte}",
                 gap_description="Mandatory English proficiency certification is missing.",
                 is_achievable=True,
-                recommended_action="Book and complete IELTS, TOEFL, PTE Academic, or Duolingo test.",
+                recommended_action=(
+                    "Book and complete IELTS, TOEFL, or PTE Academic."
+                    if ((university.country if university else "").strip().lower() == "australia" or getattr(course, "accepts_det", None) is not True)
+                    else "Book and complete IELTS, TOEFL, PTE Academic, or Duolingo test."
+                ),
                 estimated_time_weeks=6,
                 expected_outcome="Fulfill mandatory study visa and university language conditions.",
             ))
@@ -973,16 +1083,21 @@ class EligibilityEngine:
         if not financials:
             return False, 0.0, "No financial details declared.", ["Missing financial declaration"], []
 
-        living_cost_map = {
-            "United Kingdom": 1400000.0 if "London" in university.city else 1150000.0,
-            "United States": 1450000.0,
-            "Germany": 1080000.0,
-            "Ireland": 1250000.0,
-            "Canada": 1300000.0,
-            "Australia": 1650000.0,
-        }
-        annual_living = living_cost_map.get(university.country, 1200000.0)
-        annual_total_cost = course.annual_tuition_fee_inr + annual_living
+        from app.services.accommodation_service import AccommodationService
+        from app.services.currency_service import CurrencyService
+
+        acc_bench = AccommodationService.get_live_accommodation_benchmark(
+            country=university.country,
+            city=university.city or "Central",
+            university_name=university.name,
+        )
+        annual_living = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
+        live_tuition_inr = (
+            CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
+            if (course.annual_tuition_fee and float(course.annual_tuition_fee) > 0 and course.tuition_fee_currency)
+            else float(course.annual_tuition_fee_inr or 0.0)
+        )
+        annual_total_cost = live_tuition_inr + annual_living
 
         notes = []
         gaps = []
@@ -991,14 +1106,72 @@ class EligibilityEngine:
         available_budget = financials.total_family_budget_inr or 0.0
         annual_budget = financials.annual_budget_inr or 0.0
 
+        co_status = getattr(financials, "student_co_applicant_status", "PARENTS_AVAILABLE") or "PARENTS_AVAILABLE"
+        is_orphan = bool(
+            getattr(financials, "is_orphan_applicant", False)
+            or co_status in {"ORPHAN", "NONE_ORPHAN_OR_INDEPENDENT"}
+        )
+        is_guardian = co_status == "LEGAL_GUARDIAN_OR_SIBLING"
+        is_salaried = bool(getattr(financials, "is_currently_salaried", False))
+        monthly_salary = float(getattr(financials, "monthly_salary_inr", 0.0) or 0.0)
+
+        if is_orphan:
+            notes.append(
+                "Independent / No Co-Applicant Track: Parent co-applicant waived; routes to self-collateral, Prodigy Finance / MPOWER, or low-tuition public options"
+            )
+        elif is_guardian:
+            notes.append(
+                "Legal Guardian / Sibling Co-Applicant Track: Eligible for SBI / Avanse education loan with earning guardian, sibling, or spouse co-applicant"
+            )
+
         if annual_budget >= annual_total_cost:
             notes.append(f"Annual budget (₹{annual_budget:,.0f}) covers annual tuition + living (₹{annual_total_cost:,.0f})")
             score = 96.0
             passed = True
         elif available_budget >= annual_total_cost:
-            notes.append(f"Total family liquid budget (₹{available_budget:,.0f}) covers Year 1 cost (₹{annual_total_cost:,.0f})")
+            notes.append(f"Total liquid budget (₹{available_budget:,.0f}) covers Year 1 cost (₹{annual_total_cost:,.0f})")
             score = 86.0
             passed = True
+        elif is_orphan:
+            deficit = max(0.0, annual_total_cost - max(annual_budget, available_budget))
+            is_low_cost_public = live_tuition_inr <= 300000.0
+            is_prodigy_eligible = (
+                (course.degree_level or "").upper() in {"POSTGRADUATE", "PG"}
+                and university.qs_ranking is not None
+                and university.qs_ranking <= 300
+            )
+            if financials.has_property_collateral:
+                notes.append(f"Self-Collateral / FD Route: ₹{deficit:,.0f} covered against own FD or property")
+                score = 82.0
+                passed = True
+            elif is_salaried and monthly_salary >= 40000.0 and (deficit <= 3500000.0 or is_prodigy_eligible):
+                notes.append(
+                    f"Salaried Independent Route (₹{monthly_salary:,.0f}/mo): Eligible for Prodigy Finance or self-income personal loan. Counselor Visa Check required for embassy proof-of-funds acceptance."
+                )
+                score = 78.0
+                passed = True
+            elif is_low_cost_public or (is_prodigy_eligible and financials.loan_required):
+                notes.append(
+                    f"No-Co-Applicant Route: ₹{deficit:,.0f} matched to {'low-tuition public university' if is_low_cost_public else 'Prodigy Finance / MPOWER eligible Master’s'}"
+                )
+                score = 76.0
+                passed = True
+            else:
+                gaps.append(
+                    f"Requires Co-Applicant / Scholarship: ₹{deficit:,.0f} shortfall without parent co-applicant, collateral, or ₹40k+/mo salary"
+                )
+                improvements.append(ProfileImprovementItem(
+                    parameter_name="NO_CO_APPLICANT_FUNDING",
+                    current_value="No Co-Applicant / Collateral",
+                    required_value=f"Scholarship or No-Co-Signer Loan for ₹{deficit:,.0f}",
+                    gap_description=f"High-cost program (₹{annual_total_cost:,.0f}/yr) requires co-applicant, collateral, or external scholarship.",
+                    is_achievable=True,
+                    recommended_action="Target Germany public universities (€11,904 Sperrkonto), Prodigy-supported Master's, or full scholarships.",
+                    estimated_time_weeks=4,
+                    expected_outcome="Unlocks financially viable no-co-applicant admission & visa approval.",
+                ))
+                score = 50.0
+                passed = False
         elif financials.loan_required:
             deficit = annual_total_cost - max(annual_budget, available_budget)
             if financials.loan_eligibility_status in ["PRE_APPROVED", "ELIGIBLE"] or financials.has_property_collateral:

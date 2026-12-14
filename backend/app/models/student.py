@@ -119,6 +119,10 @@ class StudentFinancials(Base):
     financial_sponsor = Column(String(100), default="PARENTS")
     sponsorship_capacity_inr = Column(Float, default=0.0)
     has_property_collateral = Column(Boolean, default=False)
+    is_orphan_applicant = Column(Boolean, default=False)
+    student_co_applicant_status = Column(String(40), default="PARENTS_AVAILABLE")
+    is_currently_salaried = Column(Boolean, default=False)
+    monthly_salary_inr = Column(Float, default=0.0)
     loan_plan_details = Column(JSON, nullable=True)
 
     student = relationship("Student", back_populates="financials")

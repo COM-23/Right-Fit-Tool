@@ -41,8 +41,38 @@ async def lifespan(app: FastAPI):
                     if col_name not in st_cols:
                         sync_conn.execute(text(f"ALTER TABLE students ADD COLUMN {col_name} {col_type}"))
                 fin_cols = {row[1] for row in sync_conn.execute(text("PRAGMA table_info(student_financials)")).fetchall()}
-                if "loan_plan_details" not in fin_cols:
-                    sync_conn.execute(text("ALTER TABLE student_financials ADD COLUMN loan_plan_details JSON"))
+                for col_name, col_type in [
+                    ("loan_plan_details", "JSON"),
+                    ("is_orphan_applicant", "BOOLEAN DEFAULT 0"),
+                    ("student_co_applicant_status", "VARCHAR(40) DEFAULT 'PARENTS_AVAILABLE'"),
+                    ("is_currently_salaried", "BOOLEAN DEFAULT 0"),
+                    ("monthly_salary_inr", "FLOAT DEFAULT 0.0"),
+                ]:
+                    if col_name not in fin_cols:
+                        sync_conn.execute(text(f"ALTER TABLE student_financials ADD COLUMN {col_name} {col_type}"))
+
+                course_cols = {row[1] for row in sync_conn.execute(text("PRAGMA table_info(courses)")).fetchall()}
+                for col_name, col_type in [
+                    ("program_id", "VARCHAR(120)"),
+                    ("min_10th_pct", "FLOAT"),
+                    ("min_12th_pct", "FLOAT"),
+                    ("min_pg_pct", "FLOAT"),
+                    ("min_duolingo_overall", "INTEGER"),
+                    ("accepts_det", "BOOLEAN DEFAULT 0"),
+                    ("is_moi_waiver", "BOOLEAN DEFAULT 0"),
+                    ("accepts_any_background", "BOOLEAN DEFAULT 0"),
+                    ("is_pathway_program", "BOOLEAN DEFAULT 0"),
+                    ("tuition_tbd", "BOOLEAN DEFAULT 0"),
+                    ("intake_status", "VARCHAR(20) DEFAULT 'OPEN'"),
+                    ("application_fee_amount", "FLOAT DEFAULT 0.0"),
+                    ("application_fee_currency", "VARCHAR(10)"),
+                    ("app_fee_waiver_available", "BOOLEAN DEFAULT 0"),
+                    ("updated_at", "DATETIME"),
+                    ("row_hash", "VARCHAR(64)"),
+                    ("needs_ai_remediation", "BOOLEAN DEFAULT 0"),
+                ]:
+                    if col_name not in course_cols:
+                        sync_conn.execute(text(f"ALTER TABLE courses ADD COLUMN {col_name} {col_type}"))
             except Exception as mig_err:
                 print(f"Column migration warning: {mig_err}")
         await conn.run_sync(_migrate_columns)
@@ -54,7 +84,29 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             print(f"Warning during auto-bootstrap: {e}")
 
+    # Optional background watcher for portal-data-2026-12-11 live CSV syncing
+    watcher_task = None
+    if os.environ.get("PORTAL_DATA_WATCH") == "1":
+        import asyncio
+        async def _watch_portal_data():
+            from app.services.portal_ingestion_service import PortalIngestionService
+            while True:
+                try:
+                    target = PortalIngestionService.DEFAULT_PORTAL_DIR
+                    if os.path.exists(target):
+                        sig = PortalIngestionService.compute_folder_signature(target)
+                        if sig != PortalIngestionService._last_signature:
+                            async with AsyncSessionLocal() as watch_db:
+                                res = await PortalIngestionService.ingest_portal_folder(watch_db, target)
+                                print(f"[PORTAL_WATCHER] Synced: {res}", flush=True)
+                except Exception as w_err:
+                    print(f"[PORTAL_WATCHER] Warning: {w_err}", flush=True)
+                await asyncio.sleep(30)
+        watcher_task = asyncio.create_task(_watch_portal_data())
+
     yield
+    if watcher_task:
+        watcher_task.cancel()
     # Cleanup on shutdown
     await engine.dispose()
 

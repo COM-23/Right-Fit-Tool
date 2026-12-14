@@ -34,8 +34,8 @@ class CourseBase(BaseModel):
     min_ug_percentage: float
     min_ielts_overall: Optional[float] = None
     min_ielts_subscore: Optional[float] = None
-    min_toefl_overall: Optional[int] = None
-    min_pte_overall: Optional[int] = None
+    min_toefl_overall: Optional[float] = None
+    min_pte_overall: Optional[float] = None
     gre_required: bool = False
     min_gre_quant: Optional[int] = None
     gmat_required: bool = False

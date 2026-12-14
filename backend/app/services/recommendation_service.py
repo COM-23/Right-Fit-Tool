@@ -396,7 +396,8 @@ class RecommendationService:
             .join(University)
             .options(selectinload(Course.university))
             .where(Course.confidence_level.in_(verified_tiers))
-            .where(or_(University.country == "Germany", Course.annual_tuition_fee_inr >= 300000.0))
+            .where(or_(Course.intake_status.is_(None), Course.intake_status != "CLOSED"))
+            .where(or_(University.country == "Germany", Course.tuition_tbd == True, Course.annual_tuition_fee_inr >= 300000.0))
         )
         if track == "CLASS_10":
             stmt = stmt.where(
@@ -404,15 +405,15 @@ class RecommendationService:
                     Course.course_name.ilike("%foundation%"),
                     Course.course_name.ilike("%diploma%"),
                     Course.course_name.ilike("%pathway%"),
-                    Course.degree_level == "UNDERGRADUATE",
+                    Course.degree_level.in_(["UNDERGRADUATE", "UG", "DIPLOMA"]),
                 )
             )
         elif track == "PU_12":
-            stmt = stmt.where(Course.degree_level == "UNDERGRADUATE")
+            stmt = stmt.where(Course.degree_level.in_(["UNDERGRADUATE", "UG", "DIPLOMA"]))
         elif track == "DOCTORATE":
             stmt = stmt.where(
                 or_(
-                    Course.degree_level == "DOCTORATE",
+                    Course.degree_level.in_(["DOCTORATE", "PHD"]),
                     Course.course_name.ilike("%phd%"),
                     Course.course_name.ilike("%ph.d%"),
                     Course.course_name.ilike("%doctor of%"),
@@ -421,7 +422,7 @@ class RecommendationService:
                 )
             )
         else:
-            stmt = stmt.where(Course.degree_level == "POSTGRADUATE")
+            stmt = stmt.where(Course.degree_level.in_(["POSTGRADUATE", "PG"]))
 
         if pref_countries:
             stmt = stmt.where(func.lower(University.country).in_([c.lower() for c in pref_countries]))
@@ -435,7 +436,7 @@ class RecommendationService:
             stmt = stmt.where(or_(*[Course.course_name.ilike(t) for t in sql_terms]))
 
         if student_pct > 0:
-            stmt = stmt.where(Course.min_ug_percentage <= min(100.0, student_pct + 4.0))
+            stmt = stmt.where(Course.min_ug_percentage <= min(100.0, student_pct + 5.0))
 
         # Order by best academic fit closeness + QS ranking + tuition friendliness
         stmt = stmt.order_by(
@@ -548,11 +549,11 @@ class RecommendationService:
         category_order = {
             "SAFE": 1,
             "MODERATE": 2,
+            "AMBITIOUS": 3,
             "REACH": 3,
             "COMPETITIVE": 3,
-            "AMBITIOUS": 4,
-            "POTENTIALLY_ELIGIBLE": 5,
-            "INELIGIBLE": 6,
+            "POTENTIALLY_ELIGIBLE": 4,
+            "INELIGIBLE": 5,
         }
 
         selected_candidates = []
@@ -562,24 +563,31 @@ class RecommendationService:
                 by_cat.setdefault(it["category"], []).append(it)
 
             for cat_items in by_cat.values():
-                cat_items.sort(key=lambda x: (
-                    0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
-                    -x["ai_rank_score"],
-                    -x["evaluation"]["matching_score"],
-                    x["university"].qs_ranking or 9999,
-                ))
+                if student_pct >= 80.0:
+                    cat_items.sort(key=lambda x: (
+                        0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
+                        x["university"].qs_ranking or 9999,
+                        -x["ai_rank_score"],
+                        -x["evaluation"]["matching_score"],
+                    ))
+                else:
+                    cat_items.sort(key=lambda x: (
+                        0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
+                        -x["ai_rank_score"],
+                        -x["evaluation"]["matching_score"],
+                        x["university"].qs_ranking or 9999,
+                    ))
 
             target_counts = {
                 "SAFE": 4,
-                "MODERATE": 3,
-                "REACH": 2,
-                "AMBITIOUS": 2,
+                "MODERATE": 4,
+                "AMBITIOUS": 3,
                 "POTENTIALLY_ELIGIBLE": 3,
             }
             country_selected = []
             seen_unis_in_country = set()
 
-            for cat in ["SAFE", "MODERATE", "REACH", "AMBITIOUS", "POTENTIALLY_ELIGIBLE"]:
+            for cat in ["SAFE", "MODERATE", "AMBITIOUS", "POTENTIALLY_ELIGIBLE"]:
                 quota = target_counts.get(cat, 2)
                 taken = 0
                 for it in by_cat.get(cat, []):
@@ -736,7 +744,14 @@ class RecommendationService:
             course = it["course"]
             uni = it["university"]
             eval_copy = dict(it["evaluation"])
-            app_fee_info = ApplicationFeeService.get_fee_for_university(uni.name, uni.country, course.course_name)
+            app_fee_info = ApplicationFeeService.get_fee_for_university(
+                uni.name,
+                uni.country,
+                course.course_name,
+                db_fee=getattr(course, "application_fee_amount", None),
+                db_currency=getattr(course, "application_fee_currency", None),
+                db_waiver=bool(getattr(course, "app_fee_waiver_available", False)),
+            )
             eval_copy["id"] = f"sim-{course.id}"
             eval_copy["student_id"] = student.id
             eval_copy["matching_score"] = it["ai_rank_score"]

@@ -1,0 +1,225 @@
+{
+  "name": "Right Fit - Official College Fees & Deadlines Sync",
+  "nodes": [
+    {
+      "id": "webhook-trigger",
+      "name": "RightFit Trigger Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "parameters": {
+        "path": "rightfit-official-fees",
+        "httpMethod": "POST",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "split-courses",
+      "name": "Split Courses",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [420, 300],
+      "parameters": {
+        "fieldToSplitOut": "courses",
+        "options": {}
+      }
+    },
+    {
+      "id": "fetch-official-page",
+      "name": "Fetch Official University Webpage",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [640, 300],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.official_website }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 500
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "clean-html",
+      "name": "Clean HTML & Extract Fee Sections",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 300],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const src = $('Split Courses').item.json;\nconst rawHtml = typeof $json.data === 'string' ? $json.data : (typeof $json.body === 'string' ? $json.body : '');\n\nif (!rawHtml || $json.error) {\n  return { json: { ...src, skip: true, reason: $json.error?.message || 'Empty or blocked HTTP response', feeContext: '' } };\n}\n\nlet text = rawHtml\n  .replace(/<(script|style|noscript|svg|nav|header|footer|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/gi, ' ')\n  .replace(/&amp;/gi, '&')\n  .replace(/&#163;|&pound;/gi, 'GBP ')\n  .replace(/&#8364;|&euro;/gi, 'EUR ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\n// Pass 1: Prioritize currency+number and explicit fee/deadline matches; Pass 2: general fee/living keywords\nconst patterns = [\n  /((?:£|\\$|€|GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD)\\s*[\\d,]{2,}|[\\d,]{3,}\\s*(?:GBP|USD|EUR|AUD|CAD|per year|p\\.a\\.)|application fee|no fee|closing date|application deadline)/gi,\n  /(tuition|international fee|annual fee|per year|deadline|accommodation|living cost)/gi\n];\nconst windows = [];\nconst seenStarts = [];\nlet totalLen = 0;\nfor (const pat of patterns) {\n  let match;\n  while ((match = pat.exec(text)) !== null && totalLen < 5500) {\n    const start = Math.max(0, match.index - 220);\n    if (seenStarts.some(s => Math.abs(s - start) < 280)) continue;\n    const end = Math.min(text.length, match.index + 420);\n    const chunk = text.slice(start, end);\n    seenStarts.push(start);\n    windows.push(chunk);\n    totalLen += chunk.length + 5;\n  }\n}\n\nconst feeContext = (windows.length > 0 ? windows.join(' ... ') : text).slice(0, 5500);\nreturn {\n  json: {\n    ...src,\n    skip: feeContext.length < 80,\n    feeContext\n  }\n};"
+      }
+    },
+    {
+      "id": "filter-valid",
+      "name": "Filter Valid Pages",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1100, 300],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "not-skipped",
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ollama-extract",
+      "name": "Extract Fees via Phi-4 / Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1340, 240],
+      "onError": "continueRegularOutput",
+      "notes": "If n8n runs on Mac and Ollama runs on your Linux OptiPlex via Tailscale, replace 127.0.0.1:11434 with your Linux Tailscale IP/host.",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'phi4:latest', stream: false, format: 'json', options: { temperature: 0.1, num_predict: 260, num_ctx: 4096 }, prompt: 'Extract ONLY explicitly stated official fees and deadlines as JSON for the course \"' + $json.course_name + '\" at \"' + $json.university_name + '\". NEVER guess or invent numbers; use null if not explicitly present in the text. Return keys: annual_tuition_fee (number or null), tuition_fee_currency (3-letter ISO code or null), application_fee_amount (number or null), application_fee_currency (3-letter ISO code or null), app_fee_waiver_available (boolean), application_deadline_fall (string or null).\n\nOfficial Page Text:\n' + $json.feeContext }) }}",
+        "options": {
+          "timeout": 45000
+        }
+      }
+    },
+    {
+      "id": "parse-validate",
+      "name": "Parse & Validate Fee JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 240],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const src = $('Clean HTML & Extract Fee Sections').item.json;\nlet raw = ($json.response || '').trim();\nraw = raw.replace(/```(?:json)?/gi, '').trim();\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { parsed = JSON.parse(m[0]); } catch (_) { parsed = {}; }\n  }\n}\n\nconst tuition = typeof parsed.annual_tuition_fee === 'number' && parsed.annual_tuition_fee > 0 ? parsed.annual_tuition_fee : null;\nconst appFee = typeof parsed.application_fee_amount === 'number' && parsed.application_fee_amount >= 0 ? parsed.application_fee_amount : null;\nconst deadline = typeof parsed.application_deadline_fall === 'string' && parsed.application_deadline_fall.trim() ? parsed.application_deadline_fall.trim() : null;\n\nconst hasAnyData = tuition !== null || appFee !== null || deadline !== null;\nreturn {\n  json: {\n    hasAnyData,\n    payload: {\n      items: [\n        {\n          program_id: src.program_id,\n          university_name: src.university_name,\n          course_name: src.course_name,\n          source_url: src.official_website,\n          annual_tuition_fee: tuition,\n          tuition_fee_currency: parsed.tuition_fee_currency || null,\n          application_fee_amount: appFee,\n          application_fee_currency: parsed.application_fee_currency || null,\n          app_fee_waiver_available: Boolean(parsed.app_fee_waiver_available),\n          application_deadline_fall: deadline\n        }\n      ]\n    }\n  }\n};"
+      }
+    },
+    {
+      "id": "filter-extracted",
+      "name": "Only Push If Data Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1780, 240],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-data",
+              "leftValue": "={{ $json.hasAnyData }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "push-rightfit",
+      "name": "Update Right Fit Database",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2000, 200],
+      "notes": "If Right Fit backend runs on another machine, replace 127.0.0.1:8000 with your Right Fit server URL.",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/v1/universities/n8n-ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "RightFit Trigger Webhook": {
+      "main": [[{ "node": "Split Courses", "type": "main", "index": 0 }]]
+    },
+    "Split Courses": {
+      "main": [[{ "node": "Fetch Official University Webpage", "type": "main", "index": 0 }]]
+    },
+    "Fetch Official University Webpage": {
+      "main": [[{ "node": "Clean HTML & Extract Fee Sections", "type": "main", "index": 0 }]]
+    },
+    "Clean HTML & Extract Fee Sections": {
+      "main": [[{ "node": "Filter Valid Pages", "type": "main", "index": 0 }]]
+    },
+    "Filter Valid Pages": {
+      "main": [[{ "node": "Extract Fees via Phi-4 / Ollama", "type": "main", "index": 0 }], []]
+    },
+    "Extract Fees via Phi-4 / Ollama": {
+      "main": [[{ "node": "Parse & Validate Fee JSON", "type": "main", "index": 0 }]]
+    },
+    "Parse & Validate Fee JSON": {
+      "main": [[{ "node": "Only Push If Data Found", "type": "main", "index": 0 }]]
+    },
+    "Only Push If Data Found": {
+      "main": [[{ "node": "Update Right Fit Database", "type": "main", "index": 0 }], []]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

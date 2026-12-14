@@ -1066,10 +1066,33 @@ function renderFilteredStudents() {
 
   const search = (document.getElementById('students-search-input')?.value || '').toLowerCase().trim();
   const countryFilter = document.getElementById('students-country-filter')?.value || 'ALL';
+  const dateFilter = document.getElementById('students-date-filter')?.value || 'ALL';
+  const statusFilter = document.getElementById('students-status-filter')?.value || 'ALL';
+  const sortFilter = document.getElementById('students-sort-filter')?.value || 'NEWEST';
 
-  let filtered = cachedStudents;
+  let filtered = [...cachedStudents];
   if (countryFilter !== 'ALL') {
     filtered = filtered.filter(s => s.preferred_countries && s.preferred_countries.includes(countryFilter));
+  }
+  if (dateFilter !== 'ALL') {
+    const nowMs = Date.now();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    filtered = filtered.filter(s => {
+      if (!s.created_at) return true;
+      const dStr = String(s.created_at).slice(0, 10);
+      if (dateFilter === 'TODAY') return dStr === todayStr;
+      const diffDays = (nowMs - new Date(s.created_at).getTime()) / 86400000;
+      if (dateFilter === '7D') return diffDays <= 7;
+      if (dateFilter === '30D') return diffDays <= 30;
+      return true;
+    });
+  }
+  if (statusFilter !== 'ALL') {
+    filtered = filtered.filter(s => {
+      const st = String(s.assessment_status || s.status || '').toUpperCase();
+      if (statusFilter === 'ACTIVE_ROADMAP') return st === 'ACTIVE_ROADMAP' || st === 'APPROVED';
+      return st !== 'ACTIVE_ROADMAP' && st !== 'APPROVED';
+    });
   }
   if (search) {
     filtered = filtered.filter(s =>
@@ -1078,6 +1101,12 @@ function renderFilteredStudents() {
       (s.preferred_course && s.preferred_course.toLowerCase().includes(search))
     );
   }
+  filtered.sort((a, b) => {
+    if (sortFilter === 'OLDEST') return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    if (sortFilter === 'MARKS_DESC') return (Number(b.ug_percentage || 0)) - (Number(a.ug_percentage || 0));
+    if (sortFilter === 'NAME_ASC') return String(a.full_name || '').localeCompare(String(b.full_name || ''));
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+  });
 
   if (filtered.length === 0) {
     tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-400 font-medium">No matching students found.</td></tr>';
@@ -1320,6 +1349,7 @@ function switchSettingsTab(tabName) {
   else if (tabName === 'engine') loadFiduciaryRules();
   else if (tabName === 'ai') {
     loadAiSettings();
+    if (typeof loadN8nSettings === 'function') loadN8nSettings();
     testAiEngineConnection(false);
   }
   else if (tabName === 'compliance') loadBranchSettings();
@@ -3068,11 +3098,7 @@ function onUgDegreePicked(degVal, preserveSpec = false) {
     fieldSel.value = field;
     setSelectSelectedStyle(fieldSel);
   }
-  if (specSel && spec && !preserveSpec && (!specSel.value || specSel.dataset.autoSpec === '1')) {
-    specSel.value = spec;
-    specSel.dataset.autoSpec = '1';
-    setSelectSelectedStyle(specSel);
-  }
+  // Keep Main Subject / Branch blank until counselor explicitly selects it
   if (btn && wrap && wrap.classList.contains('hidden')) {
     btn.innerText = field ? `Change Subject Group (${field})` : 'Change Subject Group (Auto)';
   }
@@ -3703,6 +3729,41 @@ function onSourceOfFundChange(val) {
   }
 }
 window.onSourceOfFundChange = onSourceOfFundChange;
+
+function onSalariedToggle(checked) {
+  const salInp = document.getElementById('inp_monthly_salary_inr');
+  if (salInp) {
+    salInp.classList.toggle('hidden', !checked);
+    if (!checked) salInp.value = '';
+  }
+}
+window.onSalariedToggle = onSalariedToggle;
+
+function onCoApplicantChange(val) {
+  const status = val || 'PARENTS_AVAILABLE';
+  const salBox = document.getElementById('independent-salary-box');
+  const guide = document.getElementById('co-applicant-guidance-panel');
+  if (salBox) salBox.classList.toggle('hidden', status !== 'NONE_ORPHAN_OR_INDEPENDENT');
+  if (guide) {
+    if (status === 'LEGAL_GUARDIAN_OR_SIBLING') {
+      guide.innerHTML = '<strong>Guardian / Sibling Co-Applicant:</strong> Lenders like SBI and Avanse accept an earning legal guardian, sibling, or spouse as co-applicant instead of parents.';
+      guide.classList.remove('hidden');
+    } else if (status === 'NONE_ORPHAN_OR_INDEPENDENT') {
+      const ageText = (document.getElementById('inp_age_display')?.value || '').trim();
+      const ageMatch = ageText.match(/(\d+)/);
+      const ageNum = ageMatch ? parseInt(ageMatch[1], 10) : 21;
+      const passportMsg = ageNum < 18
+        ? '<strong>Passport (Minor &lt;18):</strong> Requires Court Guardianship Order + Annexure D.'
+        : '<strong>Passport (18+ Adult):</strong> Apply independently using 10th certificate / Aadhaar (or Orphanage Head letterhead DOB declaration if birth certificate unavailable).';
+      guide.innerHTML = `${passportMsg}<br><strong>Funding &amp; Visa Track:</strong> Routes to self-collateral, Prodigy Finance / MPOWER (no co-signer), self-income loan (if salaried ≥₹40k/mo), or low-tuition public universities (e.g. Germany €11,904 Sperrkonto).`;
+      guide.classList.remove('hidden');
+    } else {
+      guide.classList.add('hidden');
+      guide.innerHTML = '';
+    }
+  }
+}
+window.onCoApplicantChange = onCoApplicantChange;
 
 function onCollateralChange(val) {
   const noteEl = document.getElementById('collateral-fd-note');
@@ -4820,6 +4881,21 @@ function onDobChange(dobStr) {
     lcAge.value = String(age);
     if (typeof recalculateStandaloneLoan === 'function') recalculateStandaloneLoan();
   }
+  // Auto-calculate typical 10th (+16 yrs) & 12th (+18 yrs) pass years from DOB unless manually edited
+  if (dobStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dobStr).trim())) {
+    const birthYear = parseInt(String(dobStr).slice(0, 4), 10);
+    if (!isNaN(birthYear) && birthYear >= 1975 && birthYear <= 2018) {
+      const el10 = document.getElementById('inp_tenth_year');
+      const el12 = document.getElementById('inp_twelfth_year');
+      if (el10 && el10.dataset?.manualEdit !== '1') {
+        el10.value = String(birthYear + 16);
+      }
+      if (el12 && el12.dataset?.manualEdit !== '1') {
+        el12.value = String(birthYear + 18);
+      }
+      if (typeof onSchoolPassYearChange === 'function') onSchoolPassYearChange();
+    }
+  }
 }
 window.onDobChange = onDobChange;
 
@@ -4832,6 +4908,13 @@ function resetConsultationForm() {
   if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = '';
   if (document.getElementById('inp_email')) document.getElementById('inp_email').value = '';
   if (document.getElementById('inp_dob')) document.getElementById('inp_dob').value = '';
+  ['inp_tenth_year', 'inp_twelfth_year'].forEach(id => {
+    const yEl = document.getElementById(id);
+    if (yEl) {
+      yEl.value = '';
+      if (yEl.dataset) delete yEl.dataset.manualEdit;
+    }
+  });
   syncDobDropdownsFromIso('');
   onDobChange('');
   if (document.getElementById('inp_country')) document.getElementById('inp_country').value = 'AUTO';
@@ -4867,6 +4950,12 @@ function resetConsultationForm() {
 
   const chkPg = document.getElementById('chk_has_pg');
   if (chkPg) chkPg.checked = false;
+  const coAppSel = document.getElementById('inp_co_applicant_status');
+  if (coAppSel) coAppSel.value = 'PARENTS_AVAILABLE';
+  const chkSal = document.getElementById('chk_is_salaried');
+  if (chkSal) chkSal.checked = false;
+  onSalariedToggle(false);
+  onCoApplicantChange('PARENTS_AVAILABLE');
   togglePgHistoryBlock(false);
   onCollateralChange('');
   window._lcLinkedUniversity = null;
@@ -5044,6 +5133,7 @@ function restoreFormSnapshot(snap) {
   setVal('inp_edu_stage', f.inp_edu_stage);
   setVal('inp_target_level', f.inp_target_level);
   syncEducationVisibility();
+  if (typeof onEducationDropdownChange === 'function') onEducationDropdownChange();
 
   if (f.chk_has_pg !== undefined) {
     const chk = document.getElementById('chk_has_pg');
@@ -5096,6 +5186,9 @@ function restoreFormSnapshot(snap) {
   setVal('inp_target_field', f.inp_target_field);
   setVal('inp_target_degree', f.inp_target_degree);
   setVal('inp_target_spec', f.inp_target_spec);
+  if (typeof onTargetTaxonomyChange === 'function' && (f.inp_target_field || f.inp_target_degree || f.inp_target_spec)) {
+    onTargetTaxonomyChange();
+  }
   setVal('inp_course', f.inp_course);
   setVal('inp_target_intake', f.inp_target_intake);
 
@@ -5105,6 +5198,14 @@ function restoreFormSnapshot(snap) {
   setVal('inp_exam_date', f.inp_exam_date);
   if (typeof onPrimaryEnglishInput === 'function') onPrimaryEnglishInput();
   if (typeof updateExamValidityBadge === 'function') updateExamValidityBadge('eng');
+
+  setVal('inp_aptitude_type', f.inp_aptitude_type);
+  setVal('inp_aptitude_status', f.inp_aptitude_status);
+  setVal('inp_gre', f.inp_gre);
+  setVal('inp_gre_quant', f.inp_gre_quant);
+  setVal('inp_aptitude_date', f.inp_aptitude_date);
+  if (typeof onAptitudeInputChange === 'function') onAptitudeInputChange();
+  if (typeof updateExamValidityBadge === 'function') updateExamValidityBadge('apt');
 
   const extraListEl = document.getElementById('extra-tests-list');
   if (extraListEl) extraListEl.innerHTML = '';
@@ -5120,6 +5221,17 @@ function restoreFormSnapshot(snap) {
   setVal('inp_funding_detail', f.inp_funding_detail);
   setVal('inp_collateral', f.inp_collateral);
   if (typeof onCollateralChange === 'function') onCollateralChange(f.inp_collateral || '');
+  if (f.inp_co_applicant_status) {
+    setVal('inp_co_applicant_status', f.inp_co_applicant_status);
+    if (typeof onCoApplicantChange === 'function') onCoApplicantChange(f.inp_co_applicant_status);
+  }
+  if (f.chk_is_salaried !== undefined) {
+    const chkSal = document.getElementById('chk_is_salaried');
+    if (chkSal) chkSal.checked = Boolean(f.chk_is_salaried);
+    if (typeof onSalariedToggle === 'function') onSalariedToggle(Boolean(f.chk_is_salaried));
+  }
+  setVal('inp_monthly_salary_inr', f.inp_monthly_salary_inr);
+  setVal('inp_housing', f.inp_housing);
 
   window._gradingManuallyChanged = Boolean(snap.flags?.grading);
   window._courseManuallyEdited = Boolean(snap.flags?.course);
@@ -5157,20 +5269,7 @@ function populateFormFromStudent(student) {
     } catch (_) { }
   }
 
-  if (snap && restoreFormSnapshot(snap)) {
-    const returnBtn = document.getElementById('btn-return-dossier');
-    if (returnBtn) returnBtn.classList.remove('hidden');
-    const statusHint = document.getElementById('intake-desk-status-hint');
-    if (statusHint) {
-      statusHint.innerHTML = `<span class="text-[#FC7133] font-bold">Editing Student:</span> <strong>${escapeHtml(student.first_name)} ${escapeHtml(student.last_name)}</strong>`;
-    }
-    const submitBtn = document.getElementById('btn-submit-form');
-    if (submitBtn) {
-      submitBtn.innerHTML = `<span>Update Details &amp; Find Universities</span><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>`;
-    }
-    if (typeof goWizardStep === 'function') goWizardStep(1, false);
-    return;
-  }
+  // Always hydrate authoritative DB fields first, then overlay UI-only snapshot fields below.
 
   const fullFirst = (student.first_name || '').trim();
   const firstParts = fullFirst.split(/\s+/);
@@ -5182,8 +5281,22 @@ function populateFormFromStudent(student) {
     document.getElementById('inp_marital_status').value = (student.marital_status || 'SINGLE').toUpperCase();
     setSelectSelectedStyle(document.getElementById('inp_marital_status'));
   }
+  ['inp_tenth_year', 'inp_twelfth_year'].forEach(id => {
+    const yEl = document.getElementById(id);
+    if (yEl) {
+      yEl.value = '';
+      if (yEl.dataset) delete yEl.dataset.manualEdit;
+    }
+  });
   if (document.getElementById('inp_dob')) {
-    const dobVal = student.date_of_birth ? String(student.date_of_birth).slice(0, 10) : '';
+    let dobVal = student.date_of_birth ? String(student.date_of_birth).slice(0, 10) : '';
+    if (!dobVal && snap?.fields) {
+      if (snap.fields.inp_dob) {
+        dobVal = String(snap.fields.inp_dob).slice(0, 10);
+      } else if (snap.fields.inp_dob_year && snap.fields.inp_dob_month && snap.fields.inp_dob_day) {
+        dobVal = `${snap.fields.inp_dob_year}-${snap.fields.inp_dob_month}-${snap.fields.inp_dob_day}`;
+      }
+    }
     document.getElementById('inp_dob').value = dobVal;
     syncDobDropdownsFromIso(dobVal);
     onDobChange(dobVal);
@@ -5270,6 +5383,28 @@ function populateFormFromStudent(student) {
     document.getElementById('inp_completion_year').value = cyVal;
     if (typeof onCompletionYearInput === 'function') onCompletionYearInput(cyVal);
   }
+  // Ensure 10th/12th pass years are populated even if DOB was null in legacy DB records
+  const el10 = document.getElementById('inp_tenth_year');
+  const el12 = document.getElementById('inp_twelfth_year');
+  const cyNum = parseInt(acad.completion_year, 10);
+  if (el10 && !el10.value) {
+    if (snap?.fields?.inp_tenth_year) {
+      el10.value = String(snap.fields.inp_tenth_year);
+    } else if (!isNaN(cyNum) && cyNum >= 1995 && cyNum <= 2032) {
+      if (is10th) el10.value = String(cyNum);
+      else if (is12th) el10.value = String(cyNum - 2);
+      else el10.value = String(cyNum - (highQ.includes('b.tech') || highQ.includes('b.e') ? 6 : 5));
+    }
+  }
+  if (el12 && !el12.value) {
+    if (snap?.fields?.inp_twelfth_year) {
+      el12.value = String(snap.fields.inp_twelfth_year);
+    } else if (!isNaN(cyNum) && cyNum >= 1997 && cyNum <= 2032 && !is10th) {
+      if (is12th) el12.value = String(cyNum);
+      else el12.value = String(cyNum - (highQ.includes('b.tech') || highQ.includes('b.e') ? 4 : 3));
+    }
+  }
+  if (typeof onSchoolPassYearChange === 'function') onSchoolPassYearChange();
 
   const totBacklogs = acad.total_backlogs_history != null ? acad.total_backlogs_history : 0;
   const actBacklogs = acad.active_backlogs != null ? acad.active_backlogs : 0;
@@ -5319,7 +5454,7 @@ function populateFormFromStudent(student) {
   const engExams = exams.filter(e => engTypes.has(normalizeExamNameClient(e.exam_type)));
   const nonEngExams = exams.filter(e => !engTypes.has(normalizeExamNameClient(e.exam_type)));
 
-  const primaryExam = engExams[0] || nonEngExams[0];
+  const primaryExam = engExams[0] || null;
   if (primaryExam) {
     const isNotAttempted = (primaryExam.status || '').toUpperCase() === 'NOT_ATTEMPTED' && primaryExam.overall_score == null;
     if (document.getElementById('inp_exam_type')) {
@@ -5336,27 +5471,76 @@ function populateFormFromStudent(student) {
     if (document.getElementById('inp_exam_date')) {
       document.getElementById('inp_exam_date').value = primaryExam.exam_date ? String(primaryExam.exam_date).slice(0, 10) : '';
     }
+  } else if (nonEngExams.length > 0 && document.getElementById('inp_exam_type')) {
+    document.getElementById('inp_exam_type').value = 'Not Taken';
+    setSelectSelectedStyle(document.getElementById('inp_exam_type'));
   }
   if (typeof onPrimaryEnglishInput === 'function') onPrimaryEnglishInput();
   if (typeof updateExamValidityBadge === 'function') updateExamValidityBadge('eng');
 
-  const remainingExams = engExams.length > 0 ? [...engExams.slice(1), ...nonEngExams] : nonEngExams.slice(1);
+  ['inp_aptitude_type', 'inp_aptitude_status'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.value = ''; setSelectSelectedStyle(el); }
+  });
+  ['inp_gre', 'inp_gre_quant', 'inp_aptitude_date'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  const primaryApt = nonEngExams[0] || null;
+  if (primaryApt) {
+    if (document.getElementById('inp_aptitude_type')) {
+      matchSelectOptionBest('inp_aptitude_type', primaryApt.exam_type);
+      setSelectSelectedStyle(document.getElementById('inp_aptitude_type'));
+    }
+    if (document.getElementById('inp_aptitude_status')) {
+      document.getElementById('inp_aptitude_status').value = mapBackendStatusToUi(primaryApt.status);
+      setSelectSelectedStyle(document.getElementById('inp_aptitude_status'));
+    }
+    if (document.getElementById('inp_gre')) document.getElementById('inp_gre').value = primaryApt.overall_score != null ? primaryApt.overall_score : '';
+    if (document.getElementById('inp_aptitude_date')) {
+      document.getElementById('inp_aptitude_date').value = primaryApt.exam_date ? String(primaryApt.exam_date).slice(0, 10) : '';
+    }
+  }
+  if (typeof onAptitudeInputChange === 'function') onAptitudeInputChange();
+  if (typeof updateExamValidityBadge === 'function') updateExamValidityBadge('apt');
+
+  const remainingExams = [...engExams.slice(1), ...nonEngExams.slice(1)];
   remainingExams.forEach(ex => addExtraTestRow(ex));
 
   if (document.getElementById('inp_career')) {
-    const rawDetails = pref.career_objectives || acad.work_experience_details || '';
-    const cleanedCareer = String(rawDetails).replace(/^(?:CLASS_10|CLASS_12|DIPLOMA|UG|PG):\s*[^|]+\|\s*/gi, '').trim();
+    const rawCareer = pref.career_objectives || pref.preferred_specialisation || pref.preferred_course || '';
+    const cleanedCareer = String(rawCareer).replace(/^(?:CLASS_10|CLASS_12|DIPLOMA|UG|PG):\s*[^|]+\|\s*/gi, '').trim();
     const isOldPlaceholder = workMonths === 0 && cleanedCareer.startsWith('Senior practitioner in ');
-    document.getElementById('inp_career').value = isOldPlaceholder ? '' : cleanedCareer;
+    const careerVal = isOldPlaceholder ? '' : cleanedCareer;
+    document.getElementById('inp_career').value = careerVal;
+    if (careerVal && typeof onCareerGoalInput === 'function') onCareerGoalInput(careerVal);
   }
-  if (pref.preferred_specialisation) {
-    matchSelectOptionBest('inp_target_spec', pref.preferred_specialisation);
+  const tfSel = document.getElementById('inp_target_field');
+  if (tfSel && (pref.preferred_specialisation || pref.preferred_course)) {
+    const hintText = `${pref.preferred_specialisation || ''} ${pref.preferred_course || ''}`.toLowerCase();
+    let bestField = '';
+    if (/\b(computer|data|ai|software|cyber|cloud|it|engineering|mechanical|civil|electrical|aerospace|robotics|science|tech)\b/.test(hintText)) bestField = 'Science and Technology';
+    else if (/\b(mba|business|finance|management|accounting|marketing|commerce|econ)\b/.test(hintText)) bestField = 'Commerce and Management';
+    else if (/\b(medicine|health|nursing|pharma|bio|life science|public health)\b/.test(hintText)) bestField = 'Medicine and Allied Health Sciences';
+    else if (/\b(law|llm|llb|legal)\b/.test(hintText)) bestField = 'Law';
+    else if (/\b(design|architecture|media|film|music)\b/.test(hintText)) bestField = 'Performing Arts and Media';
+    else if (/\b(arts|humanities|psychology|sociology|history|literature)\b/.test(hintText)) bestField = 'Arts Humanities and Social Sciences';
+    else if (/\b(education|teaching)\b/.test(hintText)) bestField = 'Education';
+    else if (/\b(hospitality|tourism|hotel|culinary|event)\b/.test(hintText)) bestField = 'Hospitality Tourism and Events';
+    if (bestField) {
+      matchSelectOptionBest('inp_target_field', bestField);
+    }
   }
   if (pref.preferred_course) {
     matchSelectOptionBest('inp_target_degree', pref.preferred_course);
+    if (typeof onTargetTaxonomyChange === 'function') onTargetTaxonomyChange();
     const courseInp = document.getElementById('inp_course');
     if (courseInp) courseInp.value = pref.preferred_course;
     if (typeof onCourseTextInput === 'function') onCourseTextInput(pref.preferred_course, false);
+  }
+  if (pref.preferred_specialisation) {
+    matchSelectOptionBest('inp_target_spec', pref.preferred_specialisation);
   }
 
   const intakeSel = document.getElementById('inp_target_intake');
@@ -5396,10 +5580,87 @@ function populateFormFromStudent(student) {
     if (typeof onCollateralChange === 'function') onCollateralChange(colVal);
   }
 
+  if (document.getElementById('inp_co_applicant_status')) {
+    const coVal = fin.student_co_applicant_status || (fin.is_orphan_applicant ? 'NONE_ORPHAN_OR_INDEPENDENT' : 'PARENTS_AVAILABLE');
+    document.getElementById('inp_co_applicant_status').value = coVal;
+    setSelectSelectedStyle(document.getElementById('inp_co_applicant_status'));
+    if (typeof onCoApplicantChange === 'function') onCoApplicantChange(coVal);
+  }
+  if (document.getElementById('inp_funding_detail')) {
+    const savedDetail = fin.loan_plan_details?.funding_detail || '';
+    if (savedDetail) {
+      matchSelectOptionBest('inp_funding_detail', savedDetail);
+    }
+  }
+
   const pers = student.personal_preferences || {};
   if (document.getElementById('inp_housing')) {
     document.getElementById('inp_housing').value = pers.accommodation_preference || 'PBSA';
     setSelectSelectedStyle(document.getElementById('inp_housing'));
+  }
+
+  // Overlay UI-only granularity fields from saved snapshot (without overwriting DB truth with blanks)
+  if (snap && snap.fields) {
+    const sf = snap.fields;
+    const setIfNonEmpty = (id, v) => {
+      if (v === undefined || v === null || v === '') return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.type === 'checkbox') el.checked = Boolean(v);
+      else el.value = String(v);
+      if (el.tagName === 'SELECT') setSelectSelectedStyle(el);
+    };
+    setIfNonEmpty('inp_middle_name', sf.inp_middle_name);
+    setIfNonEmpty('inp_board', sf.inp_board);
+    setIfNonEmpty('inp_syllabus', sf.inp_syllabus);
+    setIfNonEmpty('inp_diploma_spec', sf.inp_diploma_spec);
+    setIfNonEmpty('inp_school_status', sf.inp_school_status);
+    setIfNonEmpty('inp_tenth_year', sf.inp_tenth_year);
+    setIfNonEmpty('inp_twelfth_year', sf.inp_twelfth_year);
+    setIfNonEmpty('inp_ug_field', sf.inp_ug_field);
+    if (sf.inp_ug_degree) {
+      setIfNonEmpty('inp_ug_degree', sf.inp_ug_degree);
+      if (typeof onUgDegreePicked === 'function') onUgDegreePicked(sf.inp_ug_degree, true);
+    }
+    setIfNonEmpty('inp_ug_spec', sf.inp_ug_spec);
+    setIfNonEmpty('inp_ug_status', sf.inp_ug_status);
+    setIfNonEmpty('inp_grading_scheme', sf.inp_grading_scheme);
+    if (sf.chk_has_pg) {
+      const chkPg = document.getElementById('chk_has_pg');
+      if (chkPg) chkPg.checked = true;
+      if (typeof togglePgHistoryBlock === 'function') togglePgHistoryBlock(true);
+      ['inp_pg_field', 'inp_pg_degree', 'inp_pg_spec', 'inp_pg_status', 'inp_pg_pct', 'inp_pg_year'].forEach(k => setIfNonEmpty(k, sf[k]));
+    }
+    if (sf.chk_double_masters) {
+      const chkDm = document.getElementById('chk_double_masters');
+      if (chkDm) chkDm.checked = true;
+      if (typeof toggleDoubleMastersBlock === 'function') toggleDoubleMastersBlock(true);
+      ['inp_pg2_field', 'inp_pg2_degree', 'inp_pg2_spec', 'inp_pg2_status', 'inp_pg2_pct', 'inp_pg2_year'].forEach(k => setIfNonEmpty(k, sf[k]));
+    }
+    setIfNonEmpty('inp_exp_type', sf.inp_exp_type);
+    setIfNonEmpty('inp_career', sf.inp_career);
+    setIfNonEmpty('inp_target_field', sf.inp_target_field);
+    setIfNonEmpty('inp_target_degree', sf.inp_target_degree);
+    setIfNonEmpty('inp_target_spec', sf.inp_target_spec);
+    if (sf.inp_course) setIfNonEmpty('inp_course', sf.inp_course);
+    setIfNonEmpty('inp_gre_quant', sf.inp_gre_quant);
+    setIfNonEmpty('inp_funding_detail', sf.inp_funding_detail);
+    if (sf.chk_is_salaried !== undefined) {
+      const chkSal = document.getElementById('chk_is_salaried');
+      if (chkSal) chkSal.checked = Boolean(sf.chk_is_salaried);
+      if (typeof onSalariedToggle === 'function') onSalariedToggle(Boolean(sf.chk_is_salaried));
+    }
+    setIfNonEmpty('inp_monthly_salary_inr', sf.inp_monthly_salary_inr);
+    if (Array.isArray(snap.extraWorkRows) && snap.extraWorkRows.length > 0 && typeof addWorkExpDomainRow === 'function') {
+      const ewd = document.getElementById('extra-work-domains-list');
+      if (ewd) {
+        ewd.innerHTML = '';
+        snap.extraWorkRows.forEach(item => addWorkExpDomainRow(item));
+      }
+    }
+    window._gradingManuallyChanged = Boolean(snap.flags?.grading);
+    window._courseManuallyEdited = Boolean(snap.flags?.course);
+    window._targetTaxManuallyEdited = Boolean(snap.flags?.tax);
   }
 
   const returnBtn = document.getElementById('btn-return-dossier');
@@ -5589,16 +5850,14 @@ function populateApplicationSequencing(student, recs) {
   if (!seqEl) return;
   const list = recs || allRecommendations || [];
   const targetUnis = list.filter(r => r.calculatedCat === 'SAFE' || r.calculatedCat === 'MODERATE');
-  const reachUnis = list.filter(r => r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE');
   const ambitiousUnis = list.filter(r => r.calculatedCat === 'AMBITIOUS');
   const u1 = targetUnis.length > 0 ? targetUnis[0].university_name : 'National College of Ireland';
   const u2 = targetUnis.length > 1 ? targetUnis[1].university_name : 'Northumbria University';
-  const r1 = reachUnis.length > 0 ? reachUnis[0].university_name : 'University of Leeds';
-  const a1 = ambitiousUnis.length > 0 ? ` • Include ${escapeHtml(ambitiousUnis[0].university_name)} (<15% global selectivity) with strong SOP.` : '';
+  const a1 = ambitiousUnis.length > 0 ? escapeHtml(ambitiousUnis[0].university_name) : 'University of Leeds';
 
   seqEl.innerHTML = `
-        <li>• <strong>Round 1 (Safe &amp; Target Anchor):</strong> Submit high-confidence applications (${escapeHtml(u1)}${targetUnis.length > 1 ? ', ' + escapeHtml(u2) : ''}) with verified criteria match.</li>
-        <li>• <strong>Round 2 (Reach${ambitiousUnis.length > 0 ? ' &amp; Ambitious' : ''}):</strong> Submit competitive Reach choices (${escapeHtml(r1)}) in parallel.${a1}</li>
+        <li>• <strong>Round 1 (Safe &amp; Moderate Anchor):</strong> Submit high-confidence applications (${escapeHtml(u1)}${targetUnis.length > 1 ? ', ' + escapeHtml(u2) : ''}) with verified criteria match.</li>
+        <li>• <strong>Round 2 (Ambitious):</strong> Submit selective Ambitious choices (${a1}) in parallel with strong SOP.</li>
         <li>• <strong>Round 3 (Visa &amp; Financial Lock):</strong> Finalize Loan Vidya sanction and PSK passport checks for full post-study work rights.</li>
       `;
 }
@@ -5620,7 +5879,7 @@ function resetDossierToPending() {
     bMatches.innerText = 'Awaiting Analysis';
     bMatches.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-mono font-bold bg-[#FFF9F2] text-[#9A6014] border border-[#F0D5BA]';
   }
-  ['count-all', 'count-safe', 'count-mod', 'count-reach', 'count-ambitious', 'count-boost'].forEach(id => {
+  ['count-all', 'count-safe', 'count-mod', 'count-ambitious', 'count-boost'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerText = '0';
   });
@@ -6186,6 +6445,17 @@ function validateExamScoreEntry(canonicalName, overallStr, subStr, status, score
     if (ov < rule.min || ov > rule.max) {
       return { ok: false, error: `${canonicalName} score (${ov}) must be between ${rule.min} and ${rule.max}.`, el: scoreEl };
     }
+    if (canonicalName === 'GMAT') {
+      const validClassic = Number.isInteger(ov) && ov >= 200 && ov <= 800 && (ov % 10 === 0);
+      const validFocus = Number.isInteger(ov) && ov >= 205 && ov <= 805 && (ov % 10 === 5);
+      if (!validClassic && !validFocus) {
+        return { ok: false, error: `Invalid GMAT score (${ov}). Classic GMAT is 200–800 (steps of 10); GMAT Focus is 205–805 (ending in 5).`, el: scoreEl };
+      }
+    }
+    const uiTargetLvl = (document.getElementById('inp_target_level')?.value || '').toUpperCase();
+    if ((uiTargetLvl === 'UG' || uiTargetLvl === 'DIPLOMA') && (canonicalName === 'GMAT' || canonicalName === 'GRE')) {
+      return { ok: false, error: `${canonicalName} is a graduate exam and does not apply to an Undergraduate / Diploma target. Choose SAT, ACT, or Not Taken.`, el: scoreEl };
+    }
     if (sub !== null) {
       if (sub < rule.subMin || sub > rule.subMax) {
         return { ok: false, error: `${canonicalName} section score (${sub}) must be between ${rule.subMin} and ${rule.subMax}.`, el: subEl };
@@ -6202,7 +6472,7 @@ function validateExamScoreEntry(canonicalName, overallStr, subStr, status, score
     }
   }
 
-  const isApt = ['GRE', 'GMAT', 'SAT', 'ACT', 'NEET', 'UKCAT', 'LSAT', 'OTHER'].includes(canonicalName);
+  const isApt = ['GRE', 'GMAT', 'SAT', 'ACT', 'NEET', 'UCAT', 'UKCAT', 'LSAT', 'OTHER'].includes(canonicalName);
   const record = {
     exam_type: canonicalName,
     status: st,
@@ -6352,7 +6622,7 @@ function onAptitudeToggle(val) {
 window.onAptitudeToggle = onAptitudeToggle;
 
 function buildAllTestOptionsHtml(selectedVal) {
-  const tests = ['GRE', 'GMAT', 'SAT', 'NEET', 'UKCAT', 'LSAT', 'IELTS', 'TOEFL', 'PTE', 'Duolingo', 'Other', 'Not Taken'];
+  const tests = ['GRE', 'GMAT', 'SAT', 'UCAT', 'LSAT', 'NEET', 'IELTS', 'TOEFL', 'PTE', 'Duolingo', 'Other', 'Not Taken'];
   const normSel = normalizeExamNameClient(selectedVal || '');
   return `<option value="" ${!selectedVal ? 'selected' : ''} disabled>Select Test...</option>` +
     tests.map(t => {
@@ -6390,6 +6660,7 @@ function addExtraTestRow(initial = null) {
             <option value="PLANNED" ${initStatus === 'PLANNED' ? 'selected' : ''}>Booked</option>
             <option value="RETAKING" ${initStatus === 'RETAKING' ? 'selected' : ''}>Retaking</option>
             <option value="WAIVER_NA" ${initStatus === 'WAIVER_NA' ? 'selected' : ''}>Not Needed</option>
+            <option value="NOT_ATTEMPTED" ${initStatus === 'NOT_ATTEMPTED' ? 'selected' : ''}>Not Taken</option>
           </select>
         </div>
         <div class="sm:col-span-2 min-w-0">
@@ -6871,7 +7142,7 @@ async function handleFormSubmit(e) {
   }
   const collectedExams = examCheck.exams;
   const primaryEng = collectedExams.find(ex => ['IELTS', 'TOEFL', 'PTE', 'DUOLINGO'].includes(ex.exam_type)) || collectedExams[0];
-  const primaryApt = collectedExams.find(ex => ['GRE', 'GMAT', 'SAT', 'ACT', 'NEET', 'UKCAT', 'LSAT'].includes(ex.exam_type));
+  const primaryApt = collectedExams.find(ex => ['GRE', 'GMAT', 'SAT', 'ACT', 'NEET', 'UCAT', 'UKCAT', 'LSAT'].includes(ex.exam_type));
 
   const countryVal = document.getElementById('inp_country')?.value || 'AUTO';
 
@@ -6971,6 +7242,10 @@ async function handleFormSubmit(e) {
     financial_sponsor: financialSponsor,
     collateral: (document.getElementById('inp_collateral')?.value || 'NO') === 'NO' ? 'NO' : 'YES',
     collateral_type: document.getElementById('inp_collateral')?.value || 'NO',
+    co_applicant_status: document.getElementById('inp_co_applicant_status')?.value || 'PARENTS_AVAILABLE',
+    is_orphan_applicant: (document.getElementById('inp_co_applicant_status')?.value || 'PARENTS_AVAILABLE') === 'NONE_ORPHAN_OR_INDEPENDENT',
+    is_currently_salaried: Boolean(document.getElementById('chk_is_salaried')?.checked),
+    monthly_salary_inr: Number(document.getElementById('inp_monthly_salary_inr')?.value || 0),
     housing: document.getElementById('inp_housing')?.value || 'PBSA'
   };
   window._pendingFormSnapshot = typeof captureFormSnapshot === 'function' ? captureFormSnapshot() : null;
@@ -7004,6 +7279,15 @@ async function executeConsultation(data) {
         score_sub_speaking: data.exam_status === 'NOT_ATTEMPTED' ? null : data.ielts
       }
     ];
+    const entType = document.getElementById('inp_entrance_exam_type')?.value || '';
+    const entScore = Number(document.getElementById('inp_entrance_exam_score')?.value || 0);
+    if (entType && entScore > 0) {
+      examsPayload.push({
+        exam_type: normalizeExamNameClient(entType) || entType,
+        status: "COMPLETED",
+        overall_score: entScore
+      });
+    }
     if (data.aptitude_type && data.aptitude_type !== 'WAIVED' && data.gre > 0) {
       examsPayload.push({
         exam_type: normalizeExamNameClient(data.aptitude_type) || "GRE",
@@ -7059,6 +7343,10 @@ async function executeConsultation(data) {
         loan_required: data.loan_req === "YES",
         loan_eligibility_status: data.loan_req === "YES" ? "PRE_APPROVED" : "ELIGIBLE",
         has_property_collateral: data.collateral === "YES",
+        is_orphan_applicant: Boolean(data.is_orphan_applicant),
+        student_co_applicant_status: data.co_applicant_status || (data.is_orphan_applicant ? "NONE_ORPHAN_OR_INDEPENDENT" : "PARENTS_AVAILABLE"),
+        is_currently_salaried: Boolean(data.is_currently_salaried),
+        monthly_salary_inr: Number(data.monthly_salary_inr || 0),
         financial_sponsor: data.financial_sponsor || "PARENTS"
       },
       personal_preferences: {
@@ -7203,7 +7491,15 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
     const fullName = `${currentStudent.first_name} ${currentStudent.last_name}`;
     setTxt('res-name', fullName);
     setTxt('res-lead-id', currentStudent.crm_lead_id);
-    setTxt('res-avatar', `${currentStudent.first_name?.[0] || 'S'}${currentStudent.last_name?.[0] || 'P'}`);
+    const _initUg = Number(currentStudent.academics?.undergraduate_percentage || 75);
+    const _initPct = Math.min(97, Math.max(60, _initUg >= 85 ? 92 : (_initUg >= 75 ? 86 : (_initUg >= 65 ? 79 : 70))));
+    const _initRing = document.getElementById('res-readiness-ring-circle');
+    const _initPctEl = document.getElementById('res-readiness-ring-pct');
+    if (_initRing) {
+      _initRing.style.strokeDashoffset = String((163.36 * (1 - _initPct / 100)).toFixed(2));
+      _initRing.setAttribute('stroke', _initPct >= 75 ? '#246b5c' : '#FC7133');
+    }
+    if (_initPctEl) _initPctEl.innerText = `${_initPct}%`;
 
     const pBadge = document.getElementById('res-passport-badge');
     if (pBadge) {
@@ -7213,8 +7509,10 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
         VALID_5_10Y: '5–10 Yrs', VALID_2_4Y: '2–4 Yrs', VALID_1_2Y: '1–2 Yrs',
         VALID_6_12M: '6–12 Mos', UNDER_6M: '<6 Mos', MINOR_5Y_OR_18: 'Minor (<18)', NOT_SURE_VALID: 'Verify'
       };
+      const coApp = currentStudent.financials?.student_co_applicant_status || '';
+      const isIndep = Boolean(currentStudent.financials?.is_orphan_applicant) || coApp === 'NONE_ORPHAN_OR_INDEPENDENT' || coApp === 'ORPHAN';
       if (ps === 'NOT_AVAILABLE') {
-        pBadge.innerText = 'No Passport';
+        pBadge.innerText = isIndep ? 'Passport: Independent Adult / MEA Checklist' : 'Passport: Action Needed (Not Applied)';
         pBadge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/35';
         pBadge.classList.remove('hidden');
       } else if (ps === 'EXPIRED_RENEWING' || pv === 'UNDER_6M') {
@@ -7281,9 +7579,9 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
     const activeExams = exams.filter(e => (e.status || '').toUpperCase() !== 'NOT_ATTEMPTED' && e.overall_score != null);
     const engExams = activeExams.filter(e => ['IELTS', 'TOEFL', 'PTE', 'DUOLINGO', 'OET'].includes(normalizeExamNameClient(e.exam_type)));
     engExams.sort((a, b) => englishEquivalentBandClient(b.exam_type, b.overall_score) - englishEquivalentBandClient(a.exam_type, a.overall_score));
-    const ieltsExam = engExams[0] || exams[0];
-    const rawEngScore = ieltsExam ? (ieltsExam.overall_score || 0) : (initialData?.ielts || 0);
-    const ieltsScore = ieltsExam ? englishEquivalentBandClient(ieltsExam.exam_type, rawEngScore) : (initialData?.ielts || 0);
+    const ieltsExam = engExams[0] || null;
+    const rawEngScore = ieltsExam ? (ieltsExam.overall_score || 0) : 0;
+    const ieltsScore = ieltsExam ? englishEquivalentBandClient(ieltsExam.exam_type, rawEngScore) : 0;
 
     const qualLevel = detectQualificationLevel(acad.highest_qualification);
     const is10thStudent = qualLevel === 'CLASS_10';
@@ -7326,7 +7624,11 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
       const hasCol = (document.getElementById('inp_collateral')?.value === 'YES') || !!fin.has_property_collateral;
       const isLoanType = sof === 'Education Loan' || sof === 'Loan + Savings';
       const colStr = isLoanType ? (hasCol ? 'With Collateral' : 'Non-Collateral') : '';
-      const parts = [colStr, det].filter(Boolean);
+      const coStatusVal = fin.student_co_applicant_status || document.getElementById('inp_co_applicant_status')?.value || 'PARENTS_AVAILABLE';
+      const coLabel = (fin.is_orphan_applicant || coStatusVal === 'NONE_ORPHAN_OR_INDEPENDENT' || coStatusVal === 'ORPHAN')
+        ? 'Independent / No Co-Applicant'
+        : (coStatusVal === 'LEGAL_GUARDIAN_OR_SIBLING' ? 'Guardian / Sibling Co-Applicant' : '');
+      const parts = [coLabel || colStr, det].filter(Boolean);
       budgetCovEl.innerText = parts.length > 0 ? `${sof} (${parts.join(' • ')})` : sof;
     }
 
@@ -7339,7 +7641,7 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
         ugDetailEl.innerText = `${clearedBacklogs} Cleared • Attach All Attempt Transcripts`;
         ugDetailEl.className = 'text-[10px] text-[#9A6014] font-semibold mt-0.5 block';
       } else if (ugScore >= 65.0) {
-        ugDetailEl.innerText = 'Direct Entry Cutoff Met (0 Active)';
+        ugDetailEl.innerText = '0 Active Backlogs • Standard Cutoffs Met';
         ugDetailEl.className = 'text-[10px] text-[#246b5c] font-semibold mt-0.5 block';
       } else {
         ugDetailEl.innerText = 'Right-Fit Pathway / Direct Tier-2 Ready';
@@ -7351,7 +7653,7 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
     if (ieltsDetailEl) {
       const otherActive = activeExams.filter(ex => ex !== ieltsExam);
       const extraTag = otherActive.length > 0
-        ? ' • ' + otherActive.map(ex => `${ex.exam_type} ${ex.overall_score}${ex.score_sub_quant ? ' (Q:' + ex.score_sub_quant + ')' : ''} `).join(' • ')
+        ? ' • ' + otherActive.map(ex => `${ex.exam_type} ${ex.overall_score}${ex.score_sub_quant ? ' (Q:' + ex.score_sub_quant + ')' : ''}`).join(' • ')
         : '';
       if (ieltsExam && (ieltsExam.score_sub_reading != null || ieltsExam.score_sub_writing != null)) {
         const minSub = Math.min(
@@ -7360,12 +7662,14 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
           ieltsExam.score_sub_listening ?? rawEngScore,
           ieltsExam.score_sub_speaking ?? rawEngScore
         );
-        ieltsDetailEl.innerText = `Sub - Scores ≥ ${minSub} (R: ${ieltsExam.score_sub_reading ?? '-'
-          } W:${ieltsExam.score_sub_writing ?? '-'})${extraTag} `;
-      } else if (rawEngScore > 0) {
-        ieltsDetailEl.innerText = `${examLabel} Equiv. ~IELTS ${ieltsScore}${extraTag} `;
+        ieltsDetailEl.innerText = `Sub-Scores ≥ ${minSub} (R: ${ieltsExam.score_sub_reading ?? '-'} W:${ieltsExam.score_sub_writing ?? '-'})${extraTag}`;
+      } else if (ieltsExam && rawEngScore > 0) {
+        const isIelts = normalizeExamNameClient(examLabel) === 'IELTS';
+        ieltsDetailEl.innerText = (isIelts ? `Overall ${rawEngScore} Band` : `${examLabel} ${rawEngScore} (Equiv. ~IELTS ${ieltsScore})`) + extraTag;
+      } else if (otherActive.length > 0) {
+        ieltsDetailEl.innerText = `${otherActive.map(ex => `${ex.exam_type} ${ex.overall_score}`).join(' • ')} on file • English Test Not Taken`;
       } else {
-        ieltsDetailEl.innerText = extraTag ? extraTag.slice(3) : 'English Test Pending';
+        ieltsDetailEl.innerText = 'English Test Not Taken';
       }
     }
 
@@ -7569,7 +7873,9 @@ function renderAssessment(data) {
 
   const sCount = Array.isArray(swot.strengths) ? swot.strengths.length : 0;
   const wCount = Array.isArray(swot.weaknesses) ? swot.weaknesses.filter(x => !/no specific weaknesses/i.test(String(x))).length : 0;
-  const swotPct = Math.min(95, Math.max(45, 72 + (sCount * 5) - (wCount * 8)));
+  const ugForReady = Number(currentStudent?.academics?.undergraduate_percentage || 70);
+  const baseReady = ugForReady >= 85 ? 88 : (ugForReady >= 75 ? 82 : (ugForReady >= 65 ? 75 : 65));
+  const swotPct = Math.min(97, Math.max(55, baseReady + (sCount * 2) - (wCount * 4)));
   const swotRing = document.getElementById('swot-ring-circle');
   const swotRingPct = document.getElementById('swot-ring-pct');
   if (swotRing) {
@@ -7578,6 +7884,13 @@ function renderAssessment(data) {
     swotRing.setAttribute('stroke', swotPct >= 75 ? '#246b5c' : '#FC7133');
   }
   if (swotRingPct) swotRingPct.innerText = `${swotPct}%`;
+  const hdrRing = document.getElementById('res-readiness-ring-circle');
+  const hdrRingPct = document.getElementById('res-readiness-ring-pct');
+  if (hdrRing) {
+    hdrRing.style.strokeDashoffset = String((163.36 * (1 - swotPct / 100)).toFixed(2));
+    hdrRing.setAttribute('stroke', swotPct >= 75 ? '#246b5c' : '#FC7133');
+  }
+  if (hdrRingPct) hdrRingPct.innerText = `${swotPct}%`;
 
   // Prioritized Next Steps (Visual Timeline)
   if (data.prioritized_next_steps && data.prioritized_next_steps.length > 0) {
@@ -8296,14 +8609,11 @@ function openCollegeDetailModal(recId, e) {
   const cat = r._calculatedCat || r.calculatedCat || r.category || 'MODERATE';
   if (cat === 'SAFE') {
     tierBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 shadow-2xs';
-    tierBadge.innerText = 'Easy Entry';
+    tierBadge.innerText = 'Safe';
   } else if (cat === 'MODERATE') {
     tierBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60 shadow-2xs';
-    tierBadge.innerText = 'Good Fit';
-  } else if (cat === 'REACH' || cat === 'COMPETITIVE') {
-    tierBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60 shadow-2xs';
-    tierBadge.innerText = 'Reach';
-  } else if (cat === 'AMBITIOUS') {
+    tierBadge.innerText = 'Moderate';
+  } else if (cat === 'AMBITIOUS' || cat === 'REACH' || cat === 'COMPETITIVE') {
     tierBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#f5f3ff] text-[#4c1d95] border border-[#c4b5fd]/70 shadow-2xs';
     tierBadge.innerText = 'Ambitious';
   } else {
@@ -8315,6 +8625,12 @@ function openCollegeDetailModal(recId, e) {
   const minUg = r.min_ug_percentage || 65.0;
   const userUG = simulated.ug_pct || 75.0;
   document.getElementById('mcd-req-ug').innerText = `≥${minUg.toFixed(1)}% `;
+  const ugTierNote = document.getElementById('mcd-ug-tier-note');
+  if (ugTierNote) {
+    ugTierNote.innerText = minUg >= 70
+      ? 'First Class Honours equivalent standard.'
+      : (minUg >= 60 ? "Bachelor's Credit / 2:1 equivalent standard." : "Bachelor's Pass / Pathway standard.");
+  }
   const ugStatus = document.getElementById('mcd-ug-status');
   if (userUG >= minUg) {
     ugStatus.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]';
@@ -8345,14 +8661,16 @@ function openCollegeDetailModal(recId, e) {
     document.getElementById('mcd-gre-note').innerText = `${r.country} Taught Postgraduate exemptions apply.`;
   }
 
-  document.getElementById('mcd-req-backlogs').innerHTML = `Max Backlogs: <strong>≤${r.max_backlogs_allowed || 10} History (0 Active)</strong>`;
+  document.getElementById('mcd-req-backlogs').innerHTML = r.max_backlogs_allowed != null
+    ? `Max Backlogs: <strong>≤${r.max_backlogs_allowed} History (0 Active)</strong>`
+    : `Max Backlogs: <strong>Case-by-case (Check Admissions)</strong>`;
   const userActiveBacklogs = simulated.backlogs != null ? simulated.backlogs : (currentStudent?.academics?.active_backlogs || 0);
   const backlogs = simulated.total_backlogs != null ? simulated.total_backlogs : (currentStudent?.academics?.total_backlogs_history || userActiveBacklogs);
   const bStatus = document.getElementById('mcd-backlog-status');
   if (userActiveBacklogs > 0) {
     bStatus.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133]';
     bStatus.innerText = `${userActiveBacklogs} Active Backlog(Must Clear) ⚠`;
-  } else if (backlogs <= (r.max_backlogs_allowed || 10)) {
+  } else if (r.max_backlogs_allowed == null || backlogs <= r.max_backlogs_allowed) {
     bStatus.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]';
     bStatus.innerText = `${backlogs} Backlogs ✓`;
   } else {
@@ -8361,28 +8679,41 @@ function openCollegeDetailModal(recId, e) {
   }
   document.getElementById('mcd-exp-note').innerText = (r.work_experience_min_months || 0) > 0 ? `Requires min ${r.work_experience_min_months} months relevant industry experience.` : 'Fresher eligible • Relevant internships recognized.';
 
-  document.getElementById('mcd-rationale-text').innerText = r.eligibility_explanation || 'Candidate profile satisfies admissions cutoff thresholds with strong alignment to departmental intake standards.';
+
 
   // 2. Financial Architecture & Living Costs (Zero fabricated fallbacks)
   const curr = r.currency || r.tuition_fee_currency || 'GBP';
   const rCountryLow = (r.country || '').toLowerCase();
   const isUnverifiedModalFee = r.confidence_level === 'UNVERIFIED_FEE_CHECK_OFFICIAL' || ((r.annual_tuition_fee_inr || 0) <= 0 && rCountryLow !== 'germany');
-  const feeINR = Number(r.annual_tuition_fee_inr ?? 0);
   const feeLocal = Number(r.annual_tuition_fee_local ?? r.annual_tuition_fee ?? 0);
-  const livingINR = Number(r.estimated_living_cost_inr ?? 1200000);
   const livingLocal = Number(r.estimated_living_cost_local ?? 12000);
   const depositLocal = Number(r.initial_deposit_required ?? 0);
-  const fxRatio = feeLocal > 0 ? (feeINR / feeLocal) : (r.live_exchange_rate || (liveFxRates.rates_to_inr && liveFxRates.rates_to_inr[curr]) || (curr === 'USD' ? 93.0 : curr === 'GBP' ? 121.3 : curr === 'EUR' ? 101.57 : 1.0));
-  const depositINR = depositLocal * fxRatio;
+  const liveRate = Number(r.live_exchange_rate || (liveFxRates.rates_to_inr && liveFxRates.rates_to_inr[curr]) || 0);
+  const feeINR = (liveRate > 0 && feeLocal > 0) ? Math.round(feeLocal * liveRate) : Number(r.annual_tuition_fee_inr ?? 0);
+  const livingINR = (liveRate > 0 && livingLocal > 0) ? Math.round(livingLocal * liveRate) : Number(r.estimated_living_cost_inr ?? 1200000);
+  const depositINR = (liveRate > 0 && depositLocal > 0) ? Math.round(depositLocal * liveRate) : 0;
   const totalINR = feeINR + livingINR;
   const totalLocal = feeLocal + livingLocal;
+
+  const isConvModal = (r.course_name || '').toLowerCase().includes('conversion') || ((r.course_name || '').toLowerCase().includes('artificial intelligence and computer science') && !(r.course_name || '').toLowerCase().includes('machine learning'));
+  const convNotice = isConvModal ? 'Note: Conversion MSc designed for Non-Computing Degrees Only. ' : '';
+  const isTunerLive = typeof simulated === 'object' && (
+    (simulated.ug_pct != null && simulated.ug_pct !== simulated.baseline_ug) ||
+    (simulated.ielts != null && simulated.ielts !== simulated.baseline_ielts) ||
+    (simulated.budget != null && simulated.budget !== simulated.baseline_budget) ||
+    (simulated.backlogs != null && simulated.backlogs !== simulated.baseline_backlogs)
+  );
+  const blTxt = r.max_backlogs_allowed != null ? `≤${r.max_backlogs_allowed}` : 'Case-by-case';
+  const liveRat = `Academic: ${userUG.toFixed(1)}% vs required ≥${minUg.toFixed(1)}% | Backlogs: ${backlogs} cleared (Limit: ${blTxt}) | English: ${userIelts} vs required ${minIelts} | Year-1 Cost: ${formatINR(totalINR)} vs Budget ${formatINR(simulated.budget || 2500000)}.`;
+  document.getElementById('mcd-rationale-text').innerText = convNotice + (isTunerLive ? liveRat : (r.eligibility_explanation || liveRat));
 
   document.getElementById('mcd-fin-tuition').innerText = isUnverifiedModalFee ? 'Verify Official Site' : formatINR(feeINR);
   document.getElementById('mcd-fin-tuition-local').innerText = isUnverifiedModalFee ? 'Fee not in CSV' : (feeLocal === 0 && rCountryLow === 'germany' ? '€0 (Public Tuition)' : formatForeign(feeLocal, curr));
   document.getElementById('mcd-fin-living').innerText = formatINR(livingINR);
   document.getElementById('mcd-fin-living-local').innerText = formatForeign(livingLocal, curr) + ' / yr';
-  document.getElementById('mcd-fin-deposit').innerText = depositLocal > 0 ? formatINR(depositINR) : 'As per Offer';
-  document.getElementById('mcd-fin-deposit-local').innerText = depositLocal > 0 ? (formatForeign(depositLocal, curr) + ' deposit') : 'Check university portal';
+  const isUkResearchExempt = (r.university_name || '').toLowerCase().includes('birmingham') && /by research|mphil|phd|mres/i.test(r.course_name || '');
+  document.getElementById('mcd-fin-deposit').innerText = depositLocal > 0 ? formatINR(depositINR) : (isUkResearchExempt ? '₹0 (Exempt)' : 'As per Offer');
+  document.getElementById('mcd-fin-deposit-local').innerText = depositLocal > 0 ? (formatForeign(depositLocal, curr) + ' deposit') : (isUkResearchExempt ? 'Exempt for MSc by Research / MPhil / PhD' : 'Check university portal');
   document.getElementById('mcd-fin-total').innerText = isUnverifiedModalFee ? (formatINR(livingINR) + ' (Living Only)') : formatINR(totalINR);
   document.getElementById('mcd-fin-total-local').innerText = isUnverifiedModalFee ? 'Tuition pending verification' : formatForeign(totalLocal, curr);
 
@@ -8393,17 +8724,16 @@ function openCollegeDetailModal(recId, e) {
   }
   const accMonthlyEl = document.getElementById('mcd-acc-monthly');
   if (accMonthlyEl) {
-    const monthlyLocalStr = r.annual_accommodation_fee_local
-      ? `${formatForeign(Math.round(r.annual_accommodation_fee_local / 12), curr)} / mo`
-      : '';
-    accMonthlyEl.innerText = (monthlyLocalStr && r.monthly_accommodation_inr)
-      ? `${monthlyLocalStr} (${r.monthly_accommodation_inr})`
-      : (r.monthly_accommodation_inr || monthlyLocalStr || `${formatForeign(Math.round(livingLocal / 12), curr)} / mo`);
+    const monthlyAccLocal = r.annual_accommodation_fee_local ? Math.round(r.annual_accommodation_fee_local / 12) : Math.round(livingLocal / 12);
+    const monthlyAccInr = liveRate > 0 ? Math.round(monthlyAccLocal * liveRate) : 0;
+    accMonthlyEl.innerText = monthlyAccInr > 0
+      ? `${formatForeign(monthlyAccLocal, curr)} / mo (₹${monthlyAccInr.toLocaleString('en-IN')})`
+      : `${formatForeign(monthlyAccLocal, curr)} / mo`;
   }
   const accAnnualEl = document.getElementById('mcd-acc-annual');
   if (accAnnualEl) {
     const estAccLocal = r.annual_accommodation_fee_local || Math.round(livingLocal * 0.65);
-    const estAccInr = r.annual_accommodation_fee_inr || Math.round(livingINR * 0.65);
+    const estAccInr = (liveRate > 0 && estAccLocal > 0) ? Math.round(estAccLocal * liveRate) : (r.annual_accommodation_fee_inr || Math.round(livingINR * 0.65));
     accAnnualEl.innerText = `${formatINR(estAccInr)} (${formatForeign(estAccLocal, curr)})`;
   }
 
@@ -8427,10 +8757,10 @@ function openCollegeDetailModal(recId, e) {
   }
 
   // Official Application Fee Grounded via Google
-  const appFeeDisplay = r.application_fee_display || '£0 (Partner Portal Waiver)';
-  const appFeeWaiver = r.application_fee_waiver || 'Direct Partner Portal Waiver';
-  const appFeeInr = r.application_fee_inr ? formatINR(r.application_fee_inr) : '₹0 (Free Submission)';
-  const appFeeSource = r.application_fee_source || 'Official Admissions Grounded via Google';
+  const appFeeDisplay = r.application_fee_display || 'Check Official Portal';
+  const appFeeWaiver = r.application_fee_waiver || 'Verify on official university admissions portal';
+  const appFeeInr = r.application_fee_inr ? formatINR(r.application_fee_inr) : '₹0 (If Waived / Free)';
+  const appFeeSource = r.application_fee_source || 'Verify via Official University Portal';
   const appFeeGoogleUrl = r.application_fee_google_url || `https://www.google.com/search?q=${encodeURIComponent(r.university_name + ' international graduate application fee')}`;
 
   const elFeeDisplay = document.getElementById('mcd-app-fee-display');
@@ -8446,16 +8776,37 @@ function openCollegeDetailModal(recId, e) {
 
   // 3. Visa & Deadlines
   document.getElementById('mcd-visa-route').innerText = r.post_study_work_visa || '2-Year Post-Study Work Permit';
+  const visaSubEl = document.getElementById('mcd-visa-subtext');
+  if (visaSubEl) {
+    const cLow = (r.country || '').toLowerCase();
+    const visaSubMap = {
+      'united arab emirates': 'UAE Post-Study Options: 60–120 day Job-Seeker Visa, 2-Yr Employer Work Visa, or 10-Yr UAE Golden Visa (subject to GPA/eligibility). Does not grant UK Graduate Route.',
+      'united kingdom': 'Full working rights across UK employers post graduation (2 years if applied by Dec 31, 2026; 18 months from Jan 1, 2027; 3 years for PhD).',
+      'germany': '18-month job-seeker permit to find skilled employment after graduation.',
+      'ireland': 'Stamp 1G post-study work permission for full-time employment in Ireland.',
+      'canada': 'Open post-graduation work permit for eligible full-time Canadian programs.',
+      'australia': 'Temporary Graduate Visa (Subclass 485) work rights; regional bonuses apply.',
+      'united states': 'OPT (12 months, or 36 months for STEM-designated degrees) with US employers.',
+    };
+    visaSubEl.innerText = visaSubMap[cLow] || 'Post-study work options subject to destination immigration rules.';
+  }
   document.getElementById('mcd-deadline-text').innerText = r.application_deadline ? `Fall 2027 Priority: ${r.application_deadline}` : 'Fall 2027: Rolling Admissions';
 
-  const courseGoogleUrl = `https://www.google.com/search?q=${encodeURIComponent(r.university_name + ' ' + r.course_name + ' international graduate admissions entry requirements tuition fees')}`;
-  const officialCourseUrl = r.source_url || r.official_website || courseGoogleUrl;
+  const isRealUniUrl = (u) => {
+    if (!u || typeof u !== 'string' || !u.startsWith('http')) return false;
+    const low = u.toLowerCase();
+    return !['learnoverseas.com', 'shiksha.com', 'edvoy.com', 'idp.com', 'yocket.com', 'leverageedu.com'].some(d => low.includes(d));
+  };
+  const courseGoogleUrl = `https://www.google.com/search?q=${encodeURIComponent(r.university_name + ' ' + r.course_name + ' official course page tuition fees')}`;
+  const uniPortalGoogleUrl = `https://www.google.com/search?q=${encodeURIComponent(r.university_name + ' official university website')}`;
+  const cleanCourseUrl = isRealUniUrl(r.source_url) ? r.source_url : (isRealUniUrl(r.official_website) ? r.official_website : courseGoogleUrl);
+  const cleanPortalUrl = isRealUniUrl(r.official_website) ? r.official_website : (isRealUniUrl(r.source_url) ? r.source_url : uniPortalGoogleUrl);
 
   const coursePageLink = document.getElementById('mcd-course-page-link');
-  if (coursePageLink) coursePageLink.href = officialCourseUrl;
+  if (coursePageLink) coursePageLink.href = cleanCourseUrl;
 
   const link = document.getElementById('mcd-official-link');
-  if (link) link.href = r.official_website || r.source_url || '#';
+  if (link) link.href = cleanPortalUrl;
 
   const googleCourseLink = document.getElementById('mcd-course-google-link');
   if (googleCourseLink) googleCourseLink.href = courseGoogleUrl;
@@ -8621,17 +8972,37 @@ function renderCards() {
     const minIelts = r.min_ielts_overall || 6.0;
     const maxBacklogsAllowed = r.max_backlogs_allowed != null ? r.max_backlogs_allowed : 10;
     const qsVal = r.qs_ranking;
-    const isAmbitiousUni = qsVal != null && qsVal <= 25;
-    const isSelectiveReachUni = !isAmbitiousUni && qsVal != null && qsVal <= 50;
+    const isAmbitiousUni = qsVal != null && qsVal <= 100;
+    const isMidTierRanked = !isAmbitiousUni && qsVal != null && qsVal <= 450;
 
     let cat = 'MODERATE';
     let chance = r.matching_score != null ? Math.round(r.matching_score) : 78;
 
     if (!isTunerModified && r.category && r.matching_score != null) {
       if (r.category === 'POTENTIALLY_ELIGIBLE') cat = 'BOOST';
-      else if (r.category === 'COMPETITIVE') cat = isAmbitiousUni ? 'AMBITIOUS' : 'REACH';
+      else if (r.category === 'REACH' || r.category === 'COMPETITIVE') cat = 'AMBITIOUS';
       else cat = r.category;
+      const margin = userUG - minUg;
+      const minWorkReq = Number(r.work_experience_min_months || 0);
       chance = Math.round(r.matching_score);
+      if (minWorkReq >= 24 && userWorkExp < 24) {
+        cat = 'BOOST';
+        chance = Math.min(chance, 48);
+      }
+      if (margin < 0) {
+        if (cat === 'SAFE' || cat === 'MODERATE') {
+          cat = (margin >= -2.5 && !isAmbitiousUni) ? 'AMBITIOUS' : 'BOOST';
+        }
+        chance = Math.min(chance, Math.max(38, Math.round(74 + margin * 4.5)));
+      } else if (cat === 'SAFE') {
+        chance = Math.min(98, Math.max(85, Math.round(85 + Math.min(13, margin * 0.65))));
+      } else if (cat === 'MODERATE') {
+        chance = Math.min(88, Math.max(74, Math.round(75 + Math.min(12, margin * 0.6))));
+      } else if (cat === 'AMBITIOUS') {
+        chance = Math.min(78, Math.max(60, Math.round(64 + Math.min(12, margin * 0.5))));
+      } else if (cat === 'BOOST') {
+        chance = Math.min(58, Math.max(35, chance));
+      }
     } else {
       const margin = userUG - minUg;
       const acadSub = margin >= 0 ? Math.min(98, 76 + margin * 1.1) : Math.max(15, 76 + margin * 6.5);
@@ -8648,19 +9019,24 @@ function renderCards() {
       } else if (userUG >= minUg && userIELTS >= minIelts) {
         if (isAmbitiousUni) {
           cat = 'AMBITIOUS';
-          chance = Math.min(chance, 74);
-        } else if (isSelectiveReachUni) {
-          cat = 'REACH';
-          chance = Math.min(chance, 79);
-        } else if (margin >= 5.0 && chance >= 82) {
+          chance = Math.min(chance, 78);
+        } else if (isMidTierRanked) {
+          if (margin >= 5.0 && chance >= 76) {
+            cat = 'MODERATE';
+            chance = Math.min(chance, 89);
+          } else {
+            cat = 'AMBITIOUS';
+            chance = Math.min(chance, 79);
+          }
+        } else if (margin >= 12.0 && chance >= 85) {
           cat = 'SAFE';
-        } else if (chance >= 68) {
+        } else if (margin >= 0 && chance >= 68) {
           cat = 'MODERATE';
         } else {
-          cat = 'REACH';
+          cat = 'AMBITIOUS';
         }
       } else if (!isAmbitiousUni && userUG >= minUg - 2.5 && userIELTS >= minIelts - 0.5) {
-        cat = 'REACH';
+        cat = 'AMBITIOUS';
         chance = Math.min(chance, 64);
       } else {
         cat = 'BOOST';
@@ -8701,10 +9077,33 @@ function renderCards() {
   document.getElementById('count-all').innerText = deduplicated.length;
   document.getElementById('count-safe').innerText = dSafe;
   document.getElementById('count-mod').innerText = dMod;
-  document.getElementById('count-reach').innerText = dReach;
+  const cReachEl = document.getElementById('count-reach');
+  if (cReachEl) cReachEl.innerText = dReach;
   const cAmbEl = document.getElementById('count-ambitious');
   if (cAmbEl) cAmbEl.innerText = dAmbitious;
   document.getElementById('count-boost').innerText = dBoost;
+
+  // Update Country Pill Counts
+  const countryIdMap = {
+    'United Kingdom': 'uk',
+    'Germany': 'de',
+    'Ireland': 'ie',
+    'Canada': 'ca',
+    'United States': 'us',
+    'Australia': 'au'
+  };
+  const countryCounts = { uk: 0, de: 0, ie: 0, ca: 0, us: 0, au: 0 };
+  deduplicated.forEach(r => {
+    const cName = r.country || (r.university && r.university.country) || '';
+    const code = countryIdMap[cName];
+    if (code) countryCounts[code]++;
+  });
+  const allCountryCountEl = document.getElementById('country-count-All');
+  if (allCountryCountEl) allCountryCountEl.innerText = deduplicated.length;
+  Object.entries(countryCounts).forEach(([code, cnt]) => {
+    const el = document.getElementById('country-count-' + code);
+    if (el) el.innerText = cnt;
+  });
   const aiSuffix = window._hasAiAssessment
     ? (window._lastAiBadgeLabel && window._lastAiBadgeLabel.includes('AI Analyzed') ? ' • AI Analyzed' : ' • Verified')
     : ' Found';
@@ -8729,9 +9128,9 @@ function renderCards() {
   }
   if (metricConfDetail) {
     if (userBacklogs > 0) {
-      metricConfDetail.innerText = `0 Safe • 0 Target Programs (${userBacklogs} Active Backlog Pending Clearance)`;
+      metricConfDetail.innerText = `0 Safe • 0 Moderate (${userBacklogs} Active Backlog Pending Clearance)`;
     } else {
-      metricConfDetail.innerText = `${dSafe} Safe • ${dMod} Target Programs`;
+      metricConfDetail.innerText = `${dSafe} Safe • ${dMod} Moderate`;
     }
   }
 
@@ -8775,11 +9174,11 @@ function renderCards() {
       const sampleGap = String((deduplicated[0]?.missing_requirements && deduplicated[0].missing_requirements[0]) || '').toLowerCase();
       stepBannerTitle.innerText = `Why all ${deduplicated.length} universities show "Needs 1 Step"`;
       if (userBacklogs > 0) {
-        stepBannerText.innerText = `Your marks already fit, and these colleges are waiting on 1 step: clear your ${userBacklogs} pending failed subject(s). Try setting Pending Subjects to 0 in "Test With Score / Budget" to preview your unlocked Easy Entry / Good Fit list.`;
+        stepBannerText.innerText = `Your marks already fit, and these colleges are waiting on 1 step: clear your ${userBacklogs} pending failed subject(s). Try setting Pending Subjects to 0 in "Test With Score / Budget" to preview your unlocked Safe / Moderate list.`;
       } else if (sampleGap.includes('budget') || sampleGap.includes('shortfall') || sampleGap.includes('loan')) {
         stepBannerText.innerText = 'Your academic marks match these colleges, and they only need higher budget or an education loan. Open "Test With Score / Budget" to test adding a loan or raising your budget.';
       } else {
-        stepBannerText.innerText = 'Your college marks already qualify! Every college shows "Needs 1 Step" only because an English test score (IELTS, PTE, TOEFL, or Duolingo) has not been entered yet. Click "Test With Score / Budget" (or update Step 4) to add a test score like IELTS 6.5 and unlock Easy Entry / Good Fit offers.';
+        stepBannerText.innerText = 'Your college marks already qualify! Every college shows "Needs 1 Step" only because an English test score (IELTS, PTE, TOEFL, or Duolingo) has not been entered yet. Click "Test With Score / Budget" (or update Step 4) to add a test score like IELTS 6.5 and unlock Safe / Moderate offers.';
       }
       stepBanner.classList.remove('hidden');
     } else {
@@ -8811,6 +9210,20 @@ function renderCards() {
   });
   if (activeRankingFilter === 'BEST_FIRST') {
     filtered.sort((a, b) => (getRankNum(a) - getRankNum(b)) || ((b.chance || 0) - (a.chance || 0)));
+  } else {
+    // For strong profiles (>=85%), prioritize Top-100 QS universities first so 98% students do not see unranked colleges ahead of top unis
+    filtered.sort((a, b) => {
+      if (userUG >= 85.0) {
+        const aTop = getRankNum(a) <= 100 ? 0 : 1;
+        const bTop = getRankNum(b) <= 100 ? 0 : 1;
+        if (aTop !== bTop) return aTop - bTop;
+      }
+      const catOrder = { 'SAFE': 1, 'MODERATE': 2, 'AMBITIOUS': 3, 'REACH': 3, 'COMPETITIVE': 3, 'BOOST': 4 };
+      const catDiff = (catOrder[a.calculatedCat] || 99) - (catOrder[b.calculatedCat] || 99);
+      if (catDiff !== 0) return catDiff;
+      if ((b.chance || 0) !== (a.chance || 0)) return (b.chance || 0) - (a.chance || 0);
+      return getRankNum(a) - getRankNum(b);
+    });
   }
 
   if (filtered.length === 0) {
@@ -8828,16 +9241,6 @@ function renderCards() {
     return;
   }
 
-  // Sort filtered universities strictly by AI match criteria:
-  // Category priority (SAFE -> MODERATE -> REACH -> AMBITIOUS -> BOOST), then fit chance % descending, then QS ranking ascending.
-  filtered.sort((a, b) => {
-    const catOrder = { 'SAFE': 1, 'MODERATE': 2, 'REACH': 3, 'COMPETITIVE': 3, 'AMBITIOUS': 4, 'BOOST': 5 };
-    const catDiff = (catOrder[a.calculatedCat] || 99) - (catOrder[b.calculatedCat] || 99);
-    if (catDiff !== 0) return catDiff;
-    if ((b.chance || 0) !== (a.chance || 0)) return (b.chance || 0) - (a.chance || 0);
-    return (a.qs_ranking || 9999) - (b.qs_ranking || 9999);
-  });
-
   // Strict Top 5 Initial View: Show only the top 5 universities at the start.
   const INITIAL_TOP_COUNT = 5;
   const itemsToRender = showAllUniversities ? filtered : filtered.slice(0, INITIAL_TOP_COUNT);
@@ -8845,17 +9248,15 @@ function renderCards() {
   itemsToRender.forEach(r => {
     const isSafe = r.calculatedCat === 'SAFE';
     const isMod = r.calculatedCat === 'MODERATE';
-    const isReach = r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE';
-    const isAmbitious = r.calculatedCat === 'AMBITIOUS';
+    const isAmbitious = r.calculatedCat === 'AMBITIOUS' || r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE';
     const isBoost = r.calculatedCat === 'BOOST';
 
     const tierBadgeClass = isSafe ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40' :
       isMod ? 'bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60' :
-        isReach ? 'bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60' :
-          isAmbitious ? 'bg-[#f5f3ff] text-[#4c1d95] border border-[#c4b5fd]/70' :
-            'bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/40';
+        isAmbitious ? 'bg-[#f5f3ff] text-[#4c1d95] border border-[#c4b5fd]/70' :
+          'bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/40';
 
-    const tierLabel = isSafe ? 'Easy Entry' : isMod ? 'Good Fit' : isReach ? 'Reach' : isAmbitious ? 'Ambitious' : 'Needs 1 Step';
+    const tierLabel = isSafe ? 'Safe' : isMod ? 'Moderate' : isAmbitious ? 'Ambitious' : 'Needs 1 Step';
     const isShortlisted = shortlistedIds.has(r.id);
 
     // Clear, simple notes explaining what is missing
@@ -8900,17 +9301,18 @@ function renderCards() {
       if (firstImp && firstImp.gap_description) reasonItems.push(firstImp.gap_description);
       else if (r.eligibility_explanation) reasonItems.push(r.eligibility_explanation);
       else reasonItems.push('Check full entry rules in Details');
-    } else if (isReach && reasonItems.length === 0 && isSelectiveReachUni) {
-      reasonItems.push('Top-50 university (good SOP and letters needed)');
+    } else if (isAmbitious && reasonItems.length === 0 && isSelectiveReachUni) {
+      reasonItems.push('Top-100 selective university (strong SOP and letters needed)');
     }
-    const reasonHtml = (isBoost || (isReach && reasonItems.length > 0))
-      ? `<div class="px-3 py-2 rounded-xl text-[11px] leading-snug ${isBoost ? 'bg-[#FFF2EB] border border-[#FC7133]/35 text-[#9a3b10]' : 'bg-[#fef9e8] border border-[#F9D440]/60 text-[#7a5e00]'}">
+    const reasonHtml = (isBoost || reasonItems.length > 0)
+      ? `<div class="px-3 py-2 rounded-xl text-[11px] leading-snug ${isBoost ? 'bg-[#FFF2EB] border border-[#FC7133]/35 text-[#9a3b10]' : 'bg-[#f5f3ff] border border-[#c4b5fd]/70 text-[#4c1d95]'}">
            <span class="font-bold">${isBoost ? 'Needed to apply:' : 'Note:'}</span> ${reasonItems.slice(0, 2).join(' • ')}
          </div>`
       : '';
 
     const dur = r.duration_months || 12;
-    const durationFormatted = `${Math.max(1, Math.round(dur / 12))} Year${dur > 12 ? 's' : ''}`;
+    const _durYrs = Math.max(1, Math.round(dur / 12));
+    const durationFormatted = `${_durYrs} Year${_durYrs > 1 ? 's' : ''}`;
     const rCountry = r.country || (r.university && r.university.country) || 'Global';
     const rRank = r.qs_ranking ? `Rank #${r.qs_ranking}` : 'Top Ranked';
     const localCurr = r.currency || r.tuition_fee_currency || 'GBP';
@@ -8968,9 +9370,10 @@ function renderCards() {
             <div class="space-y-1">
               <div class="flex items-start justify-between gap-3">
                 <h4 class="text-base font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${r.university_name}</h4>
-                <span class="lo-pop-badge text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#FAF6F2] group-hover:bg-[#FC7133] group-hover:text-white text-[#FC7133] border border-[#FC7133]/30 whitespace-nowrap shrink-0 flex items-center gap-1 transition">
+                <a href="${escapeHtml((() => { const u = r.source_url; const w = r.official_website; const ok = (x) => x && x.startsWith('http') && !['learnoverseas.com','shiksha.com','edvoy.com','idp.com'].some(d => x.toLowerCase().includes(d)); return ok(u) ? u : (ok(w) ? w : 'https://www.google.com/search?q=' + encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' official')); })())}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                  class="lo-pop-badge text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#FAF6F2] hover:bg-[#FC7133] hover:text-white text-[#FC7133] border border-[#FC7133]/30 whitespace-nowrap shrink-0 flex items-center gap-1 transition">
                   <span>View ↗</span>
-                </span>
+                </a>
               </div>
               <p class="text-xs sm:text-sm text-[#FC7133] font-bold leading-snug">${r.course_name}</p>
               <div class="text-xs text-stone-500 font-medium">${r.city || rCountry} • ${durationFormatted}</div>
@@ -8987,6 +9390,19 @@ function renderCards() {
                 <strong class="font-mono text-stone-900 font-bold text-sm sm:text-base block mt-0.5">${livingObj.formatted}</strong>
               </div>
             </div>
+            ${(() => {
+              const fullTotalInr = totalEstCoa * _durYrs;
+              const isMarriedUg = (currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' && (r.degree_level === 'UG' || r.degree_level === 'DIPLOMA') && (rCountry === 'Australia' || rCountry === 'Canada');
+              const extraFeeNote = rCountry === 'Australia'
+                ? ((currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' ? 'Excl. Couple OSHC (~A$3,500+/yr) & SSAF (~A$373/yr)' : 'Excl. OSHC (~A$700/yr) & SSAF (~A$373/yr)')
+                : (rCountry === 'Canada' ? 'Excl. Student/Health Insurance (~CA$1,200–1,500/yr)' : '');
+              if (_durYrs <= 1 && !extraFeeNote && !isMarriedUg) return '';
+              return `<div class="text-[10px] text-stone-500 font-medium space-y-1">
+                ${_durYrs > 1 ? `<div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-stone-50 border border-stone-200/80"><span>${_durYrs}-Yr Full Course Est.: <strong class="font-mono text-stone-800">${formatINR(fullTotalInr)}</strong></span>${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-bold">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
+                ${extraFeeNote ? `<div class="px-1 text-stone-500">${extraFeeNote}</div>` : ''}
+                ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] font-bold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
+              </div>`;
+            })()}
 
             <!-- Application Fee & Deadline Strip -->
             <div class="grid grid-cols-2 gap-2.5">
@@ -9000,13 +9416,54 @@ function renderCards() {
               </div>
             </div>
 
-            <!-- Simple 1-Line Cutoffs Summary -->
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#E5DCD4]/80 text-[11px] text-stone-600 font-medium flex-wrap">
-              <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
-              <span class="text-stone-300">•</span>
-              <span>IELTS <strong class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${r.min_ielts_overall || 6.5}</strong></span>
-              <span class="text-stone-300">•</span>
-              <span>Backlogs <strong class="text-stone-800">${r.max_backlogs_allowed != null ? r.max_backlogs_allowed + ' max' : '0 max'}</strong></span>
+            <!-- Mandatory Admission Gates / Fresher MBA Alternative Pill -->
+            ${(() => {
+              const stuWorkExp = Number(currentStudent?.academics?.work_experience_months || 0);
+              const minWorkM = Number(r.work_experience_min_months || 0);
+              const cLowName = (r.course_name || '').toLowerCase();
+              let mgmtTrack = r.management_track || '';
+              if (!mgmtTrack) {
+                if (cLowName.includes('engineering management') || cLowName.includes('technology management') || /\bmem\b/.test(cLowName)) mgmtTrack = 'MEM';
+                else if (/\bmba\b/.test(cLowName) || cLowName.includes('master of business administration')) mgmtTrack = minWorkM >= 24 ? 'Traditional MBA' : 'Direct-Entry MBA';
+                else if (cLowName.includes('master in management') || cLowName.includes('master of management') || cLowName.includes('msc management') || cLowName.includes('international management') || cLowName.includes('cems') || /\bmim\b/.test(cLowName)) mgmtTrack = 'MiM';
+              }
+              const mgmtPillMap = {
+                'Direct-Entry MBA': { label: 'Direct-Entry MBA (0 Yrs Exp)', cls: 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50' },
+                'MiM': { label: 'MiM • Early-Career Track', cls: 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50' },
+                'MEM': { label: 'MEM • Tech Management', cls: 'bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60' },
+                'Traditional MBA': { label: 'Traditional MBA (2+ Yrs Exp Req)', cls: 'bg-[#FFF2EB] text-[#c2410c] border border-[#FC7133]/40' },
+              };
+              const mgmtPill = mgmtPillMap[mgmtTrack] || null;
+              const baseBudgetInr = simulated.budget || 2500000;
+              const stretchDiffL = (userLoanReq && totalEstCoa > baseBudgetInr && totalEstCoa <= liveBudgetCap)
+                ? ((totalEstCoa - baseBudgetInr) / 100000).toFixed(1)
+                : null;
+              const isConversionCourse = cLowName.includes('conversion') || (cLowName.includes('artificial intelligence and computer science') && !cLowName.includes('machine learning'));
+              if (!(minWorkM > 0 || r.accepts_any_background === false || mgmtPill || stretchDiffL || isConversionCourse)) return '';
+              return `<div class="flex flex-wrap items-center gap-1.5">
+                ${isConversionCourse ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/70">Conversion MSc — Non-Computing Degrees Only</span>` : ''}
+                ${stretchDiffL ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50">Loan Covered (+₹${stretchDiffL}L via Collateral)</span>` : ''}
+                ${mgmtPill ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${mgmtPill.cls}">${mgmtPill.label}</span>` : ''}
+                ${minWorkM > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#c2410c] border border-[#FC7133]/40">${Math.round(minWorkM / 12) >= 1 ? Math.round(minWorkM / 12) + '+ Yrs' : minWorkM + ' Mo'} Work Exp Req</span>` : ''}
+                ${r.accepts_any_background === false ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-300">Related Degree Req</span>` : ''}
+              </div>`;
+            })()}
+
+            <!-- Multi-Exam Cutoffs Summary -->
+            <div class="space-y-1.5 pt-2 border-t border-[#E5DCD4]/80 text-[11px] text-stone-600 font-medium">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
+                <span class="text-stone-300">•</span>
+                <span>Backlogs <strong class="text-stone-800">${(r.max_backlogs_allowed != null && r.max_backlogs_allowed !== 10) ? r.max_backlogs_allowed + ' max' : 'Confirm w/ Admissions'}</strong></span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap text-[10.5px]">
+                <span>IELTS <strong class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${r.min_ielts_overall || 6.5}</strong></span>
+                <span class="text-stone-300">•</span>
+                <span>PTE <strong class="text-stone-800">${r.min_pte_overall || 59.5}</strong></span>
+                <span class="text-stone-300">•</span>
+                <span>TOEFL <strong class="text-stone-800">${(r.min_toefl_overall && r.min_toefl_overall <= 6) ? ('100 (Band ' + r.min_toefl_overall + ')') : (r.min_toefl_overall || 90)}</strong></span>
+                ${(r.accepts_det === true && r.min_duolingo_overall != null) ? `<span class="text-stone-300">•</span><span>DET <strong class="text-stone-800">${r.min_duolingo_overall}</strong></span>` : ''}
+              </div>
             </div>
             ${reasonHtml}
           </div>
@@ -9111,7 +9568,8 @@ function renderRemediationCards() {
             weeks: `~${imp.estimated_time_weeks || 6} Weeks`,
             req: formatRemediationRequirement(imp.parameter_name, imp.required_value),
             standing: formatRemediationStanding(imp.current_value),
-            action: imp.recommended_action
+            action: imp.recommended_action,
+            outcome: imp.expected_outcome || `Unlocks direct admission eligibility for ${r.university_name}.`
           });
         });
       }
@@ -9156,8 +9614,13 @@ function renderRemediationCards() {
           <div class="text-xs space-y-1.5 text-stone-700 bg-[#FAF6F2] p-3 rounded-xl border border-[#E5DCD4]">
             <div><span class="text-stone-500">Needed:</span> <strong class="text-stone-900">${escapeHtml(item.req)}</strong></div>
             <div><span class="text-stone-500">Current:</span> <strong class="text-[#FC7133]">${escapeHtml(item.standing)}</strong></div>
-            <div><span class="text-stone-500">Next Step:</span> ${escapeHtml(item.action)}</div>
+            <div><span class="text-stone-500">What to Do:</span> ${escapeHtml(item.action)}</div>
+            <div><span class="text-stone-500">Unlocks:</span> <strong class="text-[#246b5c]">${escapeHtml(item.outcome || 'Direct admission eligibility')}</strong></div>
           </div>
+          <button type="button" onclick="toggleTunerDrawer(true)"
+            class="w-full py-2 rounded-xl border border-[#FC7133]/40 bg-[#FFF2EB]/60 hover:bg-[#FC7133] hover:text-white text-[#FC7133] text-[11px] font-bold transition cursor-pointer">
+            Preview Target Score in What-If Tuner →
+          </button>
         `;
     grid.appendChild(card);
   });
@@ -10096,10 +10559,11 @@ function setTierFilter(tier) {
   document.querySelectorAll('.tier-pill').forEach(b => b.classList.remove('active'));
   const idMap = {
     'ALL': 'filter-all', 'SAFE': 'filter-safe', 'MODERATE': 'filter-mod',
-    'REACH': 'filter-reach', 'COMPETITIVE': 'filter-reach',
+    'REACH': 'filter-ambitious', 'COMPETITIVE': 'filter-ambitious',
     'AMBITIOUS': 'filter-ambitious', 'BOOST': 'filter-boost'
   };
-  if (idMap[tier]) document.getElementById(idMap[tier]).classList.add('active');
+  const filterEl = idMap[tier] ? document.getElementById(idMap[tier]) : null;
+  if (filterEl) filterEl.classList.add('active');
   renderCards();
 }
 
@@ -10291,7 +10755,7 @@ function openAiSettingsFromHeader() {
   testAiEngineConnection(false);
 }
 
-window.APP_CLIENT_VERSION = '2026-12-07-simple-ui-v83';
+window.APP_CLIENT_VERSION = '2026-12-07-simple-ui-v84';
 
 async function checkAiServerStatus(showToastNotice = false) {
   const pill = document.getElementById('ai-server-status-pill');
@@ -10302,9 +10766,9 @@ async function checkAiServerStatus(showToastNotice = false) {
     const res = await fetch('/api/v1/ai/status');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
-    if (data.frontend_version && data.frontend_version !== window.APP_CLIENT_VERSION && !window._aiAbortController) {
-      window.location.reload();
-      return;
+    if (data.frontend_version && data.frontend_version !== window.APP_CLIENT_VERSION && !window._versionMismatchNotified) {
+      window._versionMismatchNotified = true;
+      console.info('Client version mismatch:', window.APP_CLIENT_VERSION, 'vs server:', data.frontend_version);
     }
 
     if (data.status === 'online') {
@@ -10414,6 +10878,96 @@ async function testAiEngineConnection(showToastNotice = true) {
     }
   }
 }
+
+async function loadN8nSettings() {
+  try {
+    const res = await fetch('/api/v1/settings/n8n', { headers: getAuthHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    const cfg = data.n8n_workflow || {};
+    const modeEl = document.getElementById('n8n-sync-mode');
+    const urlEl = document.getElementById('n8n-webhook-url');
+    const limEl = document.getElementById('n8n-batch-limit');
+    const statEl = document.getElementById('n8n-sync-status');
+    if (modeEl) modeEl.value = cfg.mode || 'builtin';
+    if (urlEl) urlEl.value = cfg.webhook_url || '';
+    if (limEl) limEl.value = cfg.batch_limit || 5;
+    if (statEl) statEl.innerText = cfg.last_sync_summary || 'Ready (Built-in Mode)';
+  } catch (e) { console.warn('loadN8nSettings:', e); }
+}
+window.loadN8nSettings = loadN8nSettings;
+
+async function saveN8nSettings(silent = false) {
+  const mode = document.getElementById('n8n-sync-mode')?.value || 'builtin';
+  const url = (document.getElementById('n8n-webhook-url')?.value || '').trim();
+  const limit = parseInt(document.getElementById('n8n-batch-limit')?.value) || 5;
+  const secret = (document.getElementById('n8n-auth-secret')?.value || '').trim();
+  if (mode === 'webhook' && !url) {
+    if (!silent) showToast('Webhook URL Required', 'Enter your n8n webhook URL or use Built-in Runner.', 'error');
+    return false;
+  }
+  try {
+    const res = await fetch('/api/v1/settings/n8n', {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ enabled: true, mode, webhook_url: url, batch_limit: limit, auth_secret: secret })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Save failed');
+    if (!silent) showToast('Workflow Config Saved', `Saved (${mode === 'builtin' ? 'Built-in Runner' : 'External n8n'}).`, 'success');
+    return true;
+  } catch (err) {
+    if (!silent) showToast('Save Failed', err.message, 'error');
+    return false;
+  }
+}
+window.saveN8nSettings = saveN8nSettings;
+
+async function triggerN8nSync() {
+  const btn = document.getElementById('btn-trigger-n8n');
+  const statEl = document.getElementById('n8n-sync-status');
+  const resBox = document.getElementById('n8n-sync-results');
+  if (btn) { btn.disabled = true; btn.innerText = 'Fetching Official Pages...'; }
+  try {
+    await saveN8nSettings(true);
+    const res = await fetch('/api/v1/settings/n8n/trigger', {
+      method: 'POST',
+      headers: getAuthHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Sync failed');
+    if (statEl) statEl.innerText = data.message || `Processed ${data.dispatched} courses`;
+    if (resBox && Array.isArray(data.results)) {
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = data.results.length
+        ? data.results.map(r => `<div class='flex items-center justify-between gap-2 py-1 border-b border-[#E5DCD4]/60 last:border-0'><span class='font-bold text-stone-800 truncate'>${escapeHtml(r.university)} — ${escapeHtml(r.course)}</span><span class='font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E5DCD4] shrink-0'>${escapeHtml(r.status)}</span></div>`).join('')
+        : '<div class="text-stone-500">Dispatched to external n8n webhook.</div>';
+    }
+    showToast('Official Fee Sync Complete', data.message || 'Sync completed.', 'success');
+  } catch (err) {
+    showToast('Sync Error', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Run Official Fee Sync Now'; }
+  }
+}
+window.triggerN8nSync = triggerN8nSync;
+
+async function downloadN8nWorkflow() {
+  try {
+    const res = await fetch('/api/v1/settings/n8n/workflow-template', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Could not fetch workflow template');
+    const json = await res.json();
+    const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rightfit-n8n-fee-sync.json';
+    a.click();
+    showToast('Workflow Downloaded', 'Import rightfit-n8n-fee-sync.json into n8n.', 'success');
+  } catch (err) {
+    showToast('Download Failed', err.message, 'error');
+  }
+}
+window.downloadN8nWorkflow = downloadN8nWorkflow;
 
 async function loadAiSettings() {
   try {

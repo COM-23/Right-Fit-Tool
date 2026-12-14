@@ -133,6 +133,20 @@ async def get_student_recommendations(
             if s in r.course.course_name.lower() or s in r.course.university.name.lower() or s in (r.course.university.city or "").lower() or s in r.course.university.country.lower()
         ]
 
+    from app.models.student import Student
+    student_obj = (
+        await db.execute(
+            select(Student)
+            .options(
+                selectinload(Student.academics),
+                selectinload(Student.preferences),
+                selectinload(Student.financials),
+                selectinload(Student.examinations),
+            )
+            .where(Student.id == student_id)
+        )
+    ).scalars().first()
+
     # Deduplicate: Strictly 1 distinct best course per university (Zero Course Duplication)
     unique_records = []
     seen_unis = set()
@@ -144,7 +158,7 @@ async def get_student_recommendations(
     records = unique_records
 
     visa_map = {
-        "United Kingdom": "2-Year Graduate Route (Unsponsored Post-Study Work)",
+        "United Kingdom": "UK Graduate Route (2 Yrs until Dec 2026 / 18 Mos from Jan 2027)",
         "Germany": "18-Month Jobseeker Residence Permit (§20 AufenthG)",
         "United States": "3-Year STEM OPT Extension (F-1 Post-Graduation)",
         "Ireland": "2-Year Third Level Graduate Scheme (Stamp 1G)",
@@ -157,38 +171,39 @@ async def get_student_recommendations(
     for r in records:
         course = r.course
         uni = course.university
-        app_fee_info = ApplicationFeeService.get_fee_for_university(uni.name, uni.country, course.course_name)
+        app_fee_info = ApplicationFeeService.get_fee_for_university(
+            uni.name,
+            uni.country,
+            course.course_name,
+            db_fee=getattr(course, "application_fee_amount", None),
+            db_currency=getattr(course, "application_fee_currency", None),
+            db_waiver=bool(getattr(course, "app_fee_waiver_available", False)),
+        )
         acc_info = AccommodationService.get_live_accommodation_benchmark(
             country=uni.country,
             city=uni.city or "Central",
             university_name=uni.name
         )
 
-        uni_city = uni.city or ""
-        if uni.country == "United Kingdom":
-            est_living_inr = 1400000.0 if "London" in uni_city else 1150000.0
-            est_living_local = 12006.0 if "London" in uni_city else 9207.0
-        elif uni.country == "United States":
-            est_living_inr = 1450000.0
-            est_living_local = 17000.0
-        elif uni.country == "Germany":
-            est_living_inr = 1080000.0
-            est_living_local = 11904.0
-        elif uni.country == "Ireland":
-            est_living_inr = 1250000.0
-            est_living_local = 10000.0
-        elif uni.country == "Canada":
-            est_living_inr = 1300000.0
-            est_living_local = 20635.0
-        elif uni.country == "Australia":
-            est_living_inr = 1650000.0
-            est_living_local = 29710.0
-        elif uni.country == "United Arab Emirates":
-            est_living_inr = 950000.0
-            est_living_local = 38000.0
-        else:
-            est_living_inr = float(acc_info.get("total_living_annual_inr") or 1200000.0)
-            est_living_local = float(acc_info.get("total_living_annual_local") or 12000.0)
+        est_living_inr = float(acc_info.get("total_living_annual_inr") or 1200000.0)
+        est_living_local = float(acc_info.get("total_living_annual_local") or 12000.0)
+
+        clean_source_url = course.source_url if (course.source_url and "learnoverseas.com" not in course.source_url.lower()) else ""
+        clean_uni_site = uni.official_website if (uni.official_website and "learnoverseas.com" not in uni.official_website.lower()) else ""
+        if not clean_source_url:
+            clean_source_url = clean_uni_site
+        if not clean_uni_site and clean_source_url:
+            clean_uni_site = clean_source_url
+
+        from app.services.currency_service import CurrencyService
+        from app.services.eligibility_engine import EligibilityEngine
+        live_tuition_inr = (
+            CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
+            if (course.annual_tuition_fee and float(course.annual_tuition_fee) > 0 and course.tuition_fee_currency)
+            else course.annual_tuition_fee_inr
+        )
+        fresh_eval = EligibilityEngine.evaluate_course_match(student_obj, course, uni) if student_obj else {}
+        live_explanation = fresh_eval.get("eligibility_explanation") or r.eligibility_explanation
 
         response.append(RecommendationResponse(
             id=r.id,
@@ -199,7 +214,7 @@ async def get_student_recommendations(
             country=uni.country,
             city=uni.city,
             qs_ranking=uni.qs_ranking,
-            annual_tuition_fee_inr=course.annual_tuition_fee_inr,
+            annual_tuition_fee_inr=live_tuition_inr,
             annual_tuition_fee_local=course.annual_tuition_fee,
             currency=course.tuition_fee_currency,
             category=r.category,
@@ -207,7 +222,7 @@ async def get_student_recommendations(
             academic_match_status=r.academic_match_status,
             exam_match_status=r.exam_match_status,
             financial_match_status=r.financial_match_status,
-            eligibility_explanation=r.eligibility_explanation,
+            eligibility_explanation=live_explanation,
             improvements_needed=[
                 {
                     "parameter_name": imp.parameter_name,
@@ -224,7 +239,7 @@ async def get_student_recommendations(
             missing_requirements=r.missing_requirements or [],
             application_deadline=course.application_deadline_fall or course.application_deadline_spring or "Rolling Admissions",
             intake="FALL",
-            source_url=course.source_url,
+            source_url=clean_source_url,
             confidence_level=course.confidence_level,
             duration_months=course.duration_months or 12,
             estimated_living_cost_inr=est_living_inr,
@@ -240,14 +255,17 @@ async def get_student_recommendations(
             min_ielts_overall=course.min_ielts_overall or 6.5,
             min_ielts_subscore=course.min_ielts_subscore or 6.0,
             min_toefl_overall=course.min_toefl_overall or 90,
-            min_pte_overall=course.min_pte_overall or 65,
+            min_pte_overall=course.min_pte_overall or 59.5,
+            min_duolingo_overall=course.min_duolingo_overall if (course.accepts_det and (uni.country or "").strip().lower() != "australia") else None,
+            accepts_det=bool(course.accepts_det) and ((uni.country or "").strip().lower() != "australia" or course.confidence_level == "VERIFIED_OFFICIAL"),
+            accepts_any_background=course.accepts_any_background,
             gre_required=course.gre_required or False,
             min_gre_quant=course.min_gre_quant,
-            max_backlogs_allowed=course.max_backlogs_allowed if course.max_backlogs_allowed is not None else 10,
+            max_backlogs_allowed=course.max_backlogs_allowed,
             work_experience_min_months=course.work_experience_min_months or 0,
             accreditations=uni.accreditations or [],
             campus_setting=uni.campus_setting or "URBAN",
-            official_website=uni.official_website or "",
+            official_website=clean_uni_site,
             post_study_work_visa=visa_map.get(uni.country, "Post-Study Work Permit Available"),
             application_fee_local=app_fee_info["amount_local"],
             application_fee_inr=app_fee_info["amount_inr"],

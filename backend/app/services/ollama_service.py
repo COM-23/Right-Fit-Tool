@@ -222,7 +222,8 @@ class OllamaService:
         temperature: float = 0.15,
         max_tokens: int = 160,
         format_json: bool = False,
-        timeout: float = 35.0
+        timeout: float = 35.0,
+        num_ctx: int = 2048,
     ) -> Dict[str, Any]:
         health = await cls.check_health()
         if health.get("status") != "online":
@@ -238,7 +239,7 @@ class OllamaService:
             "options": {
                 "temperature": temperature,
                 "num_predict": max_tokens,
-                "num_ctx": 1024,
+                "num_ctx": num_ctx,
             },
         }
         if system:
@@ -356,23 +357,13 @@ class OllamaService:
         top_unis_str = "; ".join(top_unis) if top_unis else "Verified Right-Fit Universities"
         dest_countries = ", ".join(raw_countries) if raw_countries else top_country
 
-        est_living_inr = 1200000.0
-        tl = top_country.lower()
-        tu = top_uni_name.lower()
-        if "united kingdom" in tl or tl == "uk":
-            est_living_inr = 1400000.0 if ("london" in tu or "imperial" in tu or "ucl" in tu or "king's" in tu) else 1150000.0
-        elif "germany" in tl:
-            est_living_inr = 1080000.0
-        elif "united states" in tl or tl == "usa":
-            est_living_inr = 1450000.0
-        elif "australia" in tl:
-            est_living_inr = 1650000.0
-        elif "ireland" in tl:
-            est_living_inr = 1250000.0
-        elif "canada" in tl:
-            est_living_inr = 1300000.0
-        elif "emirates" in tl or "uae" in tl:
-            est_living_inr = 950000.0
+        from app.services.accommodation_service import AccommodationService
+        acc_bench = AccommodationService.get_live_accommodation_benchmark(
+            country=top_country,
+            city="London" if ("london" in top_uni_name.lower() or "imperial" in top_uni_name.lower() or "ucl" in top_uni_name.lower() or "king's" in top_uni_name.lower()) else "Central",
+            university_name=top_uni_name,
+        )
+        est_living_inr = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
 
         total_coa_inr = top_tuition_inr + est_living_inr
         shortfall_inr = max(0.0, total_coa_inr - budget_inr)
@@ -519,13 +510,24 @@ class OllamaService:
             }
 
         if pillar == "finances":
-            gap_msg = (
-                "covers Year-1 expenses cleanly."
-                if f["shortfall_inr"] <= 0
-                else f"leaves an estimated gap of ₹{f['shortfall_inr']:,.0f} to bridge via Loan Vidya education loan or scholarship."
-            )
+            budget_l = f["budget_inr"] / 100000.0
+            coa_l = f["total_coa_inr"] / 100000.0
+            tuition_l = f["top_tuition_inr"] / 100000.0
+            living_l = f["est_living_inr"] / 100000.0
+            if f["shortfall_inr"] <= 0:
+                surplus_l = max(0.0, (f["budget_inr"] - f["total_coa_inr"]) / 100000.0)
+                feas_msg = (
+                    f"Year-1 tuition (₹{tuition_l:.1f} Lakhs) + living (₹{living_l:.1f} Lakhs) at {f['top_uni_name']} "
+                    f"total ₹{coa_l:.1f} Lakhs, fully covered by the ₹{budget_l:.1f} Lakhs budget (₹{surplus_l:.1f} Lakhs buffer remaining)."
+                )
+            else:
+                short_l = f["shortfall_inr"] / 100000.0
+                feas_msg = (
+                    f"Year-1 tuition (₹{tuition_l:.1f} Lakhs) + living (₹{living_l:.1f} Lakhs) at {f['top_uni_name']} "
+                    f"total ₹{coa_l:.1f} Lakhs against a ₹{budget_l:.1f} Lakhs budget, leaving ₹{short_l:.1f} Lakhs to bridge via Loan Vidya or scholarship."
+                )
             return {
-                "feasibility_verdict": f"Estimated Year-1 cost at {f['top_uni_name']} is ₹{f['total_coa_inr']:,.0f} (Tuition ₹{f['top_tuition_inr']:,.0f} + Living ₹{f['est_living_inr']:,.0f}). Family budget of ₹{f['budget_inr']:,.0f} {gap_msg}",
+                "feasibility_verdict": feas_msg,
                 "loan_recommendation": (
                     "Eligible for Loan Vidya secured education loan options (~9.25% indicative) with property/FD collateral."
                     if f["has_collateral"]
@@ -593,11 +595,12 @@ class OllamaService:
         completed_list = f.get("completed_exam_names") or []
         completed_str = ", ".join(completed_list)
         eng_done = bool(any(x in completed_list for x in ("IELTS", "TOEFL", "PTE", "DUOLINGO"))) or ("Pending" not in f["ielts_str"] and "Not Taken" not in f["ielts_str"] and "[EXPIRED]" not in f["ielts_str"])
+        total_eligible = f["safe_cnt"] + f["mod_cnt"] + f.get("ambitious_cnt", 0) + f.get("boost_cnt", 0)
         facts = (
             f"Student: {student.first_name} {student.last_name}, Track: {track}, Qual: {f['qual_name']} ({f['qual_stream']}), "
             f"{f['pct_lbl']}: {f['pct']:.1f}%, {backlog_clause}"
-            f"{work_clause}, English & Tests: {f['ielts_str']}, Passport: {f.get('passport_str', 'Not Specified')}, Budget: INR {f['budget_inr']:,.0f}, "
-            f"Target: {f['target_course']} ({f['intake_str']}), Matches: {f['safe_cnt']} Safe, {f['mod_cnt']} Target, {f['reach_cnt']} Reach, {f.get('ambitious_cnt', 0)} Ambitious."
+            f"{work_clause}, English & Tests: {f['ielts_str']}, Passport: {f.get('passport_str', 'Not Specified')}, Budget: ₹{f['budget_inr']/100000.0:.1f} Lakhs, "
+            f"Target: {f['target_course']} ({f['intake_str']}), Matches: {f['safe_cnt']} Safe, {f['mod_cnt']} Moderate, {f.get('ambitious_cnt', 0)} Ambitious, {f.get('boost_cnt', 0)} Needs 1 Step (Total Eligible: {total_eligible})."
         )
         base_context_guard = "Current cycle is 2026-2027 full-time ON-CAMPUS study: NEVER mention COVID/pandemic/lockdowns and NEVER suggest Online/Distance degrees."
         exam_guard_str = f"Already completed valid exams ({completed_str}): NEVER advise preparing for, taking, or retaking them." if completed_str else ""
@@ -613,20 +616,26 @@ class OllamaService:
             if f["active_backlogs"] == 0:
                 guard_clauses.append("Active Backlogs is 0: NEVER claim student has active backlogs in weaknesses or risks.")
             if f["shortfall_inr"] <= 0:
-                guard_clauses.append("Family budget covers Year-1 cost (Shortfall INR 0): NEVER mention budget constraints or insufficient funds.")
+                guard_clauses.append("Family budget covers Year-1 cost (0 shortfall): NEVER mention budget constraints or insufficient funds.")
+            if total_eligible > 0:
+                guard_clauses.append(f"Student has {total_eligible} matched programs ({f['safe_cnt']} Safe, {f['mod_cnt']} Moderate, {f.get('ambitious_cnt', 0)} Ambitious, {f.get('boost_cnt', 0)} Needs 1 Step): NEVER claim 'no matches' or 'matches are not available'.")
             extra_rule = " ".join(guard_clauses)
             sys_p = f"Senior admissions counsellor. {rule} {extra_rule} Keys: overview (1 sentence), strengths (array of 3), weaknesses (array of 2), opportunities (array of 2), risks (array of 2), next_steps (array of 3)."
             usr_p = f"{facts}"
             return sys_p, usr_p, 240
         if pillar == "finances":
+            budget_l = f["budget_inr"] / 100000.0
+            coa_l = f["total_coa_inr"] / 100000.0
+            short_l = f["shortfall_inr"] / 100000.0
             sys_p = (
                 f"Education finance advisor exclusively partnered with Loan Vidya. {rule} "
                 f"ONLY reference university '{f['top_uni_name']}' ({f['top_country']}) and ONLY partner 'Loan Vidya' (NEVER invent other universities or banks like SBI/HDFC/Avanse/Prodigy). "
-                f"Keys: feasibility_verdict (1 sentence comparing Budget INR {f['budget_inr']:,.0f} vs Total Year-1 COA INR {f['total_coa_inr']:,.0f} for {f['top_uni_name']}), "
+                f"Use plain Indian Lakhs (e.g. ₹{budget_l:.1f} Lakhs) and NEVER say 'shortfall of INR 0'. "
+                f"Keys: feasibility_verdict (1 clear sentence comparing Budget ₹{budget_l:.1f} Lakhs vs Year-1 Cost ₹{coa_l:.1f} Lakhs for {f['top_uni_name']}), "
                 f"loan_recommendation (1 sentence mentioning Loan Vidya only), "
                 f"currency_risk (1 sentence referencing {f['top_country']} destination currency vs INR)."
             )
-            usr_p = f"{facts} Top affordable match {f['top_uni_name']} ({f['top_country']}): Total INR {f['total_coa_inr']:,.0f}, Shortfall INR {f['shortfall_inr']:,.0f}, Collateral: {f['has_collateral']}."
+            usr_p = f"{facts} Top affordable match {f['top_uni_name']} ({f['top_country']}): Total ₹{coa_l:.1f} Lakhs, Shortfall ₹{short_l:.1f} Lakhs, Collateral: {f['has_collateral']}."
             return sys_p, usr_p, 180
         eng_rule = (
             f"English test is ALREADY COMPLETED ({f['ielts_str']}): NEVER advise taking or preparing for {', '.join(completed_list) or 'IELTS'}. "

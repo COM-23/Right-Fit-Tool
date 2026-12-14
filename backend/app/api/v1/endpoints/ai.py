@@ -53,7 +53,7 @@ async def get_ai_status():
         _git_sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL).decode().strip()
     except Exception:
         _git_sha = "01fa82e"
-    health["frontend_version"] = "2026-12-07-simple-ui-v83"
+    health["frontend_version"] = "2026-12-07-simple-ui-v84"
     health["git_version"] = _git_sha
     return health
 

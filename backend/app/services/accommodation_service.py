@@ -14,15 +14,15 @@ class AccommodationService:
     DESTINATION_BENCHMARKS: Dict[str, Dict[str, Any]] = {
         "United Kingdom": {
             "currency": "GBP",
-            "base_monthly_rent_outer": 750.0,
-            "base_monthly_rent_london": 1150.0,
-            "monthly_range_inr": "₹62,300 – ₹1,80,700",
-            "annual_living_range_inr": "₹11,16,000 – ₹27,12,000",
+            "base_monthly_rent_outer": 552.25,
+            "base_monthly_rent_london": 827.50,
+            "monthly_range_inr": "₹1,07,600 – ₹1,40,500",
+            "annual_living_range_inr": "₹12,92,000 – ₹16,86,000",
             "housing_model": "University Halls & PBSA (Unite, iQ)",
-            "visa_housing_requirement": "UKVI Mandate: £1,334/mo for 9 months (~£12,006) for London; £1,023/mo for outside London.",
+            "visa_housing_requirement": "UKVI Mandate (eff. Nov 30, 2026): £14,130/yr London (£1,570/mo x 9); £10,827/yr Outside London (£1,203/mo x 9).",
             "utilities_monthly_local": 75.0,
-            "food_monthly_local": 200.0,
-            "transport_monthly_local": 100.0
+            "food_monthly_local": 195.0,
+            "transport_monthly_local": 80.0
         },
         "United States": {
             "currency": "USD",
@@ -38,10 +38,10 @@ class AccommodationService:
         },
         "Germany": {
             "currency": "EUR",
-            "base_monthly_rent_outer": 550.0,
-            "base_monthly_rent_metro": 750.0,
-            "monthly_range_inr": "₹40,000 – ₹90,000",
-            "annual_living_range_inr": "₹6,00,000 – ₹12,00,000",
+            "base_monthly_rent_outer": 677.0,
+            "base_monthly_rent_metro": 677.0,
+            "monthly_range_inr": "₹99,000",
+            "annual_living_range_inr": "₹11,90,000",
             "housing_model": "Studentenwerk Dorms & WG Shared Flats",
             "visa_housing_requirement": "German Visa Sperrkonto Requirement: €11,904/year in statutory blocked account.",
             "utilities_monthly_local": 80.0,
@@ -62,24 +62,24 @@ class AccommodationService:
         },
         "Canada": {
             "currency": "CAD",
-            "base_monthly_rent_outer": 850.0,
-            "base_monthly_rent_metro": 1250.0,
-            "monthly_range_inr": "₹50,000 – ₹1,20,000",
-            "annual_living_range_inr": "₹8,50,000 – ₹16,00,000",
+            "base_monthly_rent_outer": 1469.0,
+            "base_monthly_rent_metro": 1469.0,
+            "monthly_range_inr": "₹1,26,000",
+            "annual_living_range_inr": "₹15,12,000",
             "housing_model": "On-campus Residences & Off-campus Homestays",
-            "visa_housing_requirement": "IRCC Mandated Cost of Living: CA$20,635/year required for study permit issuance.",
+            "visa_housing_requirement": "IRCC Mandated Cost of Living (eff. Sept 1, 2026): CA$23,448/year required for study permit issuance.",
             "utilities_monthly_local": 85.0,
             "food_monthly_local": 300.0,
             "transport_monthly_local": 100.0
         },
         "Australia": {
             "currency": "AUD",
-            "base_monthly_rent_outer": 1050.0,
-            "base_monthly_rent_metro": 1400.0,
-            "monthly_range_inr": "₹60,000 – ₹1,40,000",
-            "annual_living_range_inr": "₹10,00,000 – ₹18,00,000",
+            "base_monthly_rent_outer": 1905.83,
+            "base_monthly_rent_metro": 1905.83,
+            "monthly_range_inr": "₹1,49,500",
+            "annual_living_range_inr": "₹17,95,000",
             "housing_model": "Residential Colleges & PBSA (Scape, Iglu)",
-            "visa_housing_requirement": "Australia Migration Living Cost: AU$29,710/year proof of funds requirement.",
+            "visa_housing_requirement": "Australia Migration Living Cost (DHA Subclass 500): AU$29,710/year proof of funds requirement.",
             "utilities_monthly_local": 100.0,
             "food_monthly_local": 350.0,
             "transport_monthly_local": 120.0
@@ -152,15 +152,40 @@ class AccommodationService:
             curr = verified_match["currency"]
             monthly_local = round(annual_local / 12.0, 2)
         else:
-            # Locality-adjusted rent
-            is_metro = any(m in city_str for m in [
-                "london", "dublin", "munich", "münchen", "frankfurt", "new york",
-                "boston", "san francisco", "toronto", "vancouver", "sydney", "melbourne", "dubai"
-            ])
-            if is_metro:
-                monthly_local = bench.get("base_monthly_rent_london") or bench.get("base_monthly_rent_metro") or bench.get("base_monthly_rent_dublin", 950.0)
-            else:
-                monthly_local = bench.get("base_monthly_rent_outer", 750.0)
+            # City/region-specific monthly rent tiers per country
+            tier1_cities = [
+                "london", "sydney", "melbourne", "new york", "manhattan", "brooklyn",
+                "boston", "cambridge", "san francisco", "berkeley", "palo alto", "stanford",
+                "san jose", "oakland", "los angeles", "toronto",
+                "vancouver", "munich", "münchen", "frankfurt", "dublin", "dubai"
+            ]
+            tier2_cities = [
+                "edinburgh", "manchester", "bristol", "oxford", "birmingham", "leeds",
+                "glasgow", "brisbane", "perth", "canberra", "ottawa", "montreal",
+                "calgary", "berlin", "hamburg", "stuttgart", "cork", "galway",
+                "chicago", "seattle", "austin", "atlanta", "san diego", "abu dhabi"
+            ]
+            is_t1 = any(m in city_str for m in tier1_cities)
+            is_t2 = (not is_t1) and any(m in city_str for m in tier2_cities)
+
+            city_rent_table = {
+                "United Kingdom": (827.50, 680.0, 552.25),
+                "United States": (1550.0, 1150.0, 900.0),
+                "Germany": (885.0, 775.0, 677.0),
+                "Ireland": (850.0, 660.0, 540.0),
+                "Canada": (1920.0, 1610.0, 1469.0),
+                "Australia": (2380.0, 2090.0, 1905.83),
+                "United Arab Emirates": (3350.0, 2850.0, 2400.0),
+            }
+            t1_r, t2_r, t3_r = city_rent_table.get(
+                clean_country,
+                (
+                    bench.get("base_monthly_rent_london") or bench.get("base_monthly_rent_metro") or 950.0,
+                    round((bench.get("base_monthly_rent_outer", 750.0) + 950.0) / 2.0, 2),
+                    bench.get("base_monthly_rent_outer", 750.0),
+                ),
+            )
+            monthly_local = t1_r if is_t1 else (t2_r if is_t2 else t3_r)
             annual_local = round(monthly_local * 12.0, 2)
 
         # Apply Live Real-Time Currency Conversion
@@ -174,6 +199,16 @@ class AccommodationService:
         trans_annual_local = bench.get("transport_monthly_local", 100.0) * 12.0
 
         total_living_annual_local = annual_local + food_annual_local + util_annual_local + trans_annual_local
+        visa_floors = {
+            "Australia": 29710.0,
+            "Canada": 23448.0,
+            "Germany": 11904.0,
+            "Ireland": 10000.0,
+            "United Kingdom": 14130.0 if "london" in city_str else 10827.0,
+        }
+        floor_local = visa_floors.get(clean_country)
+        if floor_local and total_living_annual_local < floor_local:
+            total_living_annual_local = floor_local
         total_living_annual_inr = round(total_living_annual_local * fx_rate, 2)
 
         return {
@@ -189,8 +224,8 @@ class AccommodationService:
             "annual_accommodation_inr": annual_inr,
             "total_living_annual_local": total_living_annual_local,
             "total_living_annual_inr": total_living_annual_inr,
-            "monthly_range_inr": bench["monthly_range_inr"],
-            "annual_living_range_inr": bench["annual_living_range_inr"],
+            "monthly_range_inr": f"₹{round(monthly_local * fx_rate):,.0f} / mo",
+            "annual_living_range_inr": f"₹{round(total_living_annual_inr):,.0f}",
             "housing_model": bench["housing_model"],
             "visa_housing_requirement": bench["visa_housing_requirement"],
             "is_live": True,

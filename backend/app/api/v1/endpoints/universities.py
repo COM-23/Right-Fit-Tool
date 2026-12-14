@@ -1,6 +1,7 @@
 from typing import List, Optional, Dict, Any
 import time
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, distinct
 from sqlalchemy.orm import selectinload
@@ -111,25 +112,32 @@ async def list_courses(
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db)
 ):
-    base_query = select(Course).join(University).options(selectinload(Course.university))
+    base_query = select(Course).join(University).options(selectinload(Course.university)).where(
+        (Course.intake_status.is_(None)) | (Course.intake_status != "CLOSED")
+    )
     if country and country.upper() not in ["ALL", "GLOBAL"]:
         base_query = base_query.where(func.lower(University.country) == country.lower())
     if degree_level and degree_level.upper() not in ["ALL", "ANY"]:
         dl = degree_level.upper().strip()
-        if dl == "FOUNDATION":
+        if dl in {"FOUNDATION", "DIPLOMA"}:
             base_query = base_query.where(
-                Course.course_name.ilike("%foundation%")
+                func.upper(Course.degree_level).in_(["DIPLOMA", "FOUNDATION"])
+                | Course.course_name.ilike("%foundation%")
                 | Course.course_name.ilike("%diploma%")
                 | Course.course_name.ilike("%pathway%")
             )
-        elif dl == "DOCTORATE":
+        elif dl in {"DOCTORATE", "PHD"}:
             base_query = base_query.where(
-                (func.upper(Course.degree_level) == "DOCTORATE")
+                func.upper(Course.degree_level).in_(["DOCTORATE", "PHD"])
                 | Course.course_name.ilike("%phd%")
                 | Course.course_name.ilike("%ph.d%")
                 | Course.course_name.ilike("%doctor of%")
                 | Course.course_name.ilike("%dphil%")
             )
+        elif dl in {"POSTGRADUATE", "PG"}:
+            base_query = base_query.where(func.upper(Course.degree_level).in_(["POSTGRADUATE", "PG"]))
+        elif dl in {"UNDERGRADUATE", "UG"}:
+            base_query = base_query.where(func.upper(Course.degree_level).in_(["UNDERGRADUATE", "UG", "DIPLOMA"]))
         else:
             base_query = base_query.where(func.upper(Course.degree_level) == dl)
 
@@ -140,6 +148,13 @@ async def list_courses(
         s_clean = " ".join(search.strip().split())
         s_low = s_clean.lower()
         alias_map = {
+            "master of science": ["msc", "m.sc", "master of science", "ms ", "m.s"],
+            "msc": ["msc", "m.sc", "master of science", "ms "],
+            "bachelor of science": ["bsc", "b.sc", "bachelor of science", "bs "],
+            "bsc": ["bsc", "b.sc", "bachelor of science"],
+            "master of arts": ["ma ", "m.a", "master of arts"],
+            "bachelor of arts": ["ba ", "b.a", "bachelor of arts"],
+            "master of business administration": ["mba", "master of business administration", "executive mba"],
             "bcom": ["bachelor of commerce", "commerce", "b.com", "bcom"],
             "b.com": ["bachelor of commerce", "commerce", "b.com", "bcom"],
             "bba": ["business administration", "business management", "bachelor of business"],
@@ -228,3 +243,124 @@ async def list_courses(
         if limit is not None and len(output) >= limit:
             break
     return output
+
+
+@router.post("/ingest-portal-data", summary="Run Live Staging & Quarantine Ingestion from portal-data-2026-12-11")
+async def ingest_portal_data(
+    folder_path: Optional[str] = None,
+    max_rows_per_source: Optional[int] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.portal_ingestion_service import PortalIngestionService
+    return await PortalIngestionService.ingest_portal_folder(
+        db=db,
+        folder_path=folder_path,
+        max_rows_per_source=max_rows_per_source,
+    )
+
+
+@router.get("/quarantine-logs", summary="Inspect Quarantined CSV Rows")
+async def get_quarantine_logs(
+    limit: int = Query(50, ge=1, le=500),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.models.university import QuarantineLog
+    total = (await db.execute(select(func.count(QuarantineLog.id)))).scalar() or 0
+    rows = (
+        await db.execute(select(QuarantineLog).order_by(QuarantineLog.created_at.desc()).limit(limit))
+    ).scalars().all()
+    return {
+        "total_quarantined": total,
+        "items": [
+            {
+                "id": r.id,
+                "source_file": r.source_file,
+                "row_number": r.row_number,
+                "program_id": r.program_id,
+                "error_code": r.error_code,
+                "error_reason": r.error_reason,
+                "raw_payload": r.raw_payload,
+            }
+            for r in rows
+        ],
+    }
+
+
+class N8nIngestItem(BaseModel):
+    program_id: Optional[str] = None
+    university_name: Optional[str] = None
+    course_name: Optional[str] = None
+    annual_tuition_fee: Optional[float] = None
+    tuition_fee_currency: Optional[str] = None
+    application_fee_amount: Optional[float] = None
+    application_fee_currency: Optional[str] = None
+    app_fee_waiver_available: Optional[bool] = None
+    application_deadline_fall: Optional[str] = None
+    source_url: Optional[str] = None
+
+
+class N8nIngestPayload(BaseModel):
+    items: List[N8nIngestItem]
+
+
+@router.post("/n8n-ingest", summary="Receive Official Webpage Scraped Fees & Deadlines from n8n")
+async def ingest_from_n8n(
+    payload: N8nIngestPayload,
+    x_n8n_secret: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
+):
+    from datetime import datetime, timezone
+    from app.api.v1.endpoints.settings import load_settings, save_settings
+    from app.services.currency_service import CurrencyService
+
+    settings = load_settings()
+    expected_secret = (settings.get("n8n_workflow", {}).get("auth_secret") or "").strip()
+    if expected_secret and (x_n8n_secret or "").strip() != expected_secret:
+        raise HTTPException(status_code=401, detail="Invalid X-N8N-Secret header")
+
+    updated = 0
+    now = datetime.now(timezone.utc)
+    for item in payload.items:
+        course = None
+        if item.program_id:
+            course = (await db.execute(select(Course).where((Course.program_id == item.program_id) | (Course.id == item.program_id)))).scalars().first()
+        if not course and item.university_name and item.course_name:
+            course = (
+                await db.execute(
+                    select(Course)
+                    .join(University)
+                    .where(func.lower(University.name) == item.university_name.strip().lower())
+                    .where(func.lower(Course.course_name) == item.course_name.strip().lower())
+                )
+            ).scalars().first()
+        if not course:
+            continue
+
+        if item.annual_tuition_fee is not None and item.annual_tuition_fee > 0:
+            curr = (item.tuition_fee_currency or course.tuition_fee_currency or "GBP").strip().upper()
+            course.annual_tuition_fee = float(item.annual_tuition_fee)
+            course.tuition_fee_currency = curr
+            course.annual_tuition_fee_inr = CurrencyService.convert(float(item.annual_tuition_fee), curr, "INR")
+            course.tuition_tbd = False
+        if item.application_fee_amount is not None and item.application_fee_amount >= 0:
+            course.application_fee_amount = float(item.application_fee_amount)
+            if item.application_fee_currency:
+                course.application_fee_currency = item.application_fee_currency.strip().upper()[:10]
+        if item.app_fee_waiver_available is not None:
+            course.app_fee_waiver_available = bool(item.app_fee_waiver_available)
+        if item.application_deadline_fall:
+            course.application_deadline_fall = item.application_deadline_fall.strip()[:50]
+        if item.source_url:
+            course.source_url = item.source_url.strip()[:500]
+        course.confidence_level = "VERIFIED_OFFICIAL"
+        course.last_verified_at = now
+        course.updated_at = now
+        updated += 1
+
+    await db.commit()
+    n8n = settings.get("n8n_workflow", {})
+    n8n["last_sync_at"] = now.isoformat()
+    n8n["last_sync_summary"] = f"Updated {updated} courses from official webpages via n8n"
+    settings["n8n_workflow"] = n8n
+    save_settings(settings)
+    return {"status": "SUCCESS", "updated": updated}

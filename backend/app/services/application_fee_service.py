@@ -30,6 +30,8 @@ class ApplicationFeeService:
         "university of salford": {"fee": 0.0, "currency": "GBP", "waiver": "Waived via Authorized Representative Portal"},
         "uwe bristol": {"fee": 0.0, "currency": "GBP", "waiver": "Waived via Authorized Representative Portal"},
         "birmingham city university": {"fee": 0.0, "currency": "GBP", "waiver": "Waived via Authorized Representative Portal"},
+        "university of birmingham - dubai": {"fee": 0.0, "currency": "AED", "waiver": "Free — Direct Portal Application"},
+        "university of birmingham": {"fee": 0.0, "currency": "GBP", "waiver": "Free Direct Online Portal (No application fee)"},
 
         # Ireland
         "national college of ireland": {"fee": 0.0, "currency": "EUR", "waiver": "Free Direct Online Portal (No application fee)"},
@@ -71,7 +73,8 @@ class ApplicationFeeService:
         "the university of sydney": {"fee": 150.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "unsw sydney": {"fee": 125.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "monash university": {"fee": 100.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
-        "the university of queensland": {"fee": 100.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
+        "the university of queensland": {"fee": 100.0, "currency": "AUD", "waiver": "Check official portal for agent waiver eligibility"},
+        "university of western australia": {"fee": 150.0, "currency": "AUD", "waiver": "Non-refundable A$150 application fee (applies to direct & agent applications)"},
         "deakin university": {"fee": 0.0, "currency": "AUD", "waiver": "Free Online International Application Portal"},
         "rmit university": {"fee": 0.0, "currency": "AUD", "waiver": "Free Online International Application Portal"}
     }
@@ -87,30 +90,43 @@ class ApplicationFeeService:
     }
 
     @classmethod
-    def get_fee_for_university(cls, university_name: str, country: str, course_name: str = "") -> Dict[str, Any]:
+    def get_fee_for_university(
+        cls,
+        university_name: str,
+        country: str,
+        course_name: str = "",
+        db_fee: Optional[float] = None,
+        db_currency: Optional[str] = None,
+        db_waiver: bool = False,
+    ) -> Dict[str, Any]:
         """
         Determines the official application fee, converted INR value, waiver terms,
-        and Google verification deep-link.
+        and Google verification deep-link. Prioritizes ingested CSV course fee when > 0.
         """
         u_clean = (university_name or "").lower().strip()
         c_clean = (country or "").lower().strip()
 
-        # Check exact or substring match in verified registry
         matched_key = None
         for key in cls.VERIFIED_FEES:
             if key in u_clean or u_clean in key:
                 matched_key = key
                 break
 
-        if matched_key:
+        if db_fee is not None and float(db_fee) > 0:
+            fee_local = float(db_fee)
+            curr = (db_currency or "USD").strip().upper()
+            waiver = "Fee Waiver Available via Partner Portal" if db_waiver else "Official Course Application Fee"
+            fee_source = "Official Course Record"
+        elif matched_key:
             data = cls.VERIFIED_FEES[matched_key]
             fee_local = data["fee"]
             curr = data["currency"]
             waiver = data["waiver"]
+            fee_source = "Verified Institution Application Fee Policy"
         else:
+            fee_source = "Country Standard Estimate (Verify on Portal)"
             # Country-level standard benchmark grounded on official admissions norms
             if "united kingdom" in c_clean or "uk" in c_clean:
-                # Majority of UK universities provide free representative portal application
                 fee_local = 0.0
                 curr = "GBP"
                 waiver = "Free via Authorized Representative Portal (Standard: £25 - £50)"
@@ -133,14 +149,26 @@ class ApplicationFeeService:
             elif "australia" in c_clean:
                 fee_local = 100.0
                 curr = "AUD"
-                waiver = "Waived via Authorized Educational Agent Portal"
-            else:
+                waiver = "Check official university portal for agent waiver eligibility"
+            elif "singapore" in c_clean:
+                fee_local = 100.0
+                curr = "SGD"
+                waiver = "Standard Singapore University Application Fee"
+            elif "new zealand" in c_clean:
                 fee_local = 0.0
-                curr = "GBP"
+                curr = "NZD"
+                waiver = "Free Online International Application (Standard)"
+            elif "united arab emirates" in c_clean or "uae" in c_clean:
+                fee_local = 300.0
+                curr = "AED"
+                waiver = "Standard UAE Campus Application Fee (Waiver Eligible)"
+            else:
+                fee_local = 50.0
+                curr = "EUR"
                 waiver = "Standard Online Portal Submission"
 
-        rate = cls.RATES_TO_INR.get(curr, 93.0)
-        fee_inr = round(fee_local * rate, 2)
+        from app.services.currency_service import CurrencyService
+        fee_inr = CurrencyService.convert(fee_local, curr, "INR") if fee_local > 0 else 0.0
 
         currency_symbols = {
             "GBP": "£",
@@ -148,6 +176,9 @@ class ApplicationFeeService:
             "USD": "$",
             "CAD": "CA$",
             "AUD": "A$",
+            "SGD": "S$",
+            "NZD": "NZ$",
+            "AED": "AED ",
             "INR": "₹"
         }
         sym = currency_symbols.get(curr, curr)
@@ -166,6 +197,6 @@ class ApplicationFeeService:
             "currency": curr,
             "display": display,
             "waiver_status": waiver,
-            "source": "Verified via Official University Admissions & Google Search",
+            "source": fee_source,
             "google_search_url": google_url
         }
