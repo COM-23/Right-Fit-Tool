@@ -33,6 +33,8 @@ class CatalogService:
             return 0
 
         from app.data.university_catalog import SAMPLE_UNIVERSITIES
+        import gzip
+        from pathlib import Path
         courses_added = 0
         now = datetime.now(timezone.utc)
 
@@ -43,8 +45,15 @@ class CatalogService:
         course_res = await db.execute(select(Course))
         existing_courses = {(c.university_id, c.course_name.lower()) for c in course_res.scalars().all()}
 
-        # Seed authentic universities and courses across all countries from CSV catalog
-        universities_to_seed = SAMPLE_UNIVERSITIES
+        # Seed authentic universities and courses across all countries from verified seed bundle + CSV catalog
+        universities_to_seed = list(SAMPLE_UNIVERSITIES)
+        gz_seed = Path(__file__).resolve().parent.parent / "data" / "verified_seed_catalog.json.gz"
+        if gz_seed.exists():
+            try:
+                with gzip.open(gz_seed, "rt", encoding="utf-8") as gf:
+                    universities_to_seed.extend(json.load(gf))
+            except Exception as gz_err:
+                print(f"[SEED_CATALOG] Warning reading verified_seed_catalog.json.gz: {gz_err}")
 
         for idx, uni_data in enumerate(universities_to_seed, start=1):
             uni_name = uni_data["name"]
