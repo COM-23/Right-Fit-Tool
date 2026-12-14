@@ -1,5 +1,5 @@
 {
-  "auto_seed_catalog": false,
+  "auto_seed_catalog": true,
   "fiduciary_rules": {
     "tier1_cutoff_percentage": 68.0,
     "pathway_trigger_percentage": 58.0,
