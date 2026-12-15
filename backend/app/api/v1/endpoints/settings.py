@@ -671,13 +671,24 @@ async def trigger_n8n_sync(
                         item_res["status"] = "REJECTED_UNGROUNDED_QUOTE"
                         results.append(item_res)
                         continue
+                    # Grab the 500-char context window around the extracted fee digits in the fetched page text
+                    d_idx = compact_source.find(digits)
+                    raw_idx = clean_txt.find(digits)
+                    if raw_idx == -1:
+                        raw_idx = clean_txt.find(f"{int(round(float(tf))):,}")
+                    ctx_win = clean_txt[max(0, raw_idx - 250):raw_idx + 250] if raw_idx != -1 else clean_txt[:600]
+                    combined_quote = f"{quote} || {ctx_win}"
+                    if "select a country" in clean_txt.lower() and not re.search(rf"(?:international|overseas|non[- ]eu).{{0,120}}(?:{digits}|{int(round(float(tf))):,})", clean_txt, re.I):
+                        item_res["status"] = "QUARANTINED_DOMESTIC_SELECTOR"
+                        results.append(item_res)
+                        continue
                     chk = normalize_and_validate_fee(
                         raw_fee_native=float(tf),
                         billing_unit=b_unit,
                         duration_years=max(0.5, (course.duration_months or 12) / 12.0),
                         currency=curr,
                         course_name=course.course_name,
-                        quote_snippet=quote,
+                        quote_snippet=combined_quote,
                     )
                     if chk["status"] == "quarantined":
                         db.add(QuarantineLog(
