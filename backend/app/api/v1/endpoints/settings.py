@@ -495,7 +495,7 @@ async def update_n8n_settings(
         "mode": payload.mode if payload.mode in {"builtin", "webhook"} else "builtin",
         "webhook_url": (payload.webhook_url or "").strip(),
         "auth_secret": payload.auth_secret.strip() if payload.auth_secret is not None else prev.get("auth_secret", ""),
-        "batch_limit": max(1, min(800, int(payload.batch_limit or 5))),
+        "batch_limit": max(1, min(8500, int(payload.batch_limit or 5))),
         "last_sync_at": prev.get("last_sync_at"),
         "last_sync_summary": prev.get("last_sync_summary", "Saved"),
         "updated_by": current_user.full_name,
@@ -518,9 +518,12 @@ async def trigger_n8n_sync(
     n8n = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
     mode = n8n.get("mode", "builtin")
     webhook_url = (n8n.get("webhook_url") or "").strip()
-    limit = max(1, min(800, int(n8n.get("batch_limit") or 5)))
+    limit = max(1, min(8500, int(n8n.get("batch_limit") or 5)))
 
     from urllib.parse import urlparse
+    import asyncio
+    from app.core.database import AsyncSessionLocal
+
     candidate_rows = (
         await db.execute(
             select(Course, University)
@@ -529,29 +532,27 @@ async def trigger_n8n_sync(
             .where((Course.tuition_tbd == True) | (Course.application_fee_amount == 0) | (Course.application_fee_amount.is_(None)))
             .where(~University.official_website.ilike("%learnoverseas.com%"))
             .order_by(University.qs_ranking.asc().nullslast())
-            .limit(min(3000, max(limit * 4, 200)))
+            .limit(min(25000, max(limit * 3, 500)))
         )
     ).all()
 
-    target_limit = limit if mode == "webhook" else min(limit, 25)
     deep_rows = []
     root_rows = []
     seen_urls = set()
-    seen_uni_counts = {}
+    seen_root_unis = set()
     for c, u in candidate_rows:
         url = (c.source_url if c.source_url and "learnoverseas.com" not in c.source_url else u.official_website) or ""
-        if not url.startswith("http"):
+        if not url.startswith("http") or url in seen_urls:
             continue
-        if url in seen_urls or seen_uni_counts.get(u.id, 0) >= 1:
-            continue
-        seen_urls.add(url)
-        seen_uni_counts[u.id] = 1
         has_deep_path = len(urlparse(url).path.strip("/")) > 0
         if has_deep_path:
+            seen_urls.add(url)
             deep_rows.append((c, u))
-        else:
+        elif u.id not in seen_root_unis:
+            seen_urls.add(url)
+            seen_root_unis.add(u.id)
             root_rows.append((c, u))
-    rows = (deep_rows + root_rows)[:target_limit]
+    rows = (deep_rows + root_rows)[:limit]
 
     if mode == "webhook":
         if not webhook_url:
@@ -591,7 +592,6 @@ async def trigger_n8n_sync(
         clean = " ".join(clean.split())
         if len(clean) <= 5500:
             return clean
-        # Pass 1: Prioritize actual currency amounts & explicit fee/deadline numbers first
         priority_pattern = re.compile(
             r"((?:£|\$|€|GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD)\s*[\d,]{2,}|[\d,]{3,}\s*(?:GBP|USD|EUR|AUD|CAD|per year|p\.a\.)|application fee|no fee|closing date|application deadline)",
             re.I,
@@ -619,157 +619,195 @@ async def trigger_n8n_sync(
                 break
         return (" ... ".join(windows) if windows else clean)[:5500]
 
-    updated = 0
-    results = []
-    now = datetime.now(timezone.utc)
-    browser_headers = {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-    }
-    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=browser_headers) as client:
-        for course, uni in rows:
-            url = (course.source_url if course.source_url and "learnoverseas.com" not in course.source_url else uni.official_website) or ""
-            if not url.startswith("http"):
-                continue
-            item_res = {"university": uni.name, "course": course.course_name, "url": url, "status": "FETCHED"}
-            try:
-                page_resp = await client.get(url)
-                if page_resp.status_code >= 400:
-                    item_res["status"] = f"HTTP_{page_resp.status_code}"
-                    results.append(item_res)
+    async def _process_sync_batch(batch_pairs, sync_db: AsyncSession, progress_cb=None):
+        from app.models.university import CourseStaging, QuarantineLog
+        from app.services.fee_validator import normalize_and_validate_fee
+        import hashlib
+
+        updated_cnt = 0
+        res_list = []
+        now_dt = datetime.now(timezone.utc)
+        browser_headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=browser_headers) as client:
+            for idx_item, (c_id, u_id) in enumerate(batch_pairs, start=1):
+                c_obj = (await sync_db.execute(select(Course).where(Course.id == c_id))).scalars().first()
+                u_obj = (await sync_db.execute(select(University).where(University.id == u_id))).scalars().first()
+                if not c_obj or not u_obj or c_obj.confidence_level == "VERIFIED_PARTNER":
                     continue
-                clean_txt = _extract_fee_context(page_resp.text)
-                from app.models.university import CourseStaging, QuarantineLog
-                from app.services.fee_validator import normalize_and_validate_fee
-                import hashlib
-
-                prompt = (
-                    f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{course.course_name}' at '{uni.name}'. "
-                    f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, return null for annual_tuition_fee. "
-                    f"Keys: annual_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
-                    f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
-                    f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
-                    f"application_deadline_fall (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
-                )
-                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=260, num_ctx=4096)
-                raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
-                parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
-
-                compact_source = re.sub(r"[,\s]", "", clean_txt)
-                tf = parsed.get("annual_tuition_fee")
-                curr = str(parsed.get("tuition_fee_currency") or course.tuition_fee_currency or "GBP").upper()[:10]
-                b_unit = str(parsed.get("billing_unit") or "per_year").strip().lower()
-                quote = str(parsed.get("quote_snippet") or "").strip()
-
-                staged_fee = float(course.annual_tuition_fee or 0.0)
-                has_valid_diff = False
-
-                if isinstance(tf, (int, float)) and tf > 0:
-                    digits = str(int(round(float(tf))))
-                    if digits not in compact_source:
-                        item_res["status"] = "REJECTED_UNGROUNDED_QUOTE"
-                        results.append(item_res)
+                url = (c_obj.source_url if c_obj.source_url and "learnoverseas.com" not in c_obj.source_url else u_obj.official_website) or ""
+                if not url.startswith("http"):
+                    continue
+                item_res = {"university": u_obj.name, "course": c_obj.course_name, "url": url, "status": "FETCHED"}
+                try:
+                    page_resp = await client.get(url)
+                    if page_resp.status_code >= 400:
+                        item_res["status"] = f"HTTP_{page_resp.status_code}"
+                        res_list.append(item_res)
                         continue
-                    # Grab the 500-char context window around the extracted fee digits in the fetched page text
-                    d_idx = compact_source.find(digits)
-                    raw_idx = clean_txt.find(digits)
-                    if raw_idx == -1:
-                        raw_idx = clean_txt.find(f"{int(round(float(tf))):,}")
-                    ctx_win = clean_txt[max(0, raw_idx - 250):raw_idx + 250] if raw_idx != -1 else clean_txt[:600]
-                    combined_quote = f"{quote} || {ctx_win}"
-                    if "select a country" in clean_txt.lower() and not re.search(rf"(?:international|overseas|non[- ]eu).{{0,120}}(?:{digits}|{int(round(float(tf))):,})", clean_txt, re.I):
-                        item_res["status"] = "QUARANTINED_DOMESTIC_SELECTOR"
-                        results.append(item_res)
-                        continue
-                    chk = normalize_and_validate_fee(
-                        raw_fee_native=float(tf),
-                        billing_unit=b_unit,
-                        duration_years=max(0.5, (course.duration_months or 12) / 12.0),
-                        currency=curr,
-                        course_name=course.course_name,
-                        quote_snippet=combined_quote,
+                    clean_txt = _extract_fee_context(page_resp.text)
+                    prompt = (
+                        f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
+                        f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, return null for annual_tuition_fee. "
+                        f"Keys: annual_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
+                        f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
+                        f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
+                        f"application_deadline_fall (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
                     )
-                    if chk["status"] == "quarantined":
-                        db.add(QuarantineLog(
-                            source_file="OFFICIAL_SCRAPE",
-                            row_number=0,
-                            program_id=course.program_id or course.id,
-                            error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
-                            raw_payload={"url": url, "extracted": parsed},
-                        ))
-                        item_res["status"] = "QUARANTINED_FEE_CAP"
-                        results.append(item_res)
-                        continue
-                    staged_fee = float(chk["yr1_tuition_native"])
-                    has_valid_diff = True
+                    ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=260, num_ctx=4096)
+                    raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
+                    parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
 
-                af = parsed.get("application_fee_amount")
-                staged_af = float(af) if isinstance(af, (int, float)) and af >= 0 else float(course.application_fee_amount or 0.0)
-                if isinstance(af, (int, float)) and af >= 0:
-                    has_valid_diff = True
-                staged_af_curr = str(parsed.get("application_fee_currency") or course.application_fee_currency or curr).upper()[:10]
-                staged_dl = str(parsed["application_deadline_fall"])[:50] if parsed.get("application_deadline_fall") else course.application_deadline_fall
+                    compact_source = re.sub(r"[,\s]", "", clean_txt)
+                    tf = parsed.get("annual_tuition_fee")
+                    curr = str(parsed.get("tuition_fee_currency") or c_obj.tuition_fee_currency or "GBP").upper()[:10]
+                    b_unit = str(parsed.get("billing_unit") or "per_year").strip().lower()
+                    quote = str(parsed.get("quote_snippet") or "").strip()
 
-                if has_valid_diff:
-                    existing_stg = (
-                        await db.execute(
-                            select(CourseStaging)
-                            .where(CourseStaging.program_id == course.id)
-                            .where(CourseStaging.intake_status == "PENDING_REVIEW")
+                    staged_fee = float(c_obj.annual_tuition_fee or 0.0)
+                    has_valid_diff = False
+
+                    if isinstance(tf, (int, float)) and tf > 0:
+                        digits = str(int(round(float(tf))))
+                        if digits not in compact_source:
+                            item_res["status"] = "REJECTED_UNGROUNDED_QUOTE"
+                            res_list.append(item_res)
+                            continue
+                        raw_idx = clean_txt.find(digits)
+                        if raw_idx == -1:
+                            raw_idx = clean_txt.find(f"{int(round(float(tf))):,}")
+                        ctx_win = clean_txt[max(0, raw_idx - 250):raw_idx + 250] if raw_idx != -1 else clean_txt[:600]
+                        combined_quote = f"{quote} || {ctx_win}"
+                        if "select a country" in clean_txt.lower() and not re.search(rf"(?:international|overseas|non[- ]eu).{{0,120}}(?:{digits}|{int(round(float(tf))):,})", clean_txt, re.I):
+                            item_res["status"] = "QUARANTINED_DOMESTIC_SELECTOR"
+                            res_list.append(item_res)
+                            continue
+                        chk = normalize_and_validate_fee(
+                            raw_fee_native=float(tf),
+                            billing_unit=b_unit,
+                            duration_years=max(0.5, (c_obj.duration_months or 12) / 12.0),
+                            currency=curr,
+                            course_name=c_obj.course_name,
+                            quote_snippet=combined_quote,
                         )
-                    ).scalars().first()
-                    r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_af}:{quote}".encode()).hexdigest()
-                    if existing_stg:
-                        existing_stg.annual_tuition_fee = staged_fee
-                        existing_stg.tuition_fee_currency = curr
-                        existing_stg.annual_tuition_fee_inr = CurrencyService.convert(staged_fee, curr, "INR")
-                        existing_stg.application_fee_amount = staged_af
-                        existing_stg.application_fee_currency = staged_af_curr
-                        existing_stg.application_deadline_fall = staged_dl
-                        existing_stg.specialisation = (quote or "Verified from official page")[:200]
-                        existing_stg.source_url = url[:500]
-                        existing_stg.row_hash = r_hash
-                    else:
-                        db.add(CourseStaging(
-                            program_id=course.id,
-                            source_file="OFFICIAL_SCRAPE_DIFF",
-                            university_name=uni.name,
-                            country=uni.country,
-                            city=uni.city or "Central",
-                            qs_ranking=uni.qs_ranking,
-                            official_website=uni.official_website or url,
-                            course_name=course.course_name,
-                            degree_level=course.degree_level or "PG",
-                            specialisation=(quote or "Verified from official page")[:200],
-                            duration_months=course.duration_months or 12,
-                            tuition_fee_currency=curr,
-                            annual_tuition_fee=staged_fee,
-                            annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR"),
-                            application_fee_amount=staged_af,
-                            application_fee_currency=staged_af_curr,
-                            app_fee_waiver_available=bool(parsed.get("app_fee_waiver_available", False)),
-                            application_deadline_fall=staged_dl,
-                            intake_status="PENDING_REVIEW",
-                            source_url=url[:500],
-                            row_hash=r_hash,
-                        ))
-                    updated += 1
-                    item_res["status"] = "STAGED_FOR_REVIEW"
-                    item_res["extracted"] = parsed
-                else:
-                    item_res["status"] = "NO_FEE_FOUND_ON_PAGE"
-            except Exception as ex:
-                item_res["status"] = f"SKIPPED ({str(ex)[:60]})"
-            results.append(item_res)
+                        if chk["status"] == "quarantined":
+                            sync_db.add(QuarantineLog(
+                                source_file="OFFICIAL_SCRAPE",
+                                row_number=0,
+                                program_id=c_obj.program_id or c_obj.id,
+                                error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
+                                raw_payload={"url": url, "extracted": parsed},
+                            ))
+                            item_res["status"] = "QUARANTINED_FEE_CAP"
+                            res_list.append(item_res)
+                            continue
+                        staged_fee = float(chk["yr1_tuition_native"])
+                        has_valid_diff = True
 
-    await db.commit()
-    summary = f"Built-in Sync: checked {len(results)} official pages, staged {updated} fee updates for review"
+                    af = parsed.get("application_fee_amount")
+                    staged_af = float(af) if isinstance(af, (int, float)) and af >= 0 else float(c_obj.application_fee_amount or 0.0)
+                    if isinstance(af, (int, float)) and af >= 0:
+                        has_valid_diff = True
+                    staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
+                    staged_dl = str(parsed["application_deadline_fall"])[:50] if parsed.get("application_deadline_fall") else c_obj.application_deadline_fall
+
+                    if has_valid_diff:
+                        existing_stg = (
+                            await sync_db.execute(
+                                select(CourseStaging)
+                                .where(CourseStaging.program_id == c_obj.id)
+                                .where(CourseStaging.intake_status == "PENDING_REVIEW")
+                            )
+                        ).scalars().first()
+                        r_hash = hashlib.sha256(f"{c_obj.id}:{staged_fee}:{staged_af}:{quote}".encode()).hexdigest()
+                        if existing_stg:
+                            existing_stg.annual_tuition_fee = staged_fee
+                            existing_stg.tuition_fee_currency = curr
+                            existing_stg.annual_tuition_fee_inr = CurrencyService.convert(staged_fee, curr, "INR")
+                            existing_stg.application_fee_amount = staged_af
+                            existing_stg.application_fee_currency = staged_af_curr
+                            existing_stg.application_deadline_fall = staged_dl
+                            existing_stg.specialisation = (quote or "Verified from official page")[:200]
+                            existing_stg.source_url = url[:500]
+                            existing_stg.row_hash = r_hash
+                        else:
+                            sync_db.add(CourseStaging(
+                                program_id=c_obj.id,
+                                source_file="OFFICIAL_SCRAPE_DIFF",
+                                university_name=u_obj.name,
+                                country=u_obj.country,
+                                city=u_obj.city or "Central",
+                                qs_ranking=u_obj.qs_ranking,
+                                official_website=u_obj.official_website or url,
+                                course_name=c_obj.course_name,
+                                degree_level=c_obj.degree_level or "PG",
+                                specialisation=(quote or "Verified from official page")[:200],
+                                duration_months=c_obj.duration_months or 12,
+                                tuition_fee_currency=curr,
+                                annual_tuition_fee=staged_fee,
+                                annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR"),
+                                application_fee_amount=staged_af,
+                                application_fee_currency=staged_af_curr,
+                                app_fee_waiver_available=bool(parsed.get("app_fee_waiver_available", False)),
+                                application_deadline_fall=staged_dl,
+                                intake_status="PENDING_REVIEW",
+                                source_url=url[:500],
+                                row_hash=r_hash,
+                            ))
+                        updated_cnt += 1
+                        item_res["status"] = "STAGED_FOR_REVIEW"
+                        item_res["extracted"] = parsed
+                    else:
+                        item_res["status"] = "NO_FEE_FOUND_ON_PAGE"
+                except Exception as ex:
+                    item_res["status"] = f"SKIPPED ({str(ex)[:60]})"
+                res_list.append(item_res)
+                if idx_item % 10 == 0:
+                    await sync_db.commit()
+                    if progress_cb:
+                        progress_cb(idx_item, len(batch_pairs), updated_cnt)
+        await sync_db.commit()
+        return updated_cnt, res_list
+
+    batch_pairs = [(c.id, u.id) for c, u in rows]
+    now = datetime.now(timezone.utc)
+
+    if len(batch_pairs) <= 25:
+        updated, results = await _process_sync_batch(batch_pairs, db)
+        summary = f"Built-in Sync: checked {len(results)} official pages, staged {updated} fee updates for review"
+        n8n["last_sync_at"] = now.isoformat()
+        n8n["last_sync_summary"] = summary
+        settings["n8n_workflow"] = n8n
+        save_settings(settings)
+        return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": updated, "message": summary, "results": results}
+
+    async def _bg_worker(pairs, total_n):
+        def _upd(done_n, tot_n, stg_n):
+            cfg = load_settings()
+            cur = cfg.get("n8n_workflow", {})
+            cur["last_sync_summary"] = f"Running: checked {done_n} / {tot_n} official pages, staged {stg_n} for review..."
+            cfg["n8n_workflow"] = cur
+            save_settings(cfg)
+
+        async with AsyncSessionLocal() as bg_db:
+            stg_total, bg_res = await _process_sync_batch(pairs, bg_db, progress_cb=_upd)
+            cfg = load_settings()
+            cur = cfg.get("n8n_workflow", {})
+            cur["last_sync_at"] = datetime.now(timezone.utc).isoformat()
+            cur["last_sync_summary"] = f"Built-in Sync Complete: checked {len(bg_res)} / {total_n} official pages, staged {stg_total} fee updates for review"
+            cfg["n8n_workflow"] = cur
+            save_settings(cfg)
+
+    asyncio.create_task(_bg_worker(batch_pairs, len(batch_pairs)))
+    summary = f"Running: started background sync for {len(batch_pairs)} official pages — click Refresh Queue shortly to review staged fees"
     n8n["last_sync_at"] = now.isoformat()
     n8n["last_sync_summary"] = summary
     settings["n8n_workflow"] = n8n
     save_settings(settings)
-    return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": updated, "message": summary, "results": results}
+    return {"status": "success", "mode": "builtin_background", "dispatched": len(batch_pairs), "updated": 0, "message": summary, "results": []}
 
 
 @router.get("/n8n/workflow-template", summary="Download Ready-to-Import n8n Workflow JSON")
