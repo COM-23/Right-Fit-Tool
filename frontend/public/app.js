@@ -9569,7 +9569,40 @@ function renderRemediationCards() {
     allRecommendations.forEach(r => {
       const rCountry = r.country || (r.university && r.university.country) || 'Global';
       if (r.improvements_needed && r.improvements_needed.length > 0) {
+        const simUg = simulated.ug_pct != null ? Number(simulated.ug_pct) : null;
+        const simIelts = simulated.ielts != null ? Number(simulated.ielts) : null;
+        const simBl = simulated.backlogs != null ? Number(simulated.backlogs) : null;
+        const simTotBl = simulated.total_backlogs != null ? Number(simulated.total_backlogs) : null;
+        const simAptType = String(simulated.aptitude_type || '').toUpperCase();
+        const simAptVal = Number(simulated.aptitude_score || 0);
+        const simGreQ = simAptType === 'GRE' && simAptVal > 0
+          ? (simAptVal >= 260 ? Math.min(170, Math.max(130, Math.round(130 + ((simAptVal - 260) / 80) * 40))) : (simAptVal >= 130 ? Math.min(170, Math.round(simAptVal)) : 0))
+          : 0;
+        const simLoan = simulated.loan_required ? (simulated.has_collateral ? 4500000 : 3000000) : 0;
+        const simCap = (simulated.budget || 2500000) + simLoan;
+        const totalCoa = (r.annual_tuition_fee_inr || 0) + (r.estimated_living_cost_inr || 1200000);
+
         r.improvements_needed.forEach(imp => {
+          const pName = String(imp.parameter_name || '').toUpperCase();
+          const reqStr = String(imp.required_value || '');
+          const reqLow = reqStr.toLowerCase();
+          if ((pName.includes('GRE') || reqLow.includes('gre') || reqLow.includes('quant')) && simGreQ > 0) {
+            const m = reqStr.match(/(\d+(?:\.\d+)?)/);
+            const reqQ = m ? parseFloat(m[1]) : Number(r.min_gre_quant || 160);
+            if (simGreQ >= reqQ) return;
+          }
+          if ((pName.includes('ENGLISH') || pName.includes('IELTS') || pName.includes('TOEFL') || pName.includes('PTE') || pName.includes('DUOLINGO')) && simIelts !== null) {
+            if (simIelts >= (r.min_ielts_overall || 6.0)) return;
+          }
+          if ((pName.includes('ACADEMIC') || pName.includes('UG') || pName.includes('12TH') || pName.includes('PERCENT')) && simUg !== null) {
+            if (simUg >= (r.min_ug_percentage || 60.0)) return;
+          }
+          if (pName.includes('BACKLOG') && simBl !== null) {
+            if (simBl === 0 && (simTotBl == null || simTotBl <= (r.max_backlogs_allowed ?? 10))) return;
+          }
+          if ((pName.includes('BUDGET') || pName.includes('FINANC')) && simulated.budget != null) {
+            if (simCap >= totalCoa) return;
+          }
           remediationItems.push({
             uni: r.university_name,
             course: r.course_name,
@@ -9790,6 +9823,10 @@ function onTunerChange() {
   if (clearedBlEl) simulated.total_backlogs = Math.max(simulated.backlogs, parseInt(clearedBlEl.value || '0', 10) || 0);
   if (aptTypeEl) simulated.aptitude_type = aptTypeEl.value || '';
   if (aptScoreEl) simulated.aptitude_score = aptScoreEl.value !== '' ? parseFloat(aptScoreEl.value) : null;
+  if (simulated.aptitude_score != null && !isNaN(simulated.aptitude_score) && !simulated.aptitude_type) {
+    simulated.aptitude_type = 'GRE';
+    if (aptTypeEl) aptTypeEl.value = 'GRE';
+  }
   if (workEl) simulated.work_exp = Math.max(0, parseInt(workEl.value || '0', 10) || 0);
   if (gapEl) simulated.gap_years = Math.max(0, parseFloat(gapEl.value || '0') || 0);
   if (loanEl) simulated.loan_required = loanEl.value === 'true';
@@ -9798,6 +9835,7 @@ function onTunerChange() {
 
   updateTunerLabels();
   renderCards();
+  if (typeof renderRemediationCards === 'function') renderRemediationCards();
   updateFinancials();
 }
 window.onTunerChange = onTunerChange;
