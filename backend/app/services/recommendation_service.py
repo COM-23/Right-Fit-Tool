@@ -438,31 +438,32 @@ class RecommendationService:
         if student_pct > 0:
             stmt = stmt.where(Course.min_ug_percentage <= min(100.0, student_pct + 5.0))
 
-        # Order by best academic fit closeness + QS ranking + tuition friendliness
+        # Order by QS ranking first (Top-ranked universities never truncated), then academic closeness & tuition
         stmt = stmt.order_by(
-            Course.min_ug_percentage.desc(),
             University.qs_ranking.asc().nullslast(),
+            Course.min_ug_percentage.desc(),
             Course.annual_tuition_fee_inr.asc(),
         ).limit(20000)
 
         course_query = await db.execute(stmt)
         all_courses = course_query.scalars().all()
 
-        # Fallback broader fetch across all 164 countries (preserving domain SQL filter first) if core countries yielded sparse matches
+        # Fallback broader fetch (preserving pref_countries & domain SQL filter) if core query yielded sparse matches
         if len(all_courses) < 25:
             fb_stmt = (
                 select(Course)
                 .join(University)
                 .options(selectinload(Course.university))
                 .where(Course.confidence_level.in_(verified_tiers))
-                .where(or_(University.country == "Germany", Course.annual_tuition_fee_inr >= 300000.0))
+                .where(or_(Course.intake_status.is_(None), Course.intake_status != "CLOSED"))
+                .where(or_(University.country == "Germany", Course.tuition_tbd == True, Course.annual_tuition_fee_inr >= 300000.0))
             )
             if track in {"CLASS_10", "PU_12"}:
-                fb_stmt = fb_stmt.where(Course.degree_level == "UNDERGRADUATE")
+                fb_stmt = fb_stmt.where(Course.degree_level.in_(["UNDERGRADUATE", "UG", "DIPLOMA"]))
             elif track == "DOCTORATE":
                 fb_stmt = fb_stmt.where(
                     or_(
-                        Course.degree_level == "DOCTORATE",
+                        Course.degree_level.in_(["DOCTORATE", "PHD"]),
                         Course.course_name.ilike("%phd%"),
                         Course.course_name.ilike("%ph.d%"),
                         Course.course_name.ilike("%doctor of%"),
@@ -471,12 +472,18 @@ class RecommendationService:
                     )
                 )
             else:
-                fb_stmt = fb_stmt.where(Course.degree_level == "POSTGRADUATE")
+                fb_stmt = fb_stmt.where(Course.degree_level.in_(["POSTGRADUATE", "PG"]))
+            if pref_countries:
+                fb_stmt = fb_stmt.where(func.lower(University.country).in_([c.lower() for c in pref_countries]))
             if sql_terms:
                 fb_stmt = fb_stmt.where(or_(*[Course.course_name.ilike(t) for t in sql_terms]))
             if student_pct > 0:
-                fb_stmt = fb_stmt.where(Course.min_ug_percentage <= min(100.0, student_pct + 5.0))
-            fb_res = await db.execute(fb_stmt.limit(15000))
+                fb_stmt = fb_stmt.where(Course.min_ug_percentage <= min(100.0, student_pct + 8.0))
+            fb_stmt = fb_stmt.order_by(
+                University.qs_ranking.asc().nullslast(),
+                Course.min_ug_percentage.desc(),
+            ).limit(15000)
+            fb_res = await db.execute(fb_stmt)
             all_courses = fb_res.scalars().all()
 
         candidate_pool = []
@@ -487,6 +494,16 @@ class RecommendationService:
 
             # Exclude noise, placeholder titles, and non-visa-eligible online/part-time/summer programs
             if DomainTaxonomy.is_noise_course(c_name):
+                continue
+
+            # Exclude Pre-Masters / Pathway / International College programs for direct-entry eligible students (>= 65%)
+            u_name_low = (uni.name or "").lower()
+            is_pathway_entry = (
+                bool(getattr(course, "is_pathway_program", False))
+                or any(pw in c_name for pw in ("pre-master", "pre master", "pre-sessional", "pathway", "international year one", "foundation"))
+                or any(pw in u_name_low for pw in ("oxford international education group", "oieg", "international college", "kaplan", "into ", "navitas", "study group"))
+            )
+            if track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and is_pathway_entry:
                 continue
 
             # Strict degree-level guard using title + DB metadata (zero M.Sc. in UG/12th, zero UG in PG/PhD)
@@ -562,8 +579,15 @@ class RecommendationService:
             for it in items:
                 by_cat.setdefault(it["category"], []).append(it)
 
+            def _base_uni_key(u_name: str) -> str:
+                clean = (u_name or "").lower().strip()
+                for sep in (",", " - ", " – "):
+                    if sep in clean:
+                        clean = clean.split(sep)[0].strip()
+                return clean
+
             for cat_items in by_cat.values():
-                if student_pct >= 80.0:
+                if student_pct >= 70.0:
                     cat_items.sort(key=lambda x: (
                         0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
                         x["university"].qs_ranking or 9999,
@@ -574,14 +598,14 @@ class RecommendationService:
                     cat_items.sort(key=lambda x: (
                         0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
                         -x["ai_rank_score"],
-                        -x["evaluation"]["matching_score"],
                         x["university"].qs_ranking or 9999,
+                        -x["evaluation"]["matching_score"],
                     ))
 
             target_counts = {
-                "SAFE": 4,
-                "MODERATE": 4,
-                "AMBITIOUS": 3,
+                "SAFE": 5,
+                "MODERATE": 5,
+                "AMBITIOUS": 4,
                 "POTENTIALLY_ELIGIBLE": 3,
             }
             country_selected = []
@@ -591,7 +615,7 @@ class RecommendationService:
                 quota = target_counts.get(cat, 2)
                 taken = 0
                 for it in by_cat.get(cat, []):
-                    u_key = it["university"].name.lower().strip()
+                    u_key = _base_uni_key(it["university"].name)
                     if u_key not in seen_unis_in_country:
                         seen_unis_in_country.add(u_key)
                         country_selected.append(it)
@@ -599,14 +623,14 @@ class RecommendationService:
                         if taken >= quota:
                             break
 
-            if len(country_selected) < 10:
-                items_sorted = sorted(items, key=lambda x: (-x["ai_rank_score"], -x["evaluation"]["matching_score"]))
+            if len(country_selected) < 12:
+                items_sorted = sorted(items, key=lambda x: (x["university"].qs_ranking or 9999, -x["ai_rank_score"]))
                 for it in items_sorted:
-                    u_key = it["university"].name.lower().strip()
+                    u_key = _base_uni_key(it["university"].name)
                     if u_key not in seen_unis_in_country:
                         seen_unis_in_country.add(u_key)
                         country_selected.append(it)
-                        if len(country_selected) >= 10:
+                        if len(country_selected) >= 12:
                             break
 
             selected_candidates.extend(country_selected)
@@ -614,20 +638,25 @@ class RecommendationService:
         def global_sort_key(item):
             u_country = item["country"].lower().strip()
             country_prio = 0 if (pref_countries and u_country in pref_countries) else 1
-            cat_prio = category_order.get(item["category"], 99)
+            cat = item["category"]
+            # Group direct tiers (SAFE/MODERATE/AMBITIOUS) together above BOOST so QS rank & relevance drive Top-5 diversity
+            tier_group = 0 if cat in {"SAFE", "MODERATE", "AMBITIOUS", "REACH", "COMPETITIVE"} else 1
             conf_prio = 0 if item["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1
-            ai_score = -float(item["ai_rank_score"])
             qs_rank = item["university"].qs_ranking or 9999
-            return (country_prio, cat_prio, conf_prio, ai_score, qs_rank)
+            ai_score = -float(item["ai_rank_score"])
+            return (country_prio, tier_group, conf_prio, qs_rank if student_pct >= 70.0 else ai_score, ai_score, qs_rank)
 
         selected_candidates.sort(key=global_sort_key)
 
         unique_selected = []
         global_seen_unis = set()
         for it in selected_candidates:
-            u_key = it["university"].name.lower().strip()
-            if u_key not in global_seen_unis:
-                global_seen_unis.add(u_key)
+            clean = (it["university"].name or "").lower().strip()
+            for sep in (",", " - ", " – "):
+                if sep in clean:
+                    clean = clean.split(sep)[0].strip()
+            if clean not in global_seen_unis:
+                global_seen_unis.add(clean)
                 unique_selected.append(it)
         return unique_selected
 

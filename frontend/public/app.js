@@ -9060,7 +9060,8 @@ function renderCards() {
   const deduplicated = [];
   const sortedByFit = [...evaluated].sort((a, b) => (b.chance || 0) - (a.chance || 0));
   sortedByFit.forEach(r => {
-    const uName = (r.university_name || (r.university && r.university.name) || '').toLowerCase().trim();
+    const rawUName = (r.university_name || (r.university && r.university.name) || '').toLowerCase().trim();
+    const uName = rawUName.split(',')[0].split(' - ')[0].split(' – ')[0].trim();
     if (uName && !seenUnis.has(uName)) {
       seenUnis.add(uName);
       deduplicated.push(r);
@@ -9211,18 +9212,19 @@ function renderCards() {
   if (activeRankingFilter === 'BEST_FIRST') {
     filtered.sort((a, b) => (getRankNum(a) - getRankNum(b)) || ((b.chance || 0) - (a.chance || 0)));
   } else {
-    // For strong profiles (>=85%), prioritize Top-100 QS universities first so 98% students do not see unranked colleges ahead of top unis
+    // Direct-entry tiers (Safe/Moderate/Ambitious) rank ahead of BOOST; for >=70% profiles, QS Rank leads so top universities appear before unranked colleges
     filtered.sort((a, b) => {
-      if (userUG >= 85.0) {
-        const aTop = getRankNum(a) <= 100 ? 0 : 1;
-        const bTop = getRankNum(b) <= 100 ? 0 : 1;
-        if (aTop !== bTop) return aTop - bTop;
+      const aBoost = a.calculatedCat === 'BOOST' ? 1 : 0;
+      const bBoost = b.calculatedCat === 'BOOST' ? 1 : 0;
+      if (aBoost !== bBoost) return aBoost - bBoost;
+      if (userUG >= 70.0) {
+        const rDiff = getRankNum(a) - getRankNum(b);
+        if (rDiff !== 0) return rDiff;
       }
       const catOrder = { 'SAFE': 1, 'MODERATE': 2, 'AMBITIOUS': 3, 'REACH': 3, 'COMPETITIVE': 3, 'BOOST': 4 };
       const catDiff = (catOrder[a.calculatedCat] || 99) - (catOrder[b.calculatedCat] || 99);
       if (catDiff !== 0) return catDiff;
-      if ((b.chance || 0) !== (a.chance || 0)) return (b.chance || 0) - (a.chance || 0);
-      return getRankNum(a) - getRankNum(b);
+      return (b.chance || 0) - (a.chance || 0);
     });
   }
 
