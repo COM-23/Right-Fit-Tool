@@ -341,6 +341,14 @@ class RecommendationService:
                 if score_val is not None:
                     target.overall_score = score_val
                     target.status = "COMPLETED" if score_val > 0 else "NOT_ATTEMPTED"
+            if ex_type == "GRE" and score_val is not None and score_val > 0:
+                if 130 <= score_val <= 180:
+                    q_est = min(170, int(round(score_val)))
+                    target.score_sub_quant = q_est
+                    target.overall_score = max(float(getattr(target, "overall_score", 0) or 0), float(145 + q_est))
+                elif score_val >= 260:
+                    q_est = min(170, max(130, int(round(130 + ((score_val - 260.0) / 80.0) * 40.0))))
+                    target.score_sub_quant = q_est
             if ex_type == "IELTS" and score_val is not None and score_val > 0:
                 min_s = max(5.0, round(score_val - 0.5, 1))
                 target.score_sub_reading = target.score_sub_reading or min_s

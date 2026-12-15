@@ -9293,6 +9293,13 @@ function renderCards() {
         if (userBacklogs === 0 && lowMr.includes('active backlog')) return;
         if (userUG >= minUg && (lowMr.includes('ug ') || lowMr.includes('12th') || lowMr.includes('marks'))) return;
         if (userIELTS >= minIelts && (lowMr.includes('ielts') || lowMr.includes('toefl') || lowMr.includes('pte') || lowMr.includes('duolingo') || lowMr.includes('english'))) return;
+        const simAptType = String(simulated.aptitude_type || '').toUpperCase();
+        const simAptVal = Number(simulated.aptitude_score || 0);
+        const simGreQ = simAptType === 'GRE' && simAptVal > 0
+          ? (simAptVal >= 260 ? Math.min(170, Math.max(130, Math.round(130 + ((simAptVal - 260) / 80) * 40))) : (simAptVal >= 130 ? Math.min(170, Math.round(simAptVal)) : 0))
+          : 0;
+        const reqGreQ = Number(r.min_gre_quant || 160);
+        if (lowMr.includes('gre') && simGreQ >= reqGreQ) return;
         if (!reasonItems.some(ex => ex.toLowerCase().includes(lowMr.slice(0, 14)))) {
           reasonItems.push(cleanMr);
         }
