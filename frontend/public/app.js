@@ -13,6 +13,48 @@ let shortlistedIds = new Set();
 let activeTierFilter = 'ALL';
 let activeCountryFilter = 'All';
 let activeRankingFilter = 'ALL';
+let shortlistViewMode = 'cards';
+
+function toTitleCaseName(str) {
+  return String(str || '').trim().replace(/\b([a-z])/g, (_, ch) => ch.toUpperCase());
+}
+window.toTitleCaseName = toTitleCaseName;
+
+function getHumanFitVerdict(cat, chance) {
+  if (cat === 'SAFE') return chance >= 90 ? 'Strong Match' : 'Solid Safe Match';
+  if (cat === 'MODERATE') return 'Good Target Fit';
+  if (cat === 'AMBITIOUS' || cat === 'REACH' || cat === 'COMPETITIVE') return 'Stretch / Reach';
+  return 'Conditional / 1 Step';
+}
+
+function getCounselorNote(courseId) {
+  try {
+    return localStorage.getItem(`lo_note_${currentStudentId || 'anon'}_${courseId}`) || '';
+  } catch (_) { return ''; }
+}
+
+function saveCounselorNote(courseId, val) {
+  try {
+    localStorage.setItem(`lo_note_${currentStudentId || 'anon'}_${courseId}`, String(val || '').trim());
+  } catch (_) {}
+}
+window.saveCounselorNote = saveCounselorNote;
+
+function setShortlistViewMode(mode) {
+  shortlistViewMode = mode === 'table' ? 'table' : 'cards';
+  const btnC = document.getElementById('btn-view-cards');
+  const btnT = document.getElementById('btn-view-table');
+  if (btnC && btnT) {
+    btnC.className = shortlistViewMode === 'cards'
+      ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF5A1F] text-white cursor-pointer transition'
+      : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-neutral-900 cursor-pointer transition';
+    btnT.className = shortlistViewMode === 'table'
+      ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FF5A1F] text-white cursor-pointer transition'
+      : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-600 hover:text-neutral-900 cursor-pointer transition';
+  }
+  renderCards();
+}
+window.setShortlistViewMode = setShortlistViewMode;
 let visibleCardLimit = 5;
 let showAllUniversities = false;
 let activeRoadmapOwner = 'ALL';
@@ -7487,8 +7529,10 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
     currentStudent = await res.json();
 
     // 1. Update Compact Passport Bar
-    const fullName = `${currentStudent.first_name} ${currentStudent.last_name}`;
+    const fullName = toTitleCaseName(`${currentStudent.first_name} ${currentStudent.last_name}`);
     setTxt('res-name', fullName);
+    const advName = currentUser?.full_name || 'Priya Sharma';
+    setTxt('res-advisor-badge', `Advisor: ${toTitleCaseName(advName)}`);
     setTxt('res-lead-id', currentStudent.crm_lead_id);
     const _initUg = Number(currentStudent.academics?.undergraduate_percentage || 75);
     const _initPct = Math.min(97, Math.max(60, _initUg >= 85 ? 92 : (_initUg >= 75 ? 86 : (_initUg >= 65 ? 79 : 70))));
@@ -8920,7 +8964,11 @@ async function ensureStudentRecommendationsLoaded(studentId) {
 // University Cards Renderer (Section 6A)
 function renderCards() {
   const container = document.getElementById('university-cards-grid');
+  const tableWrap = document.getElementById('university-table-wrap');
   container.innerHTML = '';
+  if (tableWrap) tableWrap.innerHTML = '';
+  container.classList.toggle('hidden', shortlistViewMode === 'table');
+  if (tableWrap) tableWrap.classList.toggle('hidden', shortlistViewMode !== 'table');
 
   if (!allRecommendations || allRecommendations.length === 0) {
     container.innerHTML = `
@@ -9128,7 +9176,7 @@ function renderCards() {
   const metricConfDetail = document.getElementById('metric-confidence-detail');
   if (metricConf) {
     const topFit = deduplicated.reduce((max, cur) => Math.max(max, cur.chance || 0), 0) || 78;
-    metricConf.innerText = `${topFit}% Match`;
+    metricConf.innerText = dSafe > 0 ? 'Strong Matches' : (dMod > 0 ? 'Good Fit Pool' : 'Stretch Options');
   }
   if (metricConfDetail) {
     if (userBacklogs > 0) {
@@ -9250,17 +9298,15 @@ function renderCards() {
   const INITIAL_TOP_COUNT = 5;
   const itemsToRender = showAllUniversities ? filtered : filtered.slice(0, INITIAL_TOP_COUNT);
 
+  const tableRowsHtml = [];
   itemsToRender.forEach(r => {
     const isSafe = r.calculatedCat === 'SAFE';
     const isMod = r.calculatedCat === 'MODERATE';
     const isAmbitious = r.calculatedCat === 'AMBITIOUS' || r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE';
     const isBoost = r.calculatedCat === 'BOOST';
 
-    const tierBadgeClass = isSafe ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40' :
-      isMod ? 'bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60' :
-        isAmbitious ? 'bg-[#f5f3ff] text-[#4c1d95] border border-[#c4b5fd]/70' :
-          'bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/40';
-
+    const tierDotColor = isSafe ? 'bg-emerald-500' : (isMod ? 'bg-sky-500' : (isAmbitious ? 'bg-amber-500' : 'bg-[#FF5A1F]'));
+    const tierBadgeClass = 'text-neutral-800';
     const tierLabel = isSafe ? 'Safe' : isMod ? 'Moderate' : isAmbitious ? 'Ambitious' : 'Needs 1 Step';
     const isShortlisted = shortlistedIds.has(r.id);
 
@@ -9357,142 +9403,176 @@ function renderCards() {
     const appFeeText = r.application_fee_display || (r.application_fee_inr ? formatINR(r.application_fee_inr) : '₹0 (Partner Waiver)');
     const deadlineText = r.application_deadline || 'Rolling Admissions';
 
+    const officialHref = (() => {
+      const u = r.source_url; const w = r.official_website;
+      const ok = (x) => x && x.startsWith('http') && !['learnoverseas.com','shiksha.com','edvoy.com','idp.com'].some(d => x.toLowerCase().includes(d));
+      return ok(u) ? u : (ok(w) ? w : 'https://www.google.com/search?q=' + encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' official'));
+    })();
+    const humanVerdict = getHumanFitVerdict(r.calculatedCat, r.chance);
+    const savedNote = getCounselorNote(r.id);
+    const fullTotalInr = totalEstCoa * _durYrs;
+    const isMarriedUg = (currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' && (r.degree_level === 'UG' || r.degree_level === 'DIPLOMA') && (rCountry === 'Australia' || rCountry === 'Canada');
+    const extraFeeNote = rCountry === 'Australia'
+      ? ((currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' ? 'Excl. Couple OSHC (~A$3,500+/yr) & SSAF (~A$373/yr)' : 'Excl. OSHC (~A$700/yr) & SSAF (~A$373/yr)')
+      : (rCountry === 'Canada' ? 'Excl. Student/Health Insurance (~CA$1,200–1,500/yr)' : '');
+
+    const stuWorkExp = Number(currentStudent?.academics?.work_experience_months || 0);
+    const minWorkM = Number(r.work_experience_min_months || 0);
+    const cLowName = (r.course_name || '').toLowerCase();
+    let mgmtTrack = r.management_track || '';
+    if (!mgmtTrack) {
+      if (cLowName.includes('engineering management') || cLowName.includes('technology management') || /\bmem\b/.test(cLowName)) mgmtTrack = 'MEM';
+      else if (/\bmba\b/.test(cLowName) || cLowName.includes('master of business administration')) mgmtTrack = minWorkM >= 24 ? 'Traditional MBA' : 'Direct-Entry MBA';
+      else if (cLowName.includes('master in management') || cLowName.includes('master of management') || cLowName.includes('msc management') || cLowName.includes('international management') || cLowName.includes('cems') || /\bmim\b/.test(cLowName)) mgmtTrack = 'MiM';
+    }
+    const mgmtTagMap = {
+      'Direct-Entry MBA': 'Direct-Entry MBA (0 Yrs Exp)',
+      'MiM': 'MiM • Early-Career Track',
+      'MEM': 'MEM • Tech Management',
+      'Traditional MBA': 'Traditional MBA (2+ Yrs Exp Req)',
+    };
+    const baseBudgetInr = simulated.budget || 2500000;
+    const stretchDiffL = (userLoanReq && totalEstCoa > baseBudgetInr && totalEstCoa <= liveBudgetCap)
+      ? ((totalEstCoa - baseBudgetInr) / 100000).toFixed(1) : null;
+    const isConversionCourse = cLowName.includes('conversion') || (cLowName.includes('artificial intelligence and computer science') && !cLowName.includes('machine learning'));
+    const metaTags = [
+      mgmtTagMap[mgmtTrack] || '',
+      isConversionCourse ? 'Conversion MSc (Non-Computing)' : '',
+      stretchDiffL ? `Loan Covered (+₹${stretchDiffL}L via Collateral)` : '',
+      minWorkM > 0 ? `${Math.round(minWorkM / 12) >= 1 ? Math.round(minWorkM / 12) + '+ Yrs' : minWorkM + ' Mo'} Work Exp Req` : '',
+      r.accepts_any_background === false ? 'Related Degree Required' : '',
+      isMarriedUg ? 'Married UG/Diploma: Dependent Visa Restricted' : ''
+    ].filter(Boolean);
+
+    tableRowsHtml.push(`
+      <tr class="border-b border-neutral-100 hover:bg-neutral-50/70 cursor-pointer text-xs" onclick="openCollegeDetailModal('${r.id}', event)">
+        <td class="px-4 py-3">
+          <div class="font-bold text-neutral-900">${escapeHtml(r.university_name)}</div>
+          <div class="text-neutral-600 font-medium">${escapeHtml(r.course_name)}</div>
+          <div class="text-[11px] text-neutral-400">${escapeHtml(r.city || rCountry)} • ${rRank} • ${durationFormatted}</div>
+        </td>
+        <td class="px-3 py-3 whitespace-nowrap">
+          <span class="inline-flex items-center gap-1.5 font-semibold text-neutral-800"><span class="w-2 h-2 rounded-full ${tierDotColor}"></span>${tierLabel}</span>
+          <div class="text-[11px] text-neutral-500">${humanVerdict}</div>
+        </td>
+        <td class="px-3 py-3 font-semibold text-neutral-900 tabular-nums whitespace-nowrap">${feeObj.formatted}</td>
+        <td class="px-3 py-3 text-neutral-700 tabular-nums whitespace-nowrap">${livingObj.formatted}</td>
+        <td class="px-3 py-3 text-neutral-700 tabular-nums whitespace-nowrap">${(r.min_ug_percentage || 65).toFixed(0)}% • IELTS ${r.min_ielts_overall || 6.5}</td>
+        <td class="px-3 py-3 text-neutral-600 tabular-nums whitespace-nowrap">${escapeHtml(deadlineText)}</td>
+        <td class="px-4 py-3 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+          <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-neutral-900 text-white' : 'bg-[#FF5A1F] hover:bg-[#e85f22] text-white'}">${isShortlisted ? 'Shortlisted' : 'Shortlist'}</button>
+        </td>
+      </tr>
+    `);
+
     const card = document.createElement('div');
-    card.className = `lo-college-card rounded-2xl p-5 sm:p-6 space-y-4 cursor-pointer flex flex-col justify-between group relative bg-white border border-[#E5DCD4] hover:border-[#FC7133] transition shadow-xs hover:shadow-md ${isShortlisted ? 'ring-2 ring-[#7DC1B1] bg-gradient-to-b from-[#f7fbf9] to-white' : ''}`;
+    card.className = `lo-college-card rounded-xl p-5 flex flex-col justify-between group relative bg-white border transition ${isShortlisted ? 'border-neutral-900 ring-1 ring-neutral-900' : 'border-neutral-200 hover:border-neutral-400'} cursor-pointer`;
     card.onclick = (e) => openCollegeDetailModal(r.id, e);
 
     card.innerHTML = `
-          <div class="space-y-3.5">
-            <!-- Header Badges -->
-            <div class="flex justify-between items-center gap-2">
-              <span class="text-xs font-bold px-3 py-1 rounded-full ${tierBadgeClass} shadow-2xs">
-                ${tierLabel}
-              </span>
-              <span class="text-xs font-bold text-stone-600 bg-stone-100/90 px-2.5 py-0.5 rounded-md border border-stone-200">
-                ${rCountry} • ${rRank}
-              </span>
-            </div>
+          <div class="divide-y divide-neutral-100">
+            <!-- Header & University Title -->
+            <div class="pb-3.5 space-y-2">
+              <div class="flex justify-between items-center gap-2 text-xs">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-neutral-800">
+                  <span class="w-2 h-2 rounded-full ${tierDotColor}"></span>
+                  <span>${tierLabel}</span>
+                  <span class="text-neutral-300">•</span>
+                  <span class="text-neutral-500 font-medium">${humanVerdict}</span>
+                </span>
+                <span class="text-[11px] font-medium text-neutral-500 tabular-nums">${rCountry} • ${rRank}</span>
+              </div>
 
-            <!-- University Name & Course Title -->
-            <div class="space-y-1">
-              <div class="flex items-start justify-between gap-3">
-                <h4 class="text-base font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${r.university_name}</h4>
-                <a href="${escapeHtml((() => { const u = r.source_url; const w = r.official_website; const ok = (x) => x && x.startsWith('http') && !['learnoverseas.com','shiksha.com','edvoy.com','idp.com'].some(d => x.toLowerCase().includes(d)); return ok(u) ? u : (ok(w) ? w : 'https://www.google.com/search?q=' + encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' official')); })())}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
-                  class="lo-pop-badge text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-[#FAF6F2] hover:bg-[#FC7133] hover:text-white text-[#FC7133] border border-[#FC7133]/30 whitespace-nowrap shrink-0 flex items-center gap-1 transition">
-                  <span>View ↗</span>
-                </a>
-              </div>
-              <p class="text-xs sm:text-sm text-[#FC7133] font-bold leading-snug">${r.course_name}</p>
-              <div class="text-xs text-stone-500 font-medium">${r.city || rCountry} • ${durationFormatted}</div>
-            </div>
-
-            <!-- Yearly Tuition & Living Expenses -->
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">
-                <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Fee</span>
-                <strong class="font-mono text-stone-900 font-bold text-sm sm:text-base block mt-0.5">${feeObj.formatted}</strong>
-              </div>
-              <div class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4]">
-                <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Living</span>
-                <strong class="font-mono text-stone-900 font-bold text-sm sm:text-base block mt-0.5">${livingObj.formatted}</strong>
-              </div>
-            </div>
-            ${(() => {
-              const fullTotalInr = totalEstCoa * _durYrs;
-              const isMarriedUg = (currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' && (r.degree_level === 'UG' || r.degree_level === 'DIPLOMA') && (rCountry === 'Australia' || rCountry === 'Canada');
-              const extraFeeNote = rCountry === 'Australia'
-                ? ((currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' ? 'Excl. Couple OSHC (~A$3,500+/yr) & SSAF (~A$373/yr)' : 'Excl. OSHC (~A$700/yr) & SSAF (~A$373/yr)')
-                : (rCountry === 'Canada' ? 'Excl. Student/Health Insurance (~CA$1,200–1,500/yr)' : '');
-              if (_durYrs <= 1 && !extraFeeNote && !isMarriedUg) return '';
-              return `<div class="text-[10px] text-stone-500 font-medium space-y-1">
-                ${_durYrs > 1 ? `<div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-stone-50 border border-stone-200/80"><span>${_durYrs}-Yr Full Course Est.: <strong class="font-mono text-stone-800">${formatINR(fullTotalInr)}</strong></span>${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-bold">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
-                ${extraFeeNote ? `<div class="px-1 text-stone-500">${extraFeeNote}</div>` : ''}
-                ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] font-bold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
-              </div>`;
-            })()}
-
-            <!-- Application Fee & Deadline Strip -->
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="px-3 py-2 rounded-xl bg-[#FFF5EE]/70 border border-[#FC7133]/25 text-[11px]">
-                <span class="font-semibold text-stone-600 block">Application Fee</span>
-                <strong class="font-mono font-bold text-[#FC7133] block truncate mt-0.5">${escapeHtml(appFeeText)}</strong>
-              </div>
-              <div class="px-3 py-2 rounded-xl bg-[#eff8f6]/70 border border-[#7DC1B1]/40 text-[11px]">
-                <span class="font-semibold text-stone-600 block">Application Deadline</span>
-                <strong class="font-mono font-bold text-[#246b5c] block truncate mt-0.5">${escapeHtml(deadlineText)}</strong>
+              <div>
+                <div class="flex items-start justify-between gap-3">
+                  <h4 class="text-[15px] font-bold text-neutral-900 group-hover:text-[#FF5A1F] transition leading-snug">${escapeHtml(r.university_name)}</h4>
+                  <a href="${escapeHtml(officialHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                    class="text-[11px] font-semibold text-neutral-500 hover:text-[#FF5A1F] whitespace-nowrap shrink-0 transition">
+                    Official ↗
+                  </a>
+                </div>
+                <p class="text-[13px] text-neutral-700 font-semibold leading-snug mt-0.5">${escapeHtml(r.course_name)}</p>
+                <div class="text-[11px] text-neutral-500 mt-0.5">${escapeHtml(r.city || rCountry)} • ${durationFormatted}</div>
               </div>
             </div>
 
-            <!-- Mandatory Admission Gates / Fresher MBA Alternative Pill -->
-            ${(() => {
-              const stuWorkExp = Number(currentStudent?.academics?.work_experience_months || 0);
-              const minWorkM = Number(r.work_experience_min_months || 0);
-              const cLowName = (r.course_name || '').toLowerCase();
-              let mgmtTrack = r.management_track || '';
-              if (!mgmtTrack) {
-                if (cLowName.includes('engineering management') || cLowName.includes('technology management') || /\bmem\b/.test(cLowName)) mgmtTrack = 'MEM';
-                else if (/\bmba\b/.test(cLowName) || cLowName.includes('master of business administration')) mgmtTrack = minWorkM >= 24 ? 'Traditional MBA' : 'Direct-Entry MBA';
-                else if (cLowName.includes('master in management') || cLowName.includes('master of management') || cLowName.includes('msc management') || cLowName.includes('international management') || cLowName.includes('cems') || /\bmim\b/.test(cLowName)) mgmtTrack = 'MiM';
-              }
-              const mgmtPillMap = {
-                'Direct-Entry MBA': { label: 'Direct-Entry MBA (0 Yrs Exp)', cls: 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50' },
-                'MiM': { label: 'MiM • Early-Career Track', cls: 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50' },
-                'MEM': { label: 'MEM • Tech Management', cls: 'bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/60' },
-                'Traditional MBA': { label: 'Traditional MBA (2+ Yrs Exp Req)', cls: 'bg-[#FFF2EB] text-[#c2410c] border border-[#FC7133]/40' },
-              };
-              const mgmtPill = mgmtPillMap[mgmtTrack] || null;
-              const baseBudgetInr = simulated.budget || 2500000;
-              const stretchDiffL = (userLoanReq && totalEstCoa > baseBudgetInr && totalEstCoa <= liveBudgetCap)
-                ? ((totalEstCoa - baseBudgetInr) / 100000).toFixed(1)
-                : null;
-              const isConversionCourse = cLowName.includes('conversion') || (cLowName.includes('artificial intelligence and computer science') && !cLowName.includes('machine learning'));
-              if (!(minWorkM > 0 || r.accepts_any_background === false || mgmtPill || stretchDiffL || isConversionCourse)) return '';
-              return `<div class="flex flex-wrap items-center gap-1.5">
-                ${isConversionCourse ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/70">Conversion MSc — Non-Computing Degrees Only</span>` : ''}
-                ${stretchDiffL ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50">Loan Covered (+₹${stretchDiffL}L via Collateral)</span>` : ''}
-                ${mgmtPill ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${mgmtPill.cls}">${mgmtPill.label}</span>` : ''}
-                ${minWorkM > 0 ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#c2410c] border border-[#FC7133]/40">${Math.round(minWorkM / 12) >= 1 ? Math.round(minWorkM / 12) + '+ Yrs' : minWorkM + ' Mo'} Work Exp Req</span>` : ''}
-                ${r.accepts_any_background === false ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-300">Related Degree Req</span>` : ''}
-              </div>`;
-            })()}
+            <!-- Primary Financials: Clean Typographic Grid (No nested boxes) -->
+            <div class="py-3.5 space-y-2">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider font-semibold text-neutral-500 block">1-Yr Tuition</span>
+                  <strong class="text-neutral-900 font-bold text-base tabular-nums block mt-0.5">${feeObj.formatted}</strong>
+                </div>
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider font-semibold text-neutral-500 block">1-Yr Living</span>
+                  <strong class="text-neutral-900 font-bold text-base tabular-nums block mt-0.5">${livingObj.formatted}</strong>
+                </div>
+              </div>
+              ${_durYrs > 1 ? `<div class="flex items-center justify-between text-[11px] text-neutral-600 pt-1 tabular-nums"><span>${_durYrs}-Yr Full Course Est.: <strong class="text-neutral-900">${formatINR(fullTotalInr)}</strong></span>${fullTotalInr > liveBudgetCap ? `<span class="font-semibold text-amber-700">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
+              ${extraFeeNote ? `<div class="text-[11px] text-neutral-500">${extraFeeNote}</div>` : ''}
+            </div>
 
-            <!-- Multi-Exam Cutoffs Summary -->
-            <div class="space-y-1.5 pt-2 border-t border-[#E5DCD4]/80 text-[11px] text-stone-600 font-medium">
+            <!-- Entry Requirements & Quiet Metadata -->
+            <div class="py-3 space-y-2 text-[11px] text-neutral-600 tabular-nums">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
-                <span class="text-stone-300">•</span>
-                <span>Backlogs <strong class="text-stone-800">${(r.max_backlogs_allowed != null && r.max_backlogs_allowed !== 10) ? r.max_backlogs_allowed + ' max' : 'Confirm w/ Admissions'}</strong></span>
+                <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-neutral-900' : 'text-[#FF5A1F]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
+                <span class="text-neutral-300">•</span>
+                <span>IELTS <strong class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-neutral-900' : 'text-[#FF5A1F]'}">${r.min_ielts_overall || 6.5}</strong></span>
+                <span class="text-neutral-300">•</span>
+                <span>PTE <strong class="text-neutral-800">${r.min_pte_overall || 59.5}</strong></span>
+                ${(r.accepts_det === true && r.min_duolingo_overall != null) ? `<span class="text-neutral-300">•</span><span>DET <strong class="text-neutral-800">${r.min_duolingo_overall}</strong></span>` : ''}
               </div>
-              <div class="flex items-center gap-2 flex-wrap text-[10.5px]">
-                <span>IELTS <strong class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${r.min_ielts_overall || 6.5}</strong></span>
-                <span class="text-stone-300">•</span>
-                <span>PTE <strong class="text-stone-800">${r.min_pte_overall || 59.5}</strong></span>
-                <span class="text-stone-300">•</span>
-                <span>TOEFL <strong class="text-stone-800">${(r.min_toefl_overall && r.min_toefl_overall <= 6) ? ('100 (Band ' + r.min_toefl_overall + ')') : (r.min_toefl_overall || 90)}</strong></span>
-                ${(r.accepts_det === true && r.min_duolingo_overall != null) ? `<span class="text-stone-300">•</span><span>DET <strong class="text-stone-800">${r.min_duolingo_overall}</strong></span>` : ''}
+              <div class="flex items-center justify-between gap-2 flex-wrap text-neutral-500">
+                <span>App Fee: <strong class="text-neutral-800">${escapeHtml(appFeeText)}</strong></span>
+                <span>Deadline: <strong class="text-neutral-800">${escapeHtml(deadlineText)}</strong></span>
               </div>
+              <div class="text-neutral-500">
+                Backlogs: <strong class="text-neutral-700">${(r.max_backlogs_allowed != null && r.max_backlogs_allowed !== 10) ? r.max_backlogs_allowed + ' max' : 'Check with admissions'}</strong>
+              </div>
+              ${metaTags.length > 0 ? `<div class="flex flex-wrap gap-1.5 pt-1">${metaTags.map(t => `<span class="text-[10.5px] font-medium px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 border border-neutral-200">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+              ${reasonHtml ? `<div class="pt-1">${reasonHtml}</div>` : ''}
             </div>
-            ${reasonHtml}
+
+            <!-- Inline Counselor Note -->
+            <div class="py-2.5" onclick="event.stopPropagation()">
+              <input type="text" value="${escapeHtml(savedNote)}" placeholder="Add counselor note (e.g. Good backup if IELTS 7.0)..."
+                onchange="saveCounselorNote('${r.id}', this.value)"
+                class="w-full text-[11px] text-neutral-700 placeholder:text-neutral-400 bg-transparent border-0 border-b border-transparent focus:border-neutral-300 focus:outline-none py-1 transition" />
+            </div>
           </div>
 
-          <!-- Card Actions -->
-          <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between gap-2" onclick="event.stopPropagation()">
-            <span class="text-xs font-bold text-stone-700 bg-stone-100 px-2.5 py-1 rounded-md border border-stone-200">
-              ${r.chance}% Fit
-            </span>
-            <div class="flex items-center gap-1.5">
-              <a href="https://www.google.com/search?q=${encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' entry requirements tuition fees')}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
-                class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#f3f7fb] text-[#3b5c82] border border-[#BBCDE2]/80 transition whitespace-nowrap">
-                Google ↗
-              </a>
-              <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-bold px-3.5 py-1.5 rounded-xl transition ${isShortlisted ? 'bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]' : 'bg-[#FAF6F2] hover:bg-[#FC7133] hover:text-white border border-[#E5DCD4] text-stone-700'} cursor-pointer shadow-2xs">
-                ${isShortlisted ? 'Saved' : '+ Save'}
-              </button>
-            </div>
+          <!-- Card Footer Actions -->
+          <div class="pt-3 border-t border-neutral-100 flex items-center justify-between gap-2" onclick="event.stopPropagation()">
+            <a href="https://www.google.com/search?q=${encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' entry requirements tuition fees')}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
+              class="text-[11px] font-semibold text-neutral-500 hover:text-neutral-900 transition whitespace-nowrap">
+              Verify via Search ↗
+            </a>
+            <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-bold px-3.5 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-neutral-900 text-white' : 'bg-[#FF5A1F] hover:bg-[#e85f22] text-white'}">
+              ${isShortlisted ? 'Shortlisted' : 'Shortlist'}
+            </button>
           </div>
         `;
     container.appendChild(card);
   });
+
+  if (tableWrap) {
+    tableWrap.innerHTML = `
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-neutral-200 bg-neutral-50 text-[11px] uppercase tracking-wider font-semibold text-neutral-500">
+            <th class="px-4 py-3">University & Program</th>
+            <th class="px-3 py-3">Match Tier</th>
+            <th class="px-3 py-3">1-Yr Tuition</th>
+            <th class="px-3 py-3">1-Yr Living</th>
+            <th class="px-3 py-3">Cutoff</th>
+            <th class="px-3 py-3">Deadline</th>
+            <th class="px-4 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody>${tableRowsHtml.join('')}</tbody>
+      </table>
+    `;
+  }
 
   // View More / View All Controller Bar
   if (filtered.length > INITIAL_TOP_COUNT) {
