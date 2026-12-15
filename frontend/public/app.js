@@ -10951,8 +10951,80 @@ async function loadN8nSettings() {
     if (urlEl) urlEl.value = cfg.webhook_url || '';
     if (limEl) limEl.value = cfg.batch_limit || 5;
     if (statEl) statEl.innerText = cfg.last_sync_summary || 'Ready (Built-in Mode)';
+    if (typeof loadStagingFeeQueue === 'function') loadStagingFeeQueue();
   } catch (e) { console.warn('loadN8nSettings:', e); }
 }
+
+async function loadStagingFeeQueue() {
+  const listEl = document.getElementById('staging-fee-queue-list');
+  if (!listEl) return;
+  try {
+    const res = await fetch('/api/v1/settings/staging-fees', { headers: getAuthHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    const items = data.items || [];
+    if (items.length === 0) {
+      listEl.innerHTML = '<div class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-stone-500 text-[11px]">No pending fee diffs in staging queue.</div>';
+      return;
+    }
+    listEl.innerHTML = items.map(it => {
+      const oldTxt = it.old_fee > 0 ? `${escapeHtml(it.old_currency)} ${Number(it.old_fee).toLocaleString()}` : 'TBD / 0';
+      const newTxt = it.new_fee > 0 ? `${escapeHtml(it.new_currency)} ${Number(it.new_fee).toLocaleString()}` : `App Fee ${escapeHtml(it.new_app_currency)} ${Number(it.new_app_fee).toLocaleString()}`;
+      return `
+        <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <strong class="text-xs text-stone-900">${escapeHtml(it.university_name)}</strong>
+              <span class="text-[10px] font-bold text-[#FC7133]">${escapeHtml(it.course_name)}</span>
+              ${it.partner_locked ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Partner Locked</span>' : ''}
+            </div>
+            <div class="text-[11px] font-mono text-stone-700">
+              Old: <span>${oldTxt}</span> &rarr; New: <strong class="text-[#246b5c]">${newTxt}</strong>
+              ${it.source_url ? ` • <a href="${escapeHtml(it.source_url)}" target="_blank" rel="noopener noreferrer" class="underline text-[#FC7133]">Official Page ↗</a>` : ''}
+            </div>
+            ${it.quote_snippet ? `<div class="text-[10px] text-stone-500 italic truncate">"${escapeHtml(it.quote_snippet)}"</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="approveStagedFee('${escapeHtml(it.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-[#246b5c] hover:bg-[#1b5246] text-white text-[11px] font-bold cursor-pointer">Approve</button>
+            <button type="button" onclick="rejectStagedFee('${escapeHtml(it.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 text-stone-700 hover:text-red-700 border border-[#E5DCD4] text-[11px] font-bold cursor-pointer">Reject</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) { console.warn('loadStagingFeeQueue:', e); }
+}
+window.loadStagingFeeQueue = loadStagingFeeQueue;
+
+async function approveStagedFee(stagingId) {
+  try {
+    const res = await fetch(`/api/v1/settings/staging-fees/${encodeURIComponent(stagingId)}/approve`, {
+      method: 'POST', headers: getAuthHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Approve failed');
+    showToast('Fee Approved & Promoted', 'Updated live course record.', 'success');
+    loadStagingFeeQueue();
+  } catch (err) {
+    showToast('Approval Blocked', err.message, 'error');
+  }
+}
+window.approveStagedFee = approveStagedFee;
+
+async function rejectStagedFee(stagingId) {
+  try {
+    const res = await fetch(`/api/v1/settings/staging-fees/${encodeURIComponent(stagingId)}/reject`, {
+      method: 'POST', headers: getAuthHeaders()
+    });
+    if (!res.ok) throw new Error('Reject failed');
+    showToast('Staged Update Rejected', 'Discarded staged fee change.', 'info');
+    loadStagingFeeQueue();
+  } catch (err) {
+    showToast('Reject Failed', err.message, 'error');
+  }
+}
+window.rejectStagedFee = rejectStagedFee;
 window.loadN8nSettings = loadN8nSettings;
 
 async function saveN8nSettings(silent = false) {
@@ -11002,6 +11074,7 @@ async function triggerN8nSync() {
         : '<div class="text-stone-500">Dispatched to external n8n webhook.</div>';
     }
     showToast('Official Fee Sync Complete', data.message || 'Sync completed.', 'success');
+    if (typeof loadStagingFeeQueue === 'function') loadStagingFeeQueue();
   } catch (err) {
     showToast('Sync Error', err.message, 'error');
   } finally {

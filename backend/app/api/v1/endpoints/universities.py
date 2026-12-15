@@ -333,28 +333,60 @@ async def ingest_from_n8n(
                     .where(func.lower(Course.course_name) == item.course_name.strip().lower())
                 )
             ).scalars().first()
-        if not course:
+        if not course or course.confidence_level == "VERIFIED_PARTNER":
             continue
 
+        from app.models.university import CourseStaging, QuarantineLog
+        from app.services.fee_validator import normalize_and_validate_fee
+        import hashlib
+
+        curr = (item.tuition_fee_currency or course.tuition_fee_currency or "GBP").strip().upper()
+        staged_fee = float(course.annual_tuition_fee or 0.0)
         if item.annual_tuition_fee is not None and item.annual_tuition_fee > 0:
-            curr = (item.tuition_fee_currency or course.tuition_fee_currency or "GBP").strip().upper()
-            course.annual_tuition_fee = float(item.annual_tuition_fee)
-            course.tuition_fee_currency = curr
-            course.annual_tuition_fee_inr = CurrencyService.convert(float(item.annual_tuition_fee), curr, "INR")
-            course.tuition_tbd = False
-        if item.application_fee_amount is not None and item.application_fee_amount >= 0:
-            course.application_fee_amount = float(item.application_fee_amount)
-            if item.application_fee_currency:
-                course.application_fee_currency = item.application_fee_currency.strip().upper()[:10]
-        if item.app_fee_waiver_available is not None:
-            course.app_fee_waiver_available = bool(item.app_fee_waiver_available)
-        if item.application_deadline_fall:
-            course.application_deadline_fall = item.application_deadline_fall.strip()[:50]
-        if item.source_url:
-            course.source_url = item.source_url.strip()[:500]
-        course.confidence_level = "VERIFIED_OFFICIAL"
-        course.last_verified_at = now
-        course.updated_at = now
+            chk = normalize_and_validate_fee(
+                raw_fee_native=float(item.annual_tuition_fee),
+                billing_unit="per_year",
+                duration_years=max(0.5, (course.duration_months or 12) / 12.0),
+                currency=curr,
+                course_name=course.course_name,
+            )
+            if chk["status"] == "quarantined":
+                db.add(QuarantineLog(
+                    source_file="N8N_INGEST",
+                    row_number=0,
+                    program_id=course.program_id or course.id,
+                    error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
+                    raw_payload=item.model_dump(),
+                ))
+                continue
+            staged_fee = float(chk["yr1_tuition_native"])
+
+        uni_row = (await db.execute(select(University).where(University.id == course.university_id))).scalars().first()
+        u_name = uni_row.name if uni_row else (item.university_name or "University")
+        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{item.application_fee_amount or 0}".encode()).hexdigest()
+        db.add(CourseStaging(
+            program_id=course.id,
+            source_file="N8N_SCRAPE_DIFF",
+            university_name=u_name,
+            country=uni_row.country if uni_row else "Global",
+            city=(uni_row.city if uni_row else None) or "Central",
+            qs_ranking=uni_row.qs_ranking if uni_row else None,
+            official_website=(uni_row.official_website if uni_row else None) or (item.source_url or "https://official.edu"),
+            course_name=course.course_name,
+            degree_level=course.degree_level or "PG",
+            specialisation="Submitted via n8n official page sync",
+            duration_months=course.duration_months or 12,
+            tuition_fee_currency=curr,
+            annual_tuition_fee=staged_fee,
+            annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR") if staged_fee > 0 else 0.0,
+            application_fee_amount=float(item.application_fee_amount) if item.application_fee_amount is not None else float(course.application_fee_amount or 0.0),
+            application_fee_currency=(item.application_fee_currency or course.application_fee_currency or curr).strip().upper()[:10],
+            app_fee_waiver_available=bool(item.app_fee_waiver_available) if item.app_fee_waiver_available is not None else bool(course.app_fee_waiver_available),
+            application_deadline_fall=item.application_deadline_fall.strip()[:50] if item.application_deadline_fall else course.application_deadline_fall,
+            intake_status="PENDING_REVIEW",
+            source_url=(item.source_url or course.source_url or "https://official.edu").strip()[:500],
+            row_hash=r_hash,
+        ))
         updated += 1
 
     await db.commit()

@@ -524,6 +524,7 @@ async def trigger_n8n_sync(
         await db.execute(
             select(Course, University)
             .join(University, Course.university_id == University.id)
+            .where(Course.confidence_level != "VERIFIED_PARTNER")
             .where((Course.tuition_tbd == True) | (Course.application_fee_amount == 0) | (Course.application_fee_amount.is_(None)))
             .where(~University.official_website.ilike("%learnoverseas.com%"))
             .order_by(University.qs_ranking.asc().nullslast())
@@ -618,40 +619,110 @@ async def trigger_n8n_sync(
                     results.append(item_res)
                     continue
                 clean_txt = _extract_fee_context(page_resp.text)
+                from app.models.university import CourseStaging, QuarantineLog
+                from app.services.fee_validator import normalize_and_validate_fee
+                import hashlib
+
                 prompt = (
                     f"Extract ONLY explicitly stated official fees as JSON for '{course.course_name}' at '{uni.name}'. "
                     f"NEVER guess or invent numbers; return null if not explicitly written in the text. "
-                    f"Keys: annual_tuition_fee (number or null), tuition_fee_currency (3-letter code or null), "
-                    f"application_fee_amount (number or null), application_fee_currency (3-letter code or null), "
-                    f"app_fee_waiver_available (boolean), application_deadline_fall (string or null).\nText: {clean_txt}"
+                    f"Keys: annual_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
+                    f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
+                    f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
+                    f"application_deadline_fall (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
                 )
-                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.1, max_tokens=220, num_ctx=4096)
+                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=260, num_ctx=4096)
                 raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
                 parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
-                changed = False
+
+                compact_source = re.sub(r"[,\s]", "", clean_txt)
                 tf = parsed.get("annual_tuition_fee")
+                curr = str(parsed.get("tuition_fee_currency") or course.tuition_fee_currency or "GBP").upper()[:10]
+                b_unit = str(parsed.get("billing_unit") or "per_year").strip().lower()
+                quote = str(parsed.get("quote_snippet") or "").strip()
+
+                staged_fee = float(course.annual_tuition_fee or 0.0)
+                has_valid_diff = False
+
                 if isinstance(tf, (int, float)) and tf > 0:
-                    curr = str(parsed.get("tuition_fee_currency") or course.tuition_fee_currency or "GBP").upper()[:10]
-                    course.annual_tuition_fee = float(tf)
-                    course.tuition_fee_currency = curr
-                    course.annual_tuition_fee_inr = CurrencyService.convert(float(tf), curr, "INR")
-                    course.tuition_tbd = False
-                    changed = True
+                    digits = str(int(round(float(tf))))
+                    if digits not in compact_source:
+                        item_res["status"] = "REJECTED_UNGROUNDED_QUOTE"
+                        results.append(item_res)
+                        continue
+                    chk = normalize_and_validate_fee(
+                        raw_fee_native=float(tf),
+                        billing_unit=b_unit,
+                        duration_years=max(0.5, (course.duration_months or 12) / 12.0),
+                        currency=curr,
+                        course_name=course.course_name,
+                    )
+                    if chk["status"] == "quarantined":
+                        db.add(QuarantineLog(
+                            source_file="OFFICIAL_SCRAPE",
+                            row_number=0,
+                            program_id=course.program_id or course.id,
+                            error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
+                            raw_payload={"url": url, "extracted": parsed},
+                        ))
+                        item_res["status"] = "QUARANTINED_FEE_CAP"
+                        results.append(item_res)
+                        continue
+                    staged_fee = float(chk["yr1_tuition_native"])
+                    has_valid_diff = True
+
                 af = parsed.get("application_fee_amount")
+                staged_af = float(af) if isinstance(af, (int, float)) and af >= 0 else float(course.application_fee_amount or 0.0)
                 if isinstance(af, (int, float)) and af >= 0:
-                    course.application_fee_amount = float(af)
-                    if parsed.get("application_fee_currency"):
-                        course.application_fee_currency = str(parsed["application_fee_currency"]).upper()[:10]
-                    changed = True
-                if parsed.get("application_deadline_fall"):
-                    course.application_deadline_fall = str(parsed["application_deadline_fall"])[:50]
-                    changed = True
-                if changed:
-                    course.confidence_level = "VERIFIED_OFFICIAL"
-                    course.last_verified_at = now
-                    course.updated_at = now
+                    has_valid_diff = True
+                staged_af_curr = str(parsed.get("application_fee_currency") or course.application_fee_currency or curr).upper()[:10]
+                staged_dl = str(parsed["application_deadline_fall"])[:50] if parsed.get("application_deadline_fall") else course.application_deadline_fall
+
+                if has_valid_diff:
+                    existing_stg = (
+                        await db.execute(
+                            select(CourseStaging)
+                            .where(CourseStaging.program_id == course.id)
+                            .where(CourseStaging.intake_status == "PENDING_REVIEW")
+                        )
+                    ).scalars().first()
+                    r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_af}:{quote}".encode()).hexdigest()
+                    if existing_stg:
+                        existing_stg.annual_tuition_fee = staged_fee
+                        existing_stg.tuition_fee_currency = curr
+                        existing_stg.annual_tuition_fee_inr = CurrencyService.convert(staged_fee, curr, "INR")
+                        existing_stg.application_fee_amount = staged_af
+                        existing_stg.application_fee_currency = staged_af_curr
+                        existing_stg.application_deadline_fall = staged_dl
+                        existing_stg.specialisation = (quote or "Verified from official page")[:200]
+                        existing_stg.source_url = url[:500]
+                        existing_stg.row_hash = r_hash
+                    else:
+                        db.add(CourseStaging(
+                            program_id=course.id,
+                            source_file="OFFICIAL_SCRAPE_DIFF",
+                            university_name=uni.name,
+                            country=uni.country,
+                            city=uni.city or "Central",
+                            qs_ranking=uni.qs_ranking,
+                            official_website=uni.official_website or url,
+                            course_name=course.course_name,
+                            degree_level=course.degree_level or "PG",
+                            specialisation=(quote or "Verified from official page")[:200],
+                            duration_months=course.duration_months or 12,
+                            tuition_fee_currency=curr,
+                            annual_tuition_fee=staged_fee,
+                            annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR"),
+                            application_fee_amount=staged_af,
+                            application_fee_currency=staged_af_curr,
+                            app_fee_waiver_available=bool(parsed.get("app_fee_waiver_available", False)),
+                            application_deadline_fall=staged_dl,
+                            intake_status="PENDING_REVIEW",
+                            source_url=url[:500],
+                            row_hash=r_hash,
+                        ))
                     updated += 1
-                    item_res["status"] = "UPDATED"
+                    item_res["status"] = "STAGED_FOR_REVIEW"
                     item_res["extracted"] = parsed
                 else:
                     item_res["status"] = "NO_FEE_FOUND_ON_PAGE"
@@ -660,7 +731,7 @@ async def trigger_n8n_sync(
             results.append(item_res)
 
     await db.commit()
-    summary = f"Built-in Sync: checked {len(results)} official pages, updated {updated} courses"
+    summary = f"Built-in Sync: checked {len(results)} official pages, staged {updated} fee updates for review"
     n8n["last_sync_at"] = now.isoformat()
     n8n["last_sync_summary"] = summary
     settings["n8n_workflow"] = n8n
@@ -675,3 +746,110 @@ async def download_n8n_workflow_template():
     if workflow_path.exists():
         return json.loads(workflow_path.read_text(encoding="utf-8"))
     raise HTTPException(status_code=404, detail="n8n workflow template file not found")
+
+
+@router.get("/staging-fees", summary="List Pending Official Fee Updates for Admin Review")
+async def list_staging_fees(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(["COUNSELLOR", "ADMISSION_HEAD", "ADMIN"]))
+):
+    from app.models.university import Course, CourseStaging
+
+    stg_rows = (
+        await db.execute(
+            select(CourseStaging)
+            .where(CourseStaging.intake_status == "PENDING_REVIEW")
+            .order_by(CourseStaging.created_at.desc())
+            .limit(100)
+        )
+    ).scalars().all()
+
+    course_ids = [r.program_id for r in stg_rows if r.program_id]
+    live_map = {}
+    if course_ids:
+        live_rows = (await db.execute(select(Course).where(Course.id.in_(course_ids)))).scalars().all()
+        live_map = {c.id: c for c in live_rows}
+
+    items = []
+    for r in stg_rows:
+        live = live_map.get(r.program_id)
+        items.append({
+            "id": r.id,
+            "course_id": r.program_id,
+            "university_name": r.university_name,
+            "course_name": r.course_name,
+            "country": r.country,
+            "old_fee": float(live.annual_tuition_fee) if live and live.annual_tuition_fee is not None else 0.0,
+            "old_currency": live.tuition_fee_currency if live else r.tuition_fee_currency,
+            "old_app_fee": float(live.application_fee_amount) if live and live.application_fee_amount is not None else 0.0,
+            "new_fee": float(r.annual_tuition_fee or 0.0),
+            "new_currency": r.tuition_fee_currency,
+            "new_app_fee": float(r.application_fee_amount or 0.0),
+            "new_app_currency": r.application_fee_currency or r.tuition_fee_currency,
+            "quote_snippet": r.specialisation or "",
+            "source_url": r.source_url,
+            "source_file": r.source_file,
+            "partner_locked": bool(live and live.confidence_level == "VERIFIED_PARTNER"),
+            "fetched_at": r.created_at.isoformat() if r.created_at else None,
+        })
+    return {"status": "success", "count": len(items), "items": items}
+
+
+@router.post("/staging-fees/{staging_id}/approve", summary="Approve & Promote Staged Fee Diff to Live Catalog")
+async def approve_staging_fee(
+    staging_id: str,
+    force: bool = False,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(["COUNSELLOR", "ADMISSION_HEAD", "ADMIN"]))
+):
+    from datetime import datetime, timezone
+    from app.models.university import Course, CourseStaging
+    from app.services.currency_service import CurrencyService
+
+    stg = (await db.execute(select(CourseStaging).where(CourseStaging.id == staging_id))).scalars().first()
+    if not stg:
+        raise HTTPException(status_code=404, detail="Staged fee update not found.")
+    course = (await db.execute(select(Course).where(Course.id == stg.program_id))).scalars().first()
+    if not course:
+        raise HTTPException(status_code=404, detail="Target course not found.")
+    if course.confidence_level == "VERIFIED_PARTNER" and not force:
+        raise HTTPException(status_code=409, detail="Course is Partner-Locked (VERIFIED_PARTNER). Pass force=true to override.")
+
+    now = datetime.now(timezone.utc)
+    if stg.annual_tuition_fee and float(stg.annual_tuition_fee) > 0:
+        curr = (stg.tuition_fee_currency or course.tuition_fee_currency or "GBP").strip().upper()
+        course.annual_tuition_fee = float(stg.annual_tuition_fee)
+        course.tuition_fee_currency = curr
+        course.annual_tuition_fee_inr = CurrencyService.convert(float(stg.annual_tuition_fee), curr, "INR")
+        course.tuition_tbd = False
+    if stg.application_fee_amount is not None and float(stg.application_fee_amount) >= 0:
+        course.application_fee_amount = float(stg.application_fee_amount)
+        if stg.application_fee_currency:
+            course.application_fee_currency = stg.application_fee_currency
+    if stg.application_deadline_fall:
+        course.application_deadline_fall = stg.application_deadline_fall
+    if stg.source_url:
+        course.source_url = stg.source_url
+    if course.confidence_level != "VERIFIED_PARTNER":
+        course.confidence_level = "VERIFIED_OFFICIAL"
+    course.last_verified_at = now
+    course.updated_at = now
+    await db.delete(stg)
+    await db.commit()
+    return {"status": "promoted", "course_id": course.id}
+
+
+@router.post("/staging-fees/{staging_id}/reject", summary="Reject & Discard Staged Fee Diff")
+async def reject_staging_fee(
+    staging_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_role(["COUNSELLOR", "ADMISSION_HEAD", "ADMIN"]))
+):
+    from app.models.university import CourseStaging
+
+    stg = (await db.execute(select(CourseStaging).where(CourseStaging.id == staging_id))).scalars().first()
+    if not stg:
+        raise HTTPException(status_code=404, detail="Staged fee update not found.")
+    await db.delete(stg)
+    await db.commit()
+    return {"status": "rejected", "staging_id": staging_id}

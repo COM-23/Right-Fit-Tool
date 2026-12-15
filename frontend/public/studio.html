@@ -4545,6 +4545,22 @@
             <div id="n8n-sync-results"
               class="hidden p-3.5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs space-y-1.5 max-h-56 overflow-y-auto">
             </div>
+
+            <div class="pt-3 border-t border-[#E5DCD4] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-black text-stone-900 uppercase tracking-wide">Pending Official Fee Updates (Approval Queue)</h4>
+                  <p class="text-[11px] text-stone-500">Staged diffs from official university pages require 1-click admin approval before updating live courses. Partner-locked rows stay protected.</p>
+                </div>
+                <button type="button" onclick="loadStagingFeeQueue()"
+                  class="px-3 py-1.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] border border-[#E5DCD4] text-xs font-bold text-stone-700 cursor-pointer shrink-0">
+                  Refresh Queue
+                </button>
+              </div>
+              <div id="staging-fee-queue-list" class="space-y-2 text-xs">
+                <div class="text-stone-400 text-[11px] italic">Click Refresh Queue or Run Official Fee Sync Now to inspect staged fee updates.</div>
+              </div>
+            </div>
           </div>
 
         </div>
@@ -5561,7 +5577,7 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v112"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v113"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

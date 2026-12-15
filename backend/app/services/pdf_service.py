@@ -566,7 +566,13 @@ class PDFService:
                 uni = course.university
                 tier_raw = (rec.category or "MATCH").upper()
                 tier_fg, _ = _TIER_BADGES.get(tier_raw, ("#44403c", "#f5f5f4"))
-                inr_str = _format_inr(course.annual_tuition_fee_inr)
+                from app.services.currency_service import CurrencyService
+                live_inr = (
+                    CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
+                    if (getattr(course, "annual_tuition_fee", None) and float(course.annual_tuition_fee) > 0 and getattr(course, "tuition_fee_currency", None))
+                    else float(course.annual_tuition_fee_inr or 0.0)
+                )
+                inr_str = _format_inr(live_inr)
                 local_curr = (getattr(course, "tuition_fee_currency", None) or "").strip()
                 local_amt = getattr(course, "annual_tuition_fee", None)
                 local_note = f"<br/><font color='#78716c'>{_clean_text(local_curr)} {float(local_amt):,.0f} / yr</font>" if (local_curr and local_amt) else ""

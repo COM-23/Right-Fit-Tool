@@ -422,6 +422,7 @@ class EligibilityEngine:
                 "Assessment Result: Does not meet current requirements. Profile improvements or alternative pathways required."
             )
 
+        from app.services.currency_service import CurrencyService
         acc_benchmark = AccommodationService.get_live_accommodation_benchmark(
             country=university.country,
             city=university.city,
@@ -447,7 +448,11 @@ class EligibilityEngine:
             "country": university.country,
             "city": university.city,
             "qs_ranking": university.qs_ranking,
-            "annual_tuition_fee_inr": course.annual_tuition_fee_inr,
+            "annual_tuition_fee_inr": (
+                CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
+                if (course.annual_tuition_fee and float(course.annual_tuition_fee) > 0 and course.tuition_fee_currency)
+                else float(course.annual_tuition_fee_inr or 0.0)
+            ),
             "annual_tuition_fee_local": course.annual_tuition_fee,
             "currency": course.tuition_fee_currency,
             "category": category,
