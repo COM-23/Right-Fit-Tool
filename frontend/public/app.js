@@ -10961,6 +10961,8 @@ async function loadStagingFeeQueue() {
     const res = await fetch('/api/v1/settings/staging-fees', { headers: getAuthHeaders() });
     if (!res.ok) return;
     const data = await res.json();
+    const statEl = document.getElementById('n8n-sync-status');
+    if (statEl && data.sync_summary) statEl.innerText = data.sync_summary;
     const items = data.items || [];
     if (items.length === 0) {
       listEl.innerHTML = '<div class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-stone-500 text-[11px]">No pending fee diffs in staging queue.</div>';

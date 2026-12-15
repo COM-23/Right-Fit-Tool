@@ -479,7 +479,14 @@ class N8nSettingsPayload(BaseModel):
 @router.get("/n8n", summary="Get n8n Official College Webpage Scraper Workflow Settings")
 async def get_n8n_settings():
     settings = load_settings()
-    n8n = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
+    n8n = dict(settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"]))
+    prog_file = "/tmp/rightfit_sync_progress.json"
+    if os.path.exists(prog_file):
+        try:
+            with open(prog_file, "r", encoding="utf-8") as pf:
+                n8n["last_sync_summary"] = json.load(pf).get("summary") or n8n.get("last_sync_summary")
+        except Exception:
+            pass
     return {"status": "success", "n8n_workflow": {k: v for k, v in n8n.items() if k != "auth_secret"}, "has_secret": bool(n8n.get("auth_secret"))}
 
 
@@ -765,7 +772,7 @@ async def trigger_n8n_sync(
                 except Exception as ex:
                     item_res["status"] = f"SKIPPED ({str(ex)[:60]})"
                 res_list.append(item_res)
-                if idx_item % 10 == 0:
+                if idx_item % 5 == 0:
                     await sync_db.commit()
                     if progress_cb:
                         progress_cb(idx_item, len(batch_pairs), updated_cnt)
@@ -785,19 +792,27 @@ async def trigger_n8n_sync(
         return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": updated, "message": summary, "results": results}
 
     async def _bg_worker(pairs, total_n):
+        prog_file = "/tmp/rightfit_sync_progress.json"
         def _upd(done_n, tot_n, stg_n):
-            cfg = load_settings()
-            cur = cfg.get("n8n_workflow", {})
-            cur["last_sync_summary"] = f"Running: checked {done_n} / {tot_n} official pages, staged {stg_n} for review..."
-            cfg["n8n_workflow"] = cur
-            save_settings(cfg)
+            try:
+                with open(prog_file, "w", encoding="utf-8") as pf:
+                    json.dump({"summary": f"Running: checked {done_n} / {tot_n} official pages, staged {stg_n} for review..."}, pf)
+            except Exception:
+                pass
 
+        _upd(0, total_n, 0)
         async with AsyncSessionLocal() as bg_db:
             stg_total, bg_res = await _process_sync_batch(pairs, bg_db, progress_cb=_upd)
+            final_msg = f"Built-in Sync Complete: checked {len(bg_res)} / {total_n} official pages, staged {stg_total} fee updates for review"
+            try:
+                with open(prog_file, "w", encoding="utf-8") as pf:
+                    json.dump({"summary": final_msg}, pf)
+            except Exception:
+                pass
             cfg = load_settings()
             cur = cfg.get("n8n_workflow", {})
             cur["last_sync_at"] = datetime.now(timezone.utc).isoformat()
-            cur["last_sync_summary"] = f"Built-in Sync Complete: checked {len(bg_res)} / {total_n} official pages, staged {stg_total} fee updates for review"
+            cur["last_sync_summary"] = final_msg
             cfg["n8n_workflow"] = cur
             save_settings(cfg)
 
@@ -863,7 +878,15 @@ async def list_staging_fees(
             "partner_locked": bool(live and live.confidence_level == "VERIFIED_PARTNER"),
             "fetched_at": r.created_at.isoformat() if r.created_at else None,
         })
-    return {"status": "success", "count": len(items), "items": items}
+    sync_summary = None
+    prog_file = "/tmp/rightfit_sync_progress.json"
+    if os.path.exists(prog_file):
+        try:
+            with open(prog_file, "r", encoding="utf-8") as pf:
+                sync_summary = json.load(pf).get("summary")
+        except Exception:
+            pass
+    return {"status": "success", "count": len(items), "items": items, "sync_summary": sync_summary}
 
 
 @router.post("/staging-fees/{staging_id}/approve", summary="Approve & Promote Staged Fee Diff to Live Catalog")
