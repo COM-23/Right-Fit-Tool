@@ -1426,6 +1426,7 @@ async function loadUserProfile() {
     if (sideName) sideName.innerText = user.full_name || 'Staff Member';
     const sideRole = document.getElementById('sidebar-counsellor-role');
     if (sideRole) sideRole.innerText = (user.role || 'SENIOR_COUNSELLOR').replace('_', ' ');
+    window._currentUserFullName = user.full_name || '';
     window._currentUserRole = (user.role || 'SENIOR_COUNSELLOR').toUpperCase();
     if (typeof updateRbacColumnHeaders === 'function') updateRbacColumnHeaders();
     const sideAvatar = document.getElementById('sidebar-user-avatar');
@@ -7540,7 +7541,7 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
     // 1. Update Compact Passport Bar
     const fullName = toTitleCaseName(`${currentStudent.first_name} ${currentStudent.last_name}`);
     setTxt('res-name', fullName);
-    const advName = currentUser?.full_name || 'Priya Sharma';
+    const advName = window._currentUserFullName || document.getElementById('sidebar-counsellor-name')?.innerText || document.getElementById('topbar-counsellor-name')?.innerText || 'Priya Sharma';
     setTxt('res-advisor-badge', `Advisor: ${toTitleCaseName(advName)}`);
     setTxt('res-lead-id', currentStudent.crm_lead_id);
     const _initUg = Number(currentStudent.academics?.undergraduate_percentage || 75);
