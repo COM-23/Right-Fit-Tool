@@ -5417,7 +5417,30 @@ function populateFormFromStudent(student) {
   if (document.getElementById('inp_tenth_pct')) document.getElementById('inp_tenth_pct').value = acad.tenth_percentage || '';
   if (document.getElementById('inp_twelfth_pct')) document.getElementById('inp_twelfth_pct').value = acad.twelfth_percentage || '';
   if (document.getElementById('inp_ug_pct')) {
-    const ugVal = isUgTarget ? (acad.twelfth_percentage || acad.tenth_percentage || '') : (acad.undergraduate_percentage || '');
+    const hasSavedGpa = !isUgTarget && acad.undergraduate_gpa != null && Number(acad.undergraduate_gpa) > 0;
+    const ugVal = isUgTarget
+      ? (acad.twelfth_percentage || acad.tenth_percentage || '')
+      : (hasSavedGpa ? acad.undergraduate_gpa : (acad.undergraduate_percentage || ''));
+    const schemeSel = document.getElementById('inp_grading_scheme');
+    if (schemeSel) {
+      if (hasSavedGpa) {
+        const sc = Number(acad.undergraduate_scale || 10.0);
+        const pctNum = Number(acad.undergraduate_percentage || 0);
+        const gpaNum = Number(acad.undergraduate_gpa);
+        if (sc === 4.0) schemeSel.value = 'SCALE_4';
+        else if (sc === 5.0) schemeSel.value = 'SCALE_5';
+        else if (pctNum > 0 && Math.abs(pctNum - gpaNum * 10.0) < 0.2) schemeSel.value = 'DIRECT_10';
+        else schemeSel.value = 'CBSE_95';
+        window._gradingManuallyChanged = true;
+      } else if (ugVal !== '' && Number(ugVal) > 10.0) {
+        schemeSel.value = 'PERCENTAGE';
+        window._gradingManuallyChanged = true;
+      } else {
+        schemeSel.value = 'CBSE_95';
+        window._gradingManuallyChanged = false;
+      }
+      setSelectSelectedStyle(schemeSel);
+    }
     document.getElementById('inp_ug_pct').value = ugVal;
     if (typeof onUgInput === 'function') onUgInput(ugVal);
   }
@@ -5667,7 +5690,22 @@ function populateFormFromStudent(student) {
     }
     setIfNonEmpty('inp_ug_spec', sf.inp_ug_spec);
     setIfNonEmpty('inp_ug_status', sf.inp_ug_status);
-    setIfNonEmpty('inp_grading_scheme', sf.inp_grading_scheme);
+    if (sf.inp_grading_scheme && sf.inp_ug_pct) {
+      setIfNonEmpty('inp_grading_scheme', sf.inp_grading_scheme);
+      setIfNonEmpty('inp_ug_pct', sf.inp_ug_pct);
+    } else if (sf.inp_grading_scheme) {
+      const curUgNum = parseFloat(document.getElementById('inp_ug_pct')?.value || '0');
+      if (curUgNum > 10 && ['CBSE_95', 'DIRECT_10', 'SCALE_4', 'SCALE_5', 'VTU_NEW', 'VTU_OLD', 'ANNA_KL', 'GTU', 'MUMBAI'].includes(sf.inp_grading_scheme)) {
+        if (sf.inp_grading_scheme === 'DIRECT_10' || sf.inp_grading_scheme === 'VTU_NEW' || sf.inp_grading_scheme === 'ANNA_KL') {
+          setIfNonEmpty('inp_grading_scheme', sf.inp_grading_scheme);
+          setIfNonEmpty('inp_ug_pct', (curUgNum / 10.0).toFixed(2).replace(/\.?0+$/, ''));
+        } else {
+          setIfNonEmpty('inp_grading_scheme', 'PERCENTAGE');
+        }
+      } else {
+        setIfNonEmpty('inp_grading_scheme', sf.inp_grading_scheme);
+      }
+    }
     if (sf.chk_has_pg) {
       const chkPg = document.getElementById('chk_has_pg');
       if (chkPg) chkPg.checked = true;
@@ -5701,9 +5739,10 @@ function populateFormFromStudent(student) {
         snap.extraWorkRows.forEach(item => addWorkExpDomainRow(item));
       }
     }
-    window._gradingManuallyChanged = Boolean(snap.flags?.grading);
+    window._gradingManuallyChanged = Boolean(snap.flags?.grading) || (document.getElementById('inp_grading_scheme')?.value && document.getElementById('inp_grading_scheme').value !== 'CBSE_95');
     window._courseManuallyEdited = Boolean(snap.flags?.course);
     window._targetTaxManuallyEdited = Boolean(snap.flags?.tax);
+    if (typeof onUgInput === 'function') onUgInput();
   }
 
   const returnBtn = document.getElementById('btn-return-dossier');
@@ -6176,11 +6215,15 @@ function onUgInput(val) {
   const rawInput = val !== undefined ? val : (document.getElementById('inp_ug_pct')?.value || '');
   const rawFloat = parseFloat(rawInput);
   const selectedScheme = document.getElementById('inp_grading_scheme')?.value || 'CBSE_95';
-  const scheme = window._gradingManuallyChanged
+  const hasExplicitScheme = window._gradingManuallyChanged || (selectedScheme && selectedScheme !== 'CBSE_95');
+  let scheme = hasExplicitScheme
     ? selectedScheme
     : ((!isNaN(rawFloat) && rawFloat > 0 && rawFloat <= 4.5)
       ? 'SCALE_4'
       : ((!isNaN(rawFloat) && rawFloat > 0 && rawFloat <= 10.0) ? 'CBSE_95' : 'PERCENTAGE'));
+  if (!isNaN(rawFloat) && rawFloat > 10.0 && !['PERCENTAGE', 'STATE_BOARD', 'CBSE_PCT', 'IB_45'].includes(scheme)) {
+    scheme = 'PERCENTAGE';
+  }
   const num = convertScoreByScheme(rawInput, scheme);
   const pill = document.getElementById('ug-status-pill');
   if (!pill) return;
@@ -6190,7 +6233,9 @@ function onUgInput(val) {
     pill.innerText = 'e.g. 7.8 or 75%';
     pill.className = 'text-[11px] font-semibold text-stone-400 whitespace-nowrap truncate';
   } else {
-    const isConverted = scheme === 'SCALE_4' || scheme === 'SCALE_5' || scheme === 'DIRECT_10' || scheme === 'IB_45' || (!isNaN(rawFloat) && rawFloat > 0 && rawFloat <= 10.0 && scheme !== 'PERCENTAGE');
+    const within10Scale = !isNaN(rawFloat) && rawFloat > 0 && rawFloat <= 10.0 && !['PERCENTAGE', 'STATE_BOARD', 'CBSE_PCT', 'IB_45'].includes(scheme);
+    const withinSmallScale = (scheme === 'SCALE_4' && rawFloat <= 4.5) || (scheme === 'SCALE_5' && rawFloat <= 5.5) || (scheme === 'IB_45' && rawFloat <= 45);
+    const isConverted = withinSmallScale || within10Scale;
     const prefix = isConverted ? `${rawFloat} CGPA = ${num.toFixed(1)}%` : `${num.toFixed(1)}%`;
     if (num >= cutoff) {
       pill.innerText = `${prefix} (Good Marks)`;
@@ -7216,10 +7261,18 @@ async function handleFormSubmit(e) {
   else rawScoreForLevel = (!isNaN(rawUgVal) && rawUgVal > 0) ? rawUgVal : 75.0;
 
   const selectedScheme = document.getElementById('inp_grading_scheme')?.value || 'CBSE_95';
-  const autoScheme = (isCollegeStage && window._gradingManuallyChanged)
+  const hasExplicitScheme = window._gradingManuallyChanged || (selectedScheme && selectedScheme !== 'CBSE_95');
+  let autoScheme = (isCollegeStage && hasExplicitScheme)
     ? selectedScheme
     : (rawScoreForLevel <= 4.5 ? 'SCALE_4' : (rawScoreForLevel <= 10.0 ? 'CBSE_95' : 'PERCENTAGE'));
+  if (rawScoreForLevel > 10.0 && !['PERCENTAGE', 'STATE_BOARD', 'CBSE_PCT', 'IB_45'].includes(autoScheme)) {
+    autoScheme = 'PERCENTAGE';
+  }
   const ugPct = (is10th || is12th) ? rawScoreForLevel : convertScoreByScheme(rawScoreForLevel, autoScheme);
+  const ugScale = autoScheme === 'SCALE_4' ? 4.0 : (autoScheme === 'SCALE_5' ? 5.0 : (autoScheme === 'IB_45' ? 45.0 : 10.0));
+  const ugGpa = (!is10th && !is12th && rawScoreForLevel > 0 && rawScoreForLevel <= ugScale && autoScheme !== 'PERCENTAGE')
+    ? rawScoreForLevel
+    : null;
 
   const activeBl = isSchoolOnly ? 0 : Math.max(0, parseInt(document.getElementById('inp_active_backlogs')?.value) || 0);
   const rawTotalBl = isSchoolOnly ? 0 : Math.max(0, parseInt(document.getElementById('inp_total_backlogs')?.value) || 0);
@@ -7266,6 +7319,8 @@ async function handleFormSubmit(e) {
     tenth: tenthPct,
     twelfth: twelfthPct,
     raw_ug: rawScoreForLevel,
+    ug_gpa: ugGpa,
+    ug_scale: ugScale,
     ug: ugPct,
     active_backlogs: activeBl,
     backlogs: totalBl,
@@ -7370,6 +7425,8 @@ async function executeConsultation(data) {
         stream_specialisation: data.stream_specialisation || "General",
         tenth_percentage: data.tenth,
         twelfth_percentage: data.twelfth,
+        undergraduate_gpa: data.ug_gpa ?? null,
+        undergraduate_scale: data.ug_scale || 10.0,
         undergraduate_percentage: data.ug,
         active_backlogs: data.active_backlogs || 0,
         total_backlogs_history: data.backlogs || 0,
@@ -7649,7 +7706,12 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
         ? (acad.twelfth_percentage ?? acad.undergraduate_percentage ?? initialData?.ug ?? 75.0)
         : (acad.undergraduate_percentage ?? initialData?.ug ?? 75.0));
     const ugScore = (rawUg <= 10.0 && rawUg > 0) ? (rawUg * 10.0) : rawUg;
-    const ugDisplay = (rawUg <= 10.0 && rawUg > 0) ? `${rawUg} CGPA(${ugScore.toFixed(0)} %)` : `${ugScore.toFixed(1)}% `;
+    const savedGpa = (!is10thStudent && !is12thStudent && !isDiplomaStudent && acad.undergraduate_gpa != null && Number(acad.undergraduate_gpa) > 0)
+      ? Number(acad.undergraduate_gpa)
+      : null;
+    const ugDisplay = (rawUg <= 10.0 && rawUg > 0)
+      ? `${rawUg} CGPA (${ugScore.toFixed(1)}%)`
+      : (savedGpa ? `${ugScore.toFixed(1)}% (${savedGpa} CGPA)` : `${ugScore.toFixed(1)}%`);
     const budgetTotal = fin.total_family_budget_inr != null ? fin.total_family_budget_inr : (initialData?.budget || 4000000);
 
     const ugVal = ugDisplay;
