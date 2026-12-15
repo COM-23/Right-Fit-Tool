@@ -20,6 +20,12 @@ CLINICAL_OR_EXEC_TOKENS = (
     "veterinary", "oral surgery", "agsm", "executive mba",
 )
 
+DOMESTIC_FEE_MARKERS = (
+    "select a country", "uk students", "home students", "home fee",
+    "domestic fee", "uk/home", "home/uk", "uk/eu", "uk tuition",
+    "domestic students", "resident tuition", "in-state",
+)
+
 
 def normalize_and_validate_fee(
     raw_fee_native: float,
@@ -28,11 +34,19 @@ def normalize_and_validate_fee(
     currency: str,
     course_name: str = "",
     credits_per_year: Optional[float] = None,
+    quote_snippet: str = "",
 ) -> Dict[str, Any]:
     """
     Normalizes per_year / total_program / per_credit / per_semester tuition into
-    1-year and full-course totals and quarantines obvious outliers.
+    1-year and full-course totals and quarantines obvious domestic or outlier fees.
     """
+    q_low = (quote_snippet or "").lower()
+    if q_low and any(m in q_low for m in DOMESTIC_FEE_MARKERS):
+        if not any(ok in q_low for ok in ("international", "overseas", "non-eu", "non eu")):
+            return {
+                "status": "quarantined",
+                "reason": "Possible domestic/UK-Home default fee or country selector detected without explicit International label",
+            }
     raw = float(raw_fee_native or 0.0)
     unit = (billing_unit or "per_year").strip().lower()
     duration = max(0.25, float(duration_years or 1.0))

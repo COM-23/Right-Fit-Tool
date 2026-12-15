@@ -645,8 +645,8 @@ async def trigger_n8n_sync(
                 import hashlib
 
                 prompt = (
-                    f"Extract ONLY explicitly stated official fees as JSON for '{course.course_name}' at '{uni.name}'. "
-                    f"NEVER guess or invent numbers; return null if not explicitly written in the text. "
+                    f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{course.course_name}' at '{uni.name}'. "
+                    f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, return null for annual_tuition_fee. "
                     f"Keys: annual_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
                     f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
                     f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
@@ -677,6 +677,7 @@ async def trigger_n8n_sync(
                         duration_years=max(0.5, (course.duration_months or 12) / 12.0),
                         currency=curr,
                         course_name=course.course_name,
+                        quote_snippet=quote,
                     )
                     if chk["status"] == "quarantined":
                         db.add(QuarantineLog(
