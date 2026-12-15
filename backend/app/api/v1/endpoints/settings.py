@@ -495,7 +495,7 @@ async def update_n8n_settings(
         "mode": payload.mode if payload.mode in {"builtin", "webhook"} else "builtin",
         "webhook_url": (payload.webhook_url or "").strip(),
         "auth_secret": payload.auth_secret.strip() if payload.auth_secret is not None else prev.get("auth_secret", ""),
-        "batch_limit": max(1, min(100, int(payload.batch_limit or 5))),
+        "batch_limit": max(1, min(800, int(payload.batch_limit or 5))),
         "last_sync_at": prev.get("last_sync_at"),
         "last_sync_summary": prev.get("last_sync_summary", "Saved"),
         "updated_by": current_user.full_name,
@@ -518,9 +518,10 @@ async def trigger_n8n_sync(
     n8n = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
     mode = n8n.get("mode", "builtin")
     webhook_url = (n8n.get("webhook_url") or "").strip()
-    limit = max(1, min(100, int(n8n.get("batch_limit") or 5)))
+    limit = max(1, min(800, int(n8n.get("batch_limit") or 5)))
 
-    rows = (
+    from urllib.parse import urlparse
+    candidate_rows = (
         await db.execute(
             select(Course, University)
             .join(University, Course.university_id == University.id)
@@ -528,9 +529,29 @@ async def trigger_n8n_sync(
             .where((Course.tuition_tbd == True) | (Course.application_fee_amount == 0) | (Course.application_fee_amount.is_(None)))
             .where(~University.official_website.ilike("%learnoverseas.com%"))
             .order_by(University.qs_ranking.asc().nullslast())
-            .limit(limit if mode == "webhook" else min(limit, 8))
+            .limit(min(3000, max(limit * 4, 200)))
         )
     ).all()
+
+    target_limit = limit if mode == "webhook" else min(limit, 25)
+    deep_rows = []
+    root_rows = []
+    seen_urls = set()
+    seen_uni_counts = {}
+    for c, u in candidate_rows:
+        url = (c.source_url if c.source_url and "learnoverseas.com" not in c.source_url else u.official_website) or ""
+        if not url.startswith("http"):
+            continue
+        if url in seen_urls or seen_uni_counts.get(u.id, 0) >= 1:
+            continue
+        seen_urls.add(url)
+        seen_uni_counts[u.id] = 1
+        has_deep_path = len(urlparse(url).path.strip("/")) > 0
+        if has_deep_path:
+            deep_rows.append((c, u))
+        else:
+            root_rows.append((c, u))
+    rows = (deep_rows + root_rows)[:target_limit]
 
     if mode == "webhook":
         if not webhook_url:
@@ -606,7 +627,7 @@ async def trigger_n8n_sync(
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
     }
-    async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=browser_headers) as client:
+    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=browser_headers) as client:
         for course, uni in rows:
             url = (course.source_url if course.source_url and "learnoverseas.com" not in course.source_url else uni.official_website) or ""
             if not url.startswith("http"):

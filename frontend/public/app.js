@@ -2665,10 +2665,10 @@ function updateMarksLabelsByStatus() {
   const inp10 = document.getElementById('inp_tenth_pct');
   if (lbl10 && inp10) {
     if (stage === 'CLASS_10' && isSchoolPursuing) {
-      lbl10.innerText = 'Expected 10th Marks (% or CGPA) *';
+      lbl10.innerText = 'Expected 10th Marks (%) *';
       inp10.placeholder = 'e.g. Expected 85 or 9.0';
     } else {
-      lbl10.innerText = '10th Marks (% or CGPA) *';
+      lbl10.innerText = '10th Marks (%) *';
       inp10.placeholder = 'e.g. 85 or 9.0';
     }
   }
@@ -3187,7 +3187,7 @@ function validateWizardStep(stepNum) {
       if (isDiploma && !document.getElementById('inp_diploma_spec')?.value) return fail(2, 'Diploma Branch Required', 'Please choose your diploma branch.', 'inp_diploma_spec');
       if (!document.getElementById('inp_school_status')?.value) return fail(2, 'Status Required', 'Please select Completed or Studying.', 'inp_school_status');
       if (!document.getElementById('inp_tenth_pct')?.value) {
-        return fail(2, (is10th && isSchoolPursuing) ? 'Expected 10th Marks Required' : '10th Marks Required', 'Please enter your 10th marks (% or CGPA).', 'inp_tenth_pct');
+        return fail(2, (is10th && isSchoolPursuing) ? 'Expected 10th Marks Required' : '10th Marks Required', 'Please enter your 10th marks (%).', 'inp_tenth_pct');
       }
       if (is12th && !document.getElementById('inp_twelfth_pct')?.value) {
         return fail(2, isSchoolPursuing ? 'Expected 12th / PUC Marks Required' : '12th Marks Required', isSchoolPursuing ? 'Please enter expected 12th / PUC marks (%).' : 'Please enter your 12th marks (%).', 'inp_twelfth_pct');
@@ -3205,7 +3205,7 @@ function validateWizardStep(stepNum) {
       }
       if (!document.getElementById('inp_ug_spec')?.value) return fail(2, 'Main Subject Required', 'Please choose your main college subject or branch.', 'inp_ug_spec');
       if (!document.getElementById('inp_ug_status')?.value) return fail(2, 'Degree Status Required', 'Please select Passed or Studying.', 'inp_ug_status');
-      if (!document.getElementById('inp_tenth_pct')?.value) return fail(2, '10th Marks Required', 'Please enter your 10th marks (% or CGPA) — needed for Master\'s / MBA.', 'inp_tenth_pct');
+      if (!document.getElementById('inp_tenth_pct')?.value) return fail(2, '10th Marks Required', 'Please enter your 10th marks (%) — needed for Master\'s / MBA.', 'inp_tenth_pct');
       if (!document.getElementById('inp_twelfth_pct')?.value) return fail(2, '12th Marks Required', 'Please enter your 12th marks (%) — needed for Master\'s / MBA.', 'inp_twelfth_pct');
       if (!document.getElementById('inp_ug_pct')?.value) return fail(2, 'College Marks Required', 'Please enter your college CGPA or marks (%).', 'inp_ug_pct');
       if (effStage === 'PG') {
@@ -7148,8 +7148,7 @@ async function handleFormSubmit(e) {
 
   const isCollegeStage = !(is10th || is12th || isDiploma);
   const tenthRaw = parseFloat(document.getElementById('inp_tenth_pct')?.value);
-  const tenthAutoScheme = (!isNaN(tenthRaw) && tenthRaw > 0 && tenthRaw <= 4.5) ? 'SCALE_4' : ((!isNaN(tenthRaw) && tenthRaw > 0 && tenthRaw <= 10.0) ? 'CBSE_95' : 'PERCENTAGE');
-  const tenthPct = !isNaN(tenthRaw) && tenthRaw > 0 ? convertScoreByScheme(tenthRaw, tenthAutoScheme) : (isCollegeStage ? null : 80.0);
+  const tenthPct = !isNaN(tenthRaw) && tenthRaw > 0 ? Math.min(100, tenthRaw) : (isCollegeStage ? null : 80.0);
 
   const twelfthRaw = parseFloat(document.getElementById('inp_twelfth_pct')?.value);
   const twelfthAutoScheme = (!isNaN(twelfthRaw) && twelfthRaw > 0 && twelfthRaw <= 4.5) ? 'SCALE_4' : ((!isNaN(twelfthRaw) && twelfthRaw > 0 && twelfthRaw <= 10.0) ? 'CBSE_95' : 'PERCENTAGE');
