@@ -6280,20 +6280,25 @@ function onCompletionYearInput(val) {
   const refYear = new Date().getFullYear();
   const futureYrs = cy - refYear;
   const diff = refYear - cy;
+  const workMo = Math.max(0, parseInt(document.getElementById('inp_work_exp')?.value || '0', 10) || 0);
+  const netGap = Math.max(0, diff - (workMo / 12.0));
   if (futureYrs >= 2) {
-    pill.innerText = `Future Intake (${cy})`;
-    pill.className = 'text-[10px] font-bold text-[#3b5c82] whitespace-nowrap shrink-0';
+    pill.innerText = `Future Batch (${cy})`;
+    pill.className = 'text-[10px] font-bold text-neutral-600 whitespace-nowrap shrink-0';
   } else if (diff <= 0) {
-    pill.innerText = 'Current Batch';
+    pill.innerText = '0 Yrs Gap (Current Batch)';
+    pill.className = 'text-[10px] font-semibold text-[#246b5c] whitespace-nowrap shrink-0';
+  } else if (netGap <= 0.5 && workMo > 0) {
+    pill.innerText = `${diff} Yr${diff > 1 ? 's' : ''} Since Grad (Work Exp)`;
     pill.className = 'text-[10px] font-semibold text-[#246b5c] whitespace-nowrap shrink-0';
   } else if (diff === 1) {
-    pill.innerText = '1 Yr Post-Grad';
-    pill.className = 'text-[10px] font-semibold text-[#246b5c] whitespace-nowrap shrink-0';
+    pill.innerText = '1 Yr Study Gap';
+    pill.className = 'text-[10px] font-semibold text-neutral-600 whitespace-nowrap shrink-0';
   } else {
-    pill.innerText = `${diff} Yrs Gap Check`;
-    pill.className = diff > 3
-      ? 'text-[10px] font-semibold text-[#FC7133] whitespace-nowrap shrink-0'
-      : 'text-[10px] font-semibold text-stone-600 whitespace-nowrap shrink-0';
+    pill.innerText = `${diff} Yrs Study Gap${workMo > 0 ? ` (${netGap.toFixed(1)}y Unexplained)` : ''}`;
+    pill.className = netGap > 3
+      ? 'text-[10px] font-semibold text-[#FF5A1F] whitespace-nowrap shrink-0'
+      : 'text-[10px] font-semibold text-neutral-600 whitespace-nowrap shrink-0';
   }
 }
 window.onCompletionYearInput = onCompletionYearInput;
@@ -6916,6 +6921,10 @@ function onWorkExpInput(val) {
   }
   if (extraWorkWrap) {
     extraWorkWrap.classList.toggle('hidden', isSchoolOnly || mo <= 0);
+  }
+  const cyEl = document.getElementById('inp_completion_year');
+  if (cyEl && cyEl.value && typeof onCompletionYearInput === 'function') {
+    onCompletionYearInput(cyEl.value);
   }
   const hint = document.getElementById('work-exp-hint');
   if (hint) {
