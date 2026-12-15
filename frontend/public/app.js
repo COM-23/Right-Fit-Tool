@@ -8964,8 +8964,11 @@ function renderCards() {
       (userWorkExp !== (simulated.baseline_work_exp ?? userWorkExp)) ||
       Math.abs(userGapYears - (simulated.baseline_gap_years ?? userGapYears)) > 0.1 ||
       (userLoanReq !== (simulated.baseline_loan_required ?? userLoanReq)) ||
-      (userHasCollat !== (simulated.baseline_has_collateral ?? userHasCollat)))
+      (userHasCollat !== (simulated.baseline_has_collateral ?? userHasCollat)) ||
+      (String(simulated.aptitude_type || '') !== String(simulated.baseline_aptitude_type || '')) ||
+      (Number(simulated.aptitude_score || 0) !== Number(simulated.baseline_aptitude_score || 0)))
   );
+  const simGreQ = getSimulatedGreQuantClient();
 
   const evaluated = allRecommendations.map(r => {
     const minUg = r.min_ug_percentage || 60.0;
@@ -9013,7 +9016,8 @@ function renderCards() {
       const finSub = (simulated.budget || 0) >= totalCoa ? 96 : (budgetCap >= totalCoa ? 82 : 45);
       chance = Math.round(Math.min(98, Math.max(20, acadSub * 0.36 + examSub * 0.28 + finSub * 0.22 + 95 * 0.14)));
 
-      if (userBacklogs > 0 || userTotalBacklogs > maxBacklogsAllowed || budgetCap < totalCoa) {
+      const greGap = r.gre_required && simGreQ < (r.min_gre_quant || 160);
+      if (userBacklogs > 0 || userTotalBacklogs > maxBacklogsAllowed || budgetCap < totalCoa || greGap) {
         cat = 'BOOST';
         chance = Math.min(chance, Math.max(25, 48 - (userBacklogs * 5)));
       } else if (userUG >= minUg && userIELTS >= minIelts) {
@@ -9293,11 +9297,6 @@ function renderCards() {
         if (userBacklogs === 0 && lowMr.includes('active backlog')) return;
         if (userUG >= minUg && (lowMr.includes('ug ') || lowMr.includes('12th') || lowMr.includes('marks'))) return;
         if (userIELTS >= minIelts && (lowMr.includes('ielts') || lowMr.includes('toefl') || lowMr.includes('pte') || lowMr.includes('duolingo') || lowMr.includes('english'))) return;
-        const simAptType = String(simulated.aptitude_type || '').toUpperCase();
-        const simAptVal = Number(simulated.aptitude_score || 0);
-        const simGreQ = simAptType === 'GRE' && simAptVal > 0
-          ? (simAptVal >= 260 ? Math.min(170, Math.max(130, Math.round(130 + ((simAptVal - 260) / 80) * 40))) : (simAptVal >= 130 ? Math.min(170, Math.round(simAptVal)) : 0))
-          : 0;
         const reqGreQ = Number(r.min_gre_quant || 160);
         if (lowMr.includes('gre') && simGreQ >= reqGreQ) return;
         if (!reasonItems.some(ex => ex.toLowerCase().includes(lowMr.slice(0, 14)))) {
@@ -9573,11 +9572,7 @@ function renderRemediationCards() {
         const simIelts = simulated.ielts != null ? Number(simulated.ielts) : null;
         const simBl = simulated.backlogs != null ? Number(simulated.backlogs) : null;
         const simTotBl = simulated.total_backlogs != null ? Number(simulated.total_backlogs) : null;
-        const simAptType = String(simulated.aptitude_type || '').toUpperCase();
-        const simAptVal = Number(simulated.aptitude_score || 0);
-        const simGreQ = simAptType === 'GRE' && simAptVal > 0
-          ? (simAptVal >= 260 ? Math.min(170, Math.max(130, Math.round(130 + ((simAptVal - 260) / 80) * 40))) : (simAptVal >= 130 ? Math.min(170, Math.round(simAptVal)) : 0))
-          : 0;
+        const simGreQ = getSimulatedGreQuantClient();
         const simLoan = simulated.loan_required ? (simulated.has_collateral ? 4500000 : 3000000) : 0;
         const simCap = (simulated.budget || 2500000) + simLoan;
         const totalCoa = (r.annual_tuition_fee_inr || 0) + (r.estimated_living_cost_inr || 1200000);
@@ -9719,6 +9714,21 @@ const TUNER_ENGLISH_RANGES = {
   DUOLINGO: { min: 90, max: 160, step: 5, ticks: ['90', '120 (6.5 Eq)', '130 (7.0 Eq)', '160'] }
 };
 
+function getSimulatedGreQuantClient() {
+  const t = String(simulated.aptitude_type || '').toUpperCase();
+  const v = Number(simulated.aptitude_score || 0);
+  if (t === 'GRE' && v > 0) {
+    if (v >= 260) return Math.min(170, Math.max(130, Math.round(130 + ((v - 260) / 80) * 40)));
+    if (v >= 130) return Math.min(170, Math.round(v));
+  }
+  const ex = (currentStudent?.examinations || []).find(e => normalizeExamNameClient(e.exam_type) === 'GRE' && (e.status || '').toUpperCase() === 'COMPLETED');
+  if (ex) {
+    if (ex.score_sub_quant != null) return Number(ex.score_sub_quant);
+    if (ex.overall_score != null) return Math.min(170, Math.max(130, Math.round(130 + ((Number(ex.overall_score) - 260) / 80) * 40)));
+  }
+  return 0;
+}
+
 function _formatEnglishDisplay(type, rawVal) {
   const t = (type || 'IELTS').toUpperCase();
   if (t === 'IELTS') return `${parseFloat(rawVal).toFixed(1)} Band`;
@@ -9832,6 +9842,7 @@ function onTunerChange() {
   if (loanEl) simulated.loan_required = loanEl.value === 'true';
   if (colEl) simulated.has_collateral = colEl.value === 'true';
   if (passEl) simulated.passport_combo = passEl.value || '';
+  window._tunerMatchesBackendSim = false;
 
   updateTunerLabels();
   renderCards();

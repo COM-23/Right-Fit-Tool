@@ -182,8 +182,16 @@ async def update_student_profile(
             existing.score_sub_listening = score_val
             existing.score_sub_speaking = score_val
         if ex_type == "GRE" and score_val is not None and score_val > 0:
-            existing.score_sub_quant = min(170, max(130, int(round(score_val * 0.52))))
-            existing.score_sub_verbal = max(130, int(round(score_val - existing.score_sub_quant)))
+            if 130 <= score_val <= 180:
+                q_est = min(170, int(round(score_val)))
+                existing.score_sub_quant = q_est
+                existing.overall_score = max(float(existing.overall_score or 0), float(145 + q_est))
+                existing.score_sub_verbal = max(130, int(round(existing.overall_score - q_est)))
+            elif score_val >= 260:
+                q_est = min(170, max(130, int(round(130 + ((score_val - 260.0) / 80.0) * 40.0))))
+                existing.overall_score = float(score_val)
+                existing.score_sub_quant = q_est
+                existing.score_sub_verbal = max(130, int(round(score_val - q_est)))
 
     if payload.english_score is not None or payload.english_exam_type is not None:
         _upsert_exam(payload.english_exam_type or "IELTS", payload.english_score, {"IELTS", "TOEFL", "PTE", "DUOLINGO"})
