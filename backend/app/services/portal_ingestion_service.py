@@ -153,6 +153,17 @@ class PortalProgramRow(BaseModel):
             self.tuition_tbd = True
             self.annual_tuition_fee = 0.0
             self.annual_tuition_fee_inr = 0.0
+        else:
+            from app.services.fee_validator import normalize_and_validate_fee
+            chk = normalize_and_validate_fee(
+                raw_fee_native=self.annual_tuition_fee,
+                billing_unit="per_year",
+                duration_years=max(0.5, (self.duration_months or 12) / 12.0),
+                currency=self.tuition_fee_currency,
+                course_name=self.course_name,
+            )
+            if chk["status"] == "quarantined":
+                raise ValueError(f"ERR_FEE_SANITY_CAP: {chk['reason']}")
         return self
 
 

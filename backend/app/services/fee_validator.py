@@ -1,0 +1,77 @@
+"""Deterministic tuition fee normalization and sanity-check quarantine gate."""
+
+from typing import Dict, Any, Optional
+
+# Sanity bounds for ANNUAL international tuition in native currency
+MAX_ANNUAL_TUITION: Dict[str, float] = {
+    "AUD": 72000.0,
+    "GBP": 48000.0,
+    "CAD": 75000.0,
+    "USD": 75000.0,
+    "EUR": 35000.0,
+    "NZD": 65000.0,
+    "AED": 180000.0,
+    "SGD": 75000.0,
+}
+
+# Clinical / executive exceptions (Medicine, Dentistry, Veterinary, Executive MBA)
+CLINICAL_OR_EXEC_TOKENS = (
+    "medicine", "mbbs", "mbchb", "dentistry", "bds", "dental",
+    "veterinary", "oral surgery", "agsm", "executive mba",
+)
+
+
+def normalize_and_validate_fee(
+    raw_fee_native: float,
+    billing_unit: str,
+    duration_years: float,
+    currency: str,
+    course_name: str = "",
+    credits_per_year: Optional[float] = None,
+) -> Dict[str, Any]:
+    """
+    Normalizes per_year / total_program / per_credit / per_semester tuition into
+    1-year and full-course totals and quarantines obvious outliers.
+    """
+    raw = float(raw_fee_native or 0.0)
+    unit = (billing_unit or "per_year").strip().lower()
+    duration = max(0.25, float(duration_years or 1.0))
+    curr = (currency or "USD").strip().upper()
+
+    if raw <= 0:
+        return {"status": "tbd", "yr1_tuition_native": 0.0, "total_tuition_native": 0.0}
+
+    if unit == "per_year":
+        annual_fee = raw
+        total_fee = raw * duration
+    elif unit == "per_semester":
+        annual_fee = raw * 2.0
+        total_fee = annual_fee * duration
+    elif unit == "total_program":
+        total_fee = raw
+        annual_fee = raw / duration
+    elif unit == "per_credit":
+        credits = float(credits_per_year or 0.0)
+        if credits <= 0:
+            return {"status": "quarantined", "reason": "Missing credits_per_year for per_credit billing_unit"}
+        annual_fee = raw * credits
+        total_fee = annual_fee * duration
+    else:
+        return {"status": "quarantined", "reason": f"Unknown billing_unit: {unit}"}
+
+    cap = MAX_ANNUAL_TUITION.get(curr, 90000.0)
+    cname_low = (course_name or "").lower()
+    if any(tok in cname_low for tok in CLINICAL_OR_EXEC_TOKENS):
+        cap = cap * 1.45
+
+    if annual_fee > cap:
+        return {
+            "status": "quarantined",
+            "reason": f"Annual fee {curr} {annual_fee:,.0f} exceeds sanity cap ({curr} {cap:,.0f})",
+        }
+
+    return {
+        "status": "verified",
+        "yr1_tuition_native": round(annual_fee, 2),
+        "total_tuition_native": round(total_fee, 2),
+    }
