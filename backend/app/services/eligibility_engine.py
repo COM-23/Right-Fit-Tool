@@ -252,7 +252,7 @@ class EligibilityEngine:
                 ["Invalid placeholder cutoff"],
             )
         else:
-            domain_passed, domain_score, domain_notes, domain_gaps = EligibilityEngine._evaluate_domain_compatibility(student, course, track)
+            domain_passed, domain_score, domain_notes, domain_gaps = EligibilityEngine._evaluate_domain_compatibility(student, course, track, university_name=university.name if university else '')
             academic_passed, academic_score, academic_notes, academic_gaps = EligibilityEngine._evaluate_academics(
                 academics, course, university, track, eff_min_pct, eff_max_backlogs
             )
@@ -506,6 +506,7 @@ class EligibilityEngine:
         student: Student,
         course: Course,
         track: str = "POSTGRADUATE",
+        university_name: str = "",
     ) -> Tuple[bool, float, str, List[str]]:
         """
         Evaluates whether student's background and chosen target program align cleanly,
@@ -549,6 +550,28 @@ class EligibilityEngine:
             if c_level == "DOCTORATE":
                 gap = f"Degree Level Mismatch: Doctoral program '{course.course_name}' requires PhD/Doctorate track."
                 return False, 15.0, gap, [gap]
+
+        # Guard: Non-computing Conversion MSc courses (e.g., Univ of Birmingham MSc Computer Science) reject B.Tech CS/IT graduates
+        if track in {"POSTGRADUATE", "MBA"}:
+            qual_l = ((student.academics.highest_qualification or "") if student.academics else "").lower()
+            stu_bg = f"{qual_l} {stream}"
+            has_cs_it_bg = any(tok in stu_bg for tok in (
+                "computer science", "information technology", "software engineering",
+                "data science", "artificial intelligence", "cyber security", "cse",
+                "b.tech cs", "b.tech it", "bca", "bsc cs", "b.e. cs", "computing",
+            ))
+            u_low = (university_name or (getattr(getattr(course, "university", None), "name", "") or "")).lower()
+            is_birm_conv = ("university of birmingham" in u_low) and c_name.strip() in {"computer science", "msc computer science", "computer science msc"}
+            is_conversion_cs = (
+                "conversion" in c_full
+                or "non-computing" in c_full
+                or "non computing" in c_full
+                or "non background" in c_full
+                or is_birm_conv
+            )
+            if has_cs_it_bg and is_conversion_cs:
+                gap = f"Conversion MSc Restriction: '{course.course_name}' is strictly for non-computing graduates; route CS/IT students to MSc Advanced Computer Science."
+                return False, 12.0, gap, [gap]
 
         # Unified canonical domain classification & strict anti-distortion compatibility
         student_domain = DomainTaxonomy.classify_student_target(

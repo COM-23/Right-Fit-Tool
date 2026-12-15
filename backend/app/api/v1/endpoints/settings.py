@@ -658,7 +658,7 @@ async def trigger_n8n_sync(
                     clean_txt = _extract_fee_context(page_resp.text)
                     prompt = (
                         f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
-                        f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, return null for annual_tuition_fee. "
+                        f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. When multiple intakes or entry years appear (e.g. January 2027 vs September 2027 / 2027-28), ALWAYS prefer the Fall / September 2027 (2027/28 academic year) international fee—never an earlier January 2027 or 2026 fee. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, return null for annual_tuition_fee. "
                         f"Keys: annual_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
                         f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
                         f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
