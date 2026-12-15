@@ -434,9 +434,9 @@ class PDFService:
 
         # --- Saved Education Loan Plan (Loan Vidya) ---
         loan_plan = getattr(fin, "loan_plan_details", None) if fin else None
-        if fin and (loan_plan or fin.loan_required):
-            lp = loan_plan if isinstance(loan_plan, dict) else {}
-            l_amt = float(lp.get("loan_amount_inr") or fin.loan_amount_needed_inr or 0)
+        lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
+        l_amt = float(lp.get("loan_amount_inr") or (fin.loan_amount_needed_inr if fin else 0) or 0)
+        if fin and l_amt > 0 and (loan_plan or fin.loan_required):
             l_type_raw = str(lp.get("loan_type") or ("SECURED" if fin.has_property_collateral else "UNSECURED")).upper()
             l_type_label = (
                 "Property Collateral" if l_type_raw == "SECURED"
@@ -489,9 +489,14 @@ class PDFService:
             elements.append(Paragraph("1. Profile & Counsellor Assessment", section_heading))
             elements.append(Spacer(1, 5))
 
-            str_items = assessment.strengths_analysis if isinstance(assessment.strengths_analysis, list) else []
-            opp_items = assessment.opportunities_analysis if isinstance(assessment.opportunities_analysis, list) else []
-            risk_items = assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else []
+            str_items = list(assessment.strengths_analysis) if isinstance(assessment.strengths_analysis, list) else []
+            opp_items = list(assessment.opportunities_analysis) if isinstance(assessment.opportunities_analysis, list) else []
+            risk_items = list(assessment.risks_analysis) if isinstance(assessment.risks_analysis, list) else []
+            if (getattr(acad, "work_experience_months", 0) or 0) <= 0:
+                str_items = [s for s in str_items if "work experience" not in str(s).lower()]
+            rec_cats = {(getattr(r, "category", "") or "").upper() for r in (approved_recommendations or [])}
+            if rec_cats == {"SAFE"}:
+                opp_items = [("Strong direct-entry SAFE matches available" if "safe and moderate" in str(o).lower() else o) for o in opp_items]
 
             swot_rows = []
             if str_items:
@@ -547,7 +552,16 @@ class PDFService:
         ]]
 
         if approved_recommendations:
+            seen_base_unis = set()
+            deduped_recs = []
             for rec in approved_recommendations:
+                u_name = (rec.course.university.name or "").strip().lower()
+                base_u = u_name.split(",")[0].split(" - ")[0].strip()
+                if base_u in seen_base_unis:
+                    continue
+                seen_base_unis.add(base_u)
+                deduped_recs.append(rec)
+            for rec in deduped_recs:
                 course = rec.course
                 uni = course.university
                 tier_raw = (rec.category or "MATCH").upper()

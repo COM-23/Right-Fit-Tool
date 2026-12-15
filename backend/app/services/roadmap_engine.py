@@ -118,7 +118,7 @@ class RoadmapEngine:
                 "status": "COMPLETED"
             },
             {
-                "stage": "1. Passport & Travel Readiness",
+                "stage": "1B. Passport & Travel Readiness",
                 "title": passport_task_title,
                 "desc": passport_task_desc,
                 "owner": "STUDENT",
@@ -135,10 +135,10 @@ class RoadmapEngine:
                 "desc": "Counsellor curates Safe, Moderate, and Ambitious universities matching student profile.",
                 "owner": "COUNSELLOR",
                 "priority": "CRITICAL",
-                "days_from_start": 4,
+                "days_from_start": 0,
                 "duration_days": 7,
                 "docs": ["Learn Overseas University Recommendation Report"],
-                "status": "COMPLETED"
+                "status": "IN_PROGRESS"
             },
             # Stage 3 & 4: Exam Prep & Test
             {
@@ -155,7 +155,7 @@ class RoadmapEngine:
             {
                 "stage": "4. Examination Completion",
                 "title": "Official Test Date & Score Reporting",
-                "desc": "Appear for official examination and dispatch TRF / score reports to shortlisted universities.",
+                "desc": ("Obtain valid original passport first (mandatory for IELTS/PTE/TOEFL booking in India), then appear for official exam and dispatch score reports." if passport_task_status != "COMPLETED" else "Appear for official examination and dispatch TRF / score reports to shortlisted universities."),
                 "owner": "STUDENT",
                 "priority": "CRITICAL",
                 "days_from_start": 45,
@@ -256,16 +256,16 @@ class RoadmapEngine:
                 "docs": ["Official Bank Solvency Certificate", "28-day continuous holding statement"],
                 "status": "PENDING"
             },
-            # Stage 13: Deposit & CAS/I-20
+            # Stage 13: Deposit & Confirmation Document (Country-aware)
             {
-                "stage": "13. Tuition Fee Deposit & CAS / I-20",
-                "title": "Pay University Deposit and Request CAS / I-20",
-                "desc": "Transfer initial tuition deposit to university; obtain CAS statement or Form I-20.",
+                "stage": "13. Tuition Fee Deposit & Visa Letter (CAS / LOA / CoE)",
+                "title": "Pay University Deposit and Request Offer Confirmation Letter",
+                "desc": "Transfer initial tuition deposit to university; obtain official CAS (UK), LOA/PAL (Canada), CoE (Australia), or Form I-20 (USA only if US shortlisted).",
                 "owner": "SHARED",
                 "priority": "CRITICAL",
                 "days_from_start": 175,
                 "duration_days": 14,
-                "docs": ["Telegraphic Transfer (TT) receipt", "Official CAS Statement / Form I-20"],
+                "docs": ["Telegraphic Transfer (TT) receipt", "Official CAS / LOA / CoE / Form I-20 (as applicable)"],
                 "status": "PENDING"
             },
             # Stage 14, 15, 16: Visa
@@ -354,7 +354,7 @@ class RoadmapEngine:
             tasks_spec.append({
                 "stage": "14B. Spouse / Dependent Visa Prep",
                 "title": "Marriage Certificate Attestation & Dependent Visa Rules",
-                "desc": "Verify dependent/spouse visa eligibility (e.g., UK allows dependents mainly for PhD/Research, while Canada/Australia/Germany require marriage certificate apostille & extra living funds).",
+                "desc": "IMPORTANT: UK taught Master\'s and Canadian college graduate certificates do NOT permit spouse/dependent visas (UK permits dependents only for PhD/Research Master\'s; Canada mainly for degree/designated Master\'s & PhD). Verify course eligibility before filing.",
                 "owner": "SHARED",
                 "priority": "HIGH",
                 "days_from_start": 165,
