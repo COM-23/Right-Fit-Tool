@@ -751,7 +751,7 @@ async def download_n8n_workflow_template():
 @router.get("/staging-fees", summary="List Pending Official Fee Updates for Admin Review")
 async def list_staging_fees(
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(["COUNSELLOR", "ADMISSION_HEAD", "ADMIN"]))
+    current_user: User = Depends(get_current_user)
 ):
     from app.models.university import Course, CourseStaging
 
@@ -800,7 +800,7 @@ async def approve_staging_fee(
     staging_id: str,
     force: bool = False,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(["COUNSELLOR", "ADMISSION_HEAD", "ADMIN"]))
+    current_user: User = Depends(get_current_user)
 ):
     from datetime import datetime, timezone
     from app.models.university import Course, CourseStaging
@@ -843,7 +843,7 @@ async def approve_staging_fee(
 async def reject_staging_fee(
     staging_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_role(["COUNSELLOR", "ADMISSION_HEAD", "ADMIN"]))
+    current_user: User = Depends(get_current_user)
 ):
     from app.models.university import CourseStaging
 
