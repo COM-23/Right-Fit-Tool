@@ -73,6 +73,15 @@
       html {
         zoom: 0.9;
       }
+
+      body,
+      #main-content-wrapper {
+        min-height: calc(100vh / 0.9) !important;
+      }
+
+      #app-sidebar {
+        height: calc(100vh / 0.9) !important;
+      }
     }
 
     html,
@@ -99,12 +108,6 @@
       min-width: 0 !important;
       border-right-width: 0 !important;
       overflow: hidden !important;
-    }
-
-    @media (min-width: 1024px) {
-      #app-sidebar.sidebar-collapsed ~ #persistent-dock {
-        left: 0 !important;
-      }
     }
 
     @media (max-width: 1023px) {
@@ -4826,6 +4829,45 @@
 
     </main>
 
+    <!-- ==================== 3. PERSISTENT COUNSELOR SHORTLIST DOCK ==================== -->
+    <div id="persistent-dock"
+      class="sticky bottom-0 z-30 bg-white/95 backdrop-blur-xl border-t border-stone-200 py-3.5 shadow-2xl hidden">
+      <div class="max-w-[1560px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+
+        <div class="flex items-center space-x-3.5">
+          <div
+            class="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 border border-stone-200 flex items-center justify-center font-bold text-sm tabular-nums shrink-0">
+            <span id="dock-count">3</span>
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h4 class="text-xs font-bold text-stone-900">Shortlisted Colleges</h4>
+              <span id="dock-student-name" class="text-xs text-stone-500 font-medium">(Dishik Kumar)</span>
+            </div>
+            <p id="dock-shortlist-names" class="text-xs text-stone-500 truncate max-w-md">
+              Imperial College London, Univ. of Manchester, Trinity College Dublin
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2.5 shrink-0">
+          <button onclick="editStudentProfile()"
+            class="text-xs px-3.5 py-2 rounded-lg bg-white hover:bg-stone-50 text-stone-700 font-semibold border border-stone-200 transition cursor-pointer">
+            Edit Profile
+          </button>
+          <button id="dock-btn-signoff" onclick="openSignOffModal()"
+            class="text-xs px-3.5 py-2 rounded-lg bg-white hover:bg-stone-50 text-stone-900 font-semibold border border-stone-200 transition cursor-pointer">
+            Approve Shortlist
+          </button>
+          <button onclick="downloadOfficialPDF()"
+            class="text-xs px-4 py-2 rounded-lg bg-[#FC7133] hover:bg-[#e85f22] text-white font-semibold transition cursor-pointer">
+            Download PDF
+          </button>
+        </div>
+
+      </div>
+    </div>
+
   </div>
 
   <!-- ==================== CREATE USER MODAL ==================== -->
@@ -4883,44 +4925,6 @@
       </form>
     </div>
   </dialog>
-  <!-- ==================== 3. PERSISTENT COUNSELOR SHORTLIST DOCK ==================== -->
-  <div id="persistent-dock"
-    class="fixed bottom-0 left-0 lg:left-52 xl:left-56 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-stone-200 py-3.5 shadow-2xl hidden transition-[left] duration-200">
-    <div class="max-w-[1560px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-
-      <div class="flex items-center space-x-3.5">
-        <div
-          class="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 border border-stone-200 flex items-center justify-center font-bold text-sm tabular-nums shrink-0">
-          <span id="dock-count">3</span>
-        </div>
-        <div>
-          <div class="flex items-center space-x-2">
-            <h4 class="text-xs font-bold text-stone-900">Shortlisted Colleges</h4>
-            <span id="dock-student-name" class="text-xs text-stone-500 font-medium">(Dishik Kumar)</span>
-          </div>
-          <p id="dock-shortlist-names" class="text-xs text-stone-500 truncate max-w-md">
-            Imperial College London, Univ. of Manchester, Trinity College Dublin
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center space-x-2.5 shrink-0">
-        <button onclick="editStudentProfile()"
-          class="text-xs px-3.5 py-2 rounded-lg bg-white hover:bg-stone-50 text-stone-700 font-semibold border border-stone-200 transition cursor-pointer">
-          Edit Profile
-        </button>
-        <button id="dock-btn-signoff" onclick="openSignOffModal()"
-          class="text-xs px-3.5 py-2 rounded-lg bg-white hover:bg-stone-50 text-stone-900 font-semibold border border-stone-200 transition cursor-pointer">
-          Approve Shortlist
-        </button>
-        <button onclick="downloadOfficialPDF()"
-          class="text-xs px-4 py-2 rounded-lg bg-[#FC7133] hover:bg-[#e85f22] text-white font-semibold transition cursor-pointer">
-          Download PDF
-        </button>
-      </div>
-
-    </div>
-  </div>
 
   <!-- ==================== 4. SLIDE-OUT WHAT-IF TUNER DRAWER ==================== -->
   <div id="tuner-backdrop" onclick="toggleTunerDrawer(false)"
@@ -5600,8 +5604,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v147"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v147"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v148"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v148"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
