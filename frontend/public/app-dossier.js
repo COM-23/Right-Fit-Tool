@@ -3843,13 +3843,13 @@ function renderCards() {
                   <strong class="text-[#246b5c] font-semibold tabular-nums ml-1">${escapeHtml(deadlineText)}</strong>
                 </div>
               </div>
+              ${dur > 12 ? `<div class="px-3 py-1.5 border-t border-[#E5DCD4] bg-[#FAF6F2]/90 text-[11px] text-stone-600 flex items-center justify-between gap-2">
+                <span>${(dur % 12 === 0) ? `${dur / 12}-Yr Full Course Est.: <strong class="text-stone-900 tabular-nums">${formatINR(fullTotalInr)}</strong>` : `${dur}-Mo Tuition: <strong class="text-stone-900 tabular-nums">${fullTuitionFormatted}</strong> <span class="text-stone-400">(${formatINR(fullTotalInr)} w/ living)</span>`}</span>
+                ${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-semibold shrink-0">Multi-Yr Funding</span>` : ''}
+              </div>` : ''}
             </div>
 
-            ${(dur > 12 || extraFeeNote || isMarriedUg) ? `<div class="text-[11px] text-stone-500 space-y-1">
-              ${dur > 12 ? `<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#FAF6F2]/70 border border-[#E5DCD4]/80"><span>${(dur % 12 === 0) ? `${dur / 12}-Yr Full Course Est.: <strong class="text-stone-900 tabular-nums">${formatINR(fullTotalInr)}</strong>` : `${dur}-Mo Tuition: <strong class="text-stone-900 tabular-nums">${fullTuitionFormatted}</strong> <span class="text-stone-400">(${formatINR(fullTotalInr)} w/ living)</span>`}</span>${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-semibold">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
-              ${extraFeeNote ? `<div class="px-0.5 text-stone-500">${extraFeeNote}</div>` : ''}
-              ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] font-semibold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
-            </div>` : ''}
+            ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] text-[11px] font-semibold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
 
             <!-- Balanced Natural Criteria Strip (No Stretched Dots) -->
             <div class="pt-2.5 border-t border-[#E5DCD4]/80 space-y-1.5 text-xs text-stone-600 tabular-nums">
@@ -3878,9 +3878,9 @@ function renderCards() {
 
             ${reasonHtml}
 
-            <!-- Inline Advisor Note -->
-            <div onclick="event.stopPropagation()">
-              <input type="text" value="${escapeHtml(savedNote)}"
+            <!-- Inline Advisor Note (revealed on + Note click or when shortlisted / saved) -->
+            <div id="card-note-wrap-${r.id}" class="${(isShortlisted || savedNote) ? '' : 'hidden'}" onclick="event.stopPropagation()">
+              <input id="card-note-input-${r.id}" type="text" value="${escapeHtml(savedNote)}"
                 onchange="saveCounselorNote('${r.id}', this.value)"
                 oninput="saveCounselorNote('${r.id}', this.value)"
                 placeholder="Add advisor note..."
@@ -3890,16 +3890,13 @@ function renderCards() {
 
           <!-- Card Footer Actions -->
           <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between gap-2" onclick="event.stopPropagation()">
-            <span class="text-xs font-semibold text-stone-600">${humanVerdict}</span>
-            <div class="flex items-center gap-2">
-              <a href="https://www.google.com/search?q=${encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' entry requirements tuition fees')}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
-                class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#FAF6F2] text-stone-600 border border-[#E5DCD4] transition whitespace-nowrap">
-                Google ↗
-              </a>
-              <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-[#246b5c] text-white' : 'bg-[#FC7133] hover:bg-[#e85f22] text-white shadow-2xs'}">
-                ${isShortlisted ? 'Saved ✓' : '+ Shortlist'}
-              </button>
-            </div>
+            <button id="card-note-btn-${r.id}" type="button" onclick="openCardAdvisorNote('${r.id}', event)"
+              class="${(isShortlisted || savedNote) ? 'invisible pointer-events-none' : ''} text-xs font-semibold text-stone-500 hover:text-stone-900 transition cursor-pointer">
+              + Note
+            </button>
+            <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-[#246b5c] text-white' : 'bg-[#FC7133] hover:bg-[#e85f22] text-white shadow-2xs'}">
+              ${isShortlisted ? 'Saved ✓' : '+ Shortlist'}
+            </button>
           </div>
         `;
     container.appendChild(card);
@@ -3963,6 +3960,17 @@ function renderCards() {
     container.appendChild(paginationDiv);
   }
 }
+
+function openCardAdvisorNote(recId, e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  const wrap = document.getElementById(`card-note-wrap-${recId}`);
+  const btn = document.getElementById(`card-note-btn-${recId}`);
+  const input = document.getElementById(`card-note-input-${recId}`);
+  if (wrap) wrap.classList.remove('hidden');
+  if (btn) btn.classList.add('invisible', 'pointer-events-none');
+  if (input && typeof input.focus === 'function') input.focus();
+}
+window.openCardAdvisorNote = openCardAdvisorNote;
 
 function formatRemediationStanding(rawStanding) {
   const raw = String(rawStanding || '').trim();
