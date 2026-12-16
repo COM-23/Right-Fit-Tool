@@ -59,12 +59,14 @@
       font-size: 11.5px !important;
     }
 
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
     html {
-      font-size: clamp(12.5px, 0.72vw + 4.5px, 14.5px);
+      font-size: clamp(11.5px, 0.55vw + 4.5px, 13px);
     }
 
     html,
@@ -73,13 +75,13 @@
       color: #1C1917;
       font-family: 'Plus Jakarta Sans', sans-serif;
       max-width: 100%;
+      overflow-x: clip;
     }
 
     #main-content-wrapper {
       flex: 1 1 0%;
       min-width: 0;
       width: 100%;
-      overflow-x: clip;
     }
 
     #app-sidebar {
@@ -494,7 +496,10 @@
     .mcd-close-btn:active {
       transform: scale(0.92);
     }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
   </style>
 </head>
 
@@ -567,7 +572,7 @@
 
   <!-- ==================== 1. LEFT SIDEBAR NAVIGATION ==================== -->
   <aside id="app-sidebar"
-    class="w-56 xl:w-64 min-w-[224px] xl:min-w-[260px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
+    class="w-52 xl:w-56 min-w-[208px] xl:min-w-[224px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
 
     <!-- Top Branding & Navigation -->
     <div class="flex flex-col flex-1 overflow-hidden">
@@ -757,7 +762,7 @@
     </header>
 
     <!-- Dynamic Main Views Container -->
-    <main class="p-6 sm:p-8 pb-24 flex-1 w-full max-w-[1560px] mx-auto space-y-6">
+    <main class="p-4 sm:p-6 pb-24 flex-1 w-full max-w-[1600px] mx-auto space-y-5">
 
       <!-- ==================== VIEW 1: DASHBOARD ==================== -->
       <section id="view-dashboard" class="space-y-5">
@@ -2530,25 +2535,30 @@
         <div id="stage-dossier" class="hidden space-y-6">
 
           <!-- ==================== 2A. STUDENT SUMMARY BAR ==================== -->
-          <section class="rounded-2xl bg-white border border-[#E5DCD4] overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.05),0_12px_28px_-8px_rgba(28,25,23,0.06)]">
+          <section
+            class="rounded-2xl bg-white border border-[#E5DCD4] overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.05),0_12px_28px_-8px_rgba(28,25,23,0.06)]">
             <div class="h-1 w-full bg-gradient-to-r from-[#FC7133] via-[#f59e0b] to-[#246b5c]"></div>
 
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E5DCD4] px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-r from-[#FFF9F4] via-white to-[#FAF6F2]/60">
+            <div
+              class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E5DCD4] px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-r from-[#FFF9F4] via-white to-[#FAF6F2]/60">
 
               <!-- Student Name & Status -->
               <div class="flex items-center space-x-4">
-                <div id="res-readiness-ring-wrap" class="relative w-14 h-14 shrink-0 flex items-center justify-center" title="Profile Readiness">
+                <div id="res-readiness-ring-wrap" class="relative w-14 h-14 shrink-0 flex items-center justify-center"
+                  title="Profile Readiness">
                   <svg class="w-14 h-14 -rotate-90" viewBox="0 0 64 64">
                     <circle cx="32" cy="32" r="26" fill="none" stroke="#E7E5E4" stroke-width="5"></circle>
-                    <circle id="res-readiness-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#246b5c" stroke-width="5"
-                      stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="24.50"
+                    <circle id="res-readiness-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#246b5c"
+                      stroke-width="5" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="24.50"
                       class="transition-all duration-500"></circle>
                   </svg>
-                  <span id="res-readiness-ring-pct" class="absolute text-xs font-extrabold text-stone-900 tabular-nums">--%</span>
+                  <span id="res-readiness-ring-pct"
+                    class="absolute text-xs font-extrabold text-stone-900 tabular-nums">--%</span>
                 </div>
                 <div>
                   <div class="flex items-center space-x-2 flex-wrap gap-y-1.5">
-                    <h1 id="res-name" class="text-xl sm:text-2xl font-extrabold text-stone-950 tracking-tight">Dishik Kumar</h1>
+                    <h1 id="res-name" class="text-xl sm:text-2xl font-extrabold text-stone-950 tracking-tight">Dishik
+                      Kumar</h1>
                     <span id="res-status-badge"
                       class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FFF9F2] text-[#9A6014] border border-[#F0D5BA]">
                       Ready
@@ -2602,16 +2612,18 @@
 
             <!-- 4 Clean Summary Metrics -->
             <div class="p-4 sm:px-6 sm:py-5 bg-white">
-              <div class="rounded-xl border border-[#E5DCD4] bg-[#FAF6F2]/60 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5DCD4] overflow-hidden">
+              <div
+                class="rounded-xl border border-[#E5DCD4] bg-[#FAF6F2]/60 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5DCD4] overflow-hidden">
 
                 <div class="p-4">
-                  <span id="metric-ug-label" class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Marks</span>
+                  <span id="metric-ug-label"
+                    class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Marks</span>
                   <div class="flex items-baseline space-x-1.5 mt-1">
                     <strong id="metric-ug" class="text-xl font-extrabold text-stone-950 tabular-nums">78.5%</strong>
                     <span id="metric-backlogs" class="text-xs text-stone-500 font-medium">0 Backlogs</span>
                   </div>
-                  <span id="metric-ug-detail"
-                    class="text-xs text-stone-600 font-medium mt-1 block">Meets direct entry cutoffs</span>
+                  <span id="metric-ug-detail" class="text-xs text-stone-600 font-medium mt-1 block">Meets direct entry
+                    cutoffs</span>
                 </div>
 
                 <div class="p-4">
@@ -2619,24 +2631,29 @@
                   <div class="flex items-baseline space-x-1.5 mt-1">
                     <strong id="metric-ielts" class="text-xl font-extrabold text-stone-950 tabular-nums">7.0</strong>
                   </div>
-                  <span id="metric-ielts-detail" class="text-xs text-stone-600 font-medium mt-1 block">Verified score</span>
+                  <span id="metric-ielts-detail" class="text-xs text-stone-600 font-medium mt-1 block">Verified
+                    score</span>
                 </div>
 
                 <div class="p-4">
                   <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Total Budget</span>
                   <div class="flex items-baseline space-x-1.5 mt-1">
-                    <strong id="metric-budget" class="text-xl font-extrabold text-stone-950 tabular-nums">₹45.0 Lakhs</strong>
+                    <strong id="metric-budget" class="text-xl font-extrabold text-stone-950 tabular-nums">₹45.0
+                      Lakhs</strong>
                   </div>
-                  <span id="metric-budget-cov" class="text-xs text-stone-600 font-medium mt-1 block">Year-1 estimate</span>
+                  <span id="metric-budget-cov" class="text-xs text-stone-600 font-medium mt-1 block">Year-1
+                    estimate</span>
                 </div>
 
                 <div class="p-4">
-                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Colleges Found</span>
+                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Colleges
+                    Found</span>
                   <div class="flex items-baseline space-x-1.5 mt-1">
-                    <strong id="metric-confidence" class="text-xl font-extrabold text-[#246b5c] tabular-nums">Ready</strong>
+                    <strong id="metric-confidence"
+                      class="text-xl font-extrabold text-[#246b5c] tabular-nums">Ready</strong>
                   </div>
-                  <span id="metric-confidence-detail"
-                    class="text-xs text-stone-600 font-medium mt-1 block">Filtered by marks &amp; budget</span>
+                  <span id="metric-confidence-detail" class="text-xs text-stone-600 font-medium mt-1 block">Filtered by
+                    marks &amp; budget</span>
                 </div>
 
               </div>
@@ -2648,7 +2665,8 @@
           <div id="faq-accordion-container" class="space-y-3.5 my-4">
 
             <!-- ==================== SECTION 1: MATCHING COLLEGES ==================== -->
-            <div id="accordion-card-matches" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+            <div id="accordion-card-matches"
+              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="dossier-tab-matches" onclick="toggleSectionAccordion('matches')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Show or hide matching colleges">
@@ -2792,7 +2810,8 @@
                         <option value="NATIVE">Local Money</option>
                       </select>
 
-                      <div class="inline-flex rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] p-0.5 shrink-0" role="group" aria-label="View Mode">
+                      <div class="inline-flex rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] p-0.5 shrink-0"
+                        role="group" aria-label="View Mode">
                         <button type="button" id="btn-view-cards" onclick="setShortlistViewMode('cards')"
                           class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FC7133] text-white cursor-pointer transition">Cards</button>
                         <button type="button" id="btn-view-table" onclick="setShortlistViewMode('table')"
@@ -2828,7 +2847,8 @@
                       class="country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Australia
                       (<span id="country-count-au">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('United Arab Emirates')" id="country-pill-ae"
-                      class="hidden country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">UAE / Dubai
+                      class="hidden country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">UAE
+                      / Dubai
                       (<span id="country-count-ae">0</span>)</button>
                     <button type="button" onclick="onCountrySelect('OTHER')" id="country-pill-other"
                       class="hidden country-pill px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0">Other
@@ -2861,14 +2881,16 @@
                 </div>
 
                 <!-- Side-by-Side Comparison Table View -->
-                <div id="university-table-wrap" class="hidden bg-white border border-[#E5DCD4] rounded-2xl overflow-x-auto shadow-2xs">
+                <div id="university-table-wrap"
+                  class="hidden bg-white border border-[#E5DCD4] rounded-2xl overflow-x-auto shadow-2xs">
                 </div>
 
               </div>
             </div>
 
             <!-- ==================== SECTION 2: STEP-BY-STEP CHECKLIST ==================== -->
-            <div id="accordion-card-roadmap" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+            <div id="accordion-card-roadmap"
+              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="roadmap-tab-wrapper" onclick="toggleSectionAccordion('roadmap')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see the step-by-step checklist from application to visa">
@@ -2992,7 +3014,8 @@
             </div>
 
             <!-- ==================== SECTION 3: PROFILE SUMMARY ==================== -->
-            <div id="accordion-card-swot" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+            <div id="accordion-card-swot"
+              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="swot-tab-wrapper" onclick="toggleSectionAccordion('swot')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see what is strong and what to improve">
@@ -3062,10 +3085,12 @@
                         stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="32.67"
                         class="transition-all duration-500"></circle>
                     </svg>
-                    <span id="swot-ring-pct" class="absolute text-xs font-extrabold text-stone-900 tabular-nums">80%</span>
+                    <span id="swot-ring-pct"
+                      class="absolute text-xs font-extrabold text-stone-900 tabular-nums">80%</span>
                   </div>
                   <div class="min-w-0 flex-1">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block mb-1">Profile Readiness</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block mb-1">Profile
+                      Readiness</span>
                     <p id="counsellor-overview-text"
                       class="text-sm sm:text-[15px] text-stone-900 leading-relaxed font-medium">
                       Checking student profile...
@@ -3074,20 +3099,23 @@
                 </div>
 
                 <!-- Clean Two-Column Review (No Nested Card Soup) -->
-                <div class="rounded-xl bg-white border border-stone-200 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-stone-200 overflow-hidden">
+                <div
+                  class="rounded-xl bg-white border border-stone-200 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-stone-200 overflow-hidden">
                   <div class="p-4 sm:p-5 space-y-4">
                     <div class="pb-2.5 border-b border-stone-100">
                       <h4 class="text-sm font-bold text-stone-900">What Is Working Well</h4>
                       <span class="text-xs text-stone-500">Academic strengths and shortlist opportunities</span>
                     </div>
                     <div class="space-y-1.5">
-                      <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block">Strengths</span>
+                      <span
+                        class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block">Strengths</span>
                       <ul id="swot-strengths-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
                         <li class="py-2 flex items-start gap-2.5">Strong school or college marks.</li>
                       </ul>
                     </div>
                     <div class="space-y-1.5 pt-2 border-t border-stone-100">
-                      <span class="text-[11px] font-bold text-stone-600 uppercase tracking-wider block">Opportunities</span>
+                      <span
+                        class="text-[11px] font-bold text-stone-600 uppercase tracking-wider block">Opportunities</span>
                       <ul id="swot-opportunities-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
                         <li class="py-2 flex items-start gap-2.5">Good fit for popular colleges abroad.</li>
                       </ul>
@@ -3100,13 +3128,16 @@
                       <span class="text-xs text-stone-500">Requirements and risks to address before applying</span>
                     </div>
                     <div class="space-y-1.5">
-                      <span class="text-[11px] font-bold text-[#FC7133] uppercase tracking-wider block">Needs Work</span>
+                      <span class="text-[11px] font-bold text-[#FC7133] uppercase tracking-wider block">Needs
+                        Work</span>
                       <ul id="swot-weaknesses-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
-                        <li class="py-2 flex items-start gap-2.5">English test score may be needed for top colleges.</li>
+                        <li class="py-2 flex items-start gap-2.5">English test score may be needed for top colleges.
+                        </li>
                       </ul>
                     </div>
                     <div class="space-y-1.5 pt-2 border-t border-stone-100">
-                      <span class="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">Things to Watch Out For</span>
+                      <span class="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">Things to Watch
+                        Out For</span>
                       <ul id="swot-risks-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
                         <li class="py-2 flex items-start gap-2.5">Apply early so visa work finishes on time.</li>
                       </ul>
@@ -3136,16 +3167,19 @@
 
                 <!-- How to Unlock More Colleges (Inside Profile Strength) -->
                 <div class="p-4 sm:p-5 rounded-xl bg-white border border-stone-200 space-y-4">
-                  <div class="border-b border-stone-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div
+                    class="border-b border-stone-100 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <h4 class="text-sm font-bold text-stone-900">How to Unlock More Colleges</h4>
-                      <p class="text-xs text-stone-500 mt-0.5">Simple steps the student can take to unlock even more options.</p>
+                      <p class="text-xs text-stone-500 mt-0.5">Simple steps the student can take to unlock even more
+                        options.</p>
                     </div>
                     <span class="text-xs text-stone-500 font-medium">Optional</span>
                   </div>
 
                   <div id="remediation-cards-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div class="col-span-full p-6 text-center text-stone-400 text-xs italic bg-[#FAF6F2] rounded-xl border border-[#E5DCD4]">
+                    <div
+                      class="col-span-full p-6 text-center text-stone-400 text-xs italic bg-[#FAF6F2] rounded-xl border border-[#E5DCD4]">
                       Fill in the form to see helpful tips here.
                     </div>
                   </div>
@@ -3155,7 +3189,8 @@
             </div>
 
             <!-- ==================== SECTION 4: COSTS & LOANS ==================== -->
-            <div id="accordion-card-finances" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+            <div id="accordion-card-finances"
+              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="finances-tab-wrapper" onclick="toggleSectionAccordion('finances')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see fees, living costs, and loan options">
@@ -3215,7 +3250,8 @@
                 </div>
 
                 <!-- 3 Clean Cost Advice Columns -->
-                <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 text-sm overflow-hidden">
+                <div
+                  class="rounded-xl border border-stone-200 bg-white grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 text-sm overflow-hidden">
                   <div class="p-4 space-y-1.5">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Budget Fit</span>
                     <p id="ai-fin-verdict" class="text-[13px] text-stone-700 leading-relaxed">
@@ -3223,13 +3259,15 @@
                     </p>
                   </div>
                   <div class="p-4 space-y-1.5">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Education Loan Options</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Education Loan
+                      Options</span>
                     <p id="ai-fin-loan-advice" class="text-[13px] text-stone-700 leading-relaxed">
                       Bank loans via Loan Vidya can cover any remaining tuition or living gap.
                     </p>
                   </div>
                   <div class="p-4 space-y-1.5">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Currency Buffer</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Currency
+                      Buffer</span>
                     <p id="ai-fin-currency-risk" class="text-[13px] text-stone-700 leading-relaxed">
                       Keep a ~5% buffer aside in case exchange rates move before fee payment.
                     </p>
@@ -3263,7 +3301,8 @@
                     <div class="space-y-1.5">
                       <div class="flex justify-between text-xs">
                         <span class="text-stone-600">Budget Covered:</span>
-                        <strong id="fin-coverage-pct" class="tabular-nums text-[#246b5c] font-bold">93.5% Covered</strong>
+                        <strong id="fin-coverage-pct" class="tabular-nums text-[#246b5c] font-bold">93.5%
+                          Covered</strong>
                       </div>
                       <div class="h-2.5 w-full bg-[#E5DCD4] rounded-full overflow-hidden flex">
                         <div id="fin-bar-family" style="width: 93.5%;" class="h-full bg-[#7DC1B1]" title="Your Budget">
@@ -3274,28 +3313,34 @@
                       <div class="flex justify-between text-[11px] text-stone-500 pt-0.5">
                         <span class="flex items-center space-x-1">
                           <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-                          <span>Budget: <strong id="fin-lbl-family" class="text-stone-900 tabular-nums">₹45,00,000</strong></span>
+                          <span>Budget: <strong id="fin-lbl-family"
+                              class="text-stone-900 tabular-nums">₹45,00,000</strong></span>
                         </span>
                         <span class="flex items-center space-x-1">
                           <span class="w-2 h-2 rounded-full bg-[#FC7133]"></span>
-                          <span>Extra Needed: <strong id="fin-lbl-loan" class="text-stone-900 tabular-nums">₹3,10,360</strong></span>
+                          <span>Extra Needed: <strong id="fin-lbl-loan"
+                              class="text-stone-900 tabular-nums">₹3,10,360</strong></span>
                         </span>
                       </div>
                     </div>
 
                     <!-- Unified 3-Column Expense Strip -->
-                    <div class="rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5DCD4] text-xs overflow-hidden">
+                    <div
+                      class="rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5DCD4] text-xs overflow-hidden">
                       <div class="p-3 flex items-center justify-between sm:block">
                         <span id="fin-item-tuition-lbl" class="text-stone-600 block">1-Year College Fee</span>
-                        <strong id="fin-item-tuition" class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">₹22.4 Lakhs</strong>
+                        <strong id="fin-item-tuition"
+                          class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">₹22.4 Lakhs</strong>
                       </div>
                       <div class="p-3 flex items-center justify-between sm:block">
                         <span id="fin-item-living-lbl" class="text-stone-600 block">1-Year Food &amp; Room</span>
-                        <strong id="fin-item-living" class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">₹11.5 Lakhs</strong>
+                        <strong id="fin-item-living"
+                          class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">₹11.5 Lakhs</strong>
                       </div>
                       <div class="p-3 flex items-center justify-between sm:block">
                         <span id="fin-item-deposit-lbl" class="text-stone-600 block">Seat Booking Deposit</span>
-                        <strong id="fin-item-deposit" class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">Included in Fee</strong>
+                        <strong id="fin-item-deposit"
+                          class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">Included in Fee</strong>
                       </div>
                     </div>
 
@@ -3610,7 +3655,8 @@
               <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <label for="lc_amount" class="font-bold text-stone-700">Loan Amount (INR)</label>
-                  <strong id="lc_amount_display" class="tabular-nums text-[#FC7133] font-bold text-sm">₹25,00,000</strong>
+                  <strong id="lc_amount_display"
+                    class="tabular-nums text-[#FC7133] font-bold text-sm">₹25,00,000</strong>
                 </div>
                 <input type="range" id="lc_slider" min="300000" max="15000000" step="100000" value="2500000"
                   oninput="onStandaloneLoanSlider(this.value)"
@@ -3727,7 +3773,8 @@
                   <span id="lc_study_pay_note" class="text-[11px] font-semibold text-stone-500 block mt-1">During study:
                     ₹0/mo (simple interest added to repayment)</span>
                 </div>
-                <div class="rounded-xl bg-white border border-[#E5DCD4] grid grid-cols-2 divide-x divide-y divide-[#E5DCD4] overflow-hidden">
+                <div
+                  class="rounded-xl bg-white border border-[#E5DCD4] grid grid-cols-2 divide-x divide-y divide-[#E5DCD4] overflow-hidden">
                   <div class="p-3">
                     <span class="text-[11px] text-stone-500 block">Principal Loan</span>
                     <strong id="lc_principal_out"
@@ -4233,12 +4280,14 @@
           <div class="rounded-2xl p-6 sm:p-8 bg-white border border-stone-200 space-y-6">
             <div class="border-b border-stone-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Advisory Engine Connection</span>
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Advisory Engine
+                  Connection</span>
                 <h3 class="text-base sm:text-lg font-bold text-stone-900 tracking-tight mt-0.5">
                   Local Advisory Engine
                 </h3>
                 <p class="text-xs text-stone-500 mt-0.5">
-                  Optional local drafting server used for profile notes and counselor copilot replies alongside deterministic matching rules.
+                  Optional local drafting server used for profile notes and counselor copilot replies alongside
+                  deterministic matching rules.
                 </p>
               </div>
               <div class="flex items-center space-x-2.5 shrink-0">
@@ -4260,27 +4309,31 @@
             </div>
 
             <!-- 4 Clean Telemetry Metrics -->
-            <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
+            <div
+              class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
               <div class="p-4">
-                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Host &amp; Port</span>
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Host &amp;
+                  Port</span>
                 <strong id="ai-telemetry-host"
                   class="text-xs sm:text-sm font-bold text-stone-900 tabular-nums block mt-1">127.0.0.1:11434</strong>
                 <span class="text-[11px] text-stone-500 block mt-0.5">Local server</span>
               </div>
               <div class="p-4">
-                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Active Model</span>
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Active
+                  Model</span>
                 <strong id="ai-telemetry-model"
                   class="text-xs sm:text-sm font-bold text-stone-900 tabular-nums block mt-1">qwen2.5:3b</strong>
                 <span class="text-[11px] text-stone-500 block mt-0.5">Configured runtime</span>
               </div>
               <div class="p-4">
                 <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Hardware</span>
-                <strong id="ai-telemetry-hardware"
-                  class="text-xs sm:text-sm font-bold text-stone-900 block mt-1">Local Mac</strong>
+                <strong id="ai-telemetry-hardware" class="text-xs sm:text-sm font-bold text-stone-900 block mt-1">Local
+                  Mac</strong>
                 <span class="text-[11px] text-stone-500 block mt-0.5">On-device execution</span>
               </div>
               <div class="p-4">
-                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Response Time</span>
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Response
+                  Time</span>
                 <strong id="ai-telemetry-latency"
                   class="text-xs sm:text-sm font-bold text-stone-900 tabular-nums block mt-1">~35ms</strong>
                 <span class="text-[11px] text-stone-500 block mt-0.5">Last ping</span>
@@ -4417,10 +4470,12 @@
               <div class="flex items-center justify-between">
                 <div>
                   <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wider">Prompt Test Console</h4>
-                  <p class="text-xs text-stone-500 mt-0.5">Verify end-to-end response from the configured local advisory host.</p>
+                  <p class="text-xs text-stone-500 mt-0.5">Verify end-to-end response from the configured local advisory
+                    host.</p>
                 </div>
                 <span
-                  class="text-[11px] text-stone-500 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-medium">Live Stream</span>
+                  class="text-[11px] text-stone-500 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-medium">Live
+                  Stream</span>
               </div>
 
               <div class="flex flex-col sm:flex-row gap-3">
@@ -4516,8 +4571,10 @@
             <div class="pt-3 border-t border-[#E5DCD4] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <h4 class="text-xs font-black text-stone-900 uppercase tracking-wide">Pending Official Fee Updates (Approval Queue)</h4>
-                  <p class="text-[11px] text-stone-500">Staged diffs from official university pages require 1-click admin approval before updating live courses. Partner-locked rows stay protected.</p>
+                  <h4 class="text-xs font-black text-stone-900 uppercase tracking-wide">Pending Official Fee Updates
+                    (Approval Queue)</h4>
+                  <p class="text-[11px] text-stone-500">Staged diffs from official university pages require 1-click
+                    admin approval before updating live courses. Partner-locked rows stay protected.</p>
                 </div>
                 <button type="button" onclick="loadStagingFeeQueue()"
                   class="px-3 py-1.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] border border-[#E5DCD4] text-xs font-bold text-stone-700 cursor-pointer shrink-0">
@@ -4525,7 +4582,8 @@
                 </button>
               </div>
               <div id="staging-fee-queue-list" class="space-y-2 text-xs">
-                <div class="text-stone-400 text-[11px] italic">Click Refresh Queue or Run Official Fee Sync Now to inspect staged fee updates.</div>
+                <div class="text-stone-400 text-[11px] italic">Click Refresh Queue or Run Official Fee Sync Now to
+                  inspect staged fee updates.</div>
               </div>
             </div>
           </div>
@@ -4871,7 +4929,8 @@
       </div>
 
       <p class="text-xs text-stone-600 leading-relaxed">
-        Adjust marks, test scores, or budget to see how university matches change, click <strong>Preview New Matches</strong> to explore before saving, or <strong>Save &amp; Update Profile</strong> to apply changes.
+        Adjust marks, test scores, or budget to see how university matches change, click <strong>Preview New
+          Matches</strong> to explore before saving, or <strong>Save &amp; Update Profile</strong> to apply changes.
       </p>
 
       <!-- Core Sliders -->
@@ -4971,8 +5030,8 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-stone-600 mb-1">Aptitude Score</label>
-                <input type="number" id="tuner-aptitude-score" min="0" max="1600" step="1" placeholder="e.g. 315 or Quant 165"
-                  oninput="onTunerChange()"
+                <input type="number" id="tuner-aptitude-score" min="0" max="1600" step="1"
+                  placeholder="e.g. 315 or Quant 165" oninput="onTunerChange()"
                   class="lo-input w-full text-xs px-3 py-2 rounded-xl text-stone-900 font-mono">
               </div>
             </div>
@@ -5149,8 +5208,7 @@
       title="Cancel evaluation">✕</button>
     <div class="p-6 space-y-4">
       <div class="flex items-center gap-3 pr-8">
-        <div
-          class="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center shrink-0">
           <div class="w-5 h-5 border-2 border-[#246b5c] border-t-transparent rounded-full animate-spin"></div>
         </div>
         <div>
@@ -5163,8 +5221,7 @@
 
       <!-- Clean hairline progress checklist -->
       <div class="rounded-xl border border-stone-200 bg-white divide-y divide-stone-100 text-[13px] overflow-hidden">
-        <div id="ai-step-ingest"
-          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+        <div id="ai-step-ingest" class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
           <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-ingest"
               class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
@@ -5173,8 +5230,7 @@
           <span id="ai-status-ingest" class="text-xs text-stone-400 font-medium">Waiting</span>
         </div>
 
-        <div id="ai-step-matrix"
-          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+        <div id="ai-step-matrix" class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
           <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-matrix"
               class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
@@ -5183,8 +5239,7 @@
           <span id="ai-status-matrix" class="text-xs text-stone-400 font-medium">Waiting</span>
         </div>
 
-        <div id="ai-step-neural"
-          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+        <div id="ai-step-neural" class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
           <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-neural"
               class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
@@ -5193,8 +5248,7 @@
           <span id="ai-status-neural" class="text-xs text-stone-400 font-medium">Waiting</span>
         </div>
 
-        <div id="ai-step-roadmap"
-          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+        <div id="ai-step-roadmap" class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
           <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-roadmap"
               class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
@@ -5283,8 +5337,7 @@
         <!-- Section 1: Entry Requirements vs Student Profile -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
-            <h4
-              class="text-xs uppercase tracking-wider text-stone-600 font-bold flex items-center space-x-1.5">
+            <h4 class="text-xs uppercase tracking-wider text-stone-600 font-bold flex items-center space-x-1.5">
               <span>Entry Requirements vs Student Profile</span>
             </h4>
             <span id="mcd-confidence-score"
@@ -5293,33 +5346,40 @@
             </span>
           </div>
 
-          <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
+          <div
+            class="rounded-xl border border-stone-200 bg-white grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
 
             <!-- UG Criteria -->
             <div class="p-3.5 space-y-1 border-b border-stone-200">
-              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Undergraduate Cutoff</span>
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Undergraduate
+                Cutoff</span>
               <div class="flex items-baseline justify-between gap-2">
-                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ug" class="tabular-nums">≥65.0%</strong></span>
-                <span id="mcd-ug-status"
-                  class="text-[11px] font-semibold text-emerald-700 tabular-nums">You: 78.5%</span>
+                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ug"
+                    class="tabular-nums">≥65.0%</strong></span>
+                <span id="mcd-ug-status" class="text-[11px] font-semibold text-emerald-700 tabular-nums">You:
+                  78.5%</span>
               </div>
               <p id="mcd-ug-tier-note" class="text-[11px] text-stone-500">Bachelor's degree cutoff standard.</p>
             </div>
 
             <!-- English Language -->
             <div class="p-3.5 space-y-1 border-b border-stone-200">
-              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Language Requirement</span>
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Language
+                Requirement</span>
               <div class="flex items-baseline justify-between gap-2">
-                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ielts" class="tabular-nums">IELTS 6.5</strong></span>
-                <span id="mcd-ielts-status"
-                  class="text-[11px] font-semibold text-emerald-700 tabular-nums">You: 7.0 Band</span>
+                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ielts" class="tabular-nums">IELTS
+                    6.5</strong></span>
+                <span id="mcd-ielts-status" class="text-[11px] font-semibold text-emerald-700 tabular-nums">You: 7.0
+                  Band</span>
               </div>
-              <p id="mcd-equiv-tests" class="text-[11px] text-stone-500">Min 6.0 subscores • TOEFL 92+ • PTE 65+ accepted.</p>
+              <p id="mcd-equiv-tests" class="text-[11px] text-stone-500">Min 6.0 subscores • TOEFL 92+ • PTE 65+
+                accepted.</p>
             </div>
 
             <!-- Standardized Tests (GRE/GMAT) -->
             <div class="p-3.5 space-y-1">
-              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Standardized Tests (GRE / GMAT)</span>
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Standardized Tests
+                (GRE / GMAT)</span>
               <div class="flex items-baseline justify-between gap-2">
                 <span id="mcd-req-gre" class="text-xs font-semibold text-stone-800">Waived / Not Required</span>
                 <span class="text-[11px] font-medium text-stone-500">Standard</span>
@@ -5329,13 +5389,16 @@
 
             <!-- Backlogs & Experience -->
             <div class="p-3.5 space-y-1">
-              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Backlog &amp; Experience Policy</span>
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Backlog &amp;
+                Experience Policy</span>
               <div class="flex items-baseline justify-between gap-2">
-                <span id="mcd-req-backlogs" class="text-xs text-stone-700">Max Backlogs: <strong>Check Policy</strong></span>
-                <span id="mcd-backlog-status"
-                  class="text-[11px] font-semibold text-emerald-700 tabular-nums">0 Active</span>
+                <span id="mcd-req-backlogs" class="text-xs text-stone-700">Max Backlogs: <strong>Check
+                    Policy</strong></span>
+                <span id="mcd-backlog-status" class="text-[11px] font-semibold text-emerald-700 tabular-nums">0
+                  Active</span>
               </div>
-              <p id="mcd-exp-note" class="text-[11px] text-stone-500">Fresher eligible • Relevant internships recognized.</p>
+              <p id="mcd-exp-note" class="text-[11px] text-stone-500">Fresher eligible • Relevant internships
+                recognized.</p>
             </div>
 
           </div>
@@ -5343,31 +5406,35 @@
 
         <!-- Section 2: Complete Tuition Costs & Living Expenses -->
         <div class="space-y-3">
-          <h4
-            class="text-xs uppercase tracking-wider text-stone-600 font-bold flex items-center space-x-1.5">
+          <h4 class="text-xs uppercase tracking-wider text-stone-600 font-bold flex items-center space-x-1.5">
             <span>Tuition Fees, Living Expenses &amp; Bank Deposit</span>
           </h4>
 
           <div class="space-y-3">
-            <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
+            <div
+              class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
               <div class="p-3">
                 <span class="text-[11px] text-stone-500 block">Yearly Tuition</span>
-                <strong id="mcd-fin-tuition" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹45.9 Lakhs</strong>
+                <strong id="mcd-fin-tuition" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹45.9
+                  Lakhs</strong>
                 <span id="mcd-fin-tuition-local" class="text-[11px] text-stone-500 tabular-nums">£45,000</span>
               </div>
               <div class="p-3">
                 <span class="text-[11px] text-stone-500 block">Living Expenses</span>
-                <strong id="mcd-fin-living" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹14.0 Lakhs</strong>
+                <strong id="mcd-fin-living" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹14.0
+                  Lakhs</strong>
                 <span id="mcd-fin-living-local" class="text-[11px] text-stone-500 tabular-nums">£12,006 / yr</span>
               </div>
               <div class="p-3">
                 <span class="text-[11px] text-stone-500 block">Initial Deposit</span>
-                <strong id="mcd-fin-deposit" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹2.1 Lakhs</strong>
+                <strong id="mcd-fin-deposit" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹2.1
+                  Lakhs</strong>
                 <span id="mcd-fin-deposit-local" class="text-[11px] text-stone-500 tabular-nums">£2,000 deposit</span>
               </div>
               <div class="p-3">
                 <span class="text-[11px] text-stone-500 block">Year-1 Visa Proof</span>
-                <strong id="mcd-fin-total" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹59.9 Lakhs</strong>
+                <strong id="mcd-fin-total" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹59.9
+                  Lakhs</strong>
                 <span id="mcd-fin-total-local" class="text-[11px] text-stone-500 tabular-nums">£57,006</span>
               </div>
             </div>
@@ -5376,7 +5443,8 @@
             <div class="p-3.5 rounded-xl bg-white border border-stone-200 space-y-2">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold text-stone-800">Estimated Student Housing</span>
-                <span id="mcd-housing-model" class="font-semibold text-stone-700 text-xs">University Halls &amp; Hostels</span>
+                <span id="mcd-housing-model" class="font-semibold text-stone-700 text-xs">University Halls &amp;
+                  Hostels</span>
               </div>
               <div class="grid grid-cols-2 gap-3 pt-2 border-t border-stone-100 text-[11px]">
                 <div>
@@ -5394,7 +5462,8 @@
             <div class="space-y-1.5 p-3.5 rounded-xl bg-white border border-stone-200 text-[11px]">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-stone-600">Official Visa Living Benchmark</span>
-                <strong id="mcd-living-benchmark-text" class="text-stone-900 tabular-nums text-right">UKVI London Mandate: £1,334/mo for 9 months</strong>
+                <strong id="mcd-living-benchmark-text" class="text-stone-900 tabular-nums text-right">UKVI London
+                  Mandate: £1,334/mo for 9 months</strong>
               </div>
               <div class="flex items-center justify-between pt-1.5 border-t border-stone-100">
                 <span class="text-stone-600">Current Exchange Rate</span>
@@ -5406,7 +5475,8 @@
             <div class="p-3.5 rounded-xl bg-white border border-stone-200 space-y-2">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold text-stone-800">Application Fee &amp; Waiver</span>
-                <span id="mcd-app-fee-display" class="font-semibold text-stone-900 text-xs tabular-nums">Check University Site</span>
+                <span id="mcd-app-fee-display" class="font-semibold text-stone-900 text-xs tabular-nums">Check
+                  University Site</span>
               </div>
               <div class="grid grid-cols-2 gap-3 pt-2 border-t border-stone-100 text-[11px]">
                 <div>
@@ -5419,7 +5489,8 @@
                 </div>
               </div>
               <div class="pt-1.5 border-t border-stone-100 flex items-center justify-between text-[11px]">
-                <span id="mcd-app-fee-source" class="text-stone-500 text-[11px] truncate">Official University Admissions Policy</span>
+                <span id="mcd-app-fee-source" class="text-stone-500 text-[11px] truncate">Official University Admissions
+                  Policy</span>
                 <a id="mcd-app-fee-google-link" href="#" target="_blank"
                   class="text-stone-600 hover:text-stone-900 hover:underline font-medium text-xs flex items-center gap-1 shrink-0">
                   <span>Verify via Search</span>
@@ -5517,8 +5588,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v141"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v141"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v142"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v142"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

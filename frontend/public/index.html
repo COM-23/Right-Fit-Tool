@@ -58,12 +58,14 @@
       font-size: 11.5px !important;
     }
 
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
     html {
-      font-size: clamp(12.5px, 0.72vw + 4.5px, 14.5px);
+      font-size: clamp(11.5px, 0.55vw + 4.5px, 13px);
     }
 
     html,
@@ -72,6 +74,7 @@
       color: #1C1917;
       font-family: 'Plus Jakarta Sans', sans-serif;
       max-width: 100%;
+      overflow-x: clip;
     }
 
     .lo-card {
@@ -466,7 +469,7 @@
 
   <!-- ==================== 1. LEFT SIDEBAR NAVIGATION ==================== -->
   <aside id="app-sidebar"
-    class="w-56 xl:w-64 min-w-[224px] xl:min-w-[260px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
+    class="w-52 xl:w-56 min-w-[208px] xl:min-w-[224px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
 
     <!-- Top Branding & Navigation -->
     <div class="flex flex-col flex-1 overflow-hidden">
@@ -4226,7 +4229,8 @@
                 Permit</span>
               <strong id="mcd-visa-route" class="text-xs text-stone-900 block">2-Year Graduate Route
                 (Unsponsored)</strong>
-              <p id="mcd-visa-subtext" class="text-[10px] text-stone-500">Post-study work options subject to destination immigration rules.</p>
+              <p id="mcd-visa-subtext" class="text-[10px] text-stone-500">Post-study work options subject to destination
+                immigration rules.</p>
             </div>
             <div class="p-3 rounded-2xl bg-white border border-[#E5DCD4] space-y-1">
               <span class="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">Intake &
