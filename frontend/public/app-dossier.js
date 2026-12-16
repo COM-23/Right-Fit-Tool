@@ -3922,42 +3922,44 @@ function renderCards() {
   }
 
   // View More / View All Controller Bar
+  const paginationHost = (shortlistViewMode === 'table' && tableWrap) ? tableWrap : container;
   if (filtered.length > INITIAL_TOP_COUNT) {
     const paginationDiv = document.createElement('div');
-    paginationDiv.className = 'col-span-full pt-6 pb-2 flex flex-col items-center justify-center space-y-3';
+    paginationDiv.className = 'col-span-full mt-5 rounded-2xl bg-white border border-[#E5DCD4] px-5 py-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4';
     const scopeLabel = activeCountryFilter === 'All' ? 'All Countries' : activeCountryFilter;
+    const remainingCount = Math.max(0, filtered.length - itemsToRender.length);
 
     paginationDiv.innerHTML = `
-          <div class="flex items-center space-x-2 text-xs text-stone-600">
-            <span>${showAllUniversities ? 'Showing all' : 'Showing top'}</span>
-            <strong class="text-stone-900 bg-white px-2.5 py-0.5 rounded-lg border border-[#E5DCD4] shadow-2xs">${itemsToRender.length}</strong>
-            <span>of</span>
-            <strong class="text-stone-900 bg-white px-2.5 py-0.5 rounded-lg border border-[#E5DCD4] shadow-2xs">${filtered.length}</strong>
-            <span>colleges (${scopeLabel})</span>
+          <div class="text-center sm:text-left">
+            <div class="text-sm text-stone-700 font-medium">
+              Showing <strong class="text-stone-950 font-bold tabular-nums">${itemsToRender.length}</strong> of <strong class="text-stone-950 font-bold tabular-nums">${filtered.length}</strong> colleges
+              <span class="text-stone-500">(${scopeLabel})</span>
+            </div>
+            ${!showAllUniversities && remainingCount > 0 ? `<div class="text-xs text-stone-500 mt-0.5">${remainingCount} more matching programs available</div>` : ''}
           </div>
           ${!showAllUniversities ? `
-            <button type="button" onclick="toggleShowAllUniversities(true)" class="px-7 py-3 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold shadow-sm hover:shadow transition flex items-center space-x-2 cursor-pointer active:scale-95 group">
+            <button type="button" onclick="toggleShowAllUniversities(true)" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white text-sm font-bold shadow-sm hover:shadow transition inline-flex items-center justify-center gap-2 cursor-pointer active:scale-95 group shrink-0">
               <span>See All ${filtered.length} Colleges</span>
-              <svg class="w-4 h-4 transform group-hover:translate-y-0.5 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+              <svg class="w-4 h-4 transform group-hover:translate-y-0.5 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>
             </button>
           ` : `
-            <button type="button" onclick="toggleShowAllUniversities(false)" class="px-6 py-2.5 rounded-xl bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold border border-[#E5DCD4] shadow-2xs hover:shadow transition flex items-center space-x-2 cursor-pointer active:scale-95 group">
-              <span>Show Top 5</span>
-              <svg class="w-4 h-4 transform group-hover:-translate-y-0.5 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+            <button type="button" onclick="toggleShowAllUniversities(false)" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#FAF6F2] hover:bg-stone-100 text-stone-800 text-sm font-bold border border-[#E5DCD4] shadow-2xs transition inline-flex items-center justify-center gap-2 cursor-pointer active:scale-95 group shrink-0">
+              <span>Show Top ${INITIAL_TOP_COUNT}</span>
+              <svg class="w-4 h-4 transform group-hover:-translate-y-0.5 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path></svg>
             </button>
           `}
         `;
-    container.appendChild(paginationDiv);
+    paginationHost.appendChild(paginationDiv);
   } else if (filtered.length > 0) {
     const paginationDiv = document.createElement('div');
-    paginationDiv.className = 'col-span-full pt-6 pb-2 flex flex-col items-center justify-center space-y-2';
+    paginationDiv.className = 'col-span-full mt-4 flex items-center justify-center';
     const scopeLabel = activeCountryFilter === 'All' ? 'All Countries' : activeCountryFilter;
     paginationDiv.innerHTML = `
-          <div class="text-[11px] font-bold text-[#246b5c] px-3.5 py-1.5 rounded-full bg-[#eff8f6] border border-[#7DC1B1]/40 flex items-center space-x-1.5 shadow-2xs">
-            <span>Showing all ${filtered.length} colleges for ${scopeLabel}</span>
+          <div class="text-xs sm:text-[13px] font-semibold text-[#246b5c] px-4 py-2 rounded-full bg-[#eff8f6] border border-[#7DC1B1]/50 shadow-2xs">
+            Showing all ${filtered.length} colleges for ${scopeLabel}
           </div>
         `;
-    container.appendChild(paginationDiv);
+    paginationHost.appendChild(paginationDiv);
   }
 }
 
@@ -3987,10 +3989,15 @@ function formatRemediationRequirement(paramName, requiredValue) {
   let cleanLabel = 'Requirement';
   if (key.includes('ENGLISH')) cleanLabel = 'English Test';
   else if (key.includes('BACKLOG')) cleanLabel = 'Backlogs';
+  else if (key.includes('WORK')) cleanLabel = 'Work Experience';
   else if (key.includes('GRE') || key.includes('GMAT') || key.includes('SAT')) cleanLabel = 'Entrance Exam';
   else if (key.includes('SCORE') || key.includes('MARK') || key.includes('GPA') || key.includes('PERCENT')) cleanLabel = 'Academic Marks';
   else if (key) cleanLabel = key.replace(/\bREQUIRED\b/g, '').trim();
-  const reqVal = String(requiredValue || '').trim();
+  let reqVal = String(requiredValue || '').trim();
+  reqVal = reqVal.replace(/(\d+)\s*Months\s*\(\s*\d+\s*Yrs?\s*\)/gi, (_, m) => {
+    const yrs = Math.round(Number(m) / 12);
+    return yrs >= 1 ? `${m} Months (${yrs} ${yrs === 1 ? 'Yr' : 'Yrs'})` : `${m} Months`;
+  });
   return reqVal ? `${cleanLabel}: ${reqVal}` : cleanLabel;
 }
 
