@@ -18,6 +18,7 @@ _GENERIC_DEGREE_TOKENS: Set[str] = {
     "bachelor", "bachelors", "master", "masters", "degree", "program", "programme",
     "course", "studies", "study", "science", "sciences", "applied", "advanced",
     "international", "global", "general", "honours", "hons", "systems", "management",
+    "specialising", "specializing", "specialisation", "specialization", "concentration", "track",
     "auto", "best", "fit", "aiming", "phd", "doctor", "philosophy", "doctorate", "dphil",
 }
 
@@ -215,7 +216,7 @@ class DomainTaxonomy:
             return "CHEMICAL_MATERIALS"
         if any(k in c_name for k in ["physics", "astrophysics", "quantum", "chemistry", "earth science", "geology", "meteorology", "oceanography", "astronomy"]) and "chemical engineering" not in c_name:
             return "PHYSICAL_SCIENCES"
-        if any(k in c_name for k in ["pharma", "public health", "mph", "mha", "mbbs", "bds", "dds", "nursing", "midwifery", "medicine", "medical", "veterinary", "dentist", "epidemiolog", "nutrition", "dietetic", "optometry", "biomed", "clinical", "health informatics", "good manufacturing practice"]):
+        if any(k in c_name for k in ["pharma", "public health", "health policy", "health care", "healthcare", "health management", "hospital management", "health economics", "health service", "mph", "mha", "mbbs", "bds", "dds", "nursing", "midwifery", "medicine", "medical", "veterinary", "dentist", "epidemiolog", "nutrition", "dietetic", "optometry", "biomed", "clinical", "health informatics", "good manufacturing practice"]):
             return "MEDICINE_CLINICAL"
         if any(k in c_name for k in ["biotech", "bioinfo", "biology", "genetics", "microbiology", "biochem", "life science", "molecular"]):
             return "BIOTECH_HEALTH"
@@ -289,9 +290,19 @@ class DomainTaxonomy:
             return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is outside Business Analytics."
 
         if student_domain == "MBA_MANAGEMENT":
+            wants_explicit_mba = any(k in t_low for k in ["mba", "master of business administration", "business administration"])
+            wants_mem = any(k in t_low for k in ["engineering management", "technology management", "mem"])
+            wants_mba_spec = any(k in t_low for k in ["finance", "financial", "accounting", "marketing", "human resource", "supply chain", "logistics", "banking", "analytics", "entrepreneur", "international business"])
+            if any(k in c_low for k in ["health policy", "health care", "healthcare", "health management", "hospital management"]) and not any(k in t_low for k in ["health", "hospital", "pharma", "clinical"]):
+                return False, 20.0, f"Domain Mismatch: '{course_name}' is Healthcare / Public Health rather than MBA / Business."
+            if wants_explicit_mba and not wants_mem and any(k in c_low for k in ["engineering management", "technology management", "construction management"]):
+                if wants_mba_spec:
+                    return False, 20.0, f"Domain Mismatch: '{course_name}' is Engineering/Tech Management rather than specialized MBA."
             if c_domain in {"FINANCE_ECONOMICS", "MCOM_COMMERCE", "BUSINESS_ANALYTICS"}:
                 return True, 92.0, f"Cross-Stream Management Fit: Valid {student_stream or 'graduate'} progression."
             if c_domain == "CS_AI_DATA" and any(k in c_low for k in ["information systems", "engineering management", "technology management"]):
+                if wants_explicit_mba and wants_mba_spec and not wants_mem:
+                    return False, 20.0, f"Domain Mismatch: '{course_name}' is outside specialized MBA target."
                 return True, 88.0, "Aligned Tech/Information Management transition."
             return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) does not match MBA / Business Management."
 

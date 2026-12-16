@@ -98,12 +98,19 @@ class RecommendationService:
                 semantic_score -= 10.0
         elif is_mba_target:
             wants_exec = any(k in intent_text for k in ["executive", "emba"])
-            if "mba" in c_name or "master of business administration" in c_name:
+            wants_mem = any(k in intent_text for k in ["engineering management", "technology management", "mem"])
+            if pref_clean and pref_clean != "auto" and pref_clean in c_name:
+                semantic_score += 32.0
+            elif pref_clean and pref_clean != "auto" and c_name in pref_clean:
+                semantic_score += 24.0
+            elif "mba" in c_name or "master of business administration" in c_name:
                 semantic_score += (16.0 if ("executive" in c_name and not wants_exec) else 22.0)
-            elif any(k in c_name for k in ["master in management", "mim", "engineering management"]):
+            elif any(k in c_name for k in ["master in management", "mim"]) or (wants_mem and "engineering management" in c_name):
                 semantic_score += 18.0
+            elif "engineering management" in c_name:
+                semantic_score += 9.0
             elif any(k in c_name for k in ["management", "business", "international business", "global business"]):
-                semantic_score += 13.0
+                semantic_score += 12.0
             elif any(k in c_name for k in ["finance", "analytics", "information systems"]):
                 semantic_score += 8.0
             # Boost specific MBA specialization match (e.g. MBA - Tourism, MBA - Accounting, MBA - Finance)
@@ -594,9 +601,17 @@ class RecommendationService:
                         clean = clean.split(sep)[0].strip()
                 return clean
 
+            has_specific_pref = bool(pref_course and pref_course.lower().strip() not in {"", "auto", "best fit"})
+            def _rel_band(item):
+                if not has_specific_pref:
+                    return 0
+                s = float(item["ai_rank_score"])
+                return 0 if s >= 92.0 else (1 if s >= 86.0 else (2 if s >= 80.0 else 3))
+
             for cat_items in by_cat.values():
                 if student_pct >= 70.0:
                     cat_items.sort(key=lambda x: (
+                        _rel_band(x),
                         0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
                         x["university"].qs_ranking or 9999,
                         -x["ai_rank_score"],
@@ -604,6 +619,7 @@ class RecommendationService:
                     ))
                 else:
                     cat_items.sort(key=lambda x: (
+                        _rel_band(x),
                         0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
                         -x["ai_rank_score"],
                         x["university"].qs_ranking or 9999,
@@ -643,6 +659,7 @@ class RecommendationService:
 
             selected_candidates.extend(country_selected)
 
+        has_specific_pref = bool(pref_course and pref_course.lower().strip() not in {"", "auto", "best fit"})
         def global_sort_key(item):
             u_country = item["country"].lower().strip()
             country_prio = 0 if (pref_countries and u_country in pref_countries) else 1
@@ -651,8 +668,10 @@ class RecommendationService:
             tier_group = 0 if cat in {"SAFE", "MODERATE", "AMBITIOUS", "REACH", "COMPETITIVE"} else 1
             conf_prio = 0 if item["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1
             qs_rank = item["university"].qs_ranking or 9999
-            ai_score = -float(item["ai_rank_score"])
-            return (country_prio, tier_group, conf_prio, qs_rank if student_pct >= 70.0 else ai_score, ai_score, qs_rank)
+            ai_val = float(item["ai_rank_score"])
+            rel_band = (0 if ai_val >= 92.0 else (1 if ai_val >= 86.0 else (2 if ai_val >= 80.0 else 3))) if has_specific_pref else 0
+            ai_score = -ai_val
+            return (country_prio, tier_group, rel_band, conf_prio, qs_rank if student_pct >= 70.0 else ai_score, ai_score, qs_rank)
 
         selected_candidates.sort(key=global_sort_key)
 
@@ -744,6 +763,7 @@ class RecommendationService:
             eval_copy["is_counsellor_approved"] = False
             eval_copy["counsellor_override_reason"] = None
             eval_copy["created_at"] = rec.created_at
+            eval_copy["matching_score"] = it["ai_rank_score"]
             eval_copy["ai_rank_score"] = it["ai_rank_score"]
             results.append(eval_copy)
 

@@ -3282,11 +3282,11 @@ function renderCards() {
         }
         chance = Math.min(chance, Math.max(38, Math.round(74 + margin * 4.5)));
       } else if (cat === 'SAFE') {
-        chance = Math.min(98, Math.max(85, Math.round(85 + Math.min(13, margin * 0.65))));
+        chance = Math.min(98, Math.max(85, chance));
       } else if (cat === 'MODERATE') {
-        chance = Math.min(88, Math.max(74, Math.round(75 + Math.min(12, margin * 0.6))));
+        chance = Math.min(94, Math.max(74, chance));
       } else if (cat === 'AMBITIOUS') {
-        chance = Math.min(78, Math.max(60, Math.round(64 + Math.min(12, margin * 0.5))));
+        chance = Math.min(96, Math.max(60, chance));
       } else if (cat === 'BOOST') {
         chance = Math.min(58, Math.max(35, chance));
       }
@@ -3500,11 +3500,14 @@ function renderCards() {
   if (activeRankingFilter === 'BEST_FIRST') {
     filtered.sort((a, b) => (getRankNum(a) - getRankNum(b)) || ((b.chance || 0) - (a.chance || 0)));
   } else {
-    // Direct-entry tiers (Safe/Moderate/Ambitious) rank ahead of BOOST; for >=70% profiles, QS Rank leads so top universities appear before unranked colleges
+    // Direct-entry tiers rank ahead of BOOST; high-relevance course matches (>=88% / >=80% fit) lead before QS Rank tie-break
+    const fitBand = (r) => ((r.chance || 0) >= 88 ? 0 : ((r.chance || 0) >= 80 ? 1 : 2));
     filtered.sort((a, b) => {
       const aBoost = a.calculatedCat === 'BOOST' ? 1 : 0;
       const bBoost = b.calculatedCat === 'BOOST' ? 1 : 0;
       if (aBoost !== bBoost) return aBoost - bBoost;
+      const bandDiff = fitBand(a) - fitBand(b);
+      if (bandDiff !== 0) return bandDiff;
       if (userUG >= 70.0) {
         const rDiff = getRankNum(a) - getRankNum(b);
         if (rDiff !== 0) return rDiff;
