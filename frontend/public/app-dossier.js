@@ -70,11 +70,21 @@ function toggleSectionAccordion(section, forceOpen = null) {
 
   // Update numeric badge color
   if (badgeNum) {
-    if (targetState) {
-      badgeNum.className = 'w-10 h-10 rounded-xl bg-[#FC7133] border border-[#FC7133] text-sm font-extrabold text-white flex items-center justify-center shrink-0 tabular-nums shadow-xs transition-colors';
-    } else {
-      badgeNum.className = 'w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors';
-    }
+    const activeBadgeMap = {
+      matches: 'w-10 h-10 rounded-xl bg-[#FC7133] border border-[#FC7133] text-sm font-extrabold text-white flex items-center justify-center shrink-0 tabular-nums shadow-xs transition-colors',
+      roadmap: 'w-10 h-10 rounded-xl bg-[#246b5c] border border-[#246b5c] text-sm font-extrabold text-white flex items-center justify-center shrink-0 tabular-nums shadow-xs transition-colors',
+      swot: 'w-10 h-10 rounded-xl bg-[#3B5C82] border border-[#3B5C82] text-sm font-extrabold text-white flex items-center justify-center shrink-0 tabular-nums shadow-xs transition-colors',
+      finances: 'w-10 h-10 rounded-xl bg-[#d97706] border border-[#d97706] text-sm font-extrabold text-white flex items-center justify-center shrink-0 tabular-nums shadow-xs transition-colors',
+    };
+    const idleBadgeMap = {
+      matches: 'w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FC7133]/30 text-sm font-extrabold text-[#c2410c] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FC7133] group-hover:text-white transition-colors',
+      roadmap: 'w-10 h-10 rounded-xl bg-[#eff8f6] border border-[#7DC1B1]/50 text-sm font-extrabold text-[#246b5c] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#246b5c] group-hover:text-white transition-colors',
+      swot: 'w-10 h-10 rounded-xl bg-[#F3F7FB] border border-[#BBCDE2]/80 text-sm font-extrabold text-[#3B5C82] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#3B5C82] group-hover:text-white transition-colors',
+      finances: 'w-10 h-10 rounded-xl bg-[#FFF9F2] border border-[#F0D5BA] text-sm font-extrabold text-[#9A6014] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#d97706] group-hover:text-white transition-colors',
+    };
+    badgeNum.className = targetState
+      ? (activeBadgeMap[section] || activeBadgeMap.matches)
+      : (idleBadgeMap[section] || idleBadgeMap.matches);
   }
 
   // Keep legacy state variables in sync

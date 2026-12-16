@@ -2613,8 +2613,9 @@
                 </button>
 
                 <button onclick="downloadOfficialPDF()"
-                  class="bg-[#eff8f6] hover:bg-[#246b5c] border border-[#7DC1B1]/60 text-[#246b5c] hover:text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition cursor-pointer">
-                  Save PDF
+                  class="bg-[#246b5c] hover:bg-[#1c5448] text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                  <span>Save PDF</span>
                 </button>
 
                 <button id="btn-certify-top" onclick="openSignOffModal()"
@@ -2632,7 +2633,10 @@
 
                 <div class="p-4">
                   <span id="metric-ug-label"
-                    class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Marks</span>
+                    class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#246b5c]"></span>
+                    <span>Marks</span>
+                  </span>
                   <div class="flex items-baseline space-x-1.5 mt-1">
                     <strong id="metric-ug" class="text-xl font-extrabold text-stone-950 tabular-nums">78.5%</strong>
                     <span id="metric-backlogs" class="text-xs text-stone-500 font-medium">0 Backlogs</span>
@@ -2642,7 +2646,10 @@
                 </div>
 
                 <div class="p-4">
-                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">English Test</span>
+                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#3B5C82]"></span>
+                    <span>English Test</span>
+                  </span>
                   <div class="flex items-baseline space-x-1.5 mt-1">
                     <strong id="metric-ielts" class="text-xl font-extrabold text-stone-950 tabular-nums">7.0</strong>
                   </div>
@@ -2651,7 +2658,10 @@
                 </div>
 
                 <div class="p-4">
-                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Total Budget</span>
+                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#d97706]"></span>
+                    <span>Total Budget</span>
+                  </span>
                   <div class="flex items-baseline space-x-1.5 mt-1">
                     <strong id="metric-budget" class="text-xl font-extrabold text-stone-950 tabular-nums">₹45.0
                       Lakhs</strong>
@@ -2661,8 +2671,10 @@
                 </div>
 
                 <div class="p-4">
-                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Colleges
-                    Found</span>
+                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#FC7133]"></span>
+                    <span>Colleges Found</span>
+                  </span>
                   <div class="flex items-baseline space-x-1.5 mt-1">
                     <strong id="metric-confidence"
                       class="text-xl font-extrabold text-[#246b5c] tabular-nums">Ready</strong>
@@ -2681,13 +2693,13 @@
 
             <!-- ==================== SECTION 1: MATCHING COLLEGES ==================== -->
             <div id="accordion-card-matches"
-              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] border-l-[3px] border-l-[#FC7133] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/50 overflow-hidden transition-all duration-200">
               <button type="button" id="dossier-tab-matches" onclick="toggleSectionAccordion('matches')"
-                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FFF9F4] transition cursor-pointer group"
                 title="Show or hide matching colleges">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-matches"
-                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">01</span>
+                    class="w-10 h-10 rounded-xl bg-[#FFF5EE] border border-[#FC7133]/30 text-sm font-extrabold text-[#c2410c] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FC7133] group-hover:text-white transition-colors">01</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -2905,13 +2917,13 @@
 
             <!-- ==================== SECTION 2: STEP-BY-STEP CHECKLIST ==================== -->
             <div id="accordion-card-roadmap"
-              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] border-l-[3px] border-l-[#246b5c] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#246b5c]/50 overflow-hidden transition-all duration-200">
               <button type="button" id="roadmap-tab-wrapper" onclick="toggleSectionAccordion('roadmap')"
-                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#F4FAF8] transition cursor-pointer group"
                 title="Click to see the step-by-step checklist from application to visa">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-roadmap"
-                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">02</span>
+                    class="w-10 h-10 rounded-xl bg-[#eff8f6] border border-[#7DC1B1]/50 text-sm font-extrabold text-[#246b5c] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#246b5c] group-hover:text-white transition-colors">02</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -3030,13 +3042,13 @@
 
             <!-- ==================== SECTION 3: PROFILE SUMMARY ==================== -->
             <div id="accordion-card-swot"
-              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] border-l-[3px] border-l-[#3B5C82] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#3B5C82]/50 overflow-hidden transition-all duration-200">
               <button type="button" id="swot-tab-wrapper" onclick="toggleSectionAccordion('swot')"
-                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#F5F8FC] transition cursor-pointer group"
                 title="Click to see what is strong and what to improve">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-swot"
-                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">03</span>
+                    class="w-10 h-10 rounded-xl bg-[#F3F7FB] border border-[#BBCDE2]/80 text-sm font-extrabold text-[#3B5C82] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#3B5C82] group-hover:text-white transition-colors">03</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -3205,13 +3217,13 @@
 
             <!-- ==================== SECTION 4: COSTS & LOANS ==================== -->
             <div id="accordion-card-finances"
-              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] border-l-[3px] border-l-[#d97706] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#d97706]/50 overflow-hidden transition-all duration-200">
               <button type="button" id="finances-tab-wrapper" onclick="toggleSectionAccordion('finances')"
-                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FFFBF4] transition cursor-pointer group"
                 title="Click to see fees, living costs, and loan options">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-finances"
-                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">04</span>
+                    class="w-10 h-10 rounded-xl bg-[#FFF9F2] border border-[#F0D5BA] text-sm font-extrabold text-[#9A6014] flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#d97706] group-hover:text-white transition-colors">04</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -5604,8 +5616,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v149"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v149"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v150"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v150"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
