@@ -3173,12 +3173,20 @@ function openCollegeDetailModal(recId, e) {
   updateModalShortlistButton(r.id);
 
   const modal = document.getElementById('modal-college-detail');
+  const scrollBody = document.getElementById('mcd-scroll-body');
+  if (scrollBody) scrollBody.scrollTop = 0;
   modal.showModal();
+  if (scrollBody) {
+    scrollBody.scrollTop = 0;
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => { scrollBody.scrollTop = 0; });
+    }
+  }
 
   // Simple celebration blast originating in between the card (strictly inside!)
   setTimeout(() => {
     initModalPopCanvas();
-    const cardContainer = modal.querySelector('.max-h-\\[90vh\\]') || modal;
+    const cardContainer = modal.querySelector('.max-h-\\[92dvh\\]') || modal.querySelector('.max-h-\\[90vh\\]') || modal;
     const cardW = cardContainer.clientWidth || 672;
     const cardH = cardContainer.clientHeight || 700;
 
@@ -3242,10 +3250,10 @@ function updateModalShortlistButton(courseId) {
   const isShortlisted = shortlistedIds.has(courseId);
   if (isShortlisted) {
     btn.className = "px-5 py-2 rounded-xl bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1] font-bold text-xs transition shadow-xs flex items-center space-x-1.5 cursor-pointer";
-    btn.innerHTML = "<span>✓ Shortlisted in Docket</span>";
+    btn.innerHTML = "<span>Shortlisted ✓</span>";
   } else {
     btn.className = "px-5 py-2 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold text-xs transition shadow-sm flex items-center space-x-1.5 cursor-pointer";
-    btn.innerHTML = "<span>★ Shortlist Program</span>";
+    btn.innerHTML = "<span>+ Shortlist Program</span>";
   }
 }
 
