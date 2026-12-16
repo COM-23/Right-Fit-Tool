@@ -4106,25 +4106,28 @@ function renderRemediationCards() {
 
   displayItems.forEach(item => {
     const card = document.createElement('div');
-    card.className = "p-4 rounded-2xl bg-white border border-[#E5DCD4] space-y-2.5 shadow-2xs";
+    card.className = "p-4 rounded-2xl bg-white border border-[#E5DCD4] flex flex-col justify-between gap-3 shadow-2xs";
     card.innerHTML = `
-          <div class="flex justify-between items-start gap-2">
-            <div class="min-w-0">
-              <span class="text-[11px] font-bold text-stone-500 uppercase tracking-wide block">${escapeHtml(item.country)}</span>
-              <strong class="text-sm font-bold text-stone-900 block truncate">${escapeHtml(item.uni)}</strong>
-              <span class="text-xs text-[#FC7133] font-semibold block truncate">${escapeHtml(item.course)}</span>
+          <div class="space-y-3">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <span class="text-[11px] font-bold text-stone-400 uppercase tracking-wider block">${escapeHtml(item.country)}</span>
+                <strong class="text-sm font-bold text-stone-900 block truncate mt-0.5">${escapeHtml(item.uni)}</strong>
+                <span class="text-xs text-[#FC7133] font-semibold block truncate">${escapeHtml(item.course)}</span>
+              </div>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FFF5EE] text-[#c2410c] border border-[#FC7133]/25 font-semibold shrink-0">${escapeHtml(item.weeks)}</span>
             </div>
-            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FFF2EB] text-[#FC7133] font-bold shrink-0">${escapeHtml(item.weeks)}</span>
-          </div>
-          <div class="text-xs space-y-1.5 text-stone-700 bg-[#FAF6F2] p-3 rounded-xl border border-[#E5DCD4]">
-            <div><span class="text-stone-500">Needed:</span> <strong class="text-stone-900">${escapeHtml(item.req)}</strong></div>
-            <div><span class="text-stone-500">Current:</span> <strong class="text-[#FC7133]">${escapeHtml(item.standing)}</strong></div>
-            <div><span class="text-stone-500">What to Do:</span> ${escapeHtml(item.action)}</div>
-            <div><span class="text-stone-500">Unlocks:</span> <strong class="text-[#246b5c]">${escapeHtml(item.outcome || 'Direct admission eligibility')}</strong></div>
+            <div class="divide-y divide-[#E5DCD4]/60 border-t border-[#E5DCD4]/70 text-xs text-stone-700">
+              <div class="py-1.5 flex justify-between gap-2"><span class="text-stone-500 shrink-0">Goal</span><strong class="text-stone-900 text-right">${escapeHtml(item.req)}</strong></div>
+              <div class="py-1.5 flex justify-between gap-2"><span class="text-stone-500 shrink-0">Current</span><strong class="text-[#c2410c] text-right">${escapeHtml(item.standing)}</strong></div>
+              <div class="py-1.5"><span class="text-stone-500">Next Step:</span> <span class="text-stone-700">${escapeHtml(item.action)}</span></div>
+              <div class="py-1.5"><span class="text-stone-500">Result:</span> <strong class="text-[#246b5c] font-semibold">${escapeHtml(item.outcome || 'Unlocks direct admission')}</strong></div>
+            </div>
           </div>
           <button type="button" onclick="toggleTunerDrawer(true)"
-            class="w-full py-2 rounded-xl border border-[#FC7133]/40 bg-[#FFF2EB]/60 hover:bg-[#FC7133] hover:text-white text-[#FC7133] text-[11px] font-bold transition cursor-pointer">
-            Preview Target Score in What-If Tuner →
+            class="w-full pt-2.5 border-t border-[#E5DCD4]/70 text-left text-xs font-bold text-[#FC7133] hover:text-[#c2410c] flex items-center justify-between transition cursor-pointer">
+            <span>Test in Score Simulator</span>
+            <span>→</span>
           </button>
         `;
     grid.appendChild(card);
