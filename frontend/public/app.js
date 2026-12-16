@@ -36,7 +36,7 @@ function getCounselorNote(courseId) {
 function saveCounselorNote(courseId, val) {
   try {
     localStorage.setItem(`lo_note_${currentStudentId || 'anon'}_${courseId}`, String(val || '').trim());
-  } catch (_) {}
+  } catch (_) { }
 }
 window.saveCounselorNote = saveCounselorNote;
 
@@ -4634,15 +4634,9 @@ window.formatAiModelName = formatAiModelName;
 
 function resetSynthModal() {
   ['ingest', 'matrix', 'neural', 'roadmap'].forEach(step => updateSynthStep(step, 'pending'));
-  const modelEl = document.getElementById('ai-synthesis-modal-model');
-  if (modelEl) {
-    modelEl.innerText = formatAiModelName(window._activeAiModel || 'qwen2.5:3b');
-  }
   const engineLabel = document.getElementById('ai-synthesis-modal-engine');
   if (engineLabel) {
-    engineLabel.innerText = window._activeAiMode === 'mac'
-      ? 'Local Mac (Metal GPU Engine)'
-      : 'Configured Ollama Host';
+    engineLabel.innerText = 'Checking university eligibility, costs, and admission timeline';
   }
 }
 
@@ -4653,30 +4647,30 @@ function updateSynthStep(stepName, state, customText = null) {
   if (!stepEl || !iconEl || !statusEl) return;
 
   const activeLabels = {
-    ingest: 'AI Analyzing Matches & Strategy...',
-    matrix: 'AI Analyzing Profile & Chances...',
-    neural: 'AI Analyzing Costs & Loans...',
-    roadmap: 'AI Planning Admission & Visa Steps...'
+    ingest: 'Matching courses...',
+    matrix: 'Checking profile...',
+    neural: 'Calculating costs...',
+    roadmap: 'Checking visa steps...'
   };
 
   if (state === 'active') {
-    stepEl.className = 'flex items-center justify-between p-2.5 rounded-xl bg-[#FFF2EB] border border-[#FC7133]/50 shadow-xs transition-all';
+    stepEl.className = 'flex items-center justify-between px-3.5 py-2.5 bg-[#FFF9F5] transition-colors';
     iconEl.className = 'w-4 h-4 rounded-full border-2 border-[#FC7133] border-t-transparent animate-spin inline-block shrink-0';
     iconEl.innerHTML = '';
-    statusEl.className = 'text-[10px] text-[#FC7133] font-bold animate-pulse';
-    statusEl.innerText = customText || activeLabels[stepName] || 'Analyzing with AI...';
+    statusEl.className = 'text-xs text-[#FC7133] font-semibold';
+    statusEl.innerText = customText || activeLabels[stepName] || 'Checking...';
   } else if (state === 'done') {
-    stepEl.className = 'flex items-center justify-between p-2.5 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] transition-all';
-    iconEl.className = 'w-4 h-4 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40 flex items-center justify-center font-bold text-[10px] shrink-0';
+    stepEl.className = 'flex items-center justify-between px-3.5 py-2.5 bg-white transition-colors';
+    iconEl.className = 'w-4 h-4 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-[10px] shrink-0';
     iconEl.innerHTML = '✓';
-    statusEl.className = 'text-[10px] text-[#246b5c] font-bold';
-    statusEl.innerText = customText || 'AI Complete';
+    statusEl.className = 'text-xs text-emerald-700 font-semibold';
+    statusEl.innerText = customText || 'Ready';
   } else if (state === 'pending') {
-    stepEl.className = 'flex items-center justify-between p-2.5 rounded-xl bg-[#FAF6F2]/60 border border-[#E5DCD4]/70 opacity-60 transition-all';
-    iconEl.className = 'w-4 h-4 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center font-bold text-[10px] shrink-0';
+    stepEl.className = 'flex items-center justify-between px-3.5 py-2.5 bg-white opacity-60 transition-colors';
+    iconEl.className = 'w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center font-bold text-[10px] shrink-0';
     iconEl.innerHTML = '○';
-    statusEl.className = 'text-[10px] text-stone-400 font-bold';
-    statusEl.innerText = customText || 'Pending';
+    statusEl.className = 'text-xs text-stone-400 font-medium';
+    statusEl.innerText = customText || 'Waiting';
   }
 }
 

@@ -3065,116 +3065,83 @@
                   </div>
                 </div>
 
-                <!-- Profile Readiness Ring + Verdict Hero -->
+                <!-- Profile Readiness + Summary -->
                 <div
-                  class="p-4 sm:p-5 rounded-2xl bg-white border border-[#E5DCD4] shadow-2xs flex flex-col sm:flex-row sm:items-center gap-4">
+                  class="p-4 sm:p-5 rounded-xl bg-white border border-stone-200 flex flex-col sm:flex-row sm:items-center gap-4">
                   <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
                     <svg class="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-                      <circle cx="32" cy="32" r="26" fill="none" stroke="#E5DCD4" stroke-width="6"></circle>
-                      <circle id="swot-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#FC7133" stroke-width="6"
+                      <circle cx="32" cy="32" r="26" fill="none" stroke="#E7E5E4" stroke-width="5"></circle>
+                      <circle id="swot-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#FC7133" stroke-width="5"
                         stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="32.67"
                         class="transition-all duration-500"></circle>
                     </svg>
-                    <span id="swot-ring-pct" class="absolute text-xs font-black text-stone-900">80%</span>
+                    <span id="swot-ring-pct" class="absolute text-xs font-extrabold text-stone-900 tabular-nums">80%</span>
                   </div>
                   <div class="min-w-0 flex-1">
-                    <span class="text-[10px] font-black uppercase tracking-widest text-[#FC7133] block mb-1">Profile
-                      Readiness &amp; Verdict</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block mb-1">Profile Readiness</span>
                     <p id="counsellor-overview-text"
-                      class="text-sm sm:text-[15px] text-stone-900 leading-relaxed font-semibold">
+                      class="text-sm sm:text-[15px] text-stone-900 leading-relaxed font-medium">
                       Checking student profile...
                     </p>
                   </div>
                 </div>
 
-                <!-- Visual 2-Column Icon Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div class="rounded-2xl bg-[#f4fbf9] border border-[#7DC1B1]/50 p-4 sm:p-5 space-y-4">
-                    <div class="flex items-center gap-2.5">
-                      <span
-                        class="w-8 h-8 rounded-xl bg-[#246b5c] text-white flex items-center justify-center shrink-0 shadow-2xs">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </span>
-                      <div>
-                        <h4 class="text-sm font-extrabold text-[#246b5c]">What Is Working Well</h4>
-                        <span class="text-[11px] text-[#246b5c]/80">Strengths &amp; Admission Opportunities</span>
-                      </div>
+                <!-- Clean Two-Column Review (No Nested Card Soup) -->
+                <div class="rounded-xl bg-white border border-stone-200 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-stone-200 overflow-hidden">
+                  <div class="p-4 sm:p-5 space-y-4">
+                    <div class="pb-2.5 border-b border-stone-100">
+                      <h4 class="text-sm font-bold text-stone-900">What Is Working Well</h4>
+                      <span class="text-xs text-stone-500">Academic strengths and shortlist opportunities</span>
                     </div>
-                    <div class="space-y-2">
-                      <span class="text-[11px] font-bold text-[#246b5c] uppercase tracking-wider block">Strengths</span>
-                      <ul id="swot-strengths-list" class="text-xs sm:text-sm text-stone-800 space-y-2">
-                        <li class="p-2.5 rounded-xl bg-white border border-[#7DC1B1]/30 flex items-center gap-2">Strong
-                          school or college marks.</li>
+                    <div class="space-y-1.5">
+                      <span class="text-[11px] font-bold text-emerald-700 uppercase tracking-wider block">Strengths</span>
+                      <ul id="swot-strengths-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
+                        <li class="py-2 flex items-start gap-2.5">Strong school or college marks.</li>
                       </ul>
                     </div>
-                    <div class="space-y-2 pt-2 border-t border-[#7DC1B1]/30">
-                      <span
-                        class="text-[11px] font-bold text-[#3b5c82] uppercase tracking-wider block">Opportunities</span>
-                      <ul id="swot-opportunities-list" class="text-xs sm:text-sm text-stone-800 space-y-2">
-                        <li class="p-2.5 rounded-xl bg-white border border-[#BBCDE2]/50 flex items-center gap-2">Good
-                          fit for popular colleges abroad.</li>
+                    <div class="space-y-1.5 pt-2 border-t border-stone-100">
+                      <span class="text-[11px] font-bold text-stone-600 uppercase tracking-wider block">Opportunities</span>
+                      <ul id="swot-opportunities-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
+                        <li class="py-2 flex items-start gap-2.5">Good fit for popular colleges abroad.</li>
                       </ul>
                     </div>
                   </div>
 
-                  <div class="rounded-2xl bg-[#fff8f4] border border-[#F0D5BA] p-4 sm:p-5 space-y-4">
-                    <div class="flex items-center gap-2.5">
-                      <span
-                        class="w-8 h-8 rounded-xl bg-[#FC7133] text-white flex items-center justify-center shrink-0 shadow-2xs">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                            d="M12 9v2m0 4h.01M12 3a9 9 0 100 18 9 9 0 000-18z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <h4 class="text-sm font-extrabold text-[#FC7133]">Focus Areas &amp; Watch-Outs</h4>
-                        <span class="text-[11px] text-[#9a3b10]/80">Gaps to Close Before Applying</span>
-                      </div>
+                  <div class="p-4 sm:p-5 space-y-4">
+                    <div class="pb-2.5 border-b border-stone-100">
+                      <h4 class="text-sm font-bold text-stone-900">Focus Areas &amp; Watch-Outs</h4>
+                      <span class="text-xs text-stone-500">Requirements and risks to address before applying</span>
                     </div>
-                    <div class="space-y-2">
-                      <span class="text-[11px] font-bold text-[#FC7133] uppercase tracking-wider block">Needs
-                        Work</span>
-                      <ul id="swot-weaknesses-list" class="text-xs sm:text-sm text-stone-800 space-y-2">
-                        <li class="p-2.5 rounded-xl bg-white border border-[#F0D5BA] flex items-center gap-2">English
-                          test score may be needed for top colleges.</li>
+                    <div class="space-y-1.5">
+                      <span class="text-[11px] font-bold text-[#FC7133] uppercase tracking-wider block">Needs Work</span>
+                      <ul id="swot-weaknesses-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
+                        <li class="py-2 flex items-start gap-2.5">English test score may be needed for top colleges.</li>
                       </ul>
                     </div>
-                    <div class="space-y-2 pt-2 border-t border-[#F0D5BA]">
-                      <span class="text-[11px] font-bold text-[#7a5e00] uppercase tracking-wider block">Things to Watch
-                        Out For</span>
-                      <ul id="swot-risks-list" class="text-xs sm:text-sm text-stone-800 space-y-2">
-                        <li class="p-2.5 rounded-xl bg-white border border-[#F9D440]/50 flex items-center gap-2">Apply
-                          early so visa work finishes on time.</li>
+                    <div class="space-y-1.5 pt-2 border-t border-stone-100">
+                      <span class="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">Things to Watch Out For</span>
+                      <ul id="swot-risks-list" class="text-[13px] text-stone-700 divide-y divide-stone-100">
+                        <li class="py-2 flex items-start gap-2.5">Apply early so visa work finishes on time.</li>
                       </ul>
                     </div>
                   </div>
                 </div>
 
-                <!-- Visual Step-by-Step Action Timeline -->
-                <div class="p-4 sm:p-5 rounded-2xl bg-white border border-[#E5DCD4] shadow-2xs space-y-3">
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="w-6 h-6 rounded-lg bg-[#FFF2EB] text-[#FC7133] flex items-center justify-center shrink-0">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                          d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                      </svg>
-                    </span>
-                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-stone-700">Step-by-Step Action
-                      Timeline</h4>
+                <!-- Clean Action Checklist -->
+                <div class="p-4 sm:p-5 rounded-xl bg-white border border-stone-200 space-y-2.5">
+                  <div class="pb-2 border-b border-stone-100 flex items-center justify-between">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-stone-600">Recommended Next Actions</h4>
                   </div>
                   <div id="counsellor-next-steps-container"
-                    class="relative pl-4 border-l-2 border-[#F0D5BA] space-y-2.5 text-sm text-stone-800">
-                    <div class="relative p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] flex items-center gap-2.5">
+                    class="divide-y divide-stone-100 text-[13px] text-stone-800">
+                    <div class="py-2.5 flex items-start gap-3">
                       <span
-                        class="w-6 h-6 rounded-full bg-[#FC7133] text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
+                        class="w-5 h-5 rounded-full bg-stone-900 text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">1</span>
                       <span>Keep marksheets and passport ready.</span>
                     </div>
-                    <div class="relative p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] flex items-center gap-2.5">
+                    <div class="py-2.5 flex items-start gap-3">
                       <span
-                        class="w-6 h-6 rounded-full bg-[#FC7133] text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
+                        class="w-5 h-5 rounded-full bg-stone-900 text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">2</span>
                       <span>Check loan or bank funds early.</span>
                     </div>
                   </div>
@@ -5193,75 +5160,74 @@
     </div>
   </dialog>
 
-  <!-- ==================== 5A-2. LIVE 4-PILLAR AI SYNTHESIS PROGRESS MODAL ==================== -->
+  <!-- ==================== 5A-2. PROFILE & SHORTLIST EVALUATION PROGRESS MODAL ==================== -->
   <dialog id="modal-ai-synthesis"
-    class="p-0 rounded-3xl shadow-2xl border border-[#E5DCD4] max-w-lg w-full bg-white text-stone-900 backdrop:bg-stone-900/60 overflow-hidden relative">
+    class="p-0 rounded-2xl shadow-2xl border border-stone-200 max-w-md w-full bg-white text-stone-900 backdrop:bg-stone-900/50 overflow-hidden relative">
     <button type="button" onclick="cancelAiSynthesis()"
-      class="absolute top-5 right-5 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 hover:text-stone-800 flex items-center justify-center transition cursor-pointer text-xs font-bold"
-      title="Cancel analysis and return to form">✕</button>
-    <div class="p-7 space-y-5">
-      <div class="flex items-center space-x-3.5 pr-8">
+      class="absolute top-4 right-4 w-7 h-7 rounded-lg hover:bg-stone-100 text-stone-400 hover:text-stone-700 flex items-center justify-center transition cursor-pointer text-xs font-semibold"
+      title="Cancel evaluation">✕</button>
+    <div class="p-6 space-y-4">
+      <div class="flex items-center gap-3 pr-8">
         <div
-          class="w-12 h-12 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/40 flex items-center justify-center shrink-0">
-          <div class="w-6 h-6 border-3 border-[#246b5c] border-t-transparent rounded-full animate-spin"></div>
+          class="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center shrink-0">
+          <div class="w-5 h-5 border-2 border-[#246b5c] border-t-transparent rounded-full animate-spin"></div>
         </div>
         <div>
-          <h3 class="text-base font-extrabold text-stone-900">4-Pillar AI Synthesis</h3>
-          <p class="text-xs text-stone-500 font-mono">Model: <span class="text-[#246b5c] font-bold">Phi-4 (14B)</span> •
-            <span id="ai-synthesis-modal-engine">Dynamic Neural Engine</span>
+          <h3 class="text-[15px] font-bold text-stone-900 tracking-tight">Reviewing Profile &amp; Shortlist</h3>
+          <p class="text-xs text-stone-500 mt-0.5">
+            <span id="ai-synthesis-modal-engine">Checking university eligibility, costs, and admission timeline</span>
           </p>
         </div>
       </div>
 
-      <!-- Live progress steps -->
-      <div class="space-y-2.5 font-mono text-xs">
+      <!-- Clean hairline progress checklist -->
+      <div class="rounded-xl border border-stone-200 bg-white divide-y divide-stone-100 text-[13px] overflow-hidden">
         <div id="ai-step-ingest"
-          class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF6F2]/60 border border-[#E5DCD4]/70 opacity-60 transition-all">
-          <span class="flex items-center gap-2 text-stone-700">
+          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+          <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-ingest"
-              class="w-4 h-4 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center font-bold text-[10px] shrink-0">○</span>
-            <span>01 Eligible Universities & Strategy</span>
+              class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
+            <span class="font-medium">University Shortlist &amp; Fit</span>
           </span>
-          <span id="ai-status-ingest" class="text-[10px] text-stone-400 font-bold">Pending</span>
+          <span id="ai-status-ingest" class="text-xs text-stone-400 font-medium">Waiting</span>
         </div>
 
         <div id="ai-step-matrix"
-          class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF6F2]/60 border border-[#E5DCD4]/70 opacity-60 transition-all">
-          <span class="flex items-center gap-2 text-stone-700">
+          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+          <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-matrix"
-              class="w-4 h-4 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center font-bold text-[10px] shrink-0">○</span>
-            <span>02 Student Profile & Admission Chances</span>
+              class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
+            <span class="font-medium">Profile Strength &amp; Gaps</span>
           </span>
-          <span id="ai-status-matrix" class="text-[10px] text-stone-400 font-bold">Pending</span>
+          <span id="ai-status-matrix" class="text-xs text-stone-400 font-medium">Waiting</span>
         </div>
 
         <div id="ai-step-neural"
-          class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF6F2]/60 border border-[#E5DCD4]/70 opacity-60 transition-all">
-          <span class="flex items-center gap-2 text-stone-700">
+          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+          <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-neural"
-              class="w-4 h-4 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center font-bold text-[10px] shrink-0">○</span>
-            <span>03 Total Costs, Loans & Scholarships</span>
+              class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
+            <span class="font-medium">Tuition, Living &amp; Loan Plan</span>
           </span>
-          <span id="ai-status-neural" class="text-[10px] text-stone-400 font-bold">Pending</span>
+          <span id="ai-status-neural" class="text-xs text-stone-400 font-medium">Waiting</span>
         </div>
 
         <div id="ai-step-roadmap"
-          class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF6F2]/60 border border-[#E5DCD4]/70 opacity-60 transition-all">
-          <span class="flex items-center gap-2 text-stone-700">
+          class="flex items-center justify-between px-3.5 py-2.5 transition-colors">
+          <span class="flex items-center gap-2.5 text-stone-700">
             <span id="ai-icon-roadmap"
-              class="w-4 h-4 rounded-full bg-stone-200 text-stone-500 flex items-center justify-center font-bold text-[10px] shrink-0">○</span>
-            <span>04 Admission & Visa Requirements</span>
+              class="w-4 h-4 rounded-full bg-stone-100 text-stone-400 flex items-center justify-center text-[10px] font-bold shrink-0">○</span>
+            <span class="font-medium">Deadlines &amp; Visa Checklist</span>
           </span>
-          <span id="ai-status-roadmap" class="text-[10px] text-stone-400 font-bold">Pending</span>
+          <span id="ai-status-roadmap" class="text-xs text-stone-400 font-medium">Waiting</span>
         </div>
       </div>
 
-      <div class="flex items-center justify-between pt-1">
-        <p id="ai-modal-footer-msg" class="text-[11px] text-stone-500 font-medium">Waiting for Linux AI server to
-          complete all 4 pillars...</p>
+      <div class="flex items-center justify-between pt-0.5">
+        <p id="ai-modal-footer-msg" class="text-xs text-stone-500">This usually takes a few seconds...</p>
         <button type="button" onclick="cancelAiSynthesis()"
-          class="text-xs text-stone-500 hover:text-red-600 hover:underline font-bold cursor-pointer">
-          Cancel Analysis
+          class="text-xs text-stone-500 hover:text-stone-900 font-semibold cursor-pointer">
+          Cancel
         </button>
       </div>
     </div>
@@ -5593,8 +5559,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v128"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v128"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v129"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v129"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

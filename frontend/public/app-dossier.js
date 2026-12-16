@@ -188,7 +188,7 @@ function resetDossierToPending() {
 
   const overviewText = document.getElementById('counsellor-overview-text');
   if (overviewText) {
-    overviewText.innerText = 'Candidate profile initialized. Run 4-Pillar AI Synthesis to evaluate strengths, weaknesses, opportunities, and compliance risk factors.';
+    overviewText.innerText = 'Evaluating student profile, shortlisted universities, costs, and admission steps.';
   }
 
   // 4. Reset Pillar 1 AI Strategy card: Concrete, professional admissions verdict & strategic sequencing
@@ -1701,12 +1701,11 @@ async function executeConsultation(data) {
     // 5. Reveal the dossier - Keep all 4 accordion pillars collapsed by default (progressive disclosure)
     goToStage('DOSSIER');
 
-    const usedAi = fourPillarResult && fourPillarResult.ai_model && !fourPillarResult.ai_model.includes('Verified Guidelines');
     showToast(
-      usedAi ? '4-Pillar AI Analysis Complete' : '4-Pillar Analysis Complete',
+      'Shortlist & Profile Ready',
       usedAi
-        ? 'All 4 sections (Universities, Profile Review, Costs & Loans, Admission & Visa Steps) analyzed by AI.'
-        : 'All 4 sections analyzed using Verified Guidelines (AI engine offline).'
+        ? 'Updated university matches, profile notes, costs, and admission timeline.'
+        : 'Updated matches, costs, and timeline using verified admission rules.'
     );
     playPopperSound();
     try {
@@ -2096,7 +2095,7 @@ function formatReadableText(text) {
     s = s.replace(/^\[|\]$/g, '').replace(/'/g, '').replace(/"/g, '').trim();
   }
   return s
-    .replace(/([.!?])([A-Za-z0-9])/g, '$1 $2')
+    .replace(/([.!?])([A-Za-z])/g, '$1 $2')
     .replace(/([,;:])([A-Za-z])/g, '$1 $2')
     .replace(/\s+/g, ' ')
     .trim();
@@ -2114,21 +2113,20 @@ function renderAssessment(data) {
     const el = document.getElementById(id);
     if (!el) return;
     el.innerHTML = '';
-    el.classList.add('space-y-2', 'leading-relaxed');
+    el.className = 'text-[13px] text-stone-700 divide-y divide-stone-100';
     if (!items || items.length === 0) {
-      el.innerHTML = '<li class="leading-relaxed">• Standard baseline profile without acute deviations.</li>';
+      el.innerHTML = '<li class="py-2 text-stone-500">Standard baseline profile without critical gaps.</li>';
       return;
     }
     items.forEach(it => {
       const li = document.createElement('li');
-      const isGood = id.includes('strengths') || id.includes('opportunities');
-      const cardBorder = id.includes('strengths') ? 'border-[#7DC1B1]/40' : (id.includes('opportunities') ? 'border-[#BBCDE2]/55' : (id.includes('weaknesses') ? 'border-[#F0D5BA]' : 'border-[#F9D440]/50'));
-      const iconBg = isGood ? 'bg-[#246b5c] text-white' : (id.includes('weaknesses') ? 'bg-[#FC7133] text-white' : 'bg-[#F9D440] text-[#7a5e00]');
-      const iconSvg = isGood
-        ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>'
-        : '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01"/></svg>';
-      li.className = `p-2.5 rounded-xl bg-white border ${cardBorder} flex items-start gap-2.5 leading-snug shadow-2xs`;
-      li.innerHTML = `<span class="w-4 h-4 rounded-full ${iconBg} flex items-center justify-center shrink-0 mt-0.5">${iconSvg}</span><span>${escapeHtml(formatReadableText(it))}</span>`;
+      const dotColor = id.includes('strengths')
+        ? 'bg-emerald-600'
+        : (id.includes('opportunities')
+          ? 'bg-stone-500'
+          : (id.includes('weaknesses') ? 'bg-[#FC7133]' : 'bg-amber-600'));
+      li.className = 'py-2 flex items-start gap-2.5 leading-relaxed';
+      li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} shrink-0 mt-2"></span><span>${escapeHtml(formatReadableText(it))}</span>`;
       el.appendChild(li);
     });
   };
@@ -2154,10 +2152,9 @@ function renderAssessment(data) {
   ['swot-ai-badge', 'finances-ai-badge', 'roadmap-ai-badge', 'matches-strategy-ai-badge'].forEach(id => {
     const b = document.getElementById(id);
     if (b) {
-      const badgeName = formatAiModelName(data.ai_model || window._activeAiModel || 'qwen2.5:3b');
       const lowerM = (data.ai_model || '').toLowerCase();
-      b.innerText = lowerM.includes('verified guidelines') ? 'Verified Guidelines' : `${badgeName} Analyzed`;
-      b.className = 'text-xs font-mono text-[#246b5c] bg-[#eff8f6] border border-[#7DC1B1]/40 px-3 py-1 rounded-full font-bold';
+      b.innerText = lowerM.includes('verified guidelines') ? 'Verified Rules' : 'Reviewed';
+      b.className = 'text-xs text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-medium';
     }
   });
 
@@ -2173,6 +2170,8 @@ function renderAssessment(data) {
   const workMoReady = Number(acadForReady.work_experience_months || 0);
   const workDetReady = String(acadForReady.work_experience_details || '').toLowerCase();
   const isInternshipOnlyReady = workMoReady > 0 && workDetReady.includes('internship') && !workDetReady.includes('professional');
+  const ftMatchesReady = [...workDetReady.matchAll(/(?:professional|full[- ]?time)[^,:|]*:(\d+)\s*m/gi)].reduce((s, m) => s + Number(m[1] || 0), 0);
+  const effectiveFtMoReady = ftMatchesReady > 0 ? ftMatchesReady : (isInternshipOnlyReady ? 0 : workMoReady);
   const prefCourseReady = String(currentStudent?.preferences?.preferred_course || '').toLowerCase();
   const isMbaTargetReady = /\bmba\b|master of business administration/.test(prefCourseReady);
   const examsReady = Array.isArray(currentStudent?.examinations) ? currentStudent.examinations : [];
@@ -2190,7 +2189,8 @@ function renderAssessment(data) {
   else if (clrBlReady >= 3) baseReady -= 3;
   if (!hasCompletedEngReady) baseReady -= 7;
   if (pStatusReady === 'NOT_AVAILABLE' || pValReady === 'UNDER_6M') baseReady -= 4;
-  if (isMbaTargetReady && (workMoReady === 0 || isInternshipOnlyReady)) baseReady -= 4;
+  if (isMbaTargetReady && (effectiveFtMoReady === 0 || isInternshipOnlyReady)) baseReady -= 4;
+  else if (isMbaTargetReady && effectiveFtMoReady < 12) baseReady -= 2;
   const swotPct = Math.min(96, Math.max(48, baseReady + (Math.min(3, sCount) * 2) - (wCount * 3)));
   const swotRing = document.getElementById('swot-ring-circle');
   const swotRingPct = document.getElementById('swot-ring-pct');
@@ -2208,15 +2208,16 @@ function renderAssessment(data) {
   }
   if (hdrRingPct) hdrRingPct.innerText = `${swotPct}%`;
 
-  // Prioritized Next Steps (Visual Timeline)
+  // Prioritized Next Steps (Clean Hairline Checklist)
   if (data.prioritized_next_steps && data.prioritized_next_steps.length > 0) {
     const container = document.getElementById('counsellor-next-steps-container');
     if (container) {
       container.innerHTML = '';
+      container.className = 'divide-y divide-stone-100 text-[13px] text-stone-800';
       data.prioritized_next_steps.forEach((st, idx) => {
         const div = document.createElement('div');
-        div.className = "relative p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] flex items-center gap-3";
-        div.innerHTML = `<span class="w-6 h-6 rounded-full bg-[#FC7133] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">${idx + 1}</span><span class="leading-snug font-medium">${escapeHtml(st)}</span>`;
+        div.className = "py-2.5 flex items-start gap-3";
+        div.innerHTML = `<span class="w-5 h-5 rounded-full bg-stone-900 text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">${idx + 1}</span><span class="leading-relaxed">${escapeHtml(formatReadableText(st))}</span>`;
         container.appendChild(div);
       });
     }
@@ -5623,9 +5624,9 @@ async function runFourPillarAiPipeline(studentId, useModal = true) {
   window._aiAbortController = controller;
 
   const footerMsg = document.getElementById('ai-modal-footer-msg');
-  if (useModal) updateSynthStep('ingest', 'active', 'Connecting to AI host...');
+  if (useModal) updateSynthStep('ingest', 'active', 'Matching courses...');
   if (footerMsg && useModal) {
-    footerMsg.innerText = 'Connecting to AI server and starting unified 4-pillar analysis...';
+    footerMsg.innerText = 'Checking university criteria, costs, and timelines...';
   }
 
   try {
@@ -5662,16 +5663,12 @@ async function runFourPillarAiPipeline(studentId, useModal = true) {
 
         if (ev.event === 'step' && useModal) {
           updateSynthStep(ev.step, ev.state);
-          if (ev.endpoint && footerMsg) {
-            const isMac = ev.endpoint.includes('127.0.0.1') || ev.endpoint.includes('localhost');
-            footerMsg.innerText = `${isMac ? 'Local Mac' : 'Linux Server (' + ev.endpoint + ')'} • Generating live 4-pillar analysis...`;
+          if (footerMsg) {
+            footerMsg.innerText = 'Checking university eligibility, costs, and admission timeline...';
           }
         } else if (ev.event === 'heartbeat' && useModal && footerMsg) {
-          const hostTxt = ev.endpoint && !ev.endpoint.includes('127.0.0.1') && !ev.endpoint.includes('localhost')
-            ? `Linux (${ev.endpoint.replace('http://', '')})`
-            : 'Local Mac';
-          const elapsedTxt = ev.elapsed_s != null ? ` • ${ev.elapsed_s}s` : '';
-          footerMsg.innerText = `${hostTxt} processing live${elapsedTxt} • ${ev.tokens || 0} tokens...`;
+          const elapsedTxt = ev.elapsed_s != null ? ` (${ev.elapsed_s}s)` : '';
+          footerMsg.innerText = `Reviewing profile and admission options${elapsedTxt}...`;
         } else if (ev.event === 'error') {
           throw new Error(ev.error || 'AI stream failed');
         } else if (ev.event === 'complete') {
@@ -5700,7 +5697,7 @@ async function runLiveAiAssessment(isInitialLaunch = false) {
   const label = document.getElementById('btn-phi4-label');
   const synthModal = document.getElementById('modal-ai-synthesis');
 
-  if (label) label.innerText = 'Analyzing All 4 Pillars...';
+  if (label) label.innerText = 'Updating Review...';
   if (btn) btn.disabled = true;
 
   if (synthModal) {
@@ -5708,19 +5705,19 @@ async function runLiveAiAssessment(isInitialLaunch = false) {
     synthModal.showModal();
   }
 
-  const pulseHtml = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse inline-block mr-1"></span><span>AI Analyzing...</span>';
+  const pulseHtml = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse inline-block mr-1.5"></span><span>Updating...</span>';
   ['tab-badge-swot', 'tab-badge-finances', 'tab-badge-roadmap'].forEach(id => {
     const b = document.getElementById(id);
     if (b) {
       b.innerHTML = pulseHtml;
-      b.className = 'text-[11px] px-2.5 py-0.5 rounded-full font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-300';
+      b.className = 'text-xs px-2.5 py-0.5 rounded-md font-medium bg-stone-100 text-stone-700 border border-stone-200';
     }
   });
   ['swot-ai-badge', 'finances-ai-badge', 'roadmap-ai-badge', 'matches-strategy-ai-badge'].forEach(id => {
     const b = document.getElementById(id);
     if (b) {
-      b.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse inline-block mr-1.5"></span><span>AI Analysis Running...</span>';
-      b.className = 'text-xs font-mono text-emerald-800 bg-emerald-50 border border-emerald-300 px-3 py-1 rounded-full font-bold flex items-center';
+      b.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse inline-block mr-1.5"></span><span>Updating...</span>';
+      b.className = 'text-xs text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-medium flex items-center';
     }
   });
 
@@ -5735,10 +5732,10 @@ async function runLiveAiAssessment(isInitialLaunch = false) {
     }
     const usedAi = data && data.ai_model && !data.ai_model.includes('Verified Guidelines');
     showToast(
-      usedAi ? '4-Pillar AI Analysis Complete' : '4-Pillar Analysis Complete',
+      'Profile Review Updated',
       usedAi
-        ? 'All 4 sections (Universities, Profile, Costs & Loans, Admission & Visa) analyzed by AI.'
-        : 'Using Verified Guidelines because local AI engine is offline.'
+        ? 'Updated university matches, profile notes, costs, and timeline.'
+        : 'Updated using verified admission rules.'
     );
     playPopperSound();
   } catch (err) {
@@ -5747,9 +5744,9 @@ async function runLiveAiAssessment(isInitialLaunch = false) {
       return;
     }
     console.warn('runLiveAiAssessment error:', err);
-    showToast('AI Analysis Error', err.message || 'Could not complete live AI check.', 'error');
+    showToast('Review Error', err.message || 'Could not refresh profile review.', 'error');
   } finally {
-    if (label) label.innerText = 'Re-check with AI';
+    if (label) label.innerText = 'Refresh Review';
     if (btn) btn.disabled = false;
   }
 }

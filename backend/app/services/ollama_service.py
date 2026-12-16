@@ -504,55 +504,60 @@ class OllamaService:
             if act_bl > 0:
                 weaknesses.append(f"{act_bl} active backlog(s) prevent unconditional offers until cleared.")
             if clr_bl >= 5:
-                weaknesses.append(f"{clr_bl} cleared attempts create multiple marksheets requiring a Consolidated Transcript & Backlog Summary Certificate.")
+                weaknesses.append(f"{clr_bl} cleared backlogs require consolidated semester marksheets and an official Attempt Certificate.")
             elif clr_bl >= 3:
-                weaknesses.append(f"{clr_bl} cleared backlogs in academic history may restrict zero-tolerance universities (Germany TU9 / Australia Go8) and require an official Attempt Certificate.")
+                weaknesses.append(f"{clr_bl} cleared backlogs in academic history may restrict strict public universities (Germany TU9 / Australia Go8) and require an Attempt Certificate.")
             if track == "CLASS_10":
-                weaknesses.append("10th-pass applicants require Foundation/Diploma pathway before entering Bachelor's study.")
+                weaknesses.append("10th-pass applicants require an International Foundation or Year-0 Diploma pathway before Bachelor's entry.")
             elif track == "MBA" and eff_ft < 24:
                 if is_intern_only:
-                    weaknesses.append(f"{f['internship_months']} months of internship/research does not replace full-time post-grad work experience for 2+ yr MBAs; prioritize Direct-Entry MBA, MiM, or MEM tracks.")
+                    weaknesses.append(f"{f['internship_months']} months of internship/research does not replace full-time post-grad experience for 2+ yr MBAs; prioritize Direct-Entry MBA, MiM, or MEM tracks.")
+                elif eff_ft > 0:
+                    weaknesses.append(f"{eff_ft} months of full-time work experience is below the 24+ months required by traditional MBAs; Early-Career MBA, MiM, or MEM programs are stronger direct targets.")
                 else:
-                    weaknesses.append(f"Full-time work experience ({eff_ft} months) is below the 24+ months preferred by traditional MBAs; MiM / Early-Career MBA / MEM options fit better.")
+                    weaknesses.append("0 months of full-time post-grad work experience limits traditional 2+ yr MBAs; focus on Direct-Entry MBA, MiM, or MEM programs.")
             if "Pending" in ielts_str or "Not Taken" in ielts_str:
-                weaknesses.append("Verified English proficiency score is pending and required before unconditional offers.")
+                weaknesses.append("English proficiency test score is pending and required before unconditional offers.")
             if f.get("expired_exams"):
                 weaknesses.append(f"Expired scorecard(s) on file ({', '.join(f['expired_exams'])}): fresh test sitting required.")
             if not weaknesses:
                 weaknesses.append(f"Selective cohorts require a tailored SOP demonstrating alignment with {f['target_course']}.")
 
             strengths = [
-                f"{pct_lbl} of {pct:.1f}% is highly competitive against Right-Fit academic cutoffs.",
-                f"Verified match pipeline ({f['eligible_count']} eligible programs across {f['dest_countries']}) fits the target career path.",
+                f"{pct_lbl} of {pct:.1f}% comfortably clears direct academic cutoffs across the shortlist.",
+                f"{f['safe_cnt'] + f['mod_cnt']} Safe/Moderate direct matches ({f['eligible_count']} total eligible across {f['dest_countries']}) align with {f['target_course']}.",
                 f"Declared family budget of ₹{f['budget_inr']/100000.0:.1f} Lakhs supports Year-1 tuition and living planning."
                 if f["shortfall_inr"] <= 0
-                else f"Declared budget of ₹{f['budget_inr']/100000.0:.1f} Lakhs plus Loan Vidya financing covers multi-country study options.",
+                else f"Declared budget of ₹{f['budget_inr']/100000.0:.1f} Lakhs paired with Loan Vidya financing covers multi-country study options.",
             ]
-            if is_intern_only:
-                strengths[1] = f"{f['internship_months']} months of internship exposure adds practical context for Early-Career MBA / MiM / MEM applications."
-            elif eff_ft >= 12:
+            if eff_ft >= 12:
                 strengths[1] = f"{eff_ft} months of full-time professional work experience strengthens SOP and employability."
+            elif eff_ft > 0:
+                intern_note = f" plus {f['internship_months']} months internship" if f.get("internship_months", 0) > 0 else ""
+                strengths[1] = f"{eff_ft} months of full-time work experience{intern_note} adds practical context for Early-Career MBA / MiM / MEM applications."
+            elif is_intern_only:
+                strengths[1] = f"{f['internship_months']} months of internship/research exposure adds practical context for Early-Career MBA / MiM / MEM applications."
 
             risks = []
             if act_bl > 0:
                 risks.append(f"Conditional offer conversion and CAS/I-20 issuance will block if {act_bl} active backlog(s) remain uncleared.")
             elif clr_bl >= 3:
-                risks.append(f"Incomplete re-attempt marksheets for {clr_bl} cleared backlogs can stall document verification at selective universities.")
+                risks.append(f"Missing re-attempt marksheets or Attempt Certificate for {clr_bl} cleared backlogs can stall verification at selective universities.")
             if "Pending" in ielts_str or "Not Taken" in ielts_str:
                 risks.append("Delayed English exam completion risks missing Round-1 priority deadlines and scholarship windows.")
-            if track == "MBA" and eff_ft == 0:
-                risks.append("Applying to traditional 2+ yr work-experience MBAs without full-time post-grad experience leads to automatic screening rejections.")
+            if track == "MBA" and eff_ft < 12:
+                risks.append("Applying to traditional 2+ yr work-experience MBAs with under 1 year of full-time post-grad experience leads to automatic screening rejections.")
             if not risks:
                 risks.append("Delaying document consolidation risks missing Round-1 deadlines and visa appointment slots.")
 
             next_steps = [
-                f"Consolidate all {clr_bl} re-attempt marksheets + Backlog/Attempt Certificate with official transcripts into one chronological PDF."
+                f"Consolidate all {clr_bl} re-attempt marksheets and a Backlog/Attempt Certificate with official transcripts into one chronological PDF."
                 if clr_bl >= 3
-                else "Prepare official semester marksheets, 2 recommendation letters (LORs), and an updated academic CV.",
+                else "Prepare official semester marksheets, 2 recommendation letters (LORs), and an updated resume.",
                 "Book and complete an accepted English test (IELTS / PTE / TOEFL) and upload official scores."
                 if ("Pending" in ielts_str or "Not Taken" in ielts_str)
-                else f"Shortlist 3-4 Right-Fit programs across Safe/Moderate/Direct-Entry tiers targeting {f['intake_str']}.",
-                "Initiate Loan Vidya assessment for education loan pre-sanction and prepare tailored SOPs.",
+                else f"Finalize 3-4 target programs across Early-Career MBA, MiM, or MEM tiers for {f['intake_str']}.",
+                "Initiate Loan Vidya pre-sanction assessment and draft a tailored SOP explaining academic progression and target outcomes.",
             ]
             return {
                 "overview": f"{student.first_name} {student.last_name} ({f['qual_name']}, {pct:.1f}%) targets {f['target_course']} for {f['intake_str']} with ₹{f['budget_inr']/100000.0:.1f} Lakhs budget and {f['eligible_count']} matched programs.",
@@ -646,9 +651,15 @@ class OllamaService:
         if is_school:
             work_clause = "Education Stage: High School / 12th Student (no work experience expected)"
         elif f.get("is_internship_only"):
-            work_clause = f"Work Exp: {f['internship_months']}m Internship/Research ONLY (0m full-time post-grad job)"
+            work_clause = f"Work Exp: {f['internship_months']} MONTHS Internship/Research ONLY (0 months full-time post-grad job)"
+        elif f.get("fulltime_months", 0) > 0 or f.get("internship_months", 0) > 0:
+            ft_m = f.get("fulltime_months", f["work_exp"])
+            in_m = f.get("internship_months", 0)
+            in_part = f" + {in_m} MONTHS internship" if in_m > 0 else ""
+            yr_note = " (UNDER 1 YEAR — express in MONTHS, NEVER say years)" if ft_m < 12 else ""
+            work_clause = f"Work Exp: {ft_m} MONTHS full-time job{in_part}{yr_note}"
         else:
-            work_clause = f"Work Exp: {f['work_exp']}m ({f.get('fulltime_months', f['work_exp'])}m full-time, {f.get('internship_months', 0)}m internship)"
+            work_clause = "Work Exp: 0 months (Fresher / No full-time job)"
         backlog_clause = "" if is_school else f"Active Backlogs: {f['active_backlogs']}, Cleared Backlogs: {f['cleared_backlogs']}, "
         completed_list = f.get("completed_exam_names") or []
         completed_str = ", ".join(completed_list)
@@ -671,15 +682,19 @@ class OllamaService:
             guard_clauses = [
                 "NEVER output placeholder text like 'No specific weaknesses mentioned' or 'none mentioned'.",
                 "NEVER write 'less competitive matches like Ambitious' — Ambitious matches are MORE selective reach targets.",
-                "Return exactly 3 items in strengths, 2 in weaknesses, 2 in opportunities, 2 in risks, and 3 distinct concrete steps in next_steps."
+                "NEVER say 'seek guidance from an admissions consultant' or 'hire a consultant' (this note is FOR the counselor).",
+                "Write natural, non-repetitive bullet points (do NOT repeat UG percentage in two strength bullets).",
+                "Return exactly 3 distinct items in strengths, 2 in weaknesses, 2 in opportunities, 2 in risks, and 3 distinct concrete steps in next_steps."
             ]
             eff_ft = f.get("fulltime_months", f["work_exp"])
+            if eff_ft < 12 and eff_ft > 0:
+                guard_clauses.append(f"Full-time experience is {eff_ft} MONTHS (less than 1 year): ALWAYS write '{eff_ft} months', NEVER '{eff_ft} years'.")
             if f.get("is_internship_only") or eff_ft == 0:
                 guard_clauses.append("Full-time job experience is 0 months (internship does NOT count as full-time job experience): NEVER claim 'relevant work experience' or 'professional work experience' in overview or strengths.")
             if is_school or track != "MBA" or eff_ft >= 24:
                 guard_clauses.append("NEVER mention 'no work experience' or lacking work experience in weaknesses or risks.")
             elif track == "MBA" and eff_ft < 24:
-                guard_clauses.append("For MBA targets with <24m full-time job exp, note full-time experience gap for traditional 2+ yr MBAs and suggest MiM/MEM/Direct-Entry MBA alternatives.")
+                guard_clauses.append(f"For MBA targets with {eff_ft} months (<24m) full-time job exp, note full-time experience gap for traditional 2+ yr MBAs and suggest MiM/MEM/Direct-Entry MBA alternatives.")
             if f["active_backlogs"] == 0:
                 guard_clauses.append("Active Backlogs is 0: NEVER claim student has active backlogs in weaknesses or risks.")
             if f["cleared_backlogs"] >= 3:
@@ -689,7 +704,7 @@ class OllamaService:
             if total_eligible > 0:
                 guard_clauses.append(f"Student has {total_eligible} matched programs ({f['safe_cnt']} Safe, {f['mod_cnt']} Moderate, {f.get('ambitious_cnt', 0)} Ambitious, {f.get('boost_cnt', 0)} Needs 1 Step): NEVER claim 'no matches' or 'matches are not available'.")
             extra_rule = " ".join(guard_clauses)
-            sys_p = f"Senior admissions counsellor. {rule} {extra_rule} Keys: overview (1 sentence), strengths (array of 3 strings), weaknesses (array of 2 strings), opportunities (array of 2 strings), risks (array of 2 strings), next_steps (array of 3 strings)."
+            sys_p = f"Senior admissions counsellor writing concise profile notes for an education counselor. {rule} {extra_rule} Keys: overview (1 sentence), strengths (array of 3 distinct strings), weaknesses (array of 2 distinct strings), opportunities (array of 2 distinct strings), risks (array of 2 distinct strings), next_steps (array of 3 distinct concrete strings)."
             usr_p = f"{facts}"
             return sys_p, usr_p, 280
         if pillar == "finances":
@@ -733,6 +748,27 @@ class OllamaService:
             return False
         return any(name.lower() in text_lower for name in completed_names)
 
+    @staticmethod
+    def _fix_work_duration_units(text: str, eff_ft: int, internship_mo: int, work_exp: int) -> str:
+        """Prevents small LLMs from turning '8 months' into '8 years' when total experience is counted in months."""
+        if not text:
+            return text
+        month_candidates = {m for m in (eff_ft, internship_mo, work_exp) if m > 0 and m < 24}
+        max_real_yrs = max(0, work_exp // 12)
+
+        def _repl(match: re.Match) -> str:
+            num_str = match.group(1)
+            unit_str = match.group(2)
+            try:
+                num_val = int(num_str)
+            except Exception:
+                return match.group(0)
+            if num_val in month_candidates and num_val > max_real_yrs:
+                return f"{num_str} month{'s' if num_val != 1 else ''}"
+            return match.group(0) if unit_str else match.group(0)
+
+        return re.sub(r"\b(\d+)\s*(?:\+\s*)?(years?|yrs?)\b", _repl, text, flags=re.IGNORECASE)
+
     @classmethod
     async def analyze_single_pillar(
         cls,
@@ -769,14 +805,20 @@ class OllamaService:
                         single = cls._clean_text_field(val)
                         cleaned = [single] if single else []
                     # Hard factual guards across ALL list fields
+                    in_mo = f.get("internship_months", 0)
+                    tot_wk = f.get("work_exp", 0)
                     filtered = []
                     for item in cleaned:
+                        item = cls._fix_work_duration_units(item, eff_ft, in_mo, tot_wk)
                         il = item.lower()
                         if cls._has_outdated_hallucination(il):
                             continue
                         if any(bad in il for bad in (
                             "no specific weakness", "no weakness", "none mentioned",
-                            "less competitive matches", "needs 1 step matches are less"
+                            "less competitive matches", "needs 1 step matches are less",
+                            "seek guidance from an admissions consultant", "admissions consultant",
+                            "hire a consultant", "education consultant",
+                            "next_steps", "memd"
                         )):
                             continue
                         if k == "strengths" and no_fulltime_exp and any(
@@ -784,7 +826,7 @@ class OllamaService:
                         ):
                             continue
                         if k == "strengths" and any(
-                            nw in il for nw in ("pending test", "pending exam", "proficiency pending", "test pending", "not taken", "expired", "backlog", "shortfall", "deficit", "no full-time")
+                            nw in il for nw in ("pending test", "pending exam", "proficiency pending", "test pending", "not taken", "expired", "backlog", "shortfall", "deficit", "no full-time", "limited ")
                         ):
                             continue
                         if k in {"weaknesses", "risks"}:
@@ -811,20 +853,30 @@ class OllamaService:
                         filtered.append(item)
                     if pillar_clean == "swot" and isinstance(default_val, list):
                         target_len = len(default_val)
-                        # Ensure concrete factual items (cleared backlogs / MBA work exp / next steps) are not dropped
+                        # Deduplicate similar topics before topping up from deterministic fallback
                         if k in {"weaknesses", "next_steps", "strengths", "risks"} and len(filtered) < target_len:
-                            seen_lower = {x.lower() for x in filtered}
+                            joined_existing = " | ".join(x.lower() for x in filtered)
                             for fb_item in default_val:
-                                if fb_item.lower() not in seen_lower:
-                                    filtered.append(fb_item)
-                                    seen_lower.add(fb_item.lower())
+                                fbl = fb_item.lower()
+                                if fbl in joined_existing:
+                                    continue
+                                if k == "strengths" and ("%" in fbl or "ug " in fbl) and ("%" in joined_existing or "ug " in joined_existing or "cgpa" in joined_existing or "academic" in joined_existing):
+                                    continue
+                                if k == "weaknesses" and "backlog" in fbl and "backlog" in joined_existing:
+                                    continue
+                                if k == "weaknesses" and "work experience" in fbl and "work experience" in joined_existing:
+                                    continue
+                                if k == "next_steps" and "attempt certificate" in fbl and ("attempt certificate" in joined_existing or "re-attempt marksheet" in joined_existing):
+                                    continue
+                                filtered.append(fb_item)
+                                joined_existing += " | " + fbl
                                 if len(filtered) >= target_len:
                                     break
                         payload[k] = filtered[:max(target_len, len(default_val))] if filtered else default_val
                     else:
                         payload[k] = filtered[:len(default_val) + 1] if filtered else default_val
                 else:
-                    s_val = cls._clean_text_field(val)
+                    s_val = cls._fix_work_duration_units(cls._clean_text_field(val), eff_ft, f.get("internship_months", 0), f.get("work_exp", 0))
                     sl = s_val.lower()
                     if cls._has_outdated_hallucination(sl):
                         s_val = default_val
