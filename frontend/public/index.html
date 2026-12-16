@@ -58,11 +58,21 @@
       font-size: 11.5px !important;
     }
 
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: clamp(12.5px, 0.72vw + 4.5px, 14.5px);
+    }
+
+    html,
     body {
       background-color: #F3EAE3;
       color: #1C1917;
       font-family: 'Plus Jakarta Sans', sans-serif;
-      overflow-x: hidden;
+      max-width: 100%;
+      overflow-x: clip;
     }
 
     .lo-card {
@@ -457,7 +467,7 @@
 
   <!-- ==================== 1. LEFT SIDEBAR NAVIGATION ==================== -->
   <aside id="app-sidebar"
-    class="w-64 min-w-[260px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
+    class="w-56 xl:w-64 min-w-[224px] xl:min-w-[260px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
 
     <!-- Top Branding & Navigation -->
     <div class="flex flex-col flex-1 overflow-hidden">

@@ -59,10 +59,12 @@
       font-size: 11.5px !important;
     }
 
-    @media (min-width: 1024px) {
-      html {
-        font-size: 14px;
-      }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: clamp(12.5px, 0.72vw + 4.5px, 14.5px);
     }
 
     html,
@@ -565,7 +567,7 @@
 
   <!-- ==================== 1. LEFT SIDEBAR NAVIGATION ==================== -->
   <aside id="app-sidebar"
-    class="w-64 min-w-[260px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
+    class="w-56 xl:w-64 min-w-[224px] xl:min-w-[260px] bg-white border-r border-[#E5DCD4] flex flex-col justify-between h-screen sticky top-0 shrink-0 z-40 shadow-xs select-none">
 
     <!-- Top Branding & Navigation -->
     <div class="flex flex-col flex-1 overflow-hidden">
@@ -5515,8 +5517,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v139"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v139"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v140"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v140"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
