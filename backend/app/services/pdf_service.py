@@ -623,18 +623,48 @@ class PDFService:
         raw_tasks = list(roadmap.tasks) if (roadmap and roadmap.tasks) else []
         tasks_list = sorted(raw_tasks, key=_task_sort_key)
 
+        shortlisted_countries = {
+            ((getattr(getattr(getattr(r, "course", None), "university", None), "country", None) or "").strip().lower())
+            for r in (approved_recommendations or [])
+        }
+        doc_tokens = []
+        if "united kingdom" in shortlisted_countries:
+            doc_tokens.append("CAS")
+        if "australia" in shortlisted_countries:
+            doc_tokens.append("CoE")
+        if "canada" in shortlisted_countries or "ireland" in shortlisted_countries:
+            doc_tokens.append("LOA")
+        if "united states" in shortlisted_countries:
+            doc_tokens.append("I-20")
+        visa_doc_label = " / ".join(doc_tokens) if doc_tokens else "CAS / CoE / LOA"
+        passport_already_valid = (
+            (getattr(student, "passport_status", None) or "").upper() == "VALID"
+            and p_val in {"VALID_1_2Y", "VALID_2_4Y", "VALID_5_10Y"}
+        )
+
         if tasks_list:
+            step_num = 1
             for t in tasks_list:
+                raw_stage = str(t.stage_name or "").strip()
+                raw_title = str(t.task_title or "").strip()
+                combo_low = f"{raw_stage} {raw_title}".lower()
+                if passport_already_valid and ("apply for passport" in combo_low or "passport renewal" in combo_low or "new passport" in combo_low):
+                    continue
+                clean_stage = re.sub(r"^\d+[A-Za-z]?\.\s*", "", raw_stage)
+                clean_stage = re.sub(r"\bCAS\s*/\s*[I1]-20\b", visa_doc_label, clean_stage, flags=re.IGNORECASE)
+                clean_title = re.sub(r"\bCAS\s*/\s*[I1]-20\b", visa_doc_label, raw_title, flags=re.IGNORECASE)
+
                 owner_lbl = _OWNER_LABELS.get((t.owner_type or "").upper(), (t.owner_type or "Student").title())
                 status_lbl, status_fg = _STATUS_LABELS.get((t.status or "").upper(), ("Scheduled", "#78716c"))
                 window_str = f"{t.start_date.strftime('%d %b %Y')} - {t.due_date.strftime('%d %b %Y')}"
 
                 task_rows.append([
-                    Paragraph(f"<b>{_clean_text(t.stage_name)}</b><br/><font color='#57534e'>{_clean_text(t.task_title)}</font>", body_text),
+                    Paragraph(f"<b>{step_num}. {_clean_text(clean_stage)}</b><br/><font color='#57534e'>{_clean_text(clean_title)}</font>", body_text),
                     Paragraph(_clean_text(owner_lbl), body_text),
                     Paragraph(_clean_text(window_str), small_muted),
                     Paragraph(f"<font color='{status_fg}'><b>{_clean_text(status_lbl)}</b></font>", body_text),
                 ])
+                step_num += 1
         else:
             task_rows.append([
                 Paragraph("Timeline milestones are being prepared for this intake.", small_muted),

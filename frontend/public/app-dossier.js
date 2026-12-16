@@ -3427,26 +3427,32 @@ function renderCards() {
   if (cAmbEl) cAmbEl.innerText = dAmbitious;
   document.getElementById('count-boost').innerText = dBoost;
 
-  // Update Country Pill Counts
+  // Update Country Pill Counts (sum of all country pills === All Countries)
   const countryIdMap = {
     'United Kingdom': 'uk',
     'Germany': 'de',
     'Ireland': 'ie',
     'Canada': 'ca',
     'United States': 'us',
-    'Australia': 'au'
+    'Australia': 'au',
+    'United Arab Emirates': 'ae',
   };
-  const countryCounts = { uk: 0, de: 0, ie: 0, ca: 0, us: 0, au: 0 };
+  const countryCounts = { uk: 0, de: 0, ie: 0, ca: 0, us: 0, au: 0, ae: 0, other: 0 };
   deduplicated.forEach(r => {
     const cName = r.country || (r.university && r.university.country) || '';
     const code = countryIdMap[cName];
     if (code) countryCounts[code]++;
+    else countryCounts.other++;
   });
   const allCountryCountEl = document.getElementById('country-count-All');
   if (allCountryCountEl) allCountryCountEl.innerText = deduplicated.length;
   Object.entries(countryCounts).forEach(([code, cnt]) => {
     const el = document.getElementById('country-count-' + code);
     if (el) el.innerText = cnt;
+    if (code === 'ae' || code === 'other') {
+      const pill = document.getElementById('country-pill-' + code);
+      if (pill) pill.classList.toggle('hidden', cnt === 0);
+    }
   });
   const aiSuffix = window._hasAiAssessment
     ? (window._lastAiBadgeLabel && window._lastAiBadgeLabel.includes('AI Analyzed') ? ' • AI Analyzed' : ' • Verified')
@@ -3538,7 +3544,9 @@ function renderCards() {
   const filtered = deduplicated.filter(r => {
     const matchesTier = activeTierFilter === 'ALL' || r.calculatedCat === activeTierFilter;
     const rCountry = r.country || (r.university && r.university.country) || 'Global';
-    const matchesCountry = activeCountryFilter === 'All' || rCountry.toLowerCase() === activeCountryFilter.toLowerCase();
+    const knownCountrySet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
+    const matchesCountry = activeCountryFilter === 'All'
+      || (activeCountryFilter === 'OTHER' ? !knownCountrySet.has(rCountry.toLowerCase()) : rCountry.toLowerCase() === activeCountryFilter.toLowerCase());
     const matchesSearch = !searchQuery ||
       (r.university_name && r.university_name.toLowerCase().includes(searchQuery)) ||
       (r.course_name && r.course_name.toLowerCase().includes(searchQuery)) ||

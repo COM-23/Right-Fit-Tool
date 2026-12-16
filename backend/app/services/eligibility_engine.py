@@ -366,9 +366,18 @@ class EligibilityEngine:
                 total_score = min(total_score, 78.0)
                 academic_notes = f"{academic_notes} Requires Supervisor & Research Proposal.".strip()
             elif is_ambitious_institution:
-                # Selective Top-100 / global elite institutions
-                category = "AMBITIOUS"
-                total_score = min(total_score, 78.0)
+                # Ultra-elite (QS <= 50) remain AMBITIOUS; QS 51-100 can qualify as MODERATE for strong profiles (>=18% above cutoff)
+                is_ultra_50 = (
+                    (university.qs_ranking is not None and university.qs_ranking <= 50)
+                    or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS)
+                )
+                act_bl_val = getattr(academics, "active_backlogs", 0) or 0
+                if not is_ultra_50 and act_bl_val == 0 and margin >= 18.0 and total_score >= 82.0:
+                    category = "MODERATE"
+                    total_score = min(max(total_score, 82.0), 89.0)
+                else:
+                    category = "AMBITIOUS"
+                    total_score = min(total_score, 78.0)
             elif is_mid_tier_ranked:
                 # QS 101-450 established universities: Moderate when comfortably above cutoff, Ambitious when tight
                 if margin >= 5.0 and total_score >= 76.0:
