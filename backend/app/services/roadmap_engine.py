@@ -103,6 +103,39 @@ class RoadmapEngine:
             passport_task_title = "Upgrade Minor Passport to 10-Yr Adult Validity"
             passport_task_desc = "Eligible applicants aged 15–18 should upgrade to a full 10-year passport before multi-year UG departure."
 
+        # Detect if English proficiency is already met and build country-aware visa letter label
+        english_met = False
+        for ex in (student.examinations or []):
+            if (getattr(ex, "status", None) or "").upper() != "COMPLETED" or getattr(ex, "overall_score", None) is None:
+                continue
+            et = (getattr(ex, "exam_type", None) or "").upper()
+            sc = float(ex.overall_score or 0.0)
+            if ("IELTS" in et and sc >= 6.0) or ("PTE" in et and sc >= 55.0) or ("TOEFL" in et and sc >= 80.0) or ("DUOLINGO" in et and sc >= 110.0) or ("DET" in et and sc >= 110.0):
+                english_met = True
+                break
+
+        shortlisted_countries = {
+            ((getattr(getattr(getattr(r, "course", None), "university", None), "country", None) or "").strip().lower())
+            for r in (student.recommendations or [])
+            if getattr(r, "is_shortlisted", False)
+        }
+        if not shortlisted_countries:
+            shortlisted_countries = {
+                str(c).strip().lower()
+                for c in (getattr(prefs, "preferred_countries", None) or [])
+                if c and str(c).upper() not in {"AUTO", "ALL", "GLOBAL"}
+            }
+        visa_tokens = []
+        if "united kingdom" in shortlisted_countries:
+            visa_tokens.append("CAS")
+        if "australia" in shortlisted_countries:
+            visa_tokens.append("CoE")
+        if "canada" in shortlisted_countries:
+            visa_tokens.append("LOA")
+        if "united states" in shortlisted_countries:
+            visa_tokens.append("I-20")
+        visa_doc_label = " / ".join(visa_tokens) if visa_tokens else "Offer Confirmation / Visa Letter"
+
         # Generate Tailored 20-Stage Tasks
         tasks_spec = [
             # Stage 1: Profiling & Intake
@@ -143,25 +176,25 @@ class RoadmapEngine:
             # Stage 3 & 4: Exam Prep & Test
             {
                 "stage": "3. Examination Preparation",
-                "title": "Language & Standardized Test Training",
-                "desc": "Complete mock tests and intensive training modules for IELTS / PTE / GRE requirements.",
+                "title": "English Proficiency Requirement Met" if english_met else "Language & Standardized Test Training",
+                "desc": "Valid English test score already verified on file; no extra language test preparation required." if english_met else "Complete mock tests and intensive training modules for IELTS / PTE / GRE requirements.",
                 "owner": "STUDENT",
-                "priority": "CRITICAL",
+                "priority": "MEDIUM" if english_met else "CRITICAL",
                 "days_from_start": 10,
-                "duration_days": 35,
-                "docs": ["Diagnostic test scorecard", "Study schedule"],
-                "status": "IN_PROGRESS"
+                "duration_days": 1 if english_met else 35,
+                "docs": ["Verified Official Scorecard / TRF"] if english_met else ["Diagnostic test scorecard", "Study schedule"],
+                "status": "COMPLETED" if english_met else "IN_PROGRESS"
             },
             {
                 "stage": "4. Examination Completion",
-                "title": "Official Test Date & Score Reporting",
-                "desc": ("Obtain valid original passport first (mandatory for IELTS/PTE/TOEFL booking in India), then appear for official exam and dispatch score reports." if passport_task_status != "COMPLETED" else "Appear for official examination and dispatch TRF / score reports to shortlisted universities."),
+                "title": "Official Score Reporting Ready" if english_met else "Official Test Date & Score Reporting",
+                "desc": "Official test score is already on file and ready to attach to university applications." if english_met else ("Obtain valid original passport first (mandatory for IELTS/PTE/TOEFL booking in India), then appear for official exam and dispatch score reports." if passport_task_status != "COMPLETED" else "Appear for official examination and dispatch TRF / score reports to shortlisted universities."),
                 "owner": "STUDENT",
-                "priority": "CRITICAL",
-                "days_from_start": 45,
-                "duration_days": 5,
+                "priority": "MEDIUM" if english_met else "CRITICAL",
+                "days_from_start": 12 if english_met else 45,
+                "duration_days": 1 if english_met else 5,
                 "docs": ["Official IELTS / PTE Test Report Form (TRF)"],
-                "status": "PENDING"
+                "status": "COMPLETED" if english_met else "PENDING"
             },
             # Stage 5 & 6: Docs & SOP
             {
@@ -258,14 +291,14 @@ class RoadmapEngine:
             },
             # Stage 13: Deposit & Confirmation Document (Country-aware)
             {
-                "stage": "13. Tuition Fee Deposit & Visa Letter (CAS / LOA / CoE)",
+                "stage": f"13. Tuition Fee Deposit & Visa Letter ({visa_doc_label})",
                 "title": "Pay University Deposit and Request Offer Confirmation Letter",
-                "desc": "Transfer initial tuition deposit to university; obtain official CAS (UK), LOA/PAL (Canada), CoE (Australia), or Form I-20 (USA only if US shortlisted).",
+                "desc": f"Transfer initial tuition deposit to university and obtain official {visa_doc_label} for visa filing.",
                 "owner": "SHARED",
                 "priority": "CRITICAL",
                 "days_from_start": 175,
                 "duration_days": 14,
-                "docs": ["Telegraphic Transfer (TT) receipt", "Official CAS / LOA / CoE / Form I-20 (as applicable)"],
+                "docs": ["Telegraphic Transfer (TT) receipt", f"Official {visa_doc_label}"],
                 "status": "PENDING"
             },
             # Stage 14, 15, 16: Visa

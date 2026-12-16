@@ -378,7 +378,22 @@ class OllamaService:
             top_unis.append(f"{u_title} ({c_title}, {r.category})")
 
         top_unis_str = "; ".join(top_unis) if top_unis else "Verified Right-Fit Universities"
-        dest_countries = ", ".join(raw_countries) if raw_countries else top_country
+        shortlisted_countries = []
+        matched_countries = []
+        for r in eligible_recs:
+            u_obj = getattr(getattr(r, "course", None), "university", None)
+            u_c = (getattr(u_obj, "country", None) or "").strip()
+            if not u_c:
+                continue
+            if getattr(r, "is_shortlisted", False) and u_c not in shortlisted_countries:
+                shortlisted_countries.append(u_c)
+            if u_c not in matched_countries:
+                matched_countries.append(u_c)
+        active_dest_list = shortlisted_countries if shortlisted_countries else matched_countries
+        if active_dest_list:
+            dest_countries = ", ".join(active_dest_list[:4]) if len(active_dest_list) <= 4 else f"{', '.join(active_dest_list[:3])} & {len(active_dest_list) - 3} more"
+        else:
+            dest_countries = ", ".join(raw_countries) if raw_countries else top_country
 
         from app.services.accommodation_service import AccommodationService
         acc_bench = AccommodationService.get_live_accommodation_benchmark(

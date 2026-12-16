@@ -262,6 +262,10 @@ class DomainTaxonomy:
         c_low = (course_name or "").lower()
         t_low = (target_signal or "").lower()
 
+        if student_domain != "MEDICINE_CLINICAL":
+            if any(k in c_low for k in ["healthcare", "health care", "health policy", "health management", "hospital management", "public health", "clinical", "medical", "medicine", "nursing"]) and not any(k in t_low for k in ["health", "hospital", "pharma", "clinical", "medical", "medicine", "nursing", "biomed"]):
+                return False, 20.0, f"Domain Mismatch: '{course_name}' targets Healthcare/Clinical rather than {student_domain}."
+
         if student_domain == "GENERAL" or c_domain == student_domain:
             # Fine-grained automotive protection so automotive targets don't get pure space/aeronautics
             if student_domain == "AUTOMOTIVE_MECH" and any(k in t_low for k in ["automot", "vehicle", "motorsport", "powertrain"]):

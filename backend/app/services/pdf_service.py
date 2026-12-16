@@ -567,21 +567,40 @@ class PDFService:
                 tier_raw = (rec.category or "MATCH").upper()
                 tier_fg, _ = _TIER_BADGES.get(tier_raw, ("#44403c", "#f5f5f4"))
                 from app.services.currency_service import CurrencyService
+                from app.services.accommodation_service import AccommodationService
                 live_inr = (
                     CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
                     if (getattr(course, "annual_tuition_fee", None) and float(course.annual_tuition_fee) > 0 and getattr(course, "tuition_fee_currency", None))
                     else float(course.annual_tuition_fee_inr or 0.0)
                 )
+                acc_bench = AccommodationService.get_live_accommodation_benchmark(
+                    country=uni.country or "United Kingdom",
+                    city=getattr(uni, "city", None) or "Central",
+                    university_name=uni.name or "",
+                )
+                yr1_living_inr = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
+                yr1_coa_inr = live_inr + yr1_living_inr
+                dur_months = int(getattr(course, "duration_months", None) or 12)
+                dur_years = max(1.0, dur_months / 12.0)
+                full_coa_inr = yr1_coa_inr * dur_years
+
                 inr_str = _format_inr(live_inr)
                 local_curr = (getattr(course, "tuition_fee_currency", None) or "").strip()
                 local_amt = getattr(course, "annual_tuition_fee", None)
                 local_note = f"<br/><font color='#78716c'>{_clean_text(local_curr)} {float(local_amt):,.0f} / yr</font>" if (local_curr and local_amt) else ""
 
+                budget_flag = ""
+                if budget_inr > 0 and yr1_coa_inr > budget_inr:
+                    over_l = (yr1_coa_inr - budget_inr) / 100000.0
+                    budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+₹{over_l:.1f}L Yr-1 w/ living)</b></font>"
+                elif budget_inr > 0 and dur_years > 1.1 and full_coa_inr > budget_inr:
+                    budget_flag = f"<br/><font color='#b45309'>{dur_years:.1f}-Yr Total ~₹{full_coa_inr/100000.0:.1f}L (Loan/Multi-Yr Needed)</font>"
+
                 uni_rows.append([
                     Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_raw)}</b></font>", body_text),
                     Paragraph(f"<b>{_clean_text(uni.name)}</b><br/><font color='#78716c'>{_clean_text(uni.country)}</font>", body_text),
                     Paragraph(_clean_text(course.course_name), body_text),
-                    Paragraph(f"<b>{_clean_text(inr_str)}</b>{local_note}", body_text),
+                    Paragraph(f"<b>{_clean_text(inr_str)}</b>{local_note}{budget_flag}", body_text),
                 ])
         else:
             uni_rows.append([
@@ -632,15 +651,24 @@ class PDFService:
             doc_tokens.append("CAS")
         if "australia" in shortlisted_countries:
             doc_tokens.append("CoE")
-        if "canada" in shortlisted_countries or "ireland" in shortlisted_countries:
+        if "canada" in shortlisted_countries:
             doc_tokens.append("LOA")
         if "united states" in shortlisted_countries:
             doc_tokens.append("I-20")
-        visa_doc_label = " / ".join(doc_tokens) if doc_tokens else "CAS / CoE / LOA"
+        visa_doc_label = " / ".join(doc_tokens) if doc_tokens else "Offer Confirmation / Visa Letter"
         passport_already_valid = (
             (getattr(student, "passport_status", None) or "").upper() == "VALID"
             and p_val in {"VALID_1_2Y", "VALID_2_4Y", "VALID_5_10Y"}
         )
+        english_already_met = False
+        for ex in (getattr(student, "examinations", None) or []):
+            if (getattr(ex, "status", None) or "").upper() != "COMPLETED" or getattr(ex, "overall_score", None) is None:
+                continue
+            et = (getattr(ex, "exam_type", None) or "").upper()
+            sc = float(ex.overall_score or 0.0)
+            if ("IELTS" in et and sc >= 6.0) or ("PTE" in et and sc >= 55.0) or ("TOEFL" in et and sc >= 80.0) or ("DUOLINGO" in et and sc >= 110.0) or ("DET" in et and sc >= 110.0):
+                english_already_met = True
+                break
 
         if tasks_list:
             step_num = 1
@@ -650,9 +678,11 @@ class PDFService:
                 combo_low = f"{raw_stage} {raw_title}".lower()
                 if passport_already_valid and ("apply for passport" in combo_low or "passport renewal" in combo_low or "new passport" in combo_low):
                     continue
+                if english_already_met and ("examination preparation" in combo_low or "examination completion" in combo_low):
+                    continue
                 clean_stage = re.sub(r"^\d+[A-Za-z]?\.\s*", "", raw_stage)
-                clean_stage = re.sub(r"\bCAS\s*/\s*[I1]-20\b", visa_doc_label, clean_stage, flags=re.IGNORECASE)
-                clean_title = re.sub(r"\bCAS\s*/\s*[I1]-20\b", visa_doc_label, raw_title, flags=re.IGNORECASE)
+                clean_stage = re.sub(r"\bCAS\s*/\s*(?:LOA\s*/\s*CoE|[I1]-20)\b", visa_doc_label, clean_stage, flags=re.IGNORECASE)
+                clean_title = re.sub(r"\bCAS\s*/\s*(?:LOA\s*/\s*CoE|[I1]-20)\b", visa_doc_label, raw_title, flags=re.IGNORECASE)
 
                 owner_lbl = _OWNER_LABELS.get((t.owner_type or "").upper(), (t.owner_type or "Student").title())
                 status_lbl, status_fg = _STATUS_LABELS.get((t.status or "").upper(), ("Scheduled", "#78716c"))
