@@ -2903,10 +2903,20 @@ function openCollegeDetailModal(recId, e) {
   document.getElementById('mcd-university-name').innerText = r.university_name;
   document.getElementById('mcd-course-name').innerText = r.course_name;
   document.getElementById('mcd-country-badge').innerText = r.country;
-  document.getElementById('mcd-qs-badge').innerText = r.qs_ranking ? `QS #${r.qs_ranking} ` : 'Top Ranked';
+  const mcdQsEl = document.getElementById('mcd-qs-badge');
+  if (mcdQsEl) {
+    if (r.qs_ranking && r.qs_ranking < 999999) {
+      mcdQsEl.innerText = `QS #${r.qs_ranking}`;
+      mcdQsEl.classList.remove('hidden');
+    } else {
+      mcdQsEl.classList.add('hidden');
+    }
+  }
   const dur = r.duration_months || 12;
-  document.getElementById('mcd-duration-badge').innerText = `${dur} Months(${Math.round(dur / 12)} Year${dur > 12 ? 's' : ''})`;
-  document.getElementById('mcd-location-text').innerText = `${r.city} • ${r.campus_setting || 'Urban Campus'} `;
+  document.getElementById('mcd-duration-badge').innerText = (dur % 12 === 0)
+    ? `${dur / 12} Year${dur / 12 > 1 ? 's' : ''}`
+    : `${dur} Months`;
+  document.getElementById('mcd-location-text').innerText = `${r.city} • ${r.campus_setting || 'Urban Campus'}`;
 
   // Institutional Crest Avatar Monogram
   const avatarEl = document.getElementById('mcd-uni-avatar');
@@ -2919,8 +2929,8 @@ function openCollegeDetailModal(recId, e) {
   const accList = (r.accreditations && r.accreditations.length > 0) ? r.accreditations.join(' • ') : 'Accredited Higher Education Institution';
   document.getElementById('mcd-accreditations-text').innerText = accList;
 
-  // Confidence score
-  document.getElementById('mcd-confidence-score').innerText = `Confidence: ${r.chance || r.matching_score || 85}% `;
+  // Match Tier Verdict
+  document.getElementById('mcd-confidence-score').innerText = getHumanFitVerdict(r.calculatedCat || r.category, r.chance);
   // Category Pill (strictly matches university card tier labels)
   const tierBadge = document.getElementById('mcd-category-badge');
   const cat = r._calculatedCat || r.calculatedCat || r.category || 'MODERATE';
@@ -3644,10 +3654,14 @@ function renderCards() {
       : '';
 
     const dur = r.duration_months || 12;
-    const _durYrs = Math.max(1, Math.round(dur / 12));
-    const durationFormatted = `${_durYrs} Year${_durYrs > 1 ? 's' : ''}`;
+    const _durExactYrs = dur / 12.0;
+    const _durYrs = Math.max(1, Math.round(_durExactYrs));
+    const durationFormatted = (dur % 12 === 0)
+      ? `${Math.round(dur / 12)} Year${Math.round(dur / 12) > 1 ? 's' : ''}`
+      : `${dur} Months`;
     const rCountry = r.country || (r.university && r.university.country) || 'Global';
-    const rRank = r.qs_ranking ? `Rank #${r.qs_ranking}` : 'Top Ranked';
+    const rRank = (r.qs_ranking && r.qs_ranking < 999999) ? `Rank #${r.qs_ranking}` : '';
+    const rCountryRankText = rRank ? `${rCountry} • ${rRank}` : rCountry;
     const localCurr = r.currency || r.tuition_fee_currency || 'GBP';
     const isUnverifiedFee = r.confidence_level === 'UNVERIFIED_FEE_CHECK_OFFICIAL' || ((r.annual_tuition_fee_inr || 0) <= 0 && rCountry.toLowerCase() !== 'germany');
 
@@ -3690,7 +3704,11 @@ function renderCards() {
     })();
     const humanVerdict = getHumanFitVerdict(r.calculatedCat, r.chance);
     const savedNote = getCounselorNote(r.id);
-    const fullTotalInr = totalEstCoa * _durYrs;
+    const fullTuitionInr = Math.round((r.annual_tuition_fee_inr || 0) * _durExactYrs);
+    const fullTotalInr = Math.round(totalEstCoa * _durExactYrs);
+    const fullTuitionFormatted = isUnverifiedFee
+      ? 'Check Website'
+      : convertFromINR(fullTuitionInr, currentCurrency, localCurr, Math.round((r.annual_tuition_fee_local || r.annual_tuition_fee || 0) * _durExactYrs)).formatted;
     const isMarriedUg = (currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' && (r.degree_level === 'UG' || r.degree_level === 'DIPLOMA') && (rCountry === 'Australia' || rCountry === 'Canada');
     const extraFeeNote = rCountry === 'Australia'
       ? ((currentStudent?.marital_status || '').toUpperCase() === 'MARRIED'
@@ -3725,7 +3743,7 @@ function renderCards() {
         <td class="px-4 py-3">
           <div class="font-bold text-stone-900">${escapeHtml(r.university_name)}</div>
           <div class="text-[#FC7133] font-semibold">${escapeHtml(r.course_name)}</div>
-          <div class="text-[11px] text-stone-500">${escapeHtml(r.city || rCountry)} • ${rRank} • ${durationFormatted}</div>
+          <div class="text-[11px] text-stone-500">${escapeHtml(r.city || rCountry)}${rRank ? ` • ${rRank}` : ''} • ${durationFormatted}</div>
         </td>
         <td class="px-3 py-3 whitespace-nowrap">
           <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${tierBadgeClass}">${tierLabel}</span>
@@ -3754,7 +3772,7 @@ function renderCards() {
                 <span>${tierLabel}</span>
               </span>
               <span class="text-xs font-semibold text-stone-600 bg-[#FAF6F2] px-2.5 py-1 rounded-lg border border-[#E5DCD4] tabular-nums shrink-0">
-                ${rCountry} • ${rRank}
+                ${rCountryRankText}
               </span>
             </div>
 
@@ -3795,8 +3813,8 @@ function renderCards() {
               </div>
             </div>
 
-            ${(_durYrs > 1 || extraFeeNote || isMarriedUg) ? `<div class="text-[11px] text-stone-500 space-y-1">
-              ${_durYrs > 1 ? `<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#FAF6F2]/70 border border-[#E5DCD4]/80"><span>${_durYrs}-Yr Full Course Est.: <strong class="text-stone-900 tabular-nums">${formatINR(fullTotalInr)}</strong></span>${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-semibold">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
+            ${(dur > 12 || extraFeeNote || isMarriedUg) ? `<div class="text-[11px] text-stone-500 space-y-1">
+              ${dur > 12 ? `<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#FAF6F2]/70 border border-[#E5DCD4]/80"><span>${(dur % 12 === 0) ? `${dur / 12}-Yr Full Course Est.: <strong class="text-stone-900 tabular-nums">${formatINR(fullTotalInr)}</strong>` : `${dur}-Mo Tuition: <strong class="text-stone-900 tabular-nums">${fullTuitionFormatted}</strong> <span class="text-stone-400">(${formatINR(fullTotalInr)} w/ living)</span>`}</span>${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-semibold">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
               ${extraFeeNote ? `<div class="px-0.5 text-stone-500">${extraFeeNote}</div>` : ''}
               ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] font-semibold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
             </div>` : ''}
