@@ -3803,19 +3803,19 @@ function renderCards() {
 
             <!-- University Monogram + Name & Course Title -->
             <div class="flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFF5EE] to-[#FAF6F2] border border-[#E5DCD4] flex items-center justify-center font-bold text-xs text-[#c2410c] shrink-0 tracking-wide">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFF5EE] to-[#FAF6F2] border border-[#E5DCD4] flex items-center justify-center font-bold text-[13px] text-[#c2410c] shrink-0 tracking-wide">
                 ${escapeHtml(uniMonogram)}
               </div>
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex items-start justify-between gap-2">
-                  <h4 class="text-[15px] font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${escapeHtml(r.university_name)}</h4>
+                  <h4 class="text-base font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${escapeHtml(r.university_name)}</h4>
                   <a href="${escapeHtml(officialHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
-                    class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FAF6F2] hover:bg-[#FC7133] text-stone-600 hover:text-white border border-[#E5DCD4] whitespace-nowrap shrink-0 transition">
+                    class="text-xs font-semibold px-2 py-0.5 rounded-md bg-[#FAF6F2] hover:bg-[#FC7133] text-stone-600 hover:text-white border border-[#E5DCD4] whitespace-nowrap shrink-0 transition">
                     Official ↗
                   </a>
                 </div>
-                <p class="text-[13px] text-[#FC7133] font-semibold leading-snug">${escapeHtml(r.course_name)}</p>
-                <div class="text-xs text-stone-500">${escapeHtml(r.city || rCountry)} • ${durationFormatted}</div>
+                <p class="text-sm text-[#FC7133] font-semibold leading-snug">${escapeHtml(r.course_name)}</p>
+                <div class="text-[13px] text-stone-500">${escapeHtml(r.city || rCountry)} • ${durationFormatted}</div>
               </div>
             </div>
 
@@ -3823,17 +3823,17 @@ function renderCards() {
             <div class="rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] overflow-hidden">
               <div class="grid grid-cols-2 divide-x divide-[#E5DCD4]">
                 <div class="p-3">
-                  <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Tuition</span>
-                  <strong class="text-base font-extrabold text-stone-950 block mt-0.5 tabular-nums">${feeObj.formatted}</strong>
-                  ${localTuitionSub ? `<span class="text-[11px] text-stone-500 tabular-nums block">${localTuitionSub}</span>` : ''}
+                  <span class="text-xs font-semibold text-stone-500 block">1-Yr Tuition</span>
+                  <strong class="text-lg font-extrabold text-stone-950 block mt-0.5 tabular-nums">${feeObj.formatted}</strong>
+                  ${localTuitionSub ? `<span class="text-xs text-stone-500 tabular-nums block">${localTuitionSub}</span>` : ''}
                 </div>
                 <div class="p-3">
-                  <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Living</span>
-                  <strong class="text-base font-extrabold text-stone-950 block mt-0.5 tabular-nums">${livingObj.formatted}</strong>
-                  ${localLivingSub ? `<span class="text-[11px] text-stone-500 tabular-nums block">${localLivingSub}</span>` : ''}
+                  <span class="text-xs font-semibold text-stone-500 block">1-Yr Living</span>
+                  <strong class="text-lg font-extrabold text-stone-950 block mt-0.5 tabular-nums">${livingObj.formatted}</strong>
+                  ${localLivingSub ? `<span class="text-xs text-stone-500 tabular-nums block">${localLivingSub}</span>` : ''}
                 </div>
               </div>
-              <div class="grid grid-cols-2 divide-x divide-[#E5DCD4] border-t border-[#E5DCD4] bg-white/80 text-[11px]">
+              <div class="grid grid-cols-2 divide-x divide-[#E5DCD4] border-t border-[#E5DCD4] bg-white/80 text-xs">
                 <div class="px-3 py-2 truncate">
                   <span class="text-stone-500 font-medium">App Fee:</span>
                   <strong class="text-stone-800 font-semibold tabular-nums ml-1">${escapeHtml(appFeeText)}</strong>
@@ -3843,16 +3843,16 @@ function renderCards() {
                   <strong class="text-[#246b5c] font-semibold tabular-nums ml-1">${escapeHtml(deadlineText)}</strong>
                 </div>
               </div>
-              ${dur > 12 ? `<div class="px-3 py-1.5 border-t border-[#E5DCD4] bg-[#FAF6F2]/90 text-[11px] text-stone-600 flex items-center justify-between gap-2">
+              ${dur > 12 ? `<div class="px-3 py-1.5 border-t border-[#E5DCD4] bg-[#FAF6F2]/90 text-xs text-stone-600 flex items-center justify-between gap-2">
                 <span>${(dur % 12 === 0) ? `${dur / 12}-Yr Full Course Est.: <strong class="text-stone-900 tabular-nums">${formatINR(fullTotalInr)}</strong>` : `${dur}-Mo Tuition: <strong class="text-stone-900 tabular-nums">${fullTuitionFormatted}</strong> <span class="text-stone-400">(${formatINR(fullTotalInr)} w/ living)</span>`}</span>
                 ${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-semibold shrink-0">Multi-Yr Funding</span>` : ''}
               </div>` : ''}
             </div>
 
-            ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] text-[11px] font-semibold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
+            ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] text-xs font-semibold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
 
             <!-- Balanced Natural Criteria Strip (No Stretched Dots) -->
-            <div class="pt-2.5 border-t border-[#E5DCD4]/80 space-y-1.5 text-xs text-stone-600 tabular-nums">
+            <div class="pt-2.5 border-t border-[#E5DCD4]/80 space-y-1.5 text-[13px] text-stone-600 tabular-nums">
               <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                 <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
                 <span class="text-stone-300">•</span>
@@ -3863,17 +3863,17 @@ function renderCards() {
                 <span>TOEFL <strong class="text-stone-800">${(r.min_toefl_overall && r.min_toefl_overall <= 6) ? ('100 (Band ' + r.min_toefl_overall + ')') : (r.min_toefl_overall || 90)}</strong></span>
                 ${(r.accepts_det === true && r.min_duolingo_overall != null) ? `<span class="text-stone-300">•</span><span>DET <strong class="text-stone-800">${r.min_duolingo_overall}</strong></span>` : ''}
               </div>
-              <div class="text-[11px] text-stone-500">
+              <div class="text-xs text-stone-500">
                 Backlogs: <strong class="text-stone-700 font-medium">${(r.max_backlogs_allowed != null && r.max_backlogs_allowed !== 10) ? r.max_backlogs_allowed + ' max' : 'Check with admissions'}</strong>
               </div>
             </div>
 
             ${hasGatePills ? `<div class="flex flex-wrap items-center gap-1.5">
-              ${isConversionCourse ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/70">Conversion MSc — Non-Computing Only</span>` : ''}
-              ${stretchDiffL ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50">Loan Covered (+₹${stretchDiffL}L Collateral)</span>` : ''}
-              ${mgmtPill ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${mgmtPill.cls}">${mgmtPill.label}</span>` : ''}
-              ${minWorkM > 0 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#c2410c] border border-[#FC7133]/40">${Math.round(minWorkM / 12) >= 1 ? Math.round(minWorkM / 12) + '+ Yrs' : minWorkM + ' Mo'} Work Exp Required</span>` : ''}
-              ${r.accepts_any_background === false ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">Related Degree Required</span>` : ''}
+              ${isConversionCourse ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/70">Conversion MSc — Non-Computing Only</span>` : ''}
+              ${stretchDiffL ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50">Loan Covered (+₹${stretchDiffL}L Collateral)</span>` : ''}
+              ${mgmtPill ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md ${mgmtPill.cls}">${mgmtPill.label}</span>` : ''}
+              ${minWorkM > 0 ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#c2410c] border border-[#FC7133]/40">${Math.round(minWorkM / 12) >= 1 ? Math.round(minWorkM / 12) + '+ Yrs' : minWorkM + ' Mo'} Work Exp Required</span>` : ''}
+              ${r.accepts_any_background === false ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">Related Degree Required</span>` : ''}
             </div>` : ''}
 
             ${reasonHtml}
@@ -3884,17 +3884,17 @@ function renderCards() {
                 onchange="saveCounselorNote('${r.id}', this.value)"
                 oninput="saveCounselorNote('${r.id}', this.value)"
                 placeholder="Add advisor note..."
-                class="w-full text-xs text-stone-700 placeholder-stone-400 bg-[#FAF6F2]/70 focus:bg-white rounded-lg border border-[#E5DCD4] focus:border-[#FC7133] outline-none px-2.5 py-1.5 transition" />
+                class="w-full text-[13px] text-stone-700 placeholder-stone-400 bg-[#FAF6F2]/70 focus:bg-white rounded-lg border border-[#E5DCD4] focus:border-[#FC7133] outline-none px-2.5 py-1.5 transition" />
             </div>
           </div>
 
           <!-- Card Footer Actions -->
           <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between gap-2" onclick="event.stopPropagation()">
             <button id="card-note-btn-${r.id}" type="button" onclick="openCardAdvisorNote('${r.id}', event)"
-              class="${(isShortlisted || savedNote) ? 'invisible pointer-events-none' : ''} text-xs font-semibold text-stone-500 hover:text-stone-900 transition cursor-pointer">
+              class="${(isShortlisted || savedNote) ? 'invisible pointer-events-none' : ''} text-[13px] font-semibold text-stone-500 hover:text-stone-900 transition cursor-pointer">
               + Note
             </button>
-            <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-[#246b5c] text-white' : 'bg-[#FC7133] hover:bg-[#e85f22] text-white shadow-2xs'}">
+            <button onclick="toggleShortlist('${r.id}', event)" class="text-[13px] font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-[#246b5c] text-white' : 'bg-[#FC7133] hover:bg-[#e85f22] text-white shadow-2xs'}">
               ${isShortlisted ? 'Saved ✓' : '+ Shortlist'}
             </button>
           </div>
