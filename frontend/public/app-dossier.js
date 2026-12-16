@@ -3742,20 +3742,18 @@ function renderCards() {
     `);
 
     const card = document.createElement('div');
-    card.className = `lo-college-card rounded-xl p-5 space-y-3.5 cursor-pointer flex flex-col justify-between group relative bg-white border ${isShortlisted ? 'border-[#246b5c] ring-1 ring-[#246b5c]/30' : 'border-stone-200 hover:border-stone-400'} transition shadow-2xs hover:shadow-sm`;
+    card.className = `lo-college-card rounded-2xl p-5 space-y-4 cursor-pointer flex flex-col justify-between group relative bg-white border ${isShortlisted ? 'border-[#246b5c] ring-2 ring-[#7DC1B1]/50 bg-gradient-to-b from-[#f7fbf9] to-white' : 'border-[#E5DCD4] hover:border-[#FC7133]'} transition shadow-xs hover:shadow-md`;
     card.onclick = (e) => openCollegeDetailModal(r.id, e);
 
     card.innerHTML = `
           <div class="space-y-3.5">
-            <!-- Header Row: Dot Tier Indicator + Country & Rank -->
-            <div class="flex justify-between items-center gap-2 text-xs">
-              <span class="inline-flex items-center gap-1.5 font-medium text-stone-700">
-                <span class="w-2 h-2 rounded-full ${tierDotColor} shrink-0"></span>
-                <span class="font-semibold text-stone-900">${tierLabel}</span>
-                <span class="text-stone-300">•</span>
-                <span class="text-stone-500">${humanVerdict}</span>
+            <!-- Header Row: Tier Pill + Country & Rank -->
+            <div class="flex justify-between items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${tierBadgeClass}">
+                <span class="w-1.5 h-1.5 rounded-full ${tierDotColor} shrink-0"></span>
+                <span>${tierLabel}</span>
               </span>
-              <span class="text-xs font-medium text-stone-500 tabular-nums shrink-0">
+              <span class="text-xs font-semibold text-stone-600 bg-[#FAF6F2] px-2.5 py-1 rounded-lg border border-[#E5DCD4] tabular-nums shrink-0">
                 ${rCountry} • ${rRank}
               </span>
             </div>
@@ -3763,84 +3761,95 @@ function renderCards() {
             <!-- University Name & Course Title -->
             <div class="space-y-1">
               <div class="flex items-start justify-between gap-3">
-                <h4 class="text-[15px] font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${escapeHtml(r.university_name)}</h4>
+                <h4 class="text-base font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${escapeHtml(r.university_name)}</h4>
                 <a href="${escapeHtml(officialHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
-                  class="text-xs font-medium text-stone-500 hover:text-stone-900 whitespace-nowrap shrink-0 flex items-center gap-1 transition">
-                  <span>Official ↗</span>
+                  class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#FAF6F2] hover:bg-[#FC7133] text-stone-700 hover:text-white border border-[#E5DCD4] whitespace-nowrap shrink-0 transition">
+                  Official ↗
                 </a>
               </div>
-              <p class="text-[13px] text-stone-700 font-medium leading-snug">${escapeHtml(r.course_name)}</p>
+              <p class="text-[13px] text-[#FC7133] font-semibold leading-snug">${escapeHtml(r.course_name)}</p>
               <div class="text-xs text-stone-500">${escapeHtml(r.city || rCountry)} • ${durationFormatted}</div>
             </div>
 
-            <!-- Clean Typographic Fee Split (No Nested Card Soup) -->
-            <div class="grid grid-cols-2 gap-4 py-3 border-y border-stone-100">
-              <div>
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-stone-400 block">1-Yr Tuition</span>
-                <strong class="text-base font-bold text-stone-900 block mt-0.5 tabular-nums">${feeObj.formatted}</strong>
+            <!-- Warm Branded 2-Column Cost Block + Compact Fee/Deadline Row -->
+            <div class="rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] overflow-hidden">
+              <div class="grid grid-cols-2 divide-x divide-[#E5DCD4]">
+                <div class="p-3">
+                  <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Tuition</span>
+                  <strong class="text-sm sm:text-[15px] font-bold text-stone-900 block mt-0.5 tabular-nums">${feeObj.formatted}</strong>
+                </div>
+                <div class="p-3">
+                  <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Living</span>
+                  <strong class="text-sm sm:text-[15px] font-bold text-stone-900 block mt-0.5 tabular-nums">${livingObj.formatted}</strong>
+                </div>
               </div>
-              <div>
-                <span class="text-[11px] uppercase tracking-wider font-semibold text-stone-400 block">1-Yr Living</span>
-                <strong class="text-base font-bold text-stone-900 block mt-0.5 tabular-nums">${livingObj.formatted}</strong>
+              <div class="grid grid-cols-2 divide-x divide-[#E5DCD4] border-t border-[#E5DCD4] bg-white/75 text-[11px]">
+                <div class="px-3 py-2 truncate">
+                  <span class="text-stone-500 font-medium">App Fee:</span>
+                  <strong class="text-stone-800 font-semibold tabular-nums ml-1">${escapeHtml(appFeeText)}</strong>
+                </div>
+                <div class="px-3 py-2 truncate">
+                  <span class="text-stone-500 font-medium">Deadline:</span>
+                  <strong class="text-[#246b5c] font-semibold tabular-nums ml-1">${escapeHtml(deadlineText)}</strong>
+                </div>
               </div>
             </div>
+
             ${(_durYrs > 1 || extraFeeNote || isMarriedUg) ? `<div class="text-[11px] text-stone-500 space-y-1">
-              ${_durYrs > 1 ? `<div class="flex items-center justify-between"><span>${_durYrs}-Yr Full Course Est.: <strong class="text-stone-800 tabular-nums">${formatINR(fullTotalInr)}</strong></span>${fullTotalInr > liveBudgetCap ? `<span class="text-amber-700 font-medium">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
-              ${extraFeeNote ? `<div class="text-stone-500">${extraFeeNote}</div>` : ''}
-              ${isMarriedUg ? `<div class="text-amber-800 font-medium">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
+              ${_durYrs > 1 ? `<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#FAF6F2]/70 border border-[#E5DCD4]/80"><span>${_durYrs}-Yr Full Course Est.: <strong class="text-stone-900 tabular-nums">${formatINR(fullTotalInr)}</strong></span>${fullTotalInr > liveBudgetCap ? `<span class="text-[#9A6014] font-semibold">Multi-Yr Funding Needed</span>` : ''}</div>` : ''}
+              ${extraFeeNote ? `<div class="px-0.5 text-stone-500">${extraFeeNote}</div>` : ''}
+              ${isMarriedUg ? `<div class="px-2.5 py-1 rounded-lg bg-[#fef9e8] border border-[#F9D440]/70 text-[#7a5e00] font-semibold">Married UG/Diploma: Dependent Visa Restricted</div>` : ''}
             </div>` : ''}
 
-            <!-- Compact Criteria & Fee Metadata -->
-            <div class="space-y-1.5 text-xs text-stone-600 tabular-nums">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-stone-900' : 'text-[#FC7133]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
+            <!-- Balanced Natural Criteria Strip (No Stretched Dots) -->
+            <div class="pt-2.5 border-t border-[#E5DCD4]/80 space-y-1.5 text-xs text-stone-600 tabular-nums">
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
                 <span class="text-stone-300">•</span>
-                <span>IELTS <strong class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-stone-900' : 'text-[#FC7133]'}">${r.min_ielts_overall || 6.5}</strong></span>
+                <span>IELTS <strong class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${r.min_ielts_overall || 6.5}</strong></span>
                 <span class="text-stone-300">•</span>
-                <span>PTE <strong class="text-stone-900">${r.min_pte_overall || 59.5}</strong></span>
+                <span>PTE <strong class="text-stone-800">${r.min_pte_overall || 59.5}</strong></span>
                 <span class="text-stone-300">•</span>
-                <span>TOEFL <strong class="text-stone-900">${(r.min_toefl_overall && r.min_toefl_overall <= 6) ? ('100 (Band ' + r.min_toefl_overall + ')') : (r.min_toefl_overall || 90)}</strong></span>
-                ${(r.accepts_det === true && r.min_duolingo_overall != null) ? `<span class="text-stone-300">•</span><span>DET <strong class="text-stone-900">${r.min_duolingo_overall}</strong></span>` : ''}
-              </div>
-              <div class="flex items-center justify-between gap-2 flex-wrap text-[11px] text-stone-500">
-                <span>App Fee: <strong class="text-stone-800 font-medium">${escapeHtml(appFeeText)}</strong></span>
-                <span class="text-stone-300">•</span>
-                <span>Deadline: <strong class="text-stone-800 font-medium">${escapeHtml(deadlineText)}</strong></span>
+                <span>TOEFL <strong class="text-stone-800">${(r.min_toefl_overall && r.min_toefl_overall <= 6) ? ('100 (Band ' + r.min_toefl_overall + ')') : (r.min_toefl_overall || 90)}</strong></span>
+                ${(r.accepts_det === true && r.min_duolingo_overall != null) ? `<span class="text-stone-300">•</span><span>DET <strong class="text-stone-800">${r.min_duolingo_overall}</strong></span>` : ''}
               </div>
               <div class="text-[11px] text-stone-500">
                 Backlogs: <strong class="text-stone-700 font-medium">${(r.max_backlogs_allowed != null && r.max_backlogs_allowed !== 10) ? r.max_backlogs_allowed + ' max' : 'Check with admissions'}</strong>
               </div>
             </div>
 
-            ${hasGatePills ? `<div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-              ${isConversionCourse ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Conversion MSc — Non-Computing Degrees Only</span>` : ''}
-              ${stretchDiffL ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200">Loan Covered (+₹${stretchDiffL}L Collateral)</span>` : ''}
-              ${mgmtPill ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200">${mgmtPill.label}</span>` : ''}
-              ${minWorkM > 0 ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200">${Math.round(minWorkM / 12) >= 1 ? Math.round(minWorkM / 12) + '+ Yrs' : minWorkM + ' Mo'} Work Exp Required</span>` : ''}
-              ${r.accepts_any_background === false ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200">Related Degree Required</span>` : ''}
+            ${hasGatePills ? `<div class="flex flex-wrap items-center gap-1.5">
+              ${isConversionCourse ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/70">Conversion MSc — Non-Computing Only</span>` : ''}
+              ${stretchDiffL ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50">Loan Covered (+₹${stretchDiffL}L Collateral)</span>` : ''}
+              ${mgmtPill ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${mgmtPill.cls}">${mgmtPill.label}</span>` : ''}
+              ${minWorkM > 0 ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#c2410c] border border-[#FC7133]/40">${Math.round(minWorkM / 12) >= 1 ? Math.round(minWorkM / 12) + '+ Yrs' : minWorkM + ' Mo'} Work Exp Required</span>` : ''}
+              ${r.accepts_any_background === false ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">Related Degree Required</span>` : ''}
             </div>` : ''}
 
             ${reasonHtml}
 
-            <!-- Inline Counselor Note -->
-            <div onclick="event.stopPropagation()" class="pt-1">
+            <!-- Inline Advisor Note -->
+            <div onclick="event.stopPropagation()">
               <input type="text" value="${escapeHtml(savedNote)}"
                 onchange="saveCounselorNote('${r.id}', this.value)"
                 oninput="saveCounselorNote('${r.id}', this.value)"
-                placeholder="Add advisor note (e.g. Backup if IELTS hits 7.0)..."
-                class="w-full text-xs text-stone-700 placeholder-stone-400 bg-transparent border-b border-stone-200 focus:border-stone-500 outline-none py-1 transition" />
+                placeholder="Add advisor note..."
+                class="w-full text-xs text-stone-700 placeholder-stone-400 bg-[#FAF6F2]/70 focus:bg-white rounded-lg border border-[#E5DCD4] focus:border-[#FC7133] outline-none px-2.5 py-1.5 transition" />
             </div>
           </div>
 
           <!-- Card Footer Actions -->
-          <div class="pt-3 border-t border-stone-100 flex items-center justify-between gap-2" onclick="event.stopPropagation()">
-            <a href="https://www.google.com/search?q=${encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' entry requirements tuition fees')}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
-              class="text-xs font-medium text-stone-500 hover:text-stone-900 transition whitespace-nowrap">
-              Verify via Search ↗
-            </a>
-            <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-stone-900 text-white' : 'bg-[#FC7133] hover:bg-[#e85f22] text-white'}">
-              ${isShortlisted ? 'Shortlisted ✓' : 'Shortlist'}
-            </button>
+          <div class="pt-3 border-t border-[#E5DCD4] flex items-center justify-between gap-2" onclick="event.stopPropagation()">
+            <span class="text-xs font-semibold text-stone-600">${humanVerdict}</span>
+            <div class="flex items-center gap-2">
+              <a href="https://www.google.com/search?q=${encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' entry requirements tuition fees')}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
+                class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#FAF6F2] text-stone-600 border border-[#E5DCD4] transition whitespace-nowrap">
+                Google ↗
+              </a>
+              <button onclick="toggleShortlist('${r.id}', event)" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg transition cursor-pointer ${isShortlisted ? 'bg-[#246b5c] text-white' : 'bg-[#FC7133] hover:bg-[#e85f22] text-white shadow-2xs'}">
+                ${isShortlisted ? 'Saved ✓' : '+ Shortlist'}
+              </button>
+            </div>
           </div>
         `;
     container.appendChild(card);
