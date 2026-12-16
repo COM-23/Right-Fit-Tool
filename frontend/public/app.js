@@ -9498,8 +9498,10 @@ function renderCards() {
     const fullTotalInr = totalEstCoa * _durYrs;
     const isMarriedUg = (currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' && (r.degree_level === 'UG' || r.degree_level === 'DIPLOMA') && (rCountry === 'Australia' || rCountry === 'Canada');
     const extraFeeNote = rCountry === 'Australia'
-      ? ((currentStudent?.marital_status || '').toUpperCase() === 'MARRIED' ? 'Excl. Couple OSHC (~A$3,500+/yr) & SSAF (~A$373/yr)' : 'Excl. OSHC (~A$700/yr) & SSAF (~A$373/yr)')
-      : (rCountry === 'Canada' ? 'Excl. Student/Health Insurance (~CA$1,200–1,500/yr)' : '');
+      ? ((currentStudent?.marital_status || '').toUpperCase() === 'MARRIED'
+        ? 'Extra: Couple Health Insurance (~A$3,500+/yr) & Campus Fee (~A$373/yr)'
+        : 'Extra: Health Insurance (~A$700/yr) & Campus Fee (~A$373/yr)')
+      : (rCountry === 'Canada' ? 'Extra: Student Health Insurance (~CA$1,200–1,500/yr)' : '');
 
     const stuWorkExp = Number(currentStudent?.academics?.work_experience_months || 0);
     const minWorkM = Number(r.work_experience_min_months || 0);
