@@ -788,7 +788,7 @@
           <div class="p-5 sm:p-6 bg-gradient-to-r from-[#FFF9F4] via-white to-[#FAF6F2]/50 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="space-y-1">
               <span class="text-[11px] uppercase tracking-wider text-[#FC7133] font-bold block">Counselor Workspace</span>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-stone-950 tracking-tight">Student Profile &amp; University Matching</h2>
+              <h2 id="dashboard-hero-title" class="text-xl sm:text-2xl font-extrabold text-stone-950 tracking-tight">Student Profile &amp; University Matching</h2>
               <p class="text-[13px] text-stone-600 max-w-xl leading-relaxed">
                 Evaluate a student profile, estimate education loans with Loan Vidya, or resume a saved shortlist.
               </p>
@@ -3081,8 +3081,11 @@
                 <div
                   class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 class="text-lg font-bold text-stone-900">Student Profile Notes</h3>
-                    <p class="text-sm text-stone-600 mt-0.5">Simple look at strengths, gaps, and next actions.</p>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                      <h3 class="text-lg font-bold text-stone-900">Counselor Profile Assessment</h3>
+                      <span id="swot-counselor-byline" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FAF6F2] text-stone-600 border border-[#E5DCD4]">Prepared by Priya Sharma</span>
+                    </div>
+                    <p class="text-sm text-stone-600 mt-0.5">Strengths, admission gaps, and practical next steps for the student.</p>
                   </div>
                   <div class="flex items-center space-x-2.5 flex-wrap gap-2">
                     <button type="button" id="btn-phi4-synthesize" onclick="runPhi4LiveAssessment()"
@@ -5621,8 +5624,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v152"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v152"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v153"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v153"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

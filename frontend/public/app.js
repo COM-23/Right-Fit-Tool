@@ -302,7 +302,13 @@ async function updateLoggedOutGitVersion() {
 function applyLoggedInUserUI(user) {
   if (!user) return;
   const name = user.full_name || user.email || 'Counselor';
-  const role = user.role || 'COUNSELLOR';
+  const rawRole = String(user.role || 'COUNSELLOR').toUpperCase();
+  const roleLabels = {
+    COUNSELLOR: 'Counselor',
+    ADMISSION_HEAD: 'Admissions Lead',
+    ADMIN: 'Admin',
+  };
+  const role = roleLabels[rawRole] || 'Counselor';
   window._currentUserFullName = name;
   const initials = name.split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase() || 'CO';
   const nameEl = document.getElementById('sidebar-counsellor-name');
@@ -313,6 +319,16 @@ function applyLoggedInUserUI(user) {
   if (roleEl) roleEl.innerText = role;
   if (avatarEl) avatarEl.innerText = initials;
   if (emailEl && user.email) emailEl.value = user.email;
+
+  const heroTitleEl = document.getElementById('dashboard-hero-title');
+  if (heroTitleEl) {
+    const hr = new Date().getHours();
+    const greet = hr < 12 ? 'Good morning' : (hr < 17 ? 'Good afternoon' : 'Good evening');
+    const firstName = name.split(/\s+/)[0] || 'Counselor';
+    heroTitleEl.innerText = `${greet}, ${firstName}`;
+  }
+  const bylineEl = document.getElementById('swot-counselor-byline');
+  if (bylineEl) bylineEl.innerText = `Prepared by ${name}`;
 }
 
 async function initAuth() {
