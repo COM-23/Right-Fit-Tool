@@ -2937,9 +2937,12 @@ function openCollegeDetailModal(recId, e) {
     }
   }
   const dur = r.duration_months || 12;
+  const isVisitingCert = /extension|visiting|certificate|global access/i.test(`${r.university_name || ''} ${r.course_name || ''}`) && dur <= 9;
   document.getElementById('mcd-duration-badge').innerText = (dur % 12 === 0)
     ? `${dur / 12} Year${dur / 12 > 1 ? 's' : ''}`
     : `${dur} Months`;
+  const mcdNonDegEl = document.getElementById('mcd-nondegree-badge');
+  if (mcdNonDegEl) mcdNonDegEl.classList.toggle('hidden', !isVisitingCert);
   document.getElementById('mcd-location-text').innerText = `${r.city} • ${r.campus_setting || 'Urban Campus'}`;
 
   // Institutional Crest Avatar Monogram
@@ -2978,9 +2981,15 @@ function openCollegeDetailModal(recId, e) {
   document.getElementById('mcd-req-ug').innerText = `≥${minUg.toFixed(1)}% `;
   const ugTierNote = document.getElementById('mcd-ug-tier-note');
   if (ugTierNote) {
-    ugTierNote.innerText = minUg >= 70
-      ? 'First Class Honours equivalent standard.'
-      : (minUg >= 60 ? "Bachelor's Credit / 2:1 equivalent standard." : "Bachelor's Pass / Pathway standard.");
+    if (isVisitingCert && (r.country || '').toLowerCase() === 'united states') {
+      ugTierNote.innerText = '3.0 / 4.0 GPA Recommended (Min. 1 Yr Undergrad Completed).';
+    } else if ((r.country || '').toLowerCase() === 'united states') {
+      ugTierNote.innerText = minUg >= 70 ? '3.3+ / 4.0 GPA equivalent standard.' : '3.0 / 4.0 GPA equivalent standard.';
+    } else {
+      ugTierNote.innerText = minUg >= 70
+        ? 'First Class Honours equivalent standard.'
+        : (minUg >= 60 ? "Bachelor's Credit / 2:1 equivalent standard." : "Bachelor's Pass / Pathway standard.");
+    }
   }
   const ugStatus = document.getElementById('mcd-ug-status');
   if (userUG >= minUg) {
@@ -3002,7 +3011,11 @@ function openCollegeDetailModal(recId, e) {
     ieltsStatus.className = 'text-xs font-bold px-2 py-0.5 rounded-md bg-[#FFF2EB] text-[#FC7133]';
     ieltsStatus.innerText = `You: ${userIelts} Band ⚠`;
   }
-  document.getElementById('mcd-equiv-tests').innerText = `Min ${r.min_ielts_subscore || 6.0} subscores • TOEFL ${r.min_toefl_overall || 90} + • PTE ${r.min_pte_overall || 65} + accepted.`;
+  const equivParts = [`Min ${r.min_ielts_subscore || 6.0} subscores`];
+  if (r.min_toefl_overall) equivParts.push(`TOEFL ${r.min_toefl_overall}+`);
+  if (r.min_pte_overall != null && Number(r.min_pte_overall) > 0) equivParts.push(`PTE ${r.min_pte_overall}+`);
+  if (r.accepts_det === true && r.min_duolingo_overall != null) equivParts.push(`DET ${r.min_duolingo_overall}`);
+  document.getElementById('mcd-equiv-tests').innerText = `${equivParts.join(' • ')} accepted.`;
 
   if (r.gre_required) {
     document.getElementById('mcd-req-gre').innerText = `Required: Min Quant ${r.min_gre_quant || 160} `;
@@ -3037,11 +3050,14 @@ function openCollegeDetailModal(recId, e) {
   const rCountryLow = (r.country || '').toLowerCase();
   const isUnverifiedModalFee = r.confidence_level === 'UNVERIFIED_FEE_CHECK_OFFICIAL' || ((r.annual_tuition_fee_inr || 0) <= 0 && rCountryLow !== 'germany');
   const feeLocal = Number(r.annual_tuition_fee_local ?? r.annual_tuition_fee ?? 0);
-  const livingLocal = Number(r.estimated_living_cost_local ?? 12000);
+  const annualLivingLocal = Number(r.estimated_living_cost_local ?? 12000);
+  const termRatio = dur <= 6 ? (dur / 12.0) : 1.0;
+  const livingLocal = Math.round(annualLivingLocal * termRatio);
   const depositLocal = Number(r.initial_deposit_required ?? 0);
   const liveRate = Number(r.live_exchange_rate || (liveFxRates.rates_to_inr && liveFxRates.rates_to_inr[curr]) || 0);
   const feeINR = (liveRate > 0 && feeLocal > 0) ? Math.round(feeLocal * liveRate) : Number(r.annual_tuition_fee_inr ?? 0);
-  const livingINR = (liveRate > 0 && livingLocal > 0) ? Math.round(livingLocal * liveRate) : Number(r.estimated_living_cost_inr ?? 1200000);
+  const annualLivingINR = (liveRate > 0 && annualLivingLocal > 0) ? Math.round(annualLivingLocal * liveRate) : Number(r.estimated_living_cost_inr ?? 1200000);
+  const livingINR = Math.round(annualLivingINR * termRatio);
   const depositINR = (liveRate > 0 && depositLocal > 0) ? Math.round(depositLocal * liveRate) : 0;
   const totalINR = feeINR + livingINR;
   const totalLocal = feeLocal + livingLocal;
@@ -3062,11 +3078,12 @@ function openCollegeDetailModal(recId, e) {
   const fullCourseNote = (!isUnverifiedModalFee && dur > 12 && (dur % 12 !== 0))
     ? ` • Total ${dur}-Mo: ${formatForeign(Math.round(feeLocal * (dur / 12.0)), curr)} (${formatINR(Math.round(feeINR * (dur / 12.0)))})`
     : '';
+  const tuitionPeriodSuffix = dur <= 6 ? ` / semester (${dur} Months)` : '/yr';
   document.getElementById('mcd-fin-tuition-local').innerText = isUnverifiedModalFee
     ? 'Fee not in CSV'
-    : ((feeLocal === 0 && rCountryLow === 'germany' ? '€0 (Public Tuition)' : formatForeign(feeLocal, curr) + '/yr') + fullCourseNote);
+    : ((feeLocal === 0 && rCountryLow === 'germany' ? '€0 (Public Tuition)' : formatForeign(feeLocal, curr) + tuitionPeriodSuffix) + fullCourseNote);
   document.getElementById('mcd-fin-living').innerText = formatINR(livingINR);
-  document.getElementById('mcd-fin-living-local').innerText = formatForeign(livingLocal, curr) + ' / yr';
+  document.getElementById('mcd-fin-living-local').innerText = formatForeign(livingLocal, curr) + (dur <= 6 ? ` / ${dur} mo` : ' / yr');
   const isUkResearchExempt = (r.university_name || '').toLowerCase().includes('birmingham') && /by research|mphil|phd|mres/i.test(r.course_name || '');
   document.getElementById('mcd-fin-deposit').innerText = depositLocal > 0 ? formatINR(depositINR) : (isUkResearchExempt ? '₹0 (Exempt)' : 'As per Offer');
   document.getElementById('mcd-fin-deposit-local').innerText = depositLocal > 0 ? (formatForeign(depositLocal, curr) + ' deposit') : (isUkResearchExempt ? 'Exempt for MSc by Research / MPhil / PhD' : 'Check university portal');
@@ -3076,7 +3093,11 @@ function openCollegeDetailModal(recId, e) {
   // Accommodation & Housing Breakdown
   const housingModelEl = document.getElementById('mcd-housing-model');
   if (housingModelEl) {
-    housingModelEl.innerText = r.housing_model || 'University Halls & Student Housing';
+    if (isVisitingCert) {
+      housingModelEl.innerText = 'Off-campus / Partner Student Housing';
+    } else {
+      housingModelEl.innerText = r.housing_model || 'University Halls & Student Housing';
+    }
   }
   const accMonthlyEl = document.getElementById('mcd-acc-monthly');
   if (accMonthlyEl) {
@@ -3098,7 +3119,8 @@ function openCollegeDetailModal(recId, e) {
     r.country === 'United Kingdom' ? ((r.city || '').includes('London') ? 'UKVI London Mandate: £1,334/mo for 9 months (~£12,006)' : 'UKVI Outside London Mandate: £1,023/mo for 9 months (~£9,207)') :
       r.country === 'Germany' ? 'German Visa Sperrkonto Requirement: €11,904/year in blocked account' :
         r.country === 'Ireland' ? 'Irish Immigration Service Requirement: €10,000/year proof of funds' :
-          r.country === 'United States' ? 'US I-20 Mandated Living Funds: ~$17,000/academic year' :
+        r.country === 'United States'
+          ? (isVisitingCert ? 'US 1-Semester Visiting Living Funds: ~$10,000–$12,300 + Tuition' : 'US I-20 Mandated Living Funds: ~$17,000/academic year') :
             r.country === 'Australia' ? 'Australia Migration Living Cost: AUD 29,710/year requirement' :
               'Mandated National Living Cost Requirement: ~$15,000/year'
   );
@@ -3889,8 +3911,7 @@ function renderCards() {
                 <span>${cardMarksLabel} <strong class="${userUG >= (r.min_ug_percentage || 65) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${(r.min_ug_percentage || 65).toFixed(0)}%</strong></span>
                 <span class="text-stone-300">•</span>
                 <span>IELTS <strong class="${userIELTS >= (r.min_ielts_overall || 6.5) ? 'text-[#246b5c]' : 'text-[#FC7133]'}">${r.min_ielts_overall || 6.5}</strong></span>
-                <span class="text-stone-300">•</span>
-                <span>PTE <strong class="text-stone-800">${r.min_pte_overall || 59.5}</strong></span>
+                ${(r.min_pte_overall != null && Number(r.min_pte_overall) > 0) ? `<span class="text-stone-300">•</span><span>PTE <strong class="text-stone-800">${r.min_pte_overall}</strong></span>` : ''}
                 <span class="text-stone-300">•</span>
                 <span>TOEFL <strong class="text-stone-800">${(r.min_toefl_overall && r.min_toefl_overall <= 6) ? ('100 (Band ' + r.min_toefl_overall + ')') : (r.min_toefl_overall || 90)}</strong></span>
                 ${(r.accepts_det === true && r.min_duolingo_overall != null) ? `<span class="text-stone-300">•</span><span>DET <strong class="text-stone-800">${r.min_duolingo_overall}</strong></span>` : ''}
