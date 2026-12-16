@@ -3035,7 +3035,12 @@ function openCollegeDetailModal(recId, e) {
   document.getElementById('mcd-rationale-text').innerText = convNotice + (isTunerLive ? liveRat : (r.eligibility_explanation || liveRat));
 
   document.getElementById('mcd-fin-tuition').innerText = isUnverifiedModalFee ? 'Verify Official Site' : formatINR(feeINR);
-  document.getElementById('mcd-fin-tuition-local').innerText = isUnverifiedModalFee ? 'Fee not in CSV' : (feeLocal === 0 && rCountryLow === 'germany' ? '€0 (Public Tuition)' : formatForeign(feeLocal, curr));
+  const fullCourseNote = (!isUnverifiedModalFee && dur > 12 && (dur % 12 !== 0))
+    ? ` • Total ${dur}-Mo: ${formatForeign(Math.round(feeLocal * (dur / 12.0)), curr)} (${formatINR(Math.round(feeINR * (dur / 12.0)))})`
+    : '';
+  document.getElementById('mcd-fin-tuition-local').innerText = isUnverifiedModalFee
+    ? 'Fee not in CSV'
+    : ((feeLocal === 0 && rCountryLow === 'germany' ? '€0 (Public Tuition)' : formatForeign(feeLocal, curr) + '/yr') + fullCourseNote);
   document.getElementById('mcd-fin-living').innerText = formatINR(livingINR);
   document.getElementById('mcd-fin-living-local').innerText = formatForeign(livingLocal, curr) + ' / yr';
   const isUkResearchExempt = (r.university_name || '').toLowerCase().includes('birmingham') && /by research|mphil|phd|mres/i.test(r.course_name || '');
@@ -3083,10 +3088,13 @@ function openCollegeDetailModal(recId, e) {
     liveFxEl.innerText = `1 ${curr} = ₹${Number(rate).toFixed(2)} (Live Forex Rate)`;
   }
 
-  // Official Application Fee Grounded via Google
-  const appFeeDisplay = r.application_fee_display || 'Check Official Portal';
+  // Application Fee & Waiver
+  const appFeeDisplay = r.application_fee_display || 'Unverified — Check University Portal';
   const appFeeWaiver = r.application_fee_waiver || 'Verify on official university admissions portal';
-  const appFeeInr = r.application_fee_inr ? formatINR(r.application_fee_inr) : '₹0 (If Waived / Free)';
+  const isConfirmedZeroFee = /\b(?:free|waiv|no fee)\b|(?:[$£€]|aed|a\$|ca\$)\s*0\b/i.test(appFeeDisplay);
+  const appFeeInr = r.application_fee_inr
+    ? formatINR(r.application_fee_inr)
+    : (isConfirmedZeroFee ? '₹0 (Waived / Free)' : 'TBD');
   const appFeeSource = r.application_fee_source || 'Verify via Official University Portal';
   const appFeeGoogleUrl = r.application_fee_google_url || `https://www.google.com/search?q=${encodeURIComponent(r.university_name + ' international graduate application fee')}`;
 
@@ -3759,8 +3767,17 @@ function renderCards() {
       </tr>
     `);
 
+    const uniWords = (r.university_name || 'UN').replace(/[^A-Za-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 0 && !['of', 'and', 'the', 'for', 'in', 'at', 'on', 'university'].includes(w.toLowerCase()));
+    const uniMonogram = (uniWords.length >= 2 ? uniWords.slice(0, 3).map(w => w[0]).join('') : (r.university_name || 'UN').slice(0, 2)).toUpperCase();
+    const localTuitionSub = (!isUnverifiedFee && currentCurrency === 'INR' && (r.annual_tuition_fee_local || r.annual_tuition_fee))
+      ? `${formatForeign(r.annual_tuition_fee_local || r.annual_tuition_fee, localCurr)} / yr`
+      : '';
+    const localLivingSub = (currentCurrency === 'INR' && r.estimated_living_cost_local)
+      ? `${formatForeign(r.estimated_living_cost_local, localCurr)} / yr`
+      : '';
+
     const card = document.createElement('div');
-    card.className = `lo-college-card rounded-2xl p-5 space-y-4 cursor-pointer flex flex-col justify-between group relative bg-white border ${isShortlisted ? 'border-[#246b5c] ring-2 ring-[#7DC1B1]/50 bg-gradient-to-b from-[#f7fbf9] to-white' : 'border-[#E5DCD4] hover:border-[#FC7133]'} transition shadow-xs hover:shadow-md`;
+    card.className = `lo-college-card rounded-2xl p-5 space-y-4 cursor-pointer flex flex-col justify-between group relative bg-white border ${isShortlisted ? 'border-[#246b5c] border-l-4 border-l-[#246b5c] shadow-sm bg-gradient-to-b from-[#f7fbf9] to-white' : 'border-[#E5DCD4] hover:border-[#FC7133]/70 shadow-[0_1px_3px_rgba(28,25,23,0.05),0_6px_16px_-4px_rgba(28,25,23,0.04)] hover:shadow-md hover:-translate-y-0.5'} transition-all duration-200`;
     card.onclick = (e) => openCollegeDetailModal(r.id, e);
 
     card.innerHTML = `
@@ -3776,17 +3793,22 @@ function renderCards() {
               </span>
             </div>
 
-            <!-- University Name & Course Title -->
-            <div class="space-y-1">
-              <div class="flex items-start justify-between gap-3">
-                <h4 class="text-base font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${escapeHtml(r.university_name)}</h4>
-                <a href="${escapeHtml(officialHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
-                  class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#FAF6F2] hover:bg-[#FC7133] text-stone-700 hover:text-white border border-[#E5DCD4] whitespace-nowrap shrink-0 transition">
-                  Official ↗
-                </a>
+            <!-- University Monogram + Name & Course Title -->
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFF5EE] to-[#FAF6F2] border border-[#E5DCD4] flex items-center justify-center font-bold text-xs text-[#c2410c] shrink-0 tracking-wide">
+                ${escapeHtml(uniMonogram)}
               </div>
-              <p class="text-[13px] text-[#FC7133] font-semibold leading-snug">${escapeHtml(r.course_name)}</p>
-              <div class="text-xs text-stone-500">${escapeHtml(r.city || rCountry)} • ${durationFormatted}</div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="text-[15px] font-bold text-stone-900 group-hover:text-[#FC7133] transition leading-snug">${escapeHtml(r.university_name)}</h4>
+                  <a href="${escapeHtml(officialHref)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();"
+                    class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FAF6F2] hover:bg-[#FC7133] text-stone-600 hover:text-white border border-[#E5DCD4] whitespace-nowrap shrink-0 transition">
+                    Official ↗
+                  </a>
+                </div>
+                <p class="text-[13px] text-[#FC7133] font-semibold leading-snug">${escapeHtml(r.course_name)}</p>
+                <div class="text-xs text-stone-500">${escapeHtml(r.city || rCountry)} • ${durationFormatted}</div>
+              </div>
             </div>
 
             <!-- Warm Branded 2-Column Cost Block + Compact Fee/Deadline Row -->
@@ -3794,14 +3816,16 @@ function renderCards() {
               <div class="grid grid-cols-2 divide-x divide-[#E5DCD4]">
                 <div class="p-3">
                   <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Tuition</span>
-                  <strong class="text-sm sm:text-[15px] font-bold text-stone-900 block mt-0.5 tabular-nums">${feeObj.formatted}</strong>
+                  <strong class="text-base font-extrabold text-stone-950 block mt-0.5 tabular-nums">${feeObj.formatted}</strong>
+                  ${localTuitionSub ? `<span class="text-[11px] text-stone-500 tabular-nums block">${localTuitionSub}</span>` : ''}
                 </div>
                 <div class="p-3">
                   <span class="text-[11px] font-semibold text-stone-500 block">1-Yr Living</span>
-                  <strong class="text-sm sm:text-[15px] font-bold text-stone-900 block mt-0.5 tabular-nums">${livingObj.formatted}</strong>
+                  <strong class="text-base font-extrabold text-stone-950 block mt-0.5 tabular-nums">${livingObj.formatted}</strong>
+                  ${localLivingSub ? `<span class="text-[11px] text-stone-500 tabular-nums block">${localLivingSub}</span>` : ''}
                 </div>
               </div>
-              <div class="grid grid-cols-2 divide-x divide-[#E5DCD4] border-t border-[#E5DCD4] bg-white/75 text-[11px]">
+              <div class="grid grid-cols-2 divide-x divide-[#E5DCD4] border-t border-[#E5DCD4] bg-white/80 text-[11px]">
                 <div class="px-3 py-2 truncate">
                   <span class="text-stone-500 font-medium">App Fee:</span>
                   <strong class="text-stone-800 font-semibold tabular-nums ml-1">${escapeHtml(appFeeText)}</strong>
