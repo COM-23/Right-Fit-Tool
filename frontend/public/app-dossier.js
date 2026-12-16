@@ -83,6 +83,11 @@ function toggleSectionAccordion(section, forceOpen = null) {
       renderCards();
     }
   }
+  if (targetState && card && typeof card.scrollIntoView === 'function') {
+    setTimeout(() => {
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  }
   if (section === 'swot') {
     isSwotDropdownOpen = targetState;
     if (targetState && currentStudentId) {
