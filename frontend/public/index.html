@@ -65,7 +65,13 @@
     }
 
     html {
-      font-size: clamp(11.5px, 0.55vw + 4.5px, 13px);
+      font-size: clamp(12.5px, 0.65vw + 4.5px, 14px);
+    }
+
+    @media (min-width: 1024px) {
+      html {
+        zoom: 0.9;
+      }
     }
 
     html,
