@@ -76,16 +76,17 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
             detail="Username or email is required."
         )
     query = await db.execute(select(User).where(func.lower(User.email) == identifier))
-    user = query.scalars().first()
-    if not user and "@" not in identifier:
+    candidates = list(query.scalars().all())
+    if not candidates and "@" not in identifier:
         q2 = await db.execute(
             select(User).where(
                 (func.lower(User.email).like(f"{identifier}@%"))
                 | (func.lower(User.full_name) == identifier)
             )
         )
-        user = q2.scalars().first()
-    if not user or not verify_password(request.password, user.hashed_password):
+        candidates = list(q2.scalars().all())
+    user = next((u for u in candidates if verify_password(request.password, u.hashed_password)), None)
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username/email or password."

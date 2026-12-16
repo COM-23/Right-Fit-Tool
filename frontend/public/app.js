@@ -61,7 +61,10 @@ let activeRoadmapOwner = 'ALL';
 let searchQuery = '';
 let currentCurrency = 'INR';
 let loanPrincipal = 1000000;
-let authToken = localStorage.getItem('lo_token') || null;
+function safeStorageGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function safeStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (_) { } }
+function safeStorageRemove(k) { try { localStorage.removeItem(k); } catch (_) { } }
+let authToken = safeStorageGet('lo_token') || null;
 
 // Simulated State for What-If Tuner
 let simulated = {
@@ -274,7 +277,10 @@ function showToast(title, msg, type = 'success') {
 
 function showLoginGate(show) {
   const gate = document.getElementById('auth-login-gate');
-  if (gate) gate.classList.toggle('hidden', !show);
+  if (gate) {
+    gate.classList.toggle('hidden', !show);
+    gate.style.display = show ? 'flex' : 'none';
+  }
 }
 
 async function updateLoggedOutGitVersion() {
@@ -297,6 +303,7 @@ function applyLoggedInUserUI(user) {
   if (!user) return;
   const name = user.full_name || user.email || 'Counselor';
   const role = user.role || 'COUNSELLOR';
+  window._currentUserFullName = name;
   const initials = name.split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase() || 'CO';
   const nameEl = document.getElementById('sidebar-counsellor-name');
   const roleEl = document.getElementById('sidebar-counsellor-role');
@@ -309,7 +316,7 @@ function applyLoggedInUserUI(user) {
 }
 
 async function initAuth() {
-  const savedToken = localStorage.getItem('lo_token') || authToken || '';
+  const savedToken = safeStorageGet('lo_token') || authToken || '';
   if (!savedToken) {
     authToken = null;
     showLoginGate(true);
@@ -323,7 +330,7 @@ async function initAuth() {
     if (res.ok) {
       const user = await res.json();
       authToken = savedToken;
-      localStorage.setItem('lo_token', authToken);
+      safeStorageSet('lo_token', authToken);
       applyLoggedInUserUI(user);
       showLoginGate(false);
       return true;
@@ -332,14 +339,15 @@ async function initAuth() {
     console.warn('Auth session check:', e);
   }
   authToken = null;
-  localStorage.removeItem('lo_token');
+  safeStorageRemove('lo_token');
   showLoginGate(true);
   updateLoggedOutGitVersion();
   return false;
 }
 
 async function handleLoginSubmit(event) {
-  if (event) event.preventDefault();
+  if (event && typeof event.preventDefault === 'function') event.preventDefault();
+  if (window._loginInProgress) return;
   const userInp = document.getElementById('login-username');
   const pwdInp = document.getElementById('login-password');
   const errBox = document.getElementById('login-error-box');
@@ -356,6 +364,7 @@ async function handleLoginSubmit(event) {
     return;
   }
 
+  window._loginInProgress = true;
   if (btn) { btn.disabled = true; btn.innerText = 'Signing In...'; }
   try {
     const res = await fetch('/api/v1/auth/login', {
@@ -372,7 +381,7 @@ async function handleLoginSubmit(event) {
       throw new Error(data.detail || 'Invalid username/email or password.');
     }
     authToken = data.access_token;
-    localStorage.setItem('lo_token', authToken);
+    safeStorageSet('lo_token', authToken);
     applyLoggedInUserUI({ full_name: data.full_name, role: data.role, email: data.email || identifier });
     if (pwdInp) pwdInp.value = '';
     showLoginGate(false);
@@ -384,6 +393,7 @@ async function handleLoginSubmit(event) {
       errBox.classList.remove('hidden');
     }
   } finally {
+    window._loginInProgress = false;
     if (btn) { btn.disabled = false; btn.innerText = 'Sign In'; }
   }
 }
@@ -391,7 +401,7 @@ window.handleLoginSubmit = handleLoginSubmit;
 
 function logoutUser() {
   authToken = null;
-  localStorage.removeItem('lo_token');
+  safeStorageRemove('lo_token');
   const pwdInp = document.getElementById('login-password');
   if (pwdInp) pwdInp.value = '';
   const errBox = document.getElementById('login-error-box');
