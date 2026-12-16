@@ -59,12 +59,21 @@ function toggleSectionAccordion(section, forceOpen = null) {
     }
   }
 
+  // Update card active elevation
+  if (card) {
+    if (targetState) {
+      card.classList.add('ring-1', 'ring-[#FC7133]/25', 'border-[#FC7133]/50', 'shadow-md');
+    } else {
+      card.classList.remove('ring-1', 'ring-[#FC7133]/25', 'border-[#FC7133]/50', 'shadow-md');
+    }
+  }
+
   // Update numeric badge color
   if (badgeNum) {
     if (targetState) {
-      badgeNum.className = 'text-xs font-mono font-black text-[#FC7133] transition-colors';
+      badgeNum.className = 'w-10 h-10 rounded-xl bg-[#FC7133] border border-[#FC7133] text-sm font-extrabold text-white flex items-center justify-center shrink-0 tabular-nums shadow-xs transition-colors';
     } else {
-      badgeNum.className = 'text-xs font-mono font-black text-stone-400 group-hover:text-[#FC7133] transition-colors';
+      badgeNum.className = 'w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors';
     }
   }
 

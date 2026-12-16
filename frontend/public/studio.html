@@ -2528,9 +2528,10 @@
         <div id="stage-dossier" class="hidden space-y-6">
 
           <!-- ==================== 2A. STUDENT SUMMARY BAR ==================== -->
-          <section class="rounded-2xl bg-white border border-[#E5DCD4] p-5 sm:p-6 space-y-4 shadow-[0_1px_3px_rgba(28,25,23,0.05),0_6px_16px_-4px_rgba(28,25,23,0.04)]">
+          <section class="rounded-2xl bg-white border border-[#E5DCD4] overflow-hidden shadow-[0_2px_8px_rgba(28,25,23,0.05),0_12px_28px_-8px_rgba(28,25,23,0.06)]">
+            <div class="h-1 w-full bg-gradient-to-r from-[#FC7133] via-[#f59e0b] to-[#246b5c]"></div>
 
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-200 pb-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E5DCD4] px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-r from-[#FFF9F4] via-white to-[#FAF6F2]/60">
 
               <!-- Student Name & Status -->
               <div class="flex items-center space-x-4">
@@ -2544,22 +2545,22 @@
                   <span id="res-readiness-ring-pct" class="absolute text-xs font-extrabold text-stone-900 tabular-nums">--%</span>
                 </div>
                 <div>
-                  <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                    <h1 id="res-name" class="text-xl font-bold text-stone-900 tracking-tight">Dishik Kumar</h1>
+                  <div class="flex items-center space-x-2 flex-wrap gap-y-1.5">
+                    <h1 id="res-name" class="text-xl sm:text-2xl font-extrabold text-stone-950 tracking-tight">Dishik Kumar</h1>
                     <span id="res-status-badge"
-                      class="text-xs font-medium px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
+                      class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FFF9F2] text-[#9A6014] border border-[#F0D5BA]">
                       Ready
                     </span>
                     <span id="res-passport-badge"
-                      class="hidden text-xs font-medium px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
+                      class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50">
                       Passport: Valid
                     </span>
                     <span id="res-marital-badge"
-                      class="hidden text-xs font-medium px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
+                      class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
                       Married
                     </span>
                     <span id="res-advisor-badge"
-                      class="text-xs font-medium px-2.5 py-0.5 rounded-md bg-stone-50 text-stone-600 border border-stone-200">
+                      class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white text-stone-600 border border-[#E5DCD4]">
                       Advisor: Priya Sharma
                     </span>
                   </div>
@@ -2570,87 +2571,88 @@
               <div class="flex items-center space-x-2 shrink-0 flex-wrap gap-y-2">
 
                 <button onclick="startNewConsultation()"
-                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  class="bg-white hover:bg-[#FAF6F2] border border-[#E5DCD4] text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition cursor-pointer">
                   + New Student
                 </button>
 
                 <button onclick="editStudentProfile()"
-                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  class="bg-white hover:bg-[#FAF6F2] border border-[#E5DCD4] text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition cursor-pointer">
                   Edit Answers
                 </button>
 
                 <button onclick="toggleTunerDrawer(true)"
-                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  class="bg-white hover:bg-[#FAF6F2] border border-[#E5DCD4] text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition cursor-pointer">
                   Try Scores / Budget
                 </button>
 
                 <button onclick="downloadOfficialPDF()"
-                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-800 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  class="bg-[#eff8f6] hover:bg-[#246b5c] border border-[#7DC1B1]/60 text-[#246b5c] hover:text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-2xs transition cursor-pointer">
                   Save PDF
                 </button>
 
                 <button id="btn-certify-top" onclick="openSignOffModal()"
-                  class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+                  class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm hover:shadow transition cursor-pointer">
                   Approve Shortlist
                 </button>
               </div>
 
             </div>
 
-            <!-- 4 Clean Hairline Summary Metrics -->
-            <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
+            <!-- 4 Clean Summary Metrics -->
+            <div class="p-4 sm:px-6 sm:py-5 bg-white">
+              <div class="rounded-xl border border-[#E5DCD4] bg-[#FAF6F2]/60 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5DCD4] overflow-hidden">
 
-              <div class="p-3.5 sm:px-4">
-                <span id="metric-ug-label" class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Marks</span>
-                <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-ug" class="text-lg font-bold text-stone-900 tabular-nums">78.5%</strong>
-                  <span id="metric-backlogs" class="text-[11px] text-stone-500 font-medium">0 Backlogs</span>
+                <div class="p-4">
+                  <span id="metric-ug-label" class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Marks</span>
+                  <div class="flex items-baseline space-x-1.5 mt-1">
+                    <strong id="metric-ug" class="text-xl font-extrabold text-stone-950 tabular-nums">78.5%</strong>
+                    <span id="metric-backlogs" class="text-xs text-stone-500 font-medium">0 Backlogs</span>
+                  </div>
+                  <span id="metric-ug-detail"
+                    class="text-xs text-stone-600 font-medium mt-1 block">Meets direct entry cutoffs</span>
                 </div>
-                <span id="metric-ug-detail"
-                  class="text-xs text-stone-600 font-medium mt-0.5 block">Meets direct entry cutoffs</span>
-              </div>
 
-              <div class="p-3.5 sm:px-4">
-                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">English Test</span>
-                <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-ielts" class="text-lg font-bold text-stone-900 tabular-nums">7.0</strong>
+                <div class="p-4">
+                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">English Test</span>
+                  <div class="flex items-baseline space-x-1.5 mt-1">
+                    <strong id="metric-ielts" class="text-xl font-extrabold text-stone-950 tabular-nums">7.0</strong>
+                  </div>
+                  <span id="metric-ielts-detail" class="text-xs text-stone-600 font-medium mt-1 block">Verified score</span>
                 </div>
-                <span id="metric-ielts-detail" class="text-xs text-stone-600 font-medium mt-0.5 block">Verified score</span>
-              </div>
 
-              <div class="p-3.5 sm:px-4">
-                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Total Budget</span>
-                <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-budget" class="text-lg font-bold text-stone-900 tabular-nums">₹45.0 Lakhs</strong>
+                <div class="p-4">
+                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Total Budget</span>
+                  <div class="flex items-baseline space-x-1.5 mt-1">
+                    <strong id="metric-budget" class="text-xl font-extrabold text-stone-950 tabular-nums">₹45.0 Lakhs</strong>
+                  </div>
+                  <span id="metric-budget-cov" class="text-xs text-stone-600 font-medium mt-1 block">Year-1 estimate</span>
                 </div>
-                <span id="metric-budget-cov" class="text-xs text-stone-600 font-medium mt-0.5 block">Year-1 estimate</span>
-              </div>
 
-              <div class="p-3.5 sm:px-4">
-                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Colleges Found</span>
-                <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-confidence" class="text-lg font-bold text-stone-900 tabular-nums">Ready</strong>
+                <div class="p-4">
+                  <span class="text-[11px] uppercase tracking-wider text-stone-500 font-bold block">Colleges Found</span>
+                  <div class="flex items-baseline space-x-1.5 mt-1">
+                    <strong id="metric-confidence" class="text-xl font-extrabold text-[#246b5c] tabular-nums">Ready</strong>
+                  </div>
+                  <span id="metric-confidence-detail"
+                    class="text-xs text-stone-600 font-medium mt-1 block">Filtered by marks &amp; budget</span>
                 </div>
-                <span id="metric-confidence-detail"
-                  class="text-xs text-stone-600 font-medium mt-0.5 block">Filtered by marks &amp; budget</span>
-              </div>
 
+              </div>
             </div>
 
           </section>
 
-          <!-- ==================== 4 SIMPLE RESULT SECTIONS ==================== -->
-          <div id="faq-accordion-container"
-            class="lo-card rounded-3xl bg-white border border-[#E5DCD4] shadow-sm divide-y divide-[#E5DCD4] overflow-hidden my-4">
+          <!-- ==================== 4 ELEVATED RESULT SECTIONS ==================== -->
+          <div id="faq-accordion-container" class="space-y-3.5 my-4">
 
             <!-- ==================== SECTION 1: MATCHING COLLEGES ==================== -->
-            <div id="accordion-card-matches" class="transition-colors duration-200">
+            <div id="accordion-card-matches" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="dossier-tab-matches" onclick="toggleSectionAccordion('matches')"
-                class="w-full px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Show or hide matching colleges">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-matches"
-                    class="text-sm sm:text-base font-black text-stone-400 group-hover:text-[#FC7133] transition-colors shrink-0">01</span>
+                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">01</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -2864,13 +2866,13 @@
             </div>
 
             <!-- ==================== SECTION 2: STEP-BY-STEP CHECKLIST ==================== -->
-            <div id="accordion-card-roadmap" class="transition-colors duration-200">
+            <div id="accordion-card-roadmap" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="roadmap-tab-wrapper" onclick="toggleSectionAccordion('roadmap')"
-                class="w-full px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see the step-by-step checklist from application to visa">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-roadmap"
-                    class="text-sm sm:text-base font-black text-stone-400 group-hover:text-[#FC7133] transition-colors shrink-0">02</span>
+                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">02</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -2988,13 +2990,13 @@
             </div>
 
             <!-- ==================== SECTION 3: PROFILE SUMMARY ==================== -->
-            <div id="accordion-card-swot" class="transition-colors duration-200">
+            <div id="accordion-card-swot" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="swot-tab-wrapper" onclick="toggleSectionAccordion('swot')"
-                class="w-full px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see what is strong and what to improve">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-swot"
-                    class="text-sm sm:text-base font-black text-stone-400 group-hover:text-[#FC7133] transition-colors shrink-0">03</span>
+                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">03</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -3151,13 +3153,13 @@
             </div>
 
             <!-- ==================== SECTION 4: COSTS & LOANS ==================== -->
-            <div id="accordion-card-finances" class="transition-colors duration-200">
+            <div id="accordion-card-finances" class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="finances-tab-wrapper" onclick="toggleSectionAccordion('finances')"
-                class="w-full px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
+                class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see fees, living costs, and loan options">
                 <div class="flex items-center space-x-4 min-w-0">
                   <span id="badge-num-finances"
-                    class="text-sm sm:text-base font-black text-stone-400 group-hover:text-[#FC7133] transition-colors shrink-0">04</span>
+                    class="w-10 h-10 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-sm font-extrabold text-stone-700 flex items-center justify-center shrink-0 tabular-nums group-hover:bg-[#FFF2EB] group-hover:text-[#FC7133] group-hover:border-[#FC7133]/40 transition-colors">04</span>
                   <div class="min-w-0">
                     <div class="flex items-center space-x-2.5 flex-wrap">
                       <h3
@@ -5513,8 +5515,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v138"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v138"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v139"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v139"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
