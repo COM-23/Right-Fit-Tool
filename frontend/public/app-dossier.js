@@ -85,7 +85,7 @@ function toggleSectionAccordion(section, forceOpen = null) {
   }
   if (targetState && card && typeof card.scrollIntoView === 'function') {
     setTimeout(() => {
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   }
   if (section === 'swot') {

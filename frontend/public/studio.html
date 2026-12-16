@@ -75,13 +75,14 @@
       color: #1C1917;
       font-family: 'Plus Jakarta Sans', sans-serif;
       max-width: 100%;
-      overflow-x: clip;
+      overflow-y: auto;
     }
 
     #main-content-wrapper {
       flex: 1 1 0%;
       min-width: 0;
       width: 100%;
+      overflow-x: clip;
     }
 
     #app-sidebar {
@@ -762,7 +763,7 @@
     </header>
 
     <!-- Dynamic Main Views Container -->
-    <main class="p-4 sm:p-6 pb-24 flex-1 w-full max-w-[1600px] mx-auto space-y-5">
+    <main class="p-4 sm:p-6 pb-32 flex-1 w-full max-w-[1600px] mx-auto space-y-5">
 
       <!-- ==================== VIEW 1: DASHBOARD ==================== -->
       <section id="view-dashboard" class="space-y-5">
@@ -2666,7 +2667,7 @@
 
             <!-- ==================== SECTION 1: MATCHING COLLEGES ==================== -->
             <div id="accordion-card-matches"
-              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="dossier-tab-matches" onclick="toggleSectionAccordion('matches')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Show or hide matching colleges">
@@ -2890,7 +2891,7 @@
 
             <!-- ==================== SECTION 2: STEP-BY-STEP CHECKLIST ==================== -->
             <div id="accordion-card-roadmap"
-              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="roadmap-tab-wrapper" onclick="toggleSectionAccordion('roadmap')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see the step-by-step checklist from application to visa">
@@ -3015,7 +3016,7 @@
 
             <!-- ==================== SECTION 3: PROFILE SUMMARY ==================== -->
             <div id="accordion-card-swot"
-              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="swot-tab-wrapper" onclick="toggleSectionAccordion('swot')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see what is strong and what to improve">
@@ -3190,7 +3191,7 @@
 
             <!-- ==================== SECTION 4: COSTS & LOANS ==================== -->
             <div id="accordion-card-finances"
-              class="rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
+              class="scroll-mt-20 rounded-2xl bg-white border border-[#E5DCD4] shadow-[0_1px_3px_rgba(28,25,23,0.04),0_4px_12px_-2px_rgba(28,25,23,0.04)] hover:shadow-md hover:border-[#FC7133]/40 overflow-hidden transition-all duration-200">
               <button type="button" id="finances-tab-wrapper" onclick="toggleSectionAccordion('finances')"
                 class="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF6F2]/60 transition cursor-pointer group"
                 title="Click to see fees, living costs, and loan options">
@@ -5588,8 +5589,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v142"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v142"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v143"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v143"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
