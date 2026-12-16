@@ -1003,12 +1003,13 @@ function renderDashboardRecentTable() {
     const statusCls = isSigned
       ? 'bg-[#EEF4FB] text-[#3B5C82] border-[#3B5C82]/30'
       : 'bg-[#eff8f6] text-[#246b5c] border-[#7DC1B1]/40';
+    const nameFmt = String(s.full_name || '').replace(/\b([a-z])/g, (_, c) => c.toUpperCase());
     return '<tr class="hover:bg-[#FAF6F2]/70 transition">' +
       '<td class="py-3"><div class="flex items-center gap-2.5">' +
-      '<span class="w-7 h-7 rounded-full bg-[#FFF2EB] text-[#FC7133] font-black text-[10px] flex items-center justify-center shrink-0">' + escapeHtml(initials) + '</span>' +
-      '<span class="font-extrabold text-stone-900">' + escapeHtml(s.full_name) + '</span>' +
+      '<span class="w-7 h-7 rounded-full bg-stone-100 text-stone-700 font-bold text-[10px] flex items-center justify-center shrink-0">' + escapeHtml(initials) + '</span>' +
+      '<span class="font-semibold text-stone-900">' + escapeHtml(nameFmt) + '</span>' +
       '</div></td>' +
-      '<td class="py-3 font-mono font-bold text-stone-800">' + ug + '</td>' +
+      '<td class="py-3 tabular-nums font-semibold text-stone-800">' + ug + '</td>' +
       '<td class="py-3 font-medium text-stone-700 max-w-[200px] truncate">' + escapeHtml(s.preferred_course || 'MSc Applied Computer Science') + '</td>' +
       '<td class="py-3 font-bold text-stone-800">' + escapeHtml(country) + '</td>' +
       '<td class="py-3"><span class="text-[9px] font-bold px-2 py-0.5 rounded-full border ' + statusCls + '">' + escapeHtml(statusText) + '</span></td>' +
@@ -1105,7 +1106,7 @@ async function loadStudentsData() {
       try {
         const errBody = await res.json();
         if (errBody && errBody.detail) detail = ` (${errBody.detail})`;
-      } catch (_) {}
+      } catch (_) { }
       throw new Error('HTTP ' + res.status + detail);
     }
     cachedStudents = await res.json();
@@ -1181,14 +1182,15 @@ function renderFilteredStudents() {
     const ug = s.ug_percentage ? s.ug_percentage + '%' : '78.5%';
     const intake = s.target_intake || 'Fall 2027';
 
+    const nameFmt = String(s.full_name || '').replace(/\b([a-z])/g, (_, c) => c.toUpperCase());
     const cutoff = fiduciaryCutoffs.tier1_cutoff_percentage || 65.0;
     const isDirect = parseFloat(ug) >= cutoff;
-    return '<tr class="hover:bg-[#FAF6F2]/50 transition">' +
-      '<td class="py-3.5"><strong class="text-stone-900 font-extrabold block">' + escapeHtml(s.full_name) + '</strong><span class="text-xs text-stone-500 block">' + escapeHtml(s.email || '') + '</span></td>' +
-      '<td class="py-3.5"><span class="font-mono font-bold text-stone-800 text-xs">' + ug + '</span><span class="block text-[9px] text-stone-500 font-semibold">' + (isDirect ? 'Direct Entry (≥' + cutoff + '%)' : 'Bridge Course') + '</span></td>' +
-      '<td class="py-3.5"><span class="font-bold text-stone-800 block text-xs truncate max-w-[220px]">' + escapeHtml(s.preferred_course || 'MSc Data Science & AI') + '</span></td>' +
-      '<td class="py-3.5"><span class="font-bold text-stone-800 text-xs">' + escapeHtml(country) + '</span></td>' +
-      '<td class="py-3.5 font-mono text-[11px] text-stone-600 font-semibold">' + escapeHtml(intake) + '</td>' +
+    return '<tr class="hover:bg-stone-50 transition">' +
+      '<td class="py-3.5"><strong class="text-stone-900 font-semibold block">' + escapeHtml(nameFmt) + '</strong><span class="text-xs text-stone-500 block">' + escapeHtml(s.email || '') + '</span></td>' +
+      '<td class="py-3.5"><span class="tabular-nums font-semibold text-stone-800 text-xs">' + ug + '</span><span class="block text-[10px] text-stone-500">' + (isDirect ? 'Direct Entry (≥' + cutoff + '%)' : 'Pathway') + '</span></td>' +
+      '<td class="py-3.5"><span class="font-medium text-stone-800 block text-xs truncate max-w-[220px]">' + escapeHtml(s.preferred_course || 'MSc Data Science & AI') + '</span></td>' +
+      '<td class="py-3.5"><span class="font-medium text-stone-700 text-xs">' + escapeHtml(country) + '</span></td>' +
+      '<td class="py-3.5 tabular-nums text-xs text-stone-600">' + escapeHtml(intake) + '</td>' +
       '<td class="py-3.5"><span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'READY') + '</span></td>' +
       '<td class="py-3.5 text-right space-x-1.5 whitespace-nowrap">' +
       '<button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold transition shadow-xs cursor-pointer">View Results</button>' +
@@ -1200,7 +1202,7 @@ function renderFilteredStudents() {
 }
 
 async function openStudentFromDirectory(studentId) {
-  showToast('Opening Student Studio', 'Retrieving candidate assessment vectors...');
+  showToast('Opening Student Profile', 'Loading saved details and university matches...');
   switchNavView('consultation');
   goToStage('INTAKE');
   resetDossierToPending();
@@ -1832,7 +1834,7 @@ async function saveRbacMatrix() {
     renderRbacMatrix();
     const sub = document.getElementById('rbac-matrix-subtitle');
     if (sub) sub.innerText = `Updated at ${new Date().toLocaleTimeString()} • ${rbacMatrixData.length} capabilities persisted`;
-    showToast('RBAC Matrix Saved', 'Role privilege hierarchy updated dynamically.');
+    showToast('Permissions Saved', 'Role permissions updated successfully.');
   } catch (err) {
     showToast('Save Error', err.message, 'error');
   } finally {

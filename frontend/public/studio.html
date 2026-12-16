@@ -2528,38 +2528,38 @@
         <div id="stage-dossier" class="hidden space-y-6">
 
           <!-- ==================== 2A. STUDENT SUMMARY BAR ==================== -->
-          <section class="lo-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <section class="rounded-2xl bg-white border border-stone-200 p-5 sm:p-6 space-y-4 shadow-2xs">
 
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#E5DCD4] pb-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-200 pb-4">
 
               <!-- Student Name & Status -->
               <div class="flex items-center space-x-4">
-                <div id="res-readiness-ring-wrap" class="relative w-14 h-14 shrink-0 flex items-center justify-center" title="Profile Readiness Score">
+                <div id="res-readiness-ring-wrap" class="relative w-14 h-14 shrink-0 flex items-center justify-center" title="Profile Readiness">
                   <svg class="w-14 h-14 -rotate-90" viewBox="0 0 64 64">
-                    <circle cx="32" cy="32" r="26" fill="none" stroke="#E5DCD4" stroke-width="6"></circle>
-                    <circle id="res-readiness-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#246b5c" stroke-width="6"
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="#E7E5E4" stroke-width="5"></circle>
+                    <circle id="res-readiness-ring-circle" cx="32" cy="32" r="26" fill="none" stroke="#246b5c" stroke-width="5"
                       stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="24.50"
                       class="transition-all duration-500"></circle>
                   </svg>
-                  <span id="res-readiness-ring-pct" class="absolute text-xs font-black text-stone-900">--%</span>
+                  <span id="res-readiness-ring-pct" class="absolute text-xs font-extrabold text-stone-900 tabular-nums">--%</span>
                 </div>
                 <div>
-                  <div class="flex items-center space-x-2.5 flex-wrap">
-                    <h1 id="res-name" class="text-xl font-black text-stone-900 tracking-tight">Dishik Kumar</h1>
+                  <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                    <h1 id="res-name" class="text-xl font-bold text-stone-900 tracking-tight">Dishik Kumar</h1>
                     <span id="res-status-badge"
-                      class="text-xs font-bold px-3 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">
+                      class="text-xs font-medium px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
                       Ready
                     </span>
                     <span id="res-passport-badge"
-                      class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">
+                      class="hidden text-xs font-medium px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-700 border border-stone-200">
                       Passport: Valid
                     </span>
                     <span id="res-marital-badge"
-                      class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60">
+                      class="hidden text-xs font-medium px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
                       Married
                     </span>
                     <span id="res-advisor-badge"
-                      class="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-[#FAF6F2] text-stone-700 border border-[#E5DCD4]">
+                      class="text-xs font-medium px-2.5 py-0.5 rounded-md bg-stone-50 text-stone-600 border border-stone-200">
                       Advisor: Priya Sharma
                     </span>
                   </div>
@@ -2567,75 +2567,72 @@
               </div>
 
               <!-- Quick Actions -->
-              <div class="flex items-center space-x-2.5 shrink-0 flex-wrap gap-2">
+              <div class="flex items-center space-x-2 shrink-0 flex-wrap gap-y-2">
 
                 <button onclick="startNewConsultation()"
-                  class="lo-card hover:border-[#FC7133] hover:bg-[#FFF2EB] text-[#FC7133] text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-sm">
-                  <span>+ New Student</span>
+                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  + New Student
                 </button>
 
                 <button onclick="editStudentProfile()"
-                  class="lo-card hover:border-[#FC7133] text-stone-800 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-sm">
-                  <span>Edit Answers</span>
+                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  Edit Answers
                 </button>
 
                 <button onclick="toggleTunerDrawer(true)"
-                  class="lo-card hover:border-[#FC7133] text-stone-800 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-sm">
-                  <span>Try Other Marks / Budget</span>
+                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  Try Scores / Budget
                 </button>
 
                 <button onclick="downloadOfficialPDF()"
-                  class="lo-card hover:border-[#FC7133] text-stone-900 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-sm">
-                  <span>Save PDF</span>
+                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-800 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                  Save PDF
                 </button>
 
                 <button id="btn-certify-top" onclick="openSignOffModal()"
-                  class="bg-[#7DC1B1] hover:bg-[#6cb4a3] text-stone-950 text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-md shadow-[#7DC1B1]/20 flex items-center space-x-1.5 cursor-pointer">
-                  <span>Approve List</span>
+                  class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-semibold px-4 py-2 rounded-lg transition cursor-pointer">
+                  Approve Shortlist
                 </button>
               </div>
 
             </div>
 
-            <!-- 4 Simple Summary Cards -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <!-- 4 Clean Hairline Summary Metrics -->
+            <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
 
-              <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
-                <span id="metric-ug-label" class="text-[11px] text-stone-500 font-bold block">Marks</span>
+              <div class="p-3.5 sm:px-4">
+                <span id="metric-ug-label" class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Marks</span>
                 <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-ug" class="text-lg font-extrabold text-stone-900 font-mono">78.5%</strong>
+                  <strong id="metric-ug" class="text-lg font-bold text-stone-900 tabular-nums">78.5%</strong>
                   <span id="metric-backlogs" class="text-[11px] text-stone-500 font-medium">0 Backlogs</span>
                 </div>
                 <span id="metric-ug-detail"
-                  class="text-[11px] text-[#246b5c] font-semibold mt-0.5 block">Eligible</span>
+                  class="text-xs text-stone-600 font-medium mt-0.5 block">Meets direct entry cutoffs</span>
               </div>
 
-              <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
-                <span class="text-[11px] text-stone-500 font-bold block">English Test</span>
+              <div class="p-3.5 sm:px-4">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">English Test</span>
                 <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-ielts" class="text-lg font-extrabold text-[#FC7133] font-mono">7.0</strong>
+                  <strong id="metric-ielts" class="text-lg font-bold text-stone-900 tabular-nums">7.0</strong>
                 </div>
-                <span id="metric-ielts-detail" class="text-[11px] text-[#246b5c] font-semibold mt-0.5 block">Test
-                  Score</span>
+                <span id="metric-ielts-detail" class="text-xs text-stone-600 font-medium mt-0.5 block">Verified score</span>
               </div>
 
-              <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
-                <span class="text-[11px] text-stone-500 font-bold block">Total Budget</span>
+              <div class="p-3.5 sm:px-4">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Total Budget</span>
                 <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-budget" class="text-lg font-extrabold text-stone-900 font-mono">₹45.0
-                    Lakhs</strong>
+                  <strong id="metric-budget" class="text-lg font-bold text-stone-900 tabular-nums">₹45.0 Lakhs</strong>
                 </div>
-                <span id="metric-budget-cov" class="text-[11px] text-[#246b5c] font-semibold mt-0.5 block">1-Year Cost
-                  Check</span>
+                <span id="metric-budget-cov" class="text-xs text-stone-600 font-medium mt-0.5 block">Year-1 estimate</span>
               </div>
 
-              <div class="bg-[#FAF6F2] rounded-2xl p-3.5 border border-[#E5DCD4]">
-                <span class="text-[11px] text-stone-500 font-bold block">Colleges Found</span>
+              <div class="p-3.5 sm:px-4">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Colleges Found</span>
                 <div class="flex items-baseline space-x-1.5 mt-1">
-                  <strong id="metric-confidence" class="text-lg font-extrabold text-[#FC7133] font-mono">Ready</strong>
+                  <strong id="metric-confidence" class="text-lg font-bold text-stone-900 tabular-nums">Ready</strong>
                 </div>
                 <span id="metric-confidence-detail"
-                  class="text-[11px] text-[#246b5c] font-semibold mt-0.5 block">Matched by marks &amp; budget</span>
+                  class="text-xs text-stone-600 font-medium mt-0.5 block">Filtered by marks &amp; budget</span>
               </div>
 
             </div>
@@ -3210,24 +3207,24 @@
                   </div>
                 </div>
 
-                <!-- 3 Simple Cost Advice Notes -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-sm">
-                  <div class="p-4 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/50 space-y-1.5">
-                    <span class="text-xs font-bold text-[#246b5c] block">Budget Fit</span>
-                    <p id="ai-fin-verdict" class="text-sm text-stone-700 leading-relaxed">
-                      Checking if your budget covers 1 year of college and living costs.
+                <!-- 3 Clean Cost Advice Columns -->
+                <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-stone-200 text-sm overflow-hidden">
+                  <div class="p-4 space-y-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Budget Fit</span>
+                    <p id="ai-fin-verdict" class="text-[13px] text-stone-700 leading-relaxed">
+                      Checking if your budget covers 1 year of tuition and living costs.
                     </p>
                   </div>
-                  <div class="p-4 rounded-2xl bg-[#f3f7fb] border border-[#BBCDE2]/70 space-y-1.5">
-                    <span class="text-xs font-bold text-[#3b5c82] block">Education Loan Help</span>
-                    <p id="ai-fin-loan-advice" class="text-sm text-stone-700 leading-relaxed">
-                      Bank loans via Loan Vidya can help cover any remaining fees.
+                  <div class="p-4 space-y-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Education Loan Options</span>
+                    <p id="ai-fin-loan-advice" class="text-[13px] text-stone-700 leading-relaxed">
+                      Bank loans via Loan Vidya can cover any remaining tuition or living gap.
                     </p>
                   </div>
-                  <div class="p-4 rounded-2xl bg-[#fef9e8] border border-[#F9D440]/70 space-y-1.5">
-                    <span class="text-xs font-bold text-[#7a5e00] block">Extra Money Tip</span>
-                    <p id="ai-fin-currency-risk" class="text-sm text-stone-700 leading-relaxed">
-                      Keep 5% extra money aside in case currency rates go up slightly.
+                  <div class="p-4 space-y-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Currency Buffer</span>
+                    <p id="ai-fin-currency-risk" class="text-[13px] text-stone-700 leading-relaxed">
+                      Keep a ~5% buffer aside in case exchange rates move before fee payment.
                     </p>
                   </div>
                 </div>
@@ -4229,74 +4226,63 @@
 
         </div>
 
-        <!-- ==================== TAB: AI NEURAL ENGINE (PHI-4 LINUX SERVER) ==================== -->
+        <!-- ==================== TAB: ADVISORY ENGINE ==================== -->
         <div id="panel-settings-ai" class="space-y-6 hidden">
 
-          <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-6">
-            <div class="border-b border-[#E5DCD4] pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="rounded-2xl p-6 sm:p-8 bg-white border border-stone-200 space-y-6">
+            <div class="border-b border-stone-200 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div class="flex items-center space-x-2">
-                  <span class="text-[10px] font-mono uppercase tracking-widest text-[#246b5c] font-black">LOCAL NEURAL
-                    REASONING</span>
-                  <span class="text-xs text-stone-400">•</span>
-                  <span class="text-[10px] font-mono text-stone-500 font-bold">DEDICATED LINUX HOST (loai)</span>
-                </div>
-                <h3 class="text-base sm:text-lg font-black text-stone-900 tracking-tight mt-1">
-                  Microsoft Phi-4 (14B) Neural Advisory Engine
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Advisory Engine Connection</span>
+                <h3 class="text-base sm:text-lg font-bold text-stone-900 tracking-tight mt-0.5">
+                  Local Advisory Engine
                 </h3>
                 <p class="text-xs text-stone-500 mt-0.5">
-                  Connected via high-speed LAN to dedicated Linux host for candidate SWOT matrix synthesis, university
-                  fit justification, and live copilot chat.
+                  Optional local drafting server used for profile notes and counselor copilot replies alongside deterministic matching rules.
                 </p>
               </div>
               <div class="flex items-center space-x-2.5 shrink-0">
                 <span id="ai-settings-status-badge"
-                  class="text-xs font-mono px-3.5 py-1.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50 font-bold flex items-center space-x-1.5">
-                  <span id="ai-settings-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span id="ai-settings-status-label">Online (Checking...)</span>
+                  class="text-xs px-3 py-1 rounded-lg bg-stone-100 text-stone-700 border border-stone-200 font-semibold flex items-center space-x-1.5">
+                  <span id="ai-settings-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span id="ai-settings-status-label">Checking...</span>
                 </span>
                 <button type="button" onclick="testAiEngineConnection(true)"
-                  class="lo-card hover:border-[#246b5c] hover:bg-[#eff8f6] text-[#246b5c] text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5 cursor-pointer shadow-2xs">
+                  class="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition flex items-center space-x-1.5 cursor-pointer">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
                     </path>
                   </svg>
-                  <span>Ping & Test</span>
+                  <span>Test Connection</span>
                 </button>
               </div>
             </div>
 
-            <!-- 4 Telemetry Metrics -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-bold block">Host &
-                  Port</span>
+            <!-- 4 Clean Telemetry Metrics -->
+            <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
+              <div class="p-4">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Host &amp; Port</span>
                 <strong id="ai-telemetry-host"
-                  class="text-xs sm:text-sm font-mono font-black text-stone-900 block mt-1">192.168.0.66:11434</strong>
-                <span class="text-[10px] text-stone-500 font-medium block mt-0.5">Ollama AI Daemon</span>
+                  class="text-xs sm:text-sm font-bold text-stone-900 tabular-nums block mt-1">127.0.0.1:11434</strong>
+                <span class="text-[11px] text-stone-500 block mt-0.5">Local server</span>
               </div>
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-bold block">Active
-                  Model</span>
+              <div class="p-4">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Active Model</span>
                 <strong id="ai-telemetry-model"
-                  class="text-xs sm:text-sm font-mono font-black text-[#246b5c] block mt-1">phi4:latest</strong>
-                <span class="text-[10px] text-stone-500 font-medium block mt-0.5">Microsoft Phi-4 (14B)</span>
+                  class="text-xs sm:text-sm font-bold text-stone-900 tabular-nums block mt-1">qwen2.5:3b</strong>
+                <span class="text-[11px] text-stone-500 block mt-0.5">Configured runtime</span>
               </div>
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-bold block">Hardware
-                  Execution</span>
+              <div class="p-4">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Hardware</span>
                 <strong id="ai-telemetry-hardware"
-                  class="text-xs sm:text-sm font-mono font-black text-[#FC7133] block mt-1">Dedicated Linux
-                  (CUDA/CPU)</strong>
-                <span class="text-[10px] text-stone-500 font-medium block mt-0.5">High Performance Inference</span>
+                  class="text-xs sm:text-sm font-bold text-stone-900 block mt-1">Local Mac</strong>
+                <span class="text-[11px] text-stone-500 block mt-0.5">On-device execution</span>
               </div>
-              <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-stone-500 font-bold block">Network
-                  Latency</span>
+              <div class="p-4">
+                <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold block">Response Time</span>
                 <strong id="ai-telemetry-latency"
-                  class="text-xs sm:text-sm font-mono font-black text-[#246b5c] block mt-1">~35ms</strong>
-                <span class="text-[10px] text-stone-500 font-medium block mt-0.5">Direct LAN Host / Tunnel</span>
+                  class="text-xs sm:text-sm font-bold text-stone-900 tabular-nums block mt-1">~35ms</strong>
+                <span class="text-[11px] text-stone-500 block mt-0.5">Last ping</span>
               </div>
             </div>
 
@@ -4425,27 +4411,24 @@
               </div>
             </form>
 
-            <!-- Interactive Live Inference Test Console -->
-            <div class="pt-6 border-t border-[#E5DCD4] space-y-3">
+            <!-- Interactive Prompt Test Console -->
+            <div class="pt-6 border-t border-stone-200 space-y-3">
               <div class="flex items-center justify-between">
                 <div>
-                  <h4 class="text-xs font-extrabold text-stone-900 uppercase tracking-wider">Live Neural Inference
-                    Playground</h4>
-                  <p class="text-[11px] text-stone-500">Verify end-to-end inference from this browser through FastAPI to
-                    Phi-4 on the configured Linux host.</p>
+                  <h4 class="text-xs font-bold text-stone-900 uppercase tracking-wider">Prompt Test Console</h4>
+                  <p class="text-xs text-stone-500 mt-0.5">Verify end-to-end response from the configured local advisory host.</p>
                 </div>
                 <span
-                  class="text-[10px] font-mono text-stone-500 bg-[#FAF6F2] border border-[#E5DCD4] px-2.5 py-1 rounded-lg">HTTP
-                  200 Stream</span>
+                  class="text-[11px] text-stone-500 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-medium">Live Stream</span>
               </div>
 
               <div class="flex flex-col sm:flex-row gap-3">
                 <input type="text" id="ai-console-prompt"
                   value="Provide a 1-sentence admission assessment for a student with 78% in B.Tech applying to Queen Mary University of London."
-                  class="lo-input flex-1 p-2.5 rounded-xl text-xs font-medium text-stone-900"
-                  placeholder="Type a prompt for Phi-4...">
+                  class="lo-input flex-1 p-2.5 rounded-lg text-xs font-medium text-stone-900"
+                  placeholder="Enter a sample prompt to test...">
                 <button type="button" id="btn-run-console-test" onclick="runAiConsoleTest()"
-                  class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition shadow-sm cursor-pointer shrink-0 flex items-center space-x-1.5">
+                  class="bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition cursor-pointer shrink-0 flex items-center space-x-1.5">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z">
@@ -4453,7 +4436,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                   </svg>
-                  <span id="btn-run-console-label">Run Phi-4 Inference</span>
+                  <span id="btn-run-console-label">Run Test Prompt</span>
                 </button>
               </div>
 
@@ -4831,37 +4814,37 @@
   </dialog>
   <!-- ==================== 3. PERSISTENT COUNSELOR SHORTLIST DOCK ==================== -->
   <div id="persistent-dock"
-    class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-[#E5DCD4] py-3.5 shadow-2xl hidden">
+    class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-stone-200 py-3.5 shadow-2xl hidden">
     <div class="max-w-[1560px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 
-      <div class="flex items-center space-x-4">
+      <div class="flex items-center space-x-3.5">
         <div
-          class="w-10 h-10 rounded-2xl bg-[#FC7133]/10 text-[#FC7133] border border-[#FC7133]/30 flex items-center justify-center font-black text-sm shrink-0">
+          class="w-9 h-9 rounded-lg bg-stone-100 text-stone-900 border border-stone-200 flex items-center justify-center font-bold text-sm tabular-nums shrink-0">
           <span id="dock-count">3</span>
         </div>
         <div>
           <div class="flex items-center space-x-2">
-            <h4 class="text-xs font-bold text-stone-900">Candidate Shortlist</h4>
-            <span id="dock-student-name" class="text-xs text-[#FC7133] font-semibold">(Dishik Kumar)</span>
+            <h4 class="text-xs font-bold text-stone-900">Shortlisted Colleges</h4>
+            <span id="dock-student-name" class="text-xs text-stone-500 font-medium">(Dishik Kumar)</span>
           </div>
-          <p id="dock-shortlist-names" class="text-[11px] text-stone-500 truncate max-w-md">
+          <p id="dock-shortlist-names" class="text-xs text-stone-500 truncate max-w-md">
             Imperial College London, Univ. of Manchester, Trinity College Dublin
           </p>
         </div>
       </div>
 
-      <div class="flex items-center space-x-3 shrink-0">
+      <div class="flex items-center space-x-2.5 shrink-0">
         <button onclick="editStudentProfile()"
-          class="text-xs px-3.5 py-2 rounded-xl bg-[#FAF6F2] hover:bg-[#F3EAE3] text-stone-700 font-semibold border border-[#E5DCD4] transition cursor-pointer">
-          ✎ Edit Profile
+          class="text-xs px-3.5 py-2 rounded-lg bg-white hover:bg-stone-50 text-stone-700 font-semibold border border-stone-200 transition cursor-pointer">
+          Edit Profile
         </button>
         <button id="dock-btn-signoff" onclick="openSignOffModal()"
-          class="text-xs px-4 py-2 rounded-xl bg-[#7DC1B1] hover:bg-[#6cb4a3] text-stone-950 font-bold transition shadow-sm cursor-pointer">
-          ✓ Certify Plan
+          class="text-xs px-3.5 py-2 rounded-lg bg-white hover:bg-stone-50 text-stone-900 font-semibold border border-stone-200 transition cursor-pointer">
+          Approve Shortlist
         </button>
         <button onclick="downloadOfficialPDF()"
-          class="text-xs px-4 py-2 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold transition shadow-md shadow-[#FC7133]/20 flex items-center space-x-1.5 cursor-pointer">
-          <span>Download PDF</span>
+          class="text-xs px-4 py-2 rounded-lg bg-[#FC7133] hover:bg-[#e85f22] text-white font-semibold transition cursor-pointer">
+          Download PDF
         </button>
       </div>
 
@@ -4873,34 +4856,31 @@
     class="fixed inset-0 bg-stone-900/30 backdrop-blur-xs z-50 hidden transition-opacity"></div>
 
   <div id="tuner-drawer"
-    class="fixed inset-y-0 right-0 w-full sm:w-[490px] bg-white border-l border-[#E5DCD4] shadow-2xl z-50 transform translate-x-full transition-transform duration-300 p-6 flex flex-col justify-between overflow-y-auto">
+    class="fixed inset-y-0 right-0 w-full sm:w-[490px] bg-white border-l border-stone-200 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 p-6 flex flex-col justify-between overflow-y-auto">
     <div class="space-y-5">
 
       <!-- Drawer Header -->
-      <div class="flex justify-between items-center border-b border-[#E5DCD4] pb-4">
+      <div class="flex justify-between items-center border-b border-stone-200 pb-4">
         <div>
-          <span class="text-[10px] font-mono uppercase tracking-wider text-[#FC7133] font-bold">Interactive Consultation
-            Engine</span>
-          <h3 class="text-base font-extrabold text-stone-900">Live What-If Profile Tuner</h3>
+          <span class="text-[11px] uppercase tracking-wider text-stone-500 font-semibold">Scenario Planner</span>
+          <h3 class="text-base font-bold text-stone-900">Try Different Scores or Budget</h3>
         </div>
         <button onclick="toggleTunerDrawer(false)"
           class="text-stone-400 hover:text-stone-900 text-2xl font-bold cursor-pointer p-1">&times;</button>
       </div>
 
-      <p class="text-xs text-stone-600">
-        Adjust scores live to preview tier shifts instantly, click <strong>Simulate Catalog</strong> to discover newly
-        unlocked universities without saving, or <strong>Save &amp; Re-Analyze</strong> to update the student record and
-        regenerate AI insights.
+      <p class="text-xs text-stone-600 leading-relaxed">
+        Adjust marks, test scores, or budget to see how university matches change, click <strong>Preview New Matches</strong> to explore before saving, or <strong>Save &amp; Update Profile</strong> to apply changes.
       </p>
 
       <!-- Core Sliders -->
       <div class="space-y-4">
 
         <!-- Slider 1: Academic % -->
-        <div class="bg-[#FAF6F2] rounded-2xl p-4 border border-[#E5DCD4] space-y-2">
+        <div class="bg-stone-50 rounded-xl p-4 border border-stone-200 space-y-2">
           <div class="flex justify-between items-center text-xs">
-            <span id="tuner-label-ug" class="font-semibold text-stone-700">Simulated Academic Marks:</span>
-            <strong id="tuner-val-ug" class="font-mono text-[#FC7133] font-extrabold text-sm">78.5%</strong>
+            <span id="tuner-label-ug" class="font-semibold text-stone-700">Academic Marks:</span>
+            <strong id="tuner-val-ug" class="text-stone-900 font-bold text-sm tabular-nums">78.5%</strong>
           </div>
           <input type="range" id="tuner-slider-ug" min="45" max="98" step="0.5" value="78.5" oninput="onTunerChange()"
             class="w-full h-2 bg-stone-300 rounded-lg cursor-pointer">
@@ -5299,70 +5279,62 @@
       <!-- Scrollable Body -->
       <div class="p-6 space-y-6 overflow-y-auto text-xs">
 
-        <!-- Section 1: Comparative Entry Criteria Matrix -->
+        <!-- Section 1: Entry Requirements vs Student Profile -->
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <h4
-              class="text-xs font-mono uppercase tracking-wider text-stone-700 font-extrabold flex items-center space-x-1.5">
-              <span>Admissions Criteria Benchmark vs Candidate</span>
+              class="text-xs uppercase tracking-wider text-stone-600 font-bold flex items-center space-x-1.5">
+              <span>Entry Requirements vs Student Profile</span>
             </h4>
             <span id="mcd-confidence-score"
-              class="text-[11px] font-mono font-bold text-[#246b5c] bg-[#eff8f6] px-2 py-0.5 rounded-full border border-[#7DC1B1]/40">
-              Confidence: 95%
+              class="text-xs font-medium text-stone-700 bg-stone-100 px-2.5 py-0.5 rounded-md border border-stone-200 tabular-nums">
+              Strong Match
             </span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
 
             <!-- UG Criteria -->
-            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
-              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Undergraduate
-                Cutoff</span>
-              <div class="flex items-baseline justify-between">
-                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ug">≥65.0%</strong></span>
+            <div class="p-3.5 space-y-1 border-b border-stone-200">
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Undergraduate Cutoff</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ug" class="tabular-nums">≥65.0%</strong></span>
                 <span id="mcd-ug-status"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">You: 78.5% ✓</span>
+                  class="text-[11px] font-semibold text-emerald-700 tabular-nums">You: 78.5%</span>
               </div>
-              <p id="mcd-ug-tier-note" class="text-[10px] text-stone-500">Bachelor's degree cutoff standard.</p>
+              <p id="mcd-ug-tier-note" class="text-[11px] text-stone-500">Bachelor's degree cutoff standard.</p>
             </div>
 
             <!-- English Language -->
-            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
-              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Language
-                Requirement</span>
-              <div class="flex items-baseline justify-between">
-                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ielts">IELTS 6.5</strong></span>
+            <div class="p-3.5 space-y-1 border-b border-stone-200">
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Language Requirement</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-xs text-stone-700">Required: <strong id="mcd-req-ielts" class="tabular-nums">IELTS 6.5</strong></span>
                 <span id="mcd-ielts-status"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">You: 7.0 Band
-                  ✓</span>
+                  class="text-[11px] font-semibold text-emerald-700 tabular-nums">You: 7.0 Band</span>
               </div>
-              <p id="mcd-equiv-tests" class="text-[10px] text-stone-500">Min 6.0 subscores • TOEFL 92+ • PTE 65+
-                accepted.</p>
+              <p id="mcd-equiv-tests" class="text-[11px] text-stone-500">Min 6.0 subscores • TOEFL 92+ • PTE 65+ accepted.</p>
             </div>
 
             <!-- Standardized Tests (GRE/GMAT) -->
-            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
-              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Standardized Tests
-                (GRE/GMAT)</span>
-              <div class="flex items-baseline justify-between">
-                <span id="mcd-req-gre" class="text-xs font-bold text-stone-800">Waived / Not Required</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">Standard</span>
+            <div class="p-3.5 space-y-1">
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Standardized Tests (GRE / GMAT)</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span id="mcd-req-gre" class="text-xs font-semibold text-stone-800">Waived / Not Required</span>
+                <span class="text-[11px] font-medium text-stone-500">Standard</span>
               </div>
-              <p id="mcd-gre-note" class="text-[10px] text-stone-500">UK Taught Postgraduate exemptions apply.</p>
+              <p id="mcd-gre-note" class="text-[11px] text-stone-500">UK Taught Postgraduate exemptions apply.</p>
             </div>
 
             <!-- Backlogs & Experience -->
-            <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-1">
-              <span class="text-[10px] text-stone-500 font-bold block uppercase tracking-wider">Backlog & Experience
-                Tolerance</span>
-              <div class="flex items-baseline justify-between">
-                <span id="mcd-req-backlogs" class="text-xs text-stone-700">Max Backlogs: <strong>≤10
-                    History</strong></span>
+            <div class="p-3.5 space-y-1">
+              <span class="text-[11px] text-stone-500 font-semibold block uppercase tracking-wider">Backlog &amp; Experience Policy</span>
+              <div class="flex items-baseline justify-between gap-2">
+                <span id="mcd-req-backlogs" class="text-xs text-stone-700">Max Backlogs: <strong>Check Policy</strong></span>
                 <span id="mcd-backlog-status"
-                  class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">0 Active ✓</span>
+                  class="text-[11px] font-semibold text-emerald-700 tabular-nums">0 Active</span>
               </div>
-              <p id="mcd-exp-note" class="text-[10px] text-stone-500">Fresher eligible • Relevant internships
-                recognized.</p>
+              <p id="mcd-exp-note" class="text-[11px] text-stone-500">Fresher eligible • Relevant internships recognized.</p>
             </div>
 
           </div>
@@ -5371,100 +5343,85 @@
         <!-- Section 2: Complete Tuition Costs & Living Expenses -->
         <div class="space-y-3">
           <h4
-            class="text-xs font-mono uppercase tracking-wider text-stone-700 font-extrabold flex items-center space-x-1.5">
-            <span>Tuition Fees, Living Expenses & Bank Deposit</span>
+            class="text-xs uppercase tracking-wider text-stone-600 font-bold flex items-center space-x-1.5">
+            <span>Tuition Fees, Living Expenses &amp; Bank Deposit</span>
           </h4>
 
-          <div class="p-4 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-3">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
-                <span class="text-[10px] text-stone-500 block">Yearly Tuition</span>
-                <strong id="mcd-fin-tuition" class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹45.9
-                  Lakhs</strong>
-                <span id="mcd-fin-tuition-local" class="text-[10px] font-mono text-stone-500">£45,000</span>
+          <div class="space-y-3">
+            <div class="rounded-xl border border-stone-200 bg-white grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-200 overflow-hidden">
+              <div class="p-3">
+                <span class="text-[11px] text-stone-500 block">Yearly Tuition</span>
+                <strong id="mcd-fin-tuition" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹45.9 Lakhs</strong>
+                <span id="mcd-fin-tuition-local" class="text-[11px] text-stone-500 tabular-nums">£45,000</span>
               </div>
-              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
-                <span class="text-[10px] text-stone-500 block">Living Expenses</span>
-                <strong id="mcd-fin-living" class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹14.0
-                  Lakhs</strong>
-                <span id="mcd-fin-living-local" class="text-[10px] font-mono text-stone-500">£12,006 / yr</span>
+              <div class="p-3">
+                <span class="text-[11px] text-stone-500 block">Living Expenses</span>
+                <strong id="mcd-fin-living" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹14.0 Lakhs</strong>
+                <span id="mcd-fin-living-local" class="text-[11px] text-stone-500 tabular-nums">£12,006 / yr</span>
               </div>
-              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
-                <span class="text-[10px] text-stone-500 block">Initial Deposit</span>
-                <strong id="mcd-fin-deposit" class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹2.1
-                  Lakhs</strong>
-                <span id="mcd-fin-deposit-local" class="text-[10px] font-mono text-stone-500">£2,000 deposit</span>
+              <div class="p-3">
+                <span class="text-[11px] text-stone-500 block">Initial Deposit</span>
+                <strong id="mcd-fin-deposit" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹2.1 Lakhs</strong>
+                <span id="mcd-fin-deposit-local" class="text-[11px] text-stone-500 tabular-nums">£2,000 deposit</span>
               </div>
-              <div class="p-2.5 rounded-xl bg-white border border-[#E5DCD4]">
-                <span class="text-[10px] text-stone-500 block">Year-1 Visa Proof</span>
-                <strong id="mcd-fin-total" class="text-sm font-mono font-bold text-[#FC7133] block mt-0.5">₹59.9
-                  Lakhs</strong>
-                <span id="mcd-fin-total-local" class="text-[10px] font-mono text-stone-500">£57,006</span>
+              <div class="p-3">
+                <span class="text-[11px] text-stone-500 block">Year-1 Visa Proof</span>
+                <strong id="mcd-fin-total" class="text-sm font-bold text-stone-900 tabular-nums block mt-0.5">₹59.9 Lakhs</strong>
+                <span id="mcd-fin-total-local" class="text-[11px] text-stone-500 tabular-nums">£57,006</span>
               </div>
             </div>
 
-            <!-- Live Accommodation & Housing Model Breakdown -->
-            <div class="p-3 rounded-xl bg-white border border-[#E5DCD4] space-y-2">
+            <!-- Estimated Student Housing Breakdown -->
+            <div class="p-3.5 rounded-xl bg-white border border-stone-200 space-y-2">
               <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-stone-800 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#246b5c]"></span>
-                  Live Accommodation Model:
-                </span>
-                <span id="mcd-housing-model" class="font-mono font-bold text-[#246b5c] text-xs">University Halls &
-                  PBSA</span>
+                <span class="font-semibold text-stone-800">Estimated Student Housing</span>
+                <span id="mcd-housing-model" class="font-semibold text-stone-700 text-xs">University Halls &amp; Hostels</span>
               </div>
-              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[#E5DCD4]/60 text-[11px]">
+              <div class="grid grid-cols-2 gap-3 pt-2 border-t border-stone-100 text-[11px]">
                 <div>
-                  <span class="text-stone-500 block">Monthly Accommodation:</span>
-                  <strong id="mcd-acc-monthly" class="font-mono text-stone-800">£750 / mo (~₹91k/mo)</strong>
+                  <span class="text-stone-500 block">Monthly Cost</span>
+                  <strong id="mcd-acc-monthly" class="text-stone-900 tabular-nums">£750 / mo (~₹91k/mo)</strong>
                 </div>
                 <div>
-                  <span class="text-stone-500 block">Annual Accommodation Fee:</span>
-                  <strong id="mcd-acc-annual" class="font-mono text-stone-800">₹10.9 Lakhs (£9,000)</strong>
+                  <span class="text-stone-500 block">Annual Cost</span>
+                  <strong id="mcd-acc-annual" class="text-stone-900 tabular-nums">₹10.9 Lakhs (£9,000)</strong>
                 </div>
               </div>
             </div>
 
-            <!-- Statutory Living Benchmark & Live Forex -->
-            <div class="space-y-1.5 p-3 rounded-xl bg-white border border-[#E5DCD4] text-[11px]">
-              <div class="flex items-center justify-between">
-                <span class="text-stone-600">Statutory Visa Living Benchmark:</span>
-                <strong id="mcd-living-benchmark-text" class="text-stone-800 font-mono text-right">UKVI London Mandate:
-                  £1,334/mo for 9 months</strong>
+            <!-- Visa Living Benchmark & Exchange Rate -->
+            <div class="space-y-1.5 p-3.5 rounded-xl bg-white border border-stone-200 text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-stone-600">Official Visa Living Benchmark</span>
+                <strong id="mcd-living-benchmark-text" class="text-stone-900 tabular-nums text-right">UKVI London Mandate: £1,334/mo for 9 months</strong>
               </div>
-              <div class="flex items-center justify-between pt-1 border-t border-[#E5DCD4]/60">
-                <span class="text-stone-600">Live Real-Time Forex Rate:</span>
-                <strong id="mcd-live-fx-rate" class="text-[#FC7133] font-mono font-bold">1 GBP = ₹121.30 (Live
-                  Forex)</strong>
+              <div class="flex items-center justify-between pt-1.5 border-t border-stone-100">
+                <span class="text-stone-600">Current Exchange Rate</span>
+                <strong id="mcd-live-fx-rate" class="text-stone-900 font-semibold tabular-nums">1 GBP = ₹121.30</strong>
               </div>
             </div>
 
-            <!-- Official Application Fee Grounded via Google -->
-            <div class="p-3 rounded-xl bg-white border border-[#E5DCD4] space-y-2">
+            <!-- Application Fee & Waiver -->
+            <div class="p-3.5 rounded-xl bg-white border border-stone-200 space-y-2">
               <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-stone-800 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#FC7133]"></span>
-                  Official Application Fee (Google Grounded):
-                </span>
-                <span id="mcd-app-fee-display" class="font-mono font-bold text-[#FC7133] text-xs">£0 (Partner Portal
-                  Waiver)</span>
+                <span class="font-semibold text-stone-800">Application Fee &amp; Waiver</span>
+                <span id="mcd-app-fee-display" class="font-semibold text-stone-900 text-xs tabular-nums">Check University Site</span>
               </div>
-              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[#E5DCD4]/60 text-[11px]">
+              <div class="grid grid-cols-2 gap-3 pt-2 border-t border-stone-100 text-[11px]">
                 <div>
-                  <span class="text-stone-500 block">Waiver / Portal Policy:</span>
-                  <strong id="mcd-app-fee-waiver" class="font-mono text-stone-800">Direct Partner Portal Waiver</strong>
+                  <span class="text-stone-500 block">Waiver / Portal Policy</span>
+                  <strong id="mcd-app-fee-waiver" class="text-stone-800">Check university policy</strong>
                 </div>
                 <div>
-                  <span class="text-stone-500 block">INR Equivalent:</span>
-                  <strong id="mcd-app-fee-inr" class="font-mono text-stone-800">₹0 (Free Submission)</strong>
+                  <span class="text-stone-500 block">INR Equivalent</span>
+                  <strong id="mcd-app-fee-inr" class="text-stone-800 tabular-nums">Varies</strong>
                 </div>
               </div>
-              <div class="pt-1 border-t border-[#E5DCD4]/60 flex items-center justify-between text-[11px]">
-                <span id="mcd-app-fee-source" class="text-stone-500 text-[10px] truncate">Official University Admissions
-                  Policy</span>
+              <div class="pt-1.5 border-t border-stone-100 flex items-center justify-between text-[11px]">
+                <span id="mcd-app-fee-source" class="text-stone-500 text-[11px] truncate">Official University Admissions Policy</span>
                 <a id="mcd-app-fee-google-link" href="#" target="_blank"
-                  class="text-[#FC7133] hover:underline font-bold text-xs flex items-center gap-1 shrink-0">
-                  <span>Verify on Google</span>
+                  class="text-stone-600 hover:text-stone-900 hover:underline font-medium text-xs flex items-center gap-1 shrink-0">
+                  <span>Verify via Search</span>
                   <span class="text-[10px]">↗</span>
                 </a>
               </div>
@@ -5559,8 +5516,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v129"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v129"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v130"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v130"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
