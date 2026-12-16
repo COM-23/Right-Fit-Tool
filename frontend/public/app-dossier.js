@@ -3729,7 +3729,7 @@ function renderCards() {
 
     const officialHref = (() => {
       const u = r.source_url; const w = r.official_website;
-      const ok = (x) => x && x.startsWith('http') && !['learnoverseas.com','shiksha.com','edvoy.com','idp.com'].some(d => x.toLowerCase().includes(d));
+      const ok = (x) => x && x.startsWith('http') && !['learnoverseas.com', 'shiksha.com', 'edvoy.com', 'idp.com'].some(d => x.toLowerCase().includes(d));
       return ok(u) ? u : (ok(w) ? w : 'https://www.google.com/search?q=' + encodeURIComponent((r.university_name || '') + ' ' + (r.course_name || '') + ' official'));
     })();
     const humanVerdict = getHumanFitVerdict(r.calculatedCat, r.chance);
@@ -4551,9 +4551,14 @@ window.onFinancialUniSelect = onFinancialUniSelect;
 function updateFinancials() {
   const budget = Number(simulated.budget ?? currentStudent?.financials?.total_family_budget_inr ?? 2500000);
   const rawRecs = Array.isArray(allRecommendations) ? allRecommendations : [];
+  const getRank = (r) => {
+    const n = Number(r?.qs_ranking);
+    return (n > 0 && n < 999999) ? n : 999999;
+  };
+  const sortedRecs = [...rawRecs].sort((a, b) => getRank(a) - getRank(b));
   const seenUnis = new Set();
   const uniqueRecs = [];
-  rawRecs.forEach(r => {
+  sortedRecs.forEach(r => {
     const key = (r.university_name || '').toLowerCase().trim();
     if (key && !seenUnis.has(key)) {
       seenUnis.add(key);
@@ -4568,7 +4573,7 @@ function updateFinancials() {
   const selEl = document.getElementById('fin-uni-select');
   if (selEl) {
     if (orderedRecs.length > 0) {
-      selEl.innerHTML = orderedRecs.slice(0, 30).map(r => {
+      selEl.innerHTML = orderedRecs.map(r => {
         const star = shortlistedIds.has(r.id) ? '★ ' : '';
         return `<option value="${escapeHtml(String(r.id))}">${escapeHtml(star + r.university_name)}</option>`;
       }).join('');
@@ -4618,7 +4623,7 @@ function updateFinancials() {
 
   const tbody = document.getElementById('fin-compare-table-body');
   if (tbody) {
-    const topList = orderedRecs.slice(0, 6);
+    const topList = orderedRecs.slice(0, Math.max(8, orderedRecs.filter(r => shortlistedIds.has(r.id)).length));
     if (topList.length === 0) {
       tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-stone-400">Run evaluation to compare university costs.</td></tr>';
     } else {
