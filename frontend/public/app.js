@@ -923,7 +923,7 @@ function renderDashboardBreakdowns(students) {
             class="w-full text-left group cursor-pointer space-y-1">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold text-stone-800 group-hover:text-[#FC7133] transition">${safeC}</span>
-              <span class="font-mono font-bold text-stone-600">${cnt} (${pct}%)</span>
+              <span class="tabular-nums font-bold text-stone-600">${cnt} (${pct}%)</span>
             </div>
             <div class="w-full h-2 bg-[#FAF6F2] rounded-full overflow-hidden border border-[#E5DCD4]/60">
               <div class="h-full bg-[#FC7133] rounded-full transition-all duration-500" style="width: ${pct}%"></div>
@@ -953,7 +953,7 @@ function renderDashboardBreakdowns(students) {
             class="w-full text-left group cursor-pointer space-y-1">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold text-stone-800 group-hover:text-[#FC7133] transition">${r.label}</span>
-              <span class="font-mono font-bold text-stone-600">${r.cnt} (${pct}%)</span>
+              <span class="tabular-nums font-bold text-stone-600">${r.cnt} (${pct}%)</span>
             </div>
             <div class="w-full h-2 bg-[#FAF6F2] rounded-full overflow-hidden border border-[#E5DCD4]/60">
               <div class="h-full ${r.color} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
@@ -1094,7 +1094,7 @@ async function loadDashboardStats() {
 async function loadStudentsData() {
   const tbody = document.getElementById('students-table-body');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-500 font-mono text-xs">Loading students...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-500 text-xs">Loading students...</td></tr>';
   try {
     const res = await fetch('/api/v1/students', { headers: getAuthHeaders() });
     if (res.status === 401) {
@@ -1185,13 +1185,16 @@ function renderFilteredStudents() {
     const nameFmt = String(s.full_name || '').replace(/\b([a-z])/g, (_, c) => c.toUpperCase());
     const cutoff = fiduciaryCutoffs.tier1_cutoff_percentage || 65.0;
     const isDirect = parseFloat(ug) >= cutoff;
+    const rawSt = String(s.assessment_status || 'READY').toUpperCase();
+    const humanSt = rawSt === 'APPROVED' ? 'Approved' : (rawSt === 'PENDING_REVIEW' ? 'In Review' : (rawSt === 'NOT_GENERATED' ? 'Draft' : 'Ready'));
+    const stCls = rawSt === 'APPROVED' ? 'bg-[#eff8f6] text-[#246b5c] border-[#7DC1B1]/40' : (rawSt === 'PENDING_REVIEW' ? 'bg-[#fef9e8] text-[#7a5e00] border-[#F9D440]/60' : 'bg-stone-100 text-stone-700 border-stone-200');
     return '<tr class="hover:bg-stone-50 transition">' +
       '<td class="py-3.5"><strong class="text-stone-900 font-semibold block">' + escapeHtml(nameFmt) + '</strong><span class="text-xs text-stone-500 block">' + escapeHtml(s.email || '') + '</span></td>' +
       '<td class="py-3.5"><span class="tabular-nums font-semibold text-stone-800 text-xs">' + ug + '</span><span class="block text-[10px] text-stone-500">' + (isDirect ? 'Direct Entry (≥' + cutoff + '%)' : 'Pathway') + '</span></td>' +
       '<td class="py-3.5"><span class="font-medium text-stone-800 block text-xs truncate max-w-[220px]">' + escapeHtml(s.preferred_course || 'MSc Data Science & AI') + '</span></td>' +
       '<td class="py-3.5"><span class="font-medium text-stone-700 text-xs">' + escapeHtml(country) + '</span></td>' +
       '<td class="py-3.5 tabular-nums text-xs text-stone-600">' + escapeHtml(intake) + '</td>' +
-      '<td class="py-3.5"><span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40">' + escapeHtml(s.assessment_status || 'READY') + '</span></td>' +
+      '<td class="py-3.5"><span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ' + stCls + '">' + escapeHtml(humanSt) + '</span></td>' +
       '<td class="py-3.5 text-right space-x-1.5 whitespace-nowrap">' +
       '<button type="button" onclick="openStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-3 py-1.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white font-bold transition shadow-xs cursor-pointer">View Results</button>' +
       '<button type="button" onclick="editStudentFromDirectory(\'' + s.id + '\')" class="text-xs px-2.5 py-1.5 rounded-xl border border-stone-300 hover:border-[#FC7133] text-stone-700 hover:text-[#FC7133] font-bold transition cursor-pointer">Edit</button>' +
@@ -1281,7 +1284,7 @@ function closeCreateUserModal() {
 async function loadUsersRoster() {
   const tbody = document.getElementById('users-table-body');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-stone-500 font-mono text-xs">Loading staff accounts...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-stone-500 text-xs">Loading staff accounts...</td></tr>';
   try {
     const res = await fetch('/api/v1/auth/users', { headers: getAuthHeaders() });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -4367,7 +4370,7 @@ function renderCountryDropdownItems(countries, query = '') {
             <span class="font-bold text-stone-800 group-hover:text-[#FC7133] block truncate text-xs sm:text-sm">${escapeHtml(c.country)}</span>
             <span class="text-[11px] sm:text-xs text-stone-500 block truncate mt-0.5">${(c.universities_count || 0)} universities</span>
           </div>
-          <span class="text-[10px] sm:text-xs font-mono text-[#246b5c] bg-[#eff8f6] border border-[#7DC1B1]/40 px-2 py-0.5 rounded-md font-bold shrink-0">${(c.courses_count || 0).toLocaleString()} courses</span>
+          <span class="text-[11px] text-[#246b5c] bg-[#eff8f6] border border-[#7DC1B1]/40 px-2 py-0.5 rounded-md font-semibold tabular-nums shrink-0">${(c.courses_count || 0).toLocaleString()} courses</span>
         </button>
       `).join('');
 }

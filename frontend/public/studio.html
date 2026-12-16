@@ -580,7 +580,7 @@
               <span class="text-sm font-extrabold tracking-tight text-stone-900">Learn Overseas</span>
             </div>
             <span
-              class="text-[9px] font-mono uppercase tracking-wider bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/30 px-2 py-0.5 rounded-full font-bold block mt-0.5 w-max">
+              class="text-[10px] uppercase tracking-wider bg-[#FFF2EB] text-[#FC7133] border border-[#FC7133]/30 px-2 py-0.5 rounded-full font-bold block mt-0.5 w-max">
               Right Fit Studio
             </span>
           </div>
@@ -812,7 +812,7 @@
               </span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-total-students" class="text-3xl font-black font-mono text-stone-900">0</span>
+              <span id="kpi-total-students" class="text-3xl font-extrabold tabular-nums text-stone-900">0</span>
               <span class="text-xs font-bold text-[#246b5c]">Students</span>
             </div>
             <p class="text-[11px] text-stone-500">Click to open full student directory</p>
@@ -826,7 +826,7 @@
                 class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#eff8f6] text-[#246b5c]">65%+ Marks</span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-direct-fit-rate" class="text-3xl font-black font-mono text-[#246b5c]">0%</span>
+              <span id="kpi-direct-fit-rate" class="text-3xl font-extrabold tabular-nums text-[#246b5c]">0%</span>
               <span class="text-xs font-bold text-stone-600">Eligible</span>
             </div>
             <div class="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
@@ -848,7 +848,7 @@
               </span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-courses-count" class="text-3xl font-black font-mono text-[#3B5C82]">0</span>
+              <span id="kpi-courses-count" class="text-3xl font-extrabold tabular-nums text-[#3B5C82]">0</span>
               <span class="text-xs font-bold text-stone-600">Courses</span>
             </div>
             <p id="kpi-courses-subtitle" class="text-[11px] text-stone-500 truncate">UK, Germany, Ireland, USA,
@@ -868,7 +868,7 @@
               </span>
             </div>
             <div class="flex items-baseline space-x-2">
-              <span id="kpi-staff-count" class="text-3xl font-black font-mono text-[#FC7133]">1</span>
+              <span id="kpi-staff-count" class="text-3xl font-extrabold tabular-nums text-[#FC7133]">1</span>
               <span class="text-xs font-bold text-stone-600">Active</span>
             </div>
             <p class="text-[11px] text-stone-500">Staff helping students here.</p>
@@ -3248,7 +3248,7 @@
                           <option value="">Select University...</option>
                         </select>
                         <strong id="fin-coa-total"
-                          class="font-mono text-base font-black text-stone-900">₹48,10,360</strong>
+                          class="text-base font-extrabold tabular-nums text-stone-900">₹48,10,360</strong>
                       </div>
                     </div>
 
@@ -3256,7 +3256,7 @@
                     <div class="space-y-1.5">
                       <div class="flex justify-between text-xs">
                         <span class="text-stone-600">Budget Covered:</span>
-                        <strong id="fin-coverage-pct" class="font-mono text-[#246b5c] font-bold">93.5% Covered</strong>
+                        <strong id="fin-coverage-pct" class="tabular-nums text-[#246b5c] font-bold">93.5% Covered</strong>
                       </div>
                       <div class="h-2.5 w-full bg-[#E5DCD4] rounded-full overflow-hidden flex">
                         <div id="fin-bar-family" style="width: 93.5%;" class="h-full bg-[#7DC1B1]" title="Your Budget">
@@ -3267,34 +3267,28 @@
                       <div class="flex justify-between text-[11px] text-stone-500 pt-0.5">
                         <span class="flex items-center space-x-1">
                           <span class="w-2 h-2 rounded-full bg-[#7DC1B1]"></span>
-                          <span>Budget: <strong id="fin-lbl-family" class="text-stone-900">₹45,00,000</strong></span>
+                          <span>Budget: <strong id="fin-lbl-family" class="text-stone-900 tabular-nums">₹45,00,000</strong></span>
                         </span>
                         <span class="flex items-center space-x-1">
                           <span class="w-2 h-2 rounded-full bg-[#FC7133]"></span>
-                          <span>Extra Needed: <strong id="fin-lbl-loan" class="text-stone-900">₹3,10,360</strong></span>
+                          <span>Extra Needed: <strong id="fin-lbl-loan" class="text-stone-900 tabular-nums">₹3,10,360</strong></span>
                         </span>
                       </div>
                     </div>
 
-                    <!-- Expense List -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-t border-[#E5DCD4] pt-3">
-                      <div
-                        class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] flex items-center justify-between sm:block">
+                    <!-- Unified 3-Column Expense Strip -->
+                    <div class="rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5DCD4] text-xs overflow-hidden">
+                      <div class="p-3 flex items-center justify-between sm:block">
                         <span id="fin-item-tuition-lbl" class="text-stone-600 block">1-Year College Fee</span>
-                        <strong id="fin-item-tuition" class="font-mono text-stone-900 text-sm block mt-0.5">₹22.4
-                          Lakhs</strong>
+                        <strong id="fin-item-tuition" class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">₹22.4 Lakhs</strong>
                       </div>
-                      <div
-                        class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] flex items-center justify-between sm:block">
+                      <div class="p-3 flex items-center justify-between sm:block">
                         <span id="fin-item-living-lbl" class="text-stone-600 block">1-Year Food &amp; Room</span>
-                        <strong id="fin-item-living" class="font-mono text-stone-900 text-sm block mt-0.5">₹11.5
-                          Lakhs</strong>
+                        <strong id="fin-item-living" class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">₹11.5 Lakhs</strong>
                       </div>
-                      <div
-                        class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] flex items-center justify-between sm:block">
+                      <div class="p-3 flex items-center justify-between sm:block">
                         <span id="fin-item-deposit-lbl" class="text-stone-600 block">Seat Booking Deposit</span>
-                        <strong id="fin-item-deposit" class="font-mono text-stone-900 text-sm block mt-0.5">Included in
-                          Fee</strong>
+                        <strong id="fin-item-deposit" class="text-stone-900 font-bold tabular-nums text-sm block mt-0.5">Included in Fee</strong>
                       </div>
                     </div>
 
@@ -3319,7 +3313,7 @@
                     <div class="overflow-x-auto">
                       <table class="w-full text-left text-xs">
                         <thead>
-                          <tr class="border-b border-[#E5DCD4] text-[10px] uppercase font-mono text-stone-500">
+                          <tr class="border-b border-[#E5DCD4] text-[11px] uppercase tracking-wider text-stone-500">
                             <th class="py-2 pr-3 font-bold">University &amp; Course</th>
                             <th class="py-2 px-3 font-bold">1-Yr Fee</th>
                             <th class="py-2 px-3 font-bold">1-Yr Living</th>
@@ -3609,7 +3603,7 @@
               <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs">
                   <label for="lc_amount" class="font-bold text-stone-700">Loan Amount (INR)</label>
-                  <strong id="lc_amount_display" class="font-mono text-[#FC7133] font-black text-sm">₹25,00,000</strong>
+                  <strong id="lc_amount_display" class="tabular-nums text-[#FC7133] font-bold text-sm">₹25,00,000</strong>
                 </div>
                 <input type="range" id="lc_slider" min="300000" max="15000000" step="100000" value="2500000"
                   oninput="onStandaloneLoanSlider(this.value)"
@@ -3721,36 +3715,36 @@
                 <div>
                   <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">Estimated Monthly
                     EMI (Post-Study)</span>
-                  <strong id="lc_emi" class="text-3xl font-black font-mono text-[#FC7133] block mt-1">₹25,357 /
+                  <strong id="lc_emi" class="text-3xl font-extrabold tabular-nums text-[#FC7133] block mt-1">₹25,357 /
                     mo</strong>
                   <span id="lc_study_pay_note" class="text-[11px] font-semibold text-stone-500 block mt-1">During study:
                     ₹0/mo (simple interest added to repayment)</span>
                 </div>
-                <div class="grid grid-cols-2 gap-3 pt-3 border-t border-[#E5DCD4]">
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
+                <div class="rounded-xl bg-white border border-[#E5DCD4] grid grid-cols-2 divide-x divide-y divide-[#E5DCD4] overflow-hidden">
+                  <div class="p-3">
                     <span class="text-[11px] text-stone-500 block">Principal Loan</span>
                     <strong id="lc_principal_out"
-                      class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹25,00,000</strong>
+                      class="text-sm tabular-nums font-bold text-stone-900 block mt-0.5">₹25,00,000</strong>
                   </div>
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
+                  <div class="p-3">
                     <span class="text-[11px] text-stone-500 block">Total Interest</span>
                     <strong id="lc_interest"
-                      class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹20,64,200</strong>
+                      class="text-sm tabular-nums font-bold text-stone-900 block mt-0.5">₹20,64,200</strong>
                   </div>
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
+                  <div class="p-3">
                     <span class="text-[11px] text-stone-500 block">Study Period Interest</span>
                     <strong id="lc_moratorium_out"
-                      class="text-sm font-mono font-bold text-stone-900 block mt-0.5">₹4,50,000</strong>
+                      class="text-sm tabular-nums font-bold text-stone-900 block mt-0.5">₹4,50,000</strong>
                   </div>
-                  <div class="p-3 rounded-xl bg-white border border-[#E5DCD4]">
+                  <div class="p-3">
                     <span class="text-[11px] text-stone-500 block">Max Eligible (60% FOIR)</span>
                     <strong id="lc_max_eligible"
-                      class="text-sm font-mono font-bold text-[#246b5c] block mt-0.5">₹39,43,720</strong>
+                      class="text-sm tabular-nums font-bold text-[#246b5c] block mt-0.5">₹39,43,720</strong>
                   </div>
                 </div>
                 <div class="p-3 rounded-xl bg-white border border-[#E5DCD4] flex items-center justify-between">
                   <span class="text-xs font-semibold text-stone-600">Total Repayment (Principal + Interest)</span>
-                  <strong id="lc_total" class="text-sm font-mono font-black text-[#246b5c]">₹45,64,200</strong>
+                  <strong id="lc_total" class="text-sm tabular-nums font-bold text-[#246b5c]">₹45,64,200</strong>
                 </div>
                 <div id="lc_preclosure_note"
                   class="p-3 rounded-xl bg-[#eff8f6] border border-[#7DC1B1]/50 text-xs text-[#1f5c4e] leading-relaxed font-medium">
@@ -5516,8 +5510,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v132"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v132"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v133"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v133"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

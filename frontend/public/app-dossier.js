@@ -3749,8 +3749,8 @@ function renderCards() {
           <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${tierBadgeClass}">${tierLabel}</span>
           <div class="text-[11px] text-stone-500 mt-1">${humanVerdict}</div>
         </td>
-        <td class="px-3 py-3 font-bold font-mono text-stone-900 tabular-nums whitespace-nowrap">${feeObj.formatted}</td>
-        <td class="px-3 py-3 font-mono text-stone-700 tabular-nums whitespace-nowrap">${livingObj.formatted}</td>
+        <td class="px-3 py-3 font-bold text-stone-900 tabular-nums whitespace-nowrap">${feeObj.formatted}</td>
+        <td class="px-3 py-3 text-stone-700 tabular-nums whitespace-nowrap">${livingObj.formatted}</td>
         <td class="px-3 py-3 text-stone-700 tabular-nums whitespace-nowrap">${(r.min_ug_percentage || 65).toFixed(0)}% • IELTS ${r.min_ielts_overall || 6.5}</td>
         <td class="px-3 py-3 text-[#246b5c] font-semibold tabular-nums whitespace-nowrap">${escapeHtml(deadlineText)}</td>
         <td class="px-4 py-3 text-right whitespace-nowrap" onclick="event.stopPropagation()">
@@ -4576,9 +4576,9 @@ function updateFinancials() {
               <strong class="text-stone-900 block">${shortlistedIds.has(r.id) ? '★ ' : ''}${escapeHtml(r.university_name)}</strong>
               <span class="text-[11px] text-stone-500 block truncate max-w-[260px]">${escapeHtml(r.course_name)}</span>
             </td>
-            <td class="py-2.5 px-3 font-mono font-bold text-stone-800 whitespace-nowrap">${r.confidence_level === 'UNVERIFIED_FEE_CHECK_OFFICIAL' ? 'Verify Fee' : formatINR(tInr)}</td>
-            <td class="py-2.5 px-3 font-mono text-stone-700 whitespace-nowrap">${formatINR(lInr)}</td>
-            <td class="py-2.5 px-3 font-mono font-black text-stone-900 whitespace-nowrap">${formatINR(tot)}</td>
+            <td class="py-2.5 px-3 font-bold text-stone-800 tabular-nums whitespace-nowrap">${r.confidence_level === 'UNVERIFIED_FEE_CHECK_OFFICIAL' ? 'Verify Fee' : formatINR(tInr)}</td>
+            <td class="py-2.5 px-3 text-stone-700 tabular-nums whitespace-nowrap">${formatINR(lInr)}</td>
+            <td class="py-2.5 px-3 font-bold text-stone-900 tabular-nums whitespace-nowrap">${formatINR(tot)}</td>
             <td class="py-2.5 pl-3 text-right whitespace-nowrap">${badge}</td>
           </tr>
         `;
@@ -4853,7 +4853,7 @@ function renderRoadmap(isApproved) {
               </span>
               <div class="min-w-0 flex-1">
                 <span class="text-xs font-extrabold text-stone-900 block truncate">${ph.num}. ${ph.shortName}</span>
-                <span class="text-[10px] font-mono font-bold text-stone-500">${phDone}/${ph.tasks.length} • ${ph.badge}</span>
+                <span class="text-[11px] font-semibold text-stone-500 tabular-nums">${phDone}/${ph.tasks.length} • ${ph.badge}</span>
               </div>
             </button>
           `;
@@ -4912,7 +4912,7 @@ function renderRoadmap(isApproved) {
                 <span class="text-xs text-stone-500">${ph.badge}</span>
               </div>
             </div>
-            <span class="text-xs font-mono font-bold px-3 py-1 rounded-full ${phDone === ph.tasks.length ? 'bg-[#246b5c] text-white' : 'bg-[#FAF6F2] border border-[#E5DCD4] text-stone-700'}">
+            <span class="text-xs font-semibold px-3 py-1 rounded-full tabular-nums ${phDone === ph.tasks.length ? 'bg-[#246b5c] text-white' : 'bg-[#FAF6F2] border border-[#E5DCD4] text-stone-700'}">
               ${phDone}/${ph.tasks.length} done
             </span>
           </div>
