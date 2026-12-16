@@ -92,8 +92,12 @@ class AICounsellorService:
         elif ielts and ielts_equiv >= 6.5:
             strengths.append(f"Standard direct entry language proficiency satisfied with {ielts_type} {ielts.overall_score}.")
 
-        if acad and acad.work_experience_months and acad.work_experience_months >= 12:
+        work_det_l = (getattr(acad, "work_experience_details", None) or "").lower() if acad else ""
+        is_intern_only_cs = bool(acad and (acad.work_experience_months or 0) > 0 and "internship" in work_det_l and "professional" not in work_det_l and "full-time" not in work_det_l)
+        if acad and acad.work_experience_months and acad.work_experience_months >= 12 and not is_intern_only_cs:
             strengths.append(f"{acad.work_experience_months} months of professional industry experience strengthens SOP and post-study employability.")
+        elif is_intern_only_cs:
+            strengths.append(f"{acad.work_experience_months} months of internship/research exposure supports Early-Career / MiM / MEM applications.")
 
         if fin and fin.total_family_budget_inr and fin.total_family_budget_inr >= 3000000:
             strengths.append(f"Declared liquid family budget of ₹{fin.total_family_budget_inr:,.0f} provides solid financial coverage for Year-1 tuition and living expenses.")
@@ -134,8 +138,8 @@ class AICounsellorService:
                 weaknesses.append("10th-pass applicants must complete an International Foundation / Year-0 Diploma pathway before entering full honours Bachelor's study.")
             elif any(k in qual_l for k in ["12th", "pu", "puc", "hsc", "higher secondary"]):
                 weaknesses.append("Competitive global Bachelor's programs require an academic Statement of Purpose, teacher reference, and strong 12th/PU final board marks.")
-            elif "mba" in pref_l and (acad.work_experience_months or 0) < 24:
-                weaknesses.append("Most Tier-1 global MBA programs prefer 24+ months full-time experience; pair MBA applications with MiM / Early-Career MBA / Engineering Management options.")
+            elif "mba" in pref_l and ((acad.work_experience_months or 0) < 24 or is_intern_only_cs):
+                weaknesses.append("Most Tier-1 global MBA programs prefer 24+ months full-time experience (internships alone do not qualify); pair MBA applications with MiM / Early-Career MBA / Engineering Management options.")
             else:
                 weaknesses.append(f"Selective cohorts for {prefs.preferred_course if prefs else 'target programs'} evaluate practical projects, internships, and SOP alignment alongside GPA.")
 

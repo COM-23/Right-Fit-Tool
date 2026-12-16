@@ -5492,26 +5492,52 @@ function populateFormFromStudent(student) {
   syncBacklogControls('init');
 
   const workMonths = acad.work_experience_months || 0;
-  if (document.getElementById('inp_work_exp')) {
-    document.getElementById('inp_work_exp').value = workMonths;
-    onWorkExpInput(workMonths);
-  }
   const extraDomainsList = document.getElementById('extra-work-domains-list');
   if (extraDomainsList) extraDomainsList.innerHTML = '';
   const primaryDomainEl = document.getElementById('inp_work_domain');
   if (primaryDomainEl) { primaryDomainEl.value = ''; setSelectSelectedStyle(primaryDomainEl); }
+
+  let restoredWorkRows = [];
   if (acad.work_experience_details) {
-    matchSelectOptionBest('inp_exp_type', acad.work_experience_details);
-    const domMatch = String(acad.work_experience_details).match(/Domains:\s*([^|]+)/i);
-    if (domMatch && domMatch[1]) {
-      const parsedDomains = domMatch[1].split(',').map(s => s.trim()).filter(Boolean);
-      if (parsedDomains[0] && primaryDomainEl) {
-        matchSelectOptionBest('inp_work_domain', parsedDomains[0]);
-      }
-      parsedDomains.slice(1).forEach(d => {
-        if (typeof addWorkExpDomainRow === 'function') addWorkExpDomainRow(d);
-      });
+    const entMatch = String(acad.work_experience_details).match(/Entries:\s*([^|]+)/i);
+    if (entMatch && entMatch[1]) {
+      restoredWorkRows = entMatch[1].split(',').map(tok => {
+        const idx = tok.lastIndexOf(':');
+        if (idx === -1) return null;
+        const jType = tok.slice(0, idx).trim();
+        const mo = Math.max(0, parseInt(tok.slice(idx + 1).replace(/[^0-9]/g, ''), 10) || 0);
+        return { jobType: jType === 'Unspecified' ? '' : jType, months: mo };
+      }).filter(Boolean);
     }
+    const domMatch = String(acad.work_experience_details).match(/Domains:\s*([^|]+)/i);
+    const parsedDomains = (domMatch && domMatch[1])
+      ? domMatch[1].split(',').map(s => s.trim()).filter(Boolean)
+      : [];
+
+    const primaryMo = restoredWorkRows.length ? restoredWorkRows[0].months : workMonths;
+    if (document.getElementById('inp_work_exp')) {
+      document.getElementById('inp_work_exp').value = primaryMo;
+      onWorkExpInput(primaryMo);
+    }
+    if (restoredWorkRows.length && restoredWorkRows[0].jobType) {
+      matchSelectOptionBest('inp_exp_type', restoredWorkRows[0].jobType);
+    } else {
+      matchSelectOptionBest('inp_exp_type', acad.work_experience_details);
+    }
+    if (parsedDomains[0] && primaryDomainEl) {
+      matchSelectOptionBest('inp_work_domain', parsedDomains[0]);
+    }
+    const extraCount = Math.max(Math.max(0, restoredWorkRows.length - 1), Math.max(0, parsedDomains.length - 1));
+    for (let i = 0; i < extraCount; i++) {
+      const rw = restoredWorkRows[i + 1] || {};
+      const dm = parsedDomains[i + 1] || '';
+      if (typeof addWorkExpDomainRow === 'function') {
+        addWorkExpDomainRow({ months: rw.months || '', jobType: rw.jobType || '', domain: dm });
+      }
+    }
+  } else if (document.getElementById('inp_work_exp')) {
+    document.getElementById('inp_work_exp').value = workMonths;
+    onWorkExpInput(workMonths);
   }
 
   const extraListEl = document.getElementById('extra-tests-list');

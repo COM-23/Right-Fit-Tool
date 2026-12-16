@@ -1029,6 +1029,18 @@ const WORK_EXP_DOMAIN_OPTIONS = [
   'Other'
 ];
 
+function formatWorkMonthsHint(mo) {
+  const n = Math.max(0, parseInt(mo, 10) || 0);
+  if (n === 0) return '0 = No job';
+  if (n < 12) return `${n} ${n === 1 ? 'Month' : 'Months'}`;
+  const yrs = Math.floor(n / 12);
+  const rem = n % 12;
+  const yrStr = `${yrs} ${yrs === 1 ? 'Yr' : 'Yrs'}`;
+  if (rem === 0) return yrStr;
+  return `${yrStr} ${rem} ${rem === 1 ? 'Mo' : 'Mos'}`;
+}
+window.formatWorkMonthsHint = formatWorkMonthsHint;
+
 function addWorkExpDomainRow(preselected = '') {
   const list = document.getElementById('extra-work-domains-list');
   if (!list) return null;
@@ -1039,7 +1051,7 @@ function addWorkExpDomainRow(preselected = '') {
   const preType = String(initObj.jobType || '');
   const preDomain = String(initObj.domain || '');
   const initMoNum = Math.max(0, parseInt(preMonths) || 0);
-  const initHint = initMoNum > 0 ? `~${(initMoNum / 12).toFixed(1)} Yrs` : '0 = No job';
+  const initHint = formatWorkMonthsHint(initMoNum);
 
   const row = document.createElement('div');
   row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start';
@@ -1054,7 +1066,7 @@ function addWorkExpDomainRow(preselected = '') {
         <span class="extra-work-exp-hint text-[10px] font-semibold text-stone-400 whitespace-nowrap shrink-0">${initHint}</span>
       </div>
       <input type="number" min="0" max="240" value="${escapeHtml(preMonths)}" placeholder="0"
-        oninput="const h=this.parentElement.querySelector('.extra-work-exp-hint');const m=Math.max(0,parseInt(this.value)||0);if(h)h.innerText=m===0?'0 = No job':'~'+(m/12).toFixed(1)+' Yrs';"
+        oninput="const h=this.parentElement.querySelector('.extra-work-exp-hint');if(h)h.innerText=formatWorkMonthsHint(this.value);"
         class="extra-work-months-input lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
     </div>
     <div class="sm:col-span-4 min-w-0">
@@ -1139,12 +1151,7 @@ function onWorkExpInput(val) {
   }
   const hint = document.getElementById('work-exp-hint');
   if (hint) {
-    if (mo === 0) {
-      hint.innerText = '0 = No job';
-    } else {
-      const yrs = (mo / 12).toFixed(1);
-      hint.innerText = `~${yrs} Yrs`;
-    }
+    hint.innerText = formatWorkMonthsHint(mo);
   }
   [0, 12, 24, 36].forEach(preset => {
     const chip = document.getElementById('workexp-chip-' + preset);
@@ -1451,6 +1458,9 @@ async function handleFormSubmit(e) {
   const expType = document.getElementById('inp_exp_type')?.value || '';
   const workDomains = isSchoolOnly ? [] : (typeof getAllWorkExpDomains === 'function' ? getAllWorkExpDomains() : []);
   const workDomainTag = workDomains.length ? `Domains: ${workDomains.join(', ')}` : '';
+  const workEntriesTag = workEntries.length
+    ? `Entries: ${workEntries.filter(e => (e.months || 0) > 0).map(e => `${e.jobType || 'Unspecified'}:${e.months}m`).filter(Boolean).join(', ')}`
+    : '';
   const refYear = new Date().getFullYear();
   const computedGap = Number(Math.max(0, (refYear - completionYear) - (workExpMonths / 12.0)).toFixed(1));
 
@@ -1492,7 +1502,7 @@ async function handleFormSubmit(e) {
     cleared_backlogs: clearedBl,
     gap: computedGap,
     work_exp: workExpMonths,
-    work_exp_details: [expType, workDomainTag, statusTag, careerVal].filter(Boolean).join(' | '),
+    work_exp_details: [expType, workDomainTag, workEntriesTag, statusTag, careerVal].filter(Boolean).join(' | '),
     exam_type: primaryEng ? primaryEng.exam_type : 'IELTS',
     exam_status: primaryEng ? primaryEng.status : 'NOT_ATTEMPTED',
     ielts: primaryEng && primaryEng.overall_score ? primaryEng.overall_score : 0,
@@ -2152,10 +2162,36 @@ function renderAssessment(data) {
   });
 
   const sCount = Array.isArray(swot.strengths) ? swot.strengths.length : 0;
-  const wCount = Array.isArray(swot.weaknesses) ? swot.weaknesses.filter(x => !/no specific weaknesses/i.test(String(x))).length : 0;
-  const ugForReady = Number(currentStudent?.academics?.undergraduate_percentage || 70);
-  const baseReady = ugForReady >= 85 ? 88 : (ugForReady >= 75 ? 82 : (ugForReady >= 65 ? 75 : 65));
-  const swotPct = Math.min(97, Math.max(55, baseReady + (sCount * 2) - (wCount * 4)));
+  const wCount = Array.isArray(swot.weaknesses)
+    ? swot.weaknesses.filter(x => !/no specific weaknesses|none mentioned|no weaknesses/i.test(String(x))).length
+    : 0;
+  const acadForReady = currentStudent?.academics || {};
+  const ugForReady = Number(acadForReady.undergraduate_percentage || 70);
+  const actBlReady = Number(acadForReady.active_backlogs || 0);
+  const totBlReady = Number(acadForReady.total_backlogs_history || actBlReady || 0);
+  const clrBlReady = Math.max(0, totBlReady - actBlReady);
+  const workMoReady = Number(acadForReady.work_experience_months || 0);
+  const workDetReady = String(acadForReady.work_experience_details || '').toLowerCase();
+  const isInternshipOnlyReady = workMoReady > 0 && workDetReady.includes('internship') && !workDetReady.includes('professional');
+  const prefCourseReady = String(currentStudent?.preferences?.preferred_course || '').toLowerCase();
+  const isMbaTargetReady = /\bmba\b|master of business administration/.test(prefCourseReady);
+  const examsReady = Array.isArray(currentStudent?.examinations) ? currentStudent.examinations : [];
+  const hasCompletedEngReady = examsReady.some(ex =>
+    ['IELTS', 'TOEFL', 'PTE', 'DUOLINGO'].includes(String(ex.exam_type || '').toUpperCase())
+    && String(ex.status || '').toUpperCase() === 'COMPLETED'
+    && ex.overall_score != null
+  );
+  const pStatusReady = String(currentStudent?.passport_status || '').toUpperCase();
+  const pValReady = String(currentStudent?.passport_validity || '').toUpperCase();
+
+  let baseReady = ugForReady >= 85 ? 86 : (ugForReady >= 75 ? 80 : (ugForReady >= 65 ? 73 : 64));
+  if (actBlReady > 0) baseReady -= 12;
+  else if (clrBlReady >= 5) baseReady -= 6;
+  else if (clrBlReady >= 3) baseReady -= 3;
+  if (!hasCompletedEngReady) baseReady -= 7;
+  if (pStatusReady === 'NOT_AVAILABLE' || pValReady === 'UNDER_6M') baseReady -= 4;
+  if (isMbaTargetReady && (workMoReady === 0 || isInternshipOnlyReady)) baseReady -= 4;
+  const swotPct = Math.min(96, Math.max(48, baseReady + (Math.min(3, sCount) * 2) - (wCount * 3)));
   const swotRing = document.getElementById('swot-ring-circle');
   const swotRingPct = document.getElementById('swot-ring-pct');
   if (swotRing) {
