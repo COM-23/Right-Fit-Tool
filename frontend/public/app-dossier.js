@@ -3604,7 +3604,9 @@ function renderCards() {
     return (n > 0 && n < 999999) ? n : 999999;
   };
   const filtered = deduplicated.filter(r => {
-    const matchesTier = activeTierFilter === 'ALL' || r.calculatedCat === activeTierFilter;
+    const matchesTier = activeTierFilter === 'ALL'
+      || r.calculatedCat === activeTierFilter
+      || (activeTierFilter === 'AMBITIOUS' && (r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE'));
     const rCountry = r.country || (r.university && r.university.country) || 'Global';
     const knownCountrySet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
     const matchesCountry = activeCountryFilter === 'All'
@@ -5123,10 +5125,39 @@ window.loadMoreCards = function () { toggleShowAllUniversities(true); };
 window.viewMoreUniversities = function () { toggleShowAllUniversities(true); };
 
 // Filters
+function _countTierMatches(tier) {
+  return (allRecommendations || []).filter(r => {
+    const cat = r.calculatedCat || r.category || '';
+    if (tier === 'ALL') return true;
+    if (tier === 'AMBITIOUS') return cat === 'AMBITIOUS' || cat === 'REACH' || cat === 'COMPETITIVE';
+    return cat === tier;
+  }).length;
+}
+
+function _hasMatchesForCombo(tier, country) {
+  const knownCountrySet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
+  return (allRecommendations || []).some(r => {
+    const cat = r.calculatedCat || r.category || '';
+    const okTier = tier === 'ALL' || cat === tier || (tier === 'AMBITIOUS' && (cat === 'REACH' || cat === 'COMPETITIVE'));
+    const rc = (r.country || (r.university && r.university.country) || 'Global').toLowerCase();
+    const okCountry = country === 'All'
+      || (country === 'OTHER' ? !knownCountrySet.has(rc) : rc === country.toLowerCase());
+    return okTier && okCountry;
+  });
+}
+
 function setTierFilter(tier) {
   showAllUniversities = false;
   visibleCardLimit = 5;
   activeTierFilter = tier;
+  if (activeCountryFilter !== 'All' && !_hasMatchesForCombo(tier, activeCountryFilter) && _countTierMatches(tier) > 0) {
+    activeCountryFilter = 'All';
+    const sel = document.getElementById('country-filter-select');
+    if (sel) sel.value = 'All';
+    document.querySelectorAll('.country-pill').forEach(b => b.classList.remove('active'));
+    const allCountryBtn = document.getElementById('country-pill-All');
+    if (allCountryBtn) allCountryBtn.classList.add('active');
+  }
   document.querySelectorAll('.tier-pill').forEach(b => b.classList.remove('active'));
   const idMap = {
     'ALL': 'filter-all', 'SAFE': 'filter-safe', 'MODERATE': 'filter-mod',
@@ -5150,6 +5181,12 @@ function onCountrySelect(c) {
   showAllUniversities = false;
   visibleCardLimit = 5;
   activeCountryFilter = c;
+  if (activeTierFilter !== 'ALL' && !_hasMatchesForCombo(activeTierFilter, c) && _hasMatchesForCombo('ALL', c)) {
+    activeTierFilter = 'ALL';
+    document.querySelectorAll('.tier-pill').forEach(b => b.classList.remove('active'));
+    const allTierBtn = document.getElementById('filter-all');
+    if (allTierBtn) allTierBtn.classList.add('active');
+  }
 
   // Sync select dropdown
   const sel = document.getElementById('country-filter-select');
@@ -5163,7 +5200,9 @@ function onCountrySelect(c) {
     'Ireland': 'ie',
     'Canada': 'ca',
     'United States': 'us',
-    'Australia': 'au'
+    'Australia': 'au',
+    'United Arab Emirates': 'ae',
+    'OTHER': 'other'
   };
   document.querySelectorAll('.country-pill').forEach(b => b.classList.remove('active'));
   const activeCode = pillMap[c] || 'All';
