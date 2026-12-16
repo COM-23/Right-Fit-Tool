@@ -688,6 +688,25 @@ class RecommendationService:
         return unique_selected
 
     @staticmethod
+    def _attach_application_fee(eval_dict: Dict[str, Any], course: Course, uni: University) -> None:
+        """Populates grounded application fee display and waiver metadata onto a recommendation dict."""
+        app_fee_info = ApplicationFeeService.get_fee_for_university(
+            uni.name,
+            uni.country,
+            course.course_name,
+            db_fee=getattr(course, "application_fee_amount", None),
+            db_currency=getattr(course, "application_fee_currency", None),
+            db_waiver=bool(getattr(course, "app_fee_waiver_available", False)),
+        )
+        eval_dict["application_fee_local"] = app_fee_info["amount_local"]
+        eval_dict["application_fee_inr"] = app_fee_info["amount_inr"]
+        eval_dict["application_fee_currency"] = app_fee_info["currency"]
+        eval_dict["application_fee_display"] = app_fee_info["display"]
+        eval_dict["application_fee_waiver"] = app_fee_info["waiver_status"]
+        eval_dict["application_fee_source"] = app_fee_info["source"]
+        eval_dict["application_fee_google_url"] = app_fee_info["google_search_url"]
+
+    @staticmethod
     async def generate_recommendations_for_student(
         student_id: str,
         db: AsyncSession
@@ -758,6 +777,7 @@ class RecommendationService:
                 db.add(improvement)
 
             eval_copy = dict(evaluation)
+            RecommendationService._attach_application_fee(eval_copy, course, it["university"])
             eval_copy["id"] = rec.id
             eval_copy["student_id"] = student.id
             eval_copy["is_counsellor_approved"] = False
@@ -801,25 +821,11 @@ class RecommendationService:
             course = it["course"]
             uni = it["university"]
             eval_copy = dict(it["evaluation"])
-            app_fee_info = ApplicationFeeService.get_fee_for_university(
-                uni.name,
-                uni.country,
-                course.course_name,
-                db_fee=getattr(course, "application_fee_amount", None),
-                db_currency=getattr(course, "application_fee_currency", None),
-                db_waiver=bool(getattr(course, "app_fee_waiver_available", False)),
-            )
+            RecommendationService._attach_application_fee(eval_copy, course, uni)
             eval_copy["id"] = f"sim-{course.id}"
             eval_copy["student_id"] = student.id
             eval_copy["matching_score"] = it["ai_rank_score"]
             eval_copy["ai_rank_score"] = it["ai_rank_score"]
-            eval_copy["application_fee_local"] = app_fee_info["amount_local"]
-            eval_copy["application_fee_inr"] = app_fee_info["amount_inr"]
-            eval_copy["application_fee_currency"] = app_fee_info["currency"]
-            eval_copy["application_fee_display"] = app_fee_info["display"]
-            eval_copy["application_fee_waiver"] = app_fee_info["waiver_status"]
-            eval_copy["application_fee_source"] = app_fee_info["source"]
-            eval_copy["application_fee_google_url"] = app_fee_info["google_search_url"]
             eval_copy["is_counsellor_approved"] = False
             eval_copy["counsellor_override_reason"] = None
             eval_copy["created_at"] = now_utc

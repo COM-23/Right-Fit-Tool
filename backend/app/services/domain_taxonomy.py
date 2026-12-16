@@ -293,8 +293,10 @@ class DomainTaxonomy:
             wants_explicit_mba = any(k in t_low for k in ["mba", "master of business administration", "business administration"])
             wants_mem = any(k in t_low for k in ["engineering management", "technology management", "mem"])
             wants_mba_spec = any(k in t_low for k in ["finance", "financial", "accounting", "marketing", "human resource", "supply chain", "logistics", "banking", "analytics", "entrepreneur", "international business"])
-            if any(k in c_low for k in ["health policy", "health care", "healthcare", "health management", "hospital management"]) and not any(k in t_low for k in ["health", "hospital", "pharma", "clinical"]):
+            if any(k in c_low for k in ["health policy", "health care", "healthcare", "health management", "hospital management", "public health", "nursing", "clinical"]) and not any(k in t_low for k in ["health", "hospital", "pharma", "clinical", "nursing"]):
                 return False, 20.0, f"Domain Mismatch: '{course_name}' is Healthcare / Public Health rather than MBA / Business."
+            if any(k in c_low for k in ["sports management", "sport management", "sport science", "kinesiology"]) and not any(k in t_low for k in ["sport", "kinesiology", "athletic"]):
+                return False, 20.0, f"Domain Mismatch: '{course_name}' is Sports Management rather than general MBA / Business."
             if wants_explicit_mba and not wants_mem and any(k in c_low for k in ["engineering management", "technology management", "construction management"]):
                 if wants_mba_spec:
                     return False, 20.0, f"Domain Mismatch: '{course_name}' is Engineering/Tech Management rather than specialized MBA."

@@ -74,6 +74,7 @@ class ApplicationFeeService:
         "unsw sydney": {"fee": 125.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "monash university": {"fee": 100.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "the university of queensland": {"fee": 100.0, "currency": "AUD", "waiver": "Check official portal for agent waiver eligibility"},
+        "adelaide university": {"fee": 150.0, "currency": "AUD", "waiver": "Standard A$150 international application fee (unless partner-waived)"},
         "university of western australia": {"fee": 150.0, "currency": "AUD", "waiver": "Non-refundable A$150 application fee (applies to direct & agent applications)"},
         "deakin university": {"fee": 0.0, "currency": "AUD", "waiver": "Free Online International Application Portal"},
         "rmit university": {"fee": 0.0, "currency": "AUD", "waiver": "Free Online International Application Portal"}
@@ -112,63 +113,57 @@ class ApplicationFeeService:
                 matched_key = key
                 break
 
+        fee_local: Optional[float] = None
+        curr = (db_currency or "USD").strip().upper() if db_currency else "USD"
+        waiver = ""
+        fee_source = ""
+        is_verified_zero = False
+
         if db_fee is not None and float(db_fee) > 0:
             fee_local = float(db_fee)
             curr = (db_currency or "USD").strip().upper()
             waiver = "Fee Waiver Available via Partner Portal" if db_waiver else "Official Course Application Fee"
             fee_source = "Official Course Record"
+        elif db_waiver:
+            fee_local = 0.0
+            is_verified_zero = True
+            waiver = "Waived via Authorized Partner Portal"
+            fee_source = "Official Partner Waiver"
         elif matched_key:
             data = cls.VERIFIED_FEES[matched_key]
-            fee_local = data["fee"]
+            fee_local = float(data["fee"])
             curr = data["currency"]
             waiver = data["waiver"]
             fee_source = "Verified Institution Application Fee Policy"
+            is_verified_zero = (fee_local == 0.0)
         else:
-            fee_source = "Country Standard Estimate (Verify on Portal)"
-            # Country-level standard benchmark grounded on official admissions norms
-            if "united kingdom" in c_clean or "uk" in c_clean:
-                fee_local = 0.0
-                curr = "GBP"
-                waiver = "Free via Authorized Representative Portal (Standard: £25 - £50)"
-            elif "germany" in c_clean:
+            fee_source = "Unverified — Check University Portal"
+            if "germany" in c_clean:
                 fee_local = 0.0
                 curr = "EUR"
                 waiver = "Free Direct Portal (€75 Uni-Assist VPD if credential requires)"
+                is_verified_zero = True
             elif "ireland" in c_clean:
-                fee_local = 50.0
                 curr = "EUR"
-                waiver = "Standard Irish Portal Fee (NCI & Select Partners Free)"
+                waiver = "Typical Irish portal fee €50 (Verify on University Site)"
             elif "canada" in c_clean:
-                fee_local = 125.0
                 curr = "CAD"
-                waiver = "Standard Canadian Graduate Application Fee"
+                waiver = "Check official university graduate portal for application fee"
             elif "united states" in c_clean or "usa" in c_clean:
-                fee_local = 75.0
                 curr = "USD"
-                waiver = "Standard US Graduate Portal Processing Fee"
+                waiver = "Check official university graduate portal for application fee"
             elif "australia" in c_clean:
-                fee_local = 100.0
                 curr = "AUD"
-                waiver = "Check official university portal for agent waiver eligibility"
-            elif "singapore" in c_clean:
-                fee_local = 100.0
-                curr = "SGD"
-                waiver = "Standard Singapore University Application Fee"
-            elif "new zealand" in c_clean:
-                fee_local = 0.0
-                curr = "NZD"
-                waiver = "Free Online International Application (Standard)"
-            elif "united arab emirates" in c_clean or "uae" in c_clean:
-                fee_local = 300.0
-                curr = "AED"
-                waiver = "Standard UAE Campus Application Fee (Waiver Eligible)"
+                waiver = "Check official university portal for fee or agent waiver"
+            elif "united kingdom" in c_clean or "uk" in c_clean:
+                curr = "GBP"
+                waiver = "Check official university portal (varies by department/partner)"
             else:
-                fee_local = 50.0
-                curr = "EUR"
-                waiver = "Standard Online Portal Submission"
+                curr = "EUR" if "europe" in c_clean else "USD"
+                waiver = "Check official university portal for application fee"
 
         from app.services.currency_service import CurrencyService
-        fee_inr = CurrencyService.convert(fee_local, curr, "INR") if fee_local > 0 else 0.0
+        fee_inr = CurrencyService.convert(fee_local, curr, "INR") if (fee_local is not None and fee_local > 0) else 0.0
 
         currency_symbols = {
             "GBP": "£",
@@ -183,10 +178,17 @@ class ApplicationFeeService:
         }
         sym = currency_symbols.get(curr, curr)
 
-        if fee_local == 0:
-            display = "Free (No Fee)"
-        else:
+        if fee_local is not None and fee_local > 0:
             display = f"{sym}{fee_local:,.0f} (≈ ₹{fee_inr:,.0f})"
+        elif is_verified_zero:
+            if db_waiver or "waiv" in waiver.lower():
+                display = "Waived (Partner)"
+            elif "germany" in c_clean:
+                display = "Free Direct Portal (Verify VPD)"
+            else:
+                display = "Free (Direct Portal)"
+        else:
+            display = "Check University Site"
 
         query = f"{university_name} {course_name} application fee".strip()
         google_url = f"https://www.google.com/search?q={urllib.parse.quote_plus(query)}"

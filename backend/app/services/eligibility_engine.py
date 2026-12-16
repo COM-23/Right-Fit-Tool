@@ -481,7 +481,7 @@ class EligibilityEngine:
             "visa_housing_requirement": acc_benchmark["visa_housing_requirement"],
             "live_exchange_rate": acc_benchmark["live_fx_rate_to_inr"],
             "initial_deposit_required": course.initial_deposit_required or 0.0,
-            "min_ug_percentage": eff_min_pct,
+            "min_ug_percentage": float(course.min_ug_percentage) if (course.min_ug_percentage and float(course.min_ug_percentage) >= 60.0) else eff_min_pct,
             "min_ielts_overall": eff_min_ielts,
             "min_ielts_subscore": course.min_ielts_subscore or 6.0,
             "min_toefl_overall": float(course.min_toefl_overall or 90.0),
@@ -490,7 +490,7 @@ class EligibilityEngine:
             "accepts_det": bool(getattr(course, "accepts_det", False)),
             "gre_required": course.gre_required or False,
             "min_gre_quant": course.min_gre_quant,
-            "max_backlogs_allowed": eff_max_backlogs,
+            "max_backlogs_allowed": course.max_backlogs_allowed,
             "work_experience_min_months": course.work_experience_min_months or 0,
             "management_track": EligibilityEngine.classify_management_track(
                 course.course_name, course.degree_level, course.work_experience_min_months or 0

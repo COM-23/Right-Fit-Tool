@@ -3643,7 +3643,7 @@ function renderCards() {
 
     const feeLocalClean = feeSubtext;
     const livingLocalClean = livingSubtext;
-    const appFeeText = r.application_fee_display || (r.application_fee_inr ? formatINR(r.application_fee_inr) : '₹0 (Partner Waiver)');
+    const appFeeText = r.application_fee_display || (r.application_fee_inr ? formatINR(r.application_fee_inr) : 'Check University Site');
     const deadlineText = r.application_deadline || 'Rolling Admissions';
 
     const officialHref = (() => {

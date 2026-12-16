@@ -71,11 +71,11 @@ class RecommendationResponse(BaseModel):
     post_study_work_visa: Optional[str] = None
 
     # Application Fee Grounded via Google & University Admissions
-    application_fee_local: float = 0.0
+    application_fee_local: Optional[float] = None
     application_fee_inr: float = 0.0
     application_fee_currency: str = "GBP"
-    application_fee_display: str = "Free (No Fee)"
-    application_fee_waiver: str = "Waived via Authorized Partner Portal"
+    application_fee_display: str = "Check University Site"
+    application_fee_waiver: str = "Check official university portal"
     application_fee_source: str = "Verified via Official University Admissions & Google Search"
     application_fee_google_url: str = ""
     
