@@ -3070,9 +3070,17 @@ function openCollegeDetailModal(recId, e) {
     (simulated.budget != null && simulated.budget !== simulated.baseline_budget) ||
     (simulated.backlogs != null && simulated.backlogs !== simulated.baseline_backlogs)
   );
-  const blTxt = r.max_backlogs_allowed != null ? `≤${r.max_backlogs_allowed}` : 'Case-by-case';
-  const liveRat = `Academic: ${userUG.toFixed(1)}% vs required ≥${minUg.toFixed(1)}% | Backlogs: ${backlogs} cleared (Limit: ${blTxt}) | English: ${userIelts} vs required ${minIelts} | Year-1 Cost: ${formatINR(totalINR)} vs Budget ${formatINR(simulated.budget || 2500000)}.`;
-  document.getElementById('mcd-rationale-text').innerText = convNotice + (isTunerLive ? liveRat : (r.eligibility_explanation || liveRat));
+  const blTxt = r.max_backlogs_allowed != null ? `within the ≤${r.max_backlogs_allowed} limit` : 'subject to admissions review';
+  const budgetCap = Number(simulated.budget || currentStudent?.financials?.total_family_budget_inr || 2500000);
+  const acadSentence = userUG >= minUg
+    ? `With ${userUG.toFixed(1)}% marks (required ${minUg.toFixed(1)}%+) and IELTS ${userIelts} (required ${minIelts}), this student meets the academic and English cutoffs.`
+    : `Marks (${userUG.toFixed(1)}%) are ${(minUg - userUG).toFixed(1)}% below the ${minUg.toFixed(1)}% target, while English (${userIelts} vs ${minIelts}) is ${userIelts >= minIelts ? 'met' : 'pending'}.`;
+  const backlogSentence = backlogs > 0 ? ` ${backlogs} cleared backlog(s) (${blTxt}).` : '';
+  const costSentence = totalINR <= budgetCap
+    ? ` Estimated cost (${formatINR(totalINR)}) fits within the ${formatINR(budgetCap)} budget.`
+    : ` Estimated cost (${formatINR(totalINR)}) exceeds the ${formatINR(budgetCap)} budget by ${formatINR(totalINR - budgetCap)}, so Loan Vidya financing is recommended.`;
+  const liveRat = `${acadSentence}${backlogSentence}${costSentence}`;
+  document.getElementById('mcd-rationale-text').innerText = convNotice + liveRat;
 
   document.getElementById('mcd-fin-tuition').innerText = isUnverifiedModalFee ? 'Verify Official Site' : formatINR(feeINR);
   const fullCourseNote = (!isUnverifiedModalFee && dur > 12 && (dur % 12 !== 0))
