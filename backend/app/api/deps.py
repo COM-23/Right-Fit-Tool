@@ -3,7 +3,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -20,15 +20,24 @@ async def get_current_user(
         try:
             payload = jwt.decode(credentials.credentials, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
             user_id: str = payload.get("sub")
-            if user_id is None:
+            user_email: str = (payload.get("email") or "").strip().lower()
+            if user_id is None and not user_email:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Token does not contain subject.",
                 )
-            query = await db.execute(select(User).where((User.id == user_id) | (User.email == user_id)))
+            uid_clean = (user_id or "").strip()
+            query = await db.execute(select(User).where((User.id == uid_clean) | (func.lower(User.email) == uid_clean.lower())))
             user = query.scalars().first()
+            if not user and user_email:
+                q_email = await db.execute(select(User).where(func.lower(User.email) == user_email))
+                user = q_email.scalars().first()
             if not user:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Session expired after server restart. Please sign in again.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
             if not user.is_active:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Inactive user account.")
             return user

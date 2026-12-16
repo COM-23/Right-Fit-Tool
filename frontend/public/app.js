@@ -1096,7 +1096,18 @@ async function loadStudentsData() {
   tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-stone-500 font-mono text-xs">Loading students...</td></tr>';
   try {
     const res = await fetch('/api/v1/students', { headers: getAuthHeaders() });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (res.status === 401) {
+      if (typeof logoutUser === 'function') logoutUser();
+      throw new Error('Session expired (HTTP 401). Please sign in again.');
+    }
+    if (!res.ok) {
+      let detail = '';
+      try {
+        const errBody = await res.json();
+        if (errBody && errBody.detail) detail = ` (${errBody.detail})`;
+      } catch (_) {}
+      throw new Error('HTTP ' + res.status + detail);
+    }
     cachedStudents = await res.json();
     renderFilteredStudents();
   } catch (err) {
