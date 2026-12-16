@@ -590,16 +590,53 @@ function recalculateStandaloneLoan() {
   if (totEl) totEl.innerText = formatINR(totalPay);
 
   if (preEl) {
-    let earlySaveTxt = '';
-    if (n > 60 && r > 0) {
-      const k = 60;
-      const balAt5Y = Math.max(0, Math.round(effectivePrincipal * Math.pow(1 + r, k) - emi * ((Math.pow(1 + r, k) - 1) / r)));
-      const savedAfter5Y = Math.max(0, (emi * (n - k)) - balAt5Y);
-      if (savedAfter5Y > 0) {
-        earlySaveTxt = ` Closing at Year 5 saves approx. ${formatINR(savedAfter5Y)} in future interest.`;
-      }
+    const tenureYrs = Math.max(1, Math.round(n / 12));
+    const milestoneYrs = [3, 5, 7, 10].filter(y => y < tenureYrs);
+    if (!milestoneYrs.length && tenureYrs > 1) milestoneYrs.push(Math.max(1, Math.floor(tenureYrs / 2)));
+    const selectedYr = milestoneYrs.includes(window._lcPrecloseYear)
+      ? window._lcPrecloseYear
+      : (milestoneYrs.includes(5) ? 5 : (milestoneYrs[0] || 1));
+    window._lcPrecloseYear = selectedYr;
+
+    if (n > 12 && r > 0 && effectivePrincipal > 0 && milestoneYrs.length > 0) {
+      const k = Math.min(n - 1, selectedYr * 12);
+      const balAtK = Math.max(0, Math.round(effectivePrincipal * Math.pow(1 + r, k) - emi * ((Math.pow(1 + r, k) - 1) / r)));
+      const remainingEmisTotal = Math.round(emi * (n - k));
+      const savedAfterK = Math.max(0, remainingEmisTotal - balAtK);
+      const emiPaidSoFar = Math.round(emi * k);
+      const totalIfClosed = emiPaidSoFar + balAtK + (moratoriumMode === 'SERVE_SI' ? moratoriumInterest : 0);
+
+      const yrBtns = milestoneYrs.map(y => {
+        const active = y === selectedYr;
+        return `<button type="button" onclick="window._lcPrecloseYear=${y}; recalculateStandaloneLoan();" class="px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${active ? 'bg-[#246b5c] text-white' : 'bg-white text-[#1f5c4e] border border-[#7DC1B1]/60 hover:bg-white/80'}">Yr ${y}</button>`;
+      }).join('');
+
+      preEl.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#7DC1B1]/40">
+          <div>
+            <strong class="text-[#1f5c4e] block">Pre-Closure &amp; Part-Prepayment (Loan Vidya)</strong>
+            <span class="text-[11px] text-[#246b5c]/90">0% foreclosure or part-prepayment penalty after 6 months from disbursement.</span>
+          </div>
+          <div class="flex items-center gap-1">${yrBtns}</div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-2 text-[11px] tabular-nums">
+          <div class="bg-white/80 rounded-lg p-2 border border-[#7DC1B1]/40">
+            <span class="text-stone-500 block">Payoff at Yr ${selectedYr}</span>
+            <strong class="text-stone-900 font-bold text-xs">${formatINR(balAtK)}</strong>
+          </div>
+          <div class="bg-white/80 rounded-lg p-2 border border-[#7DC1B1]/40">
+            <span class="text-stone-500 block">Interest Saved</span>
+            <strong class="text-[#246b5c] font-bold text-xs">${formatINR(savedAfterK)}</strong>
+          </div>
+          <div class="bg-white/80 rounded-lg p-2 border border-[#7DC1B1]/40">
+            <span class="text-stone-500 block">Total Paid (Yr ${selectedYr})</span>
+            <strong class="text-stone-900 font-bold text-xs">${formatINR(totalIfClosed)}</strong>
+          </div>
+        </div>
+      `;
+    } else {
+      preEl.innerText = 'Pre-Closure Allowed After 6 Months: Zero foreclosure or part-prepayment penalty after 6 months of disbursement via Loan Vidya.';
     }
-    preEl.innerText = `Pre-Closure Allowed After 6 Months: Zero foreclosure or part-prepayment penalty after 6 months of disbursement via Loan Vidya.${earlySaveTxt}`;
   }
 
   if (noteEl) {
