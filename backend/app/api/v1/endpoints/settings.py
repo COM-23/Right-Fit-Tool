@@ -514,6 +514,7 @@ async def update_n8n_settings(
 
 @router.post("/n8n/trigger", summary="Run Official Fee & Accommodation Sync (Built-in Runner or External n8n Webhook)")
 async def trigger_n8n_sync(
+    payload: Optional[Dict[str, Any]] = Body(default=None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -826,14 +827,34 @@ async def trigger_n8n_sync(
         await sync_db.commit()
         return updated_cnt, res_list
 
-    batch_pairs = [(c.id, u.id) for c, u in rows]
+    all_batch_pairs = [(c.id, u.id) for c, u in rows]
     now = datetime.now(timezone.utc)
+    resume = bool((payload or {}).get("resume", False))
+    start_offset = 0
+    prev_staged = 0
+    if resume:
+        prog_file = "/tmp/rightfit_sync_progress.json"
+        if os.path.exists(prog_file):
+            try:
+                with open(prog_file, "r", encoding="utf-8") as pf:
+                    pdata = json.load(pf)
+                start_offset = int(pdata.get("done") or 0)
+                prev_staged = int(pdata.get("staged") or 0)
+            except Exception:
+                pass
+        if start_offset <= 0:
+            start_offset = int(n8n.get("resume_offset") or 0)
+        if start_offset >= len(all_batch_pairs):
+            start_offset = 0
+    batch_pairs = all_batch_pairs[start_offset:]
+    orig_total = len(all_batch_pairs)
 
-    if len(batch_pairs) <= 25:
+    if not resume and len(batch_pairs) <= 25:
         updated, results = await _process_sync_batch(batch_pairs, db)
         summary = f"Built-in Sync: checked {len(results)} official pages, staged {updated} fee updates for review"
         n8n["last_sync_at"] = now.isoformat()
         n8n["last_sync_summary"] = summary
+        n8n["resume_offset"] = 0
         settings["n8n_workflow"] = n8n
         save_settings(settings)
         return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": updated, "message": summary, "results": results}
@@ -841,38 +862,65 @@ async def trigger_n8n_sync(
     run_token = now.isoformat()
     globals()["_ACTIVE_SYNC_TOKEN"] = run_token
 
-    async def _bg_worker(pairs, total_n, token):
+    async def _bg_worker(pairs, total_n, token, offset_n=0, base_staged=0):
         prog_file = "/tmp/rightfit_sync_progress.json"
         def _upd(done_n, tot_n, stg_n):
+            abs_done = offset_n + done_n
+            abs_stg = base_staged + stg_n
             try:
                 with open(prog_file, "w", encoding="utf-8") as pf:
-                    json.dump({"summary": f"Running: checked {done_n} / {tot_n} official pages, staged {stg_n} for review..."}, pf)
+                    json.dump({
+                        "done": abs_done,
+                        "total": total_n,
+                        "staged": abs_stg,
+                        "summary": f"Running: checked {abs_done} / {total_n} official pages, staged {abs_stg} for review..."
+                    }, pf)
             except Exception:
                 pass
 
         _upd(0, total_n, 0)
+        completed_all = False
+        final_done = offset_n
+        final_stg = base_staged
         try:
             async with AsyncSessionLocal() as bg_db:
                 stg_total, bg_res = await _process_sync_batch(pairs, bg_db, progress_cb=_upd, run_token=token)
-                final_msg = f"Built-in Sync Complete: checked {len(bg_res)} / {total_n} official pages, staged {stg_total} fee updates for review"
+                final_done = offset_n + len(bg_res)
+                final_stg = base_staged + stg_total
+                completed_all = (final_done >= total_n) and (globals().get("_ACTIVE_SYNC_TOKEN") == token)
+                if completed_all:
+                    final_msg = f"Built-in Sync Complete: checked {final_done} / {total_n} official pages, staged {final_stg} fee updates for review"
+                else:
+                    final_msg = f"Stopped (checked {final_done} / {total_n} official pages, staged {final_stg} for review...)"
         except Exception as bg_exc:
             final_msg = f"Built-in Sync Stopped: {str(bg_exc)[:120]}"
         try:
             with open(prog_file, "w", encoding="utf-8") as pf:
-                json.dump({"summary": final_msg}, pf)
+                json.dump({
+                    "done": 0 if completed_all else final_done,
+                    "total": total_n,
+                    "staged": 0 if completed_all else final_stg,
+                    "summary": final_msg
+                }, pf)
         except Exception:
             pass
         cfg = load_settings()
         cur = cfg.get("n8n_workflow", {})
         cur["last_sync_at"] = datetime.now(timezone.utc).isoformat()
         cur["last_sync_summary"] = final_msg
+        cur["resume_offset"] = 0 if completed_all else final_done
         cfg["n8n_workflow"] = cur
         save_settings(cfg)
 
-    asyncio.create_task(_bg_worker(batch_pairs, len(batch_pairs), run_token))
-    summary = f"Running: started background sync for {len(batch_pairs)} official pages — click Refresh Queue shortly to review staged fees"
+    asyncio.create_task(_bg_worker(batch_pairs, orig_total, run_token, start_offset, prev_staged))
+    summary = (
+        f"Running: resumed sync from {start_offset} / {orig_total} official pages"
+        if resume and start_offset > 0
+        else f"Running: started background sync for {orig_total} official pages — click Refresh Queue shortly to review staged fees"
+    )
     n8n["last_sync_at"] = now.isoformat()
     n8n["last_sync_summary"] = summary
+    n8n["resume_offset"] = start_offset
     settings["n8n_workflow"] = n8n
     save_settings(settings)
     return {"status": "success", "mode": "builtin_background", "dispatched": len(batch_pairs), "updated": 0, "message": summary, "results": []}
@@ -881,19 +929,30 @@ async def trigger_n8n_sync(
 @router.post("/n8n/stop", summary="Stop Active Built-in Official Fee Sync")
 async def stop_n8n_sync(current_user: User = Depends(get_current_user)):
     globals()["_ACTIVE_SYNC_TOKEN"] = None
-    msg = "Stopped by user"
     prog_file = "/tmp/rightfit_sync_progress.json"
+    done_n, tot_n, stg_n = 0, 0, 0
+    if os.path.exists(prog_file):
+        try:
+            with open(prog_file, "r", encoding="utf-8") as pf:
+                pdata = json.load(pf)
+            done_n = int(pdata.get("done") or 0)
+            tot_n = int(pdata.get("total") or 0)
+            stg_n = int(pdata.get("staged") or 0)
+        except Exception:
+            pass
+    msg = f"Stopped (checked {done_n} / {tot_n} official pages, staged {stg_n} for review...)" if tot_n > 0 else "Stopped by user"
     try:
         with open(prog_file, "w", encoding="utf-8") as pf:
-            json.dump({"summary": msg}, pf)
+            json.dump({"done": done_n, "total": tot_n, "staged": stg_n, "summary": msg}, pf)
     except Exception:
         pass
     cfg = load_settings()
     cur = cfg.get("n8n_workflow", {})
     cur["last_sync_summary"] = msg
+    cur["resume_offset"] = done_n
     cfg["n8n_workflow"] = cur
     save_settings(cfg)
-    return {"status": "stopped", "message": msg}
+    return {"status": "stopped", "message": msg, "resume_offset": done_n}
 
 
 @router.get("/n8n/workflow-template", summary="Download Ready-to-Import n8n Workflow JSON")

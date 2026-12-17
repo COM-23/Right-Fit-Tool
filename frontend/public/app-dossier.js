@@ -5627,16 +5627,19 @@ async function saveN8nSettings(silent = false) {
 }
 window.saveN8nSettings = saveN8nSettings;
 
-async function triggerN8nSync() {
+async function triggerN8nSync(resume = false) {
   const btn = document.getElementById('btn-trigger-n8n');
+  const resBtn = document.getElementById('btn-resume-n8n');
   const statEl = document.getElementById('n8n-sync-status');
   const resBox = document.getElementById('n8n-sync-results');
-  if (btn) { btn.disabled = true; btn.innerText = 'Fetching Official Pages...'; }
+  if (btn) { btn.disabled = true; if (!resume) btn.innerText = 'Fetching Official Pages...'; }
+  if (resBtn) { resBtn.disabled = true; if (resume) resBtn.innerText = 'Resuming...'; }
   try {
     await saveN8nSettings(true);
     const res = await fetch('/api/v1/settings/n8n/trigger', {
       method: 'POST',
-      headers: getAuthHeaders()
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ resume: Boolean(resume) })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || 'Sync failed');
@@ -5666,6 +5669,7 @@ async function triggerN8nSync() {
     showToast('Sync Error', err.message, 'error');
   } finally {
     if (btn) { btn.disabled = false; btn.innerText = 'Run Official Fee Sync Now'; }
+    if (resBtn) { resBtn.disabled = false; resBtn.innerText = 'Resume Sync'; }
   }
 }
 window.triggerN8nSync = triggerN8nSync;
