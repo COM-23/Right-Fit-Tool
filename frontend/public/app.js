@@ -40,19 +40,9 @@ function saveCounselorNote(courseId, val) {
 }
 window.saveCounselorNote = saveCounselorNote;
 
-function setShortlistViewMode(mode) {
-  shortlistViewMode = mode === 'table' ? 'table' : 'cards';
-  const btnC = document.getElementById('btn-view-cards');
-  const btnT = document.getElementById('btn-view-table');
-  if (btnC && btnT) {
-    btnC.className = shortlistViewMode === 'cards'
-      ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FC7133] text-white cursor-pointer transition'
-      : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 cursor-pointer transition';
-    btnT.className = shortlistViewMode === 'table'
-      ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FC7133] text-white cursor-pointer transition'
-      : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 cursor-pointer transition';
-  }
-  renderCards();
+function setShortlistViewMode() {
+  shortlistViewMode = 'cards';
+  if (typeof renderCards === 'function') renderCards();
 }
 window.setShortlistViewMode = setShortlistViewMode;
 let visibleCardLimit = 5;
@@ -2876,17 +2866,9 @@ function syncEducationVisibility() {
   if (sec2Dep) sec2Dep.classList.toggle('hidden', !hasAny);
   if (sec3Prog) sec3Prog.classList.toggle('hidden', !hasAny);
 
-  document.querySelectorAll('.edu-chip').forEach(btn => {
-    btn.classList.remove('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
-  });
+  document.querySelectorAll('.edu-chip').forEach(btn => btn.classList.remove('active'));
   if (stage) {
-    document.getElementById(`chip-edu-${stage}`)?.classList.add('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
-  }
-  document.querySelectorAll('.target-level-chip').forEach(btn => {
-    btn.classList.remove('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
-  });
-  if (uiLevel) {
-    document.getElementById(`chip-target-${uiLevel}`)?.classList.add('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
+    document.getElementById(`chip-edu-${stage}`)?.classList.add('active');
   }
 
   const trackPill = document.getElementById('track-guidance-pill');
@@ -3146,10 +3128,7 @@ function pickQuickCourseGoal(goalText) {
     btn.classList.toggle('active', (btn.dataset?.goal || '').toLowerCase() === String(goalText || '').trim().toLowerCase());
   });
   onCareerGoalInput(goalText);
-  const wrap = document.getElementById('career-goal-wrap');
-  if (wrap && !wrap.classList.contains('hidden')) {
-    careerInp.focus();
-  }
+  careerInp.focus();
 }
 window.pickQuickCourseGoal = pickQuickCourseGoal;
 
@@ -3257,22 +3236,6 @@ function pickMaritalStatusCard(val) {
   if (activeBtn) activeBtn.classList.add('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
 }
 window.pickMaritalStatusCard = pickMaritalStatusCard;
-
-function pickEduStageCard(val) {
-  const norm = String(val || '').trim().toUpperCase();
-  const sel = document.getElementById('inp_edu_stage');
-  if (sel) sel.value = norm;
-  onCurrentEduStageChange(norm);
-}
-window.pickEduStageCard = pickEduStageCard;
-
-function pickTargetLevelCard(val) {
-  const norm = String(val || '').trim().toUpperCase();
-  const sel = document.getElementById('inp_target_level');
-  if (sel) sel.value = norm;
-  onCollegeLevelSelect(norm);
-}
-window.pickTargetLevelCard = pickTargetLevelCard;
 
 function pickQuickEnglishChip(val) {
   const sel = document.getElementById('inp_exam_type');

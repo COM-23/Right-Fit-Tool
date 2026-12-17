@@ -1189,65 +1189,31 @@
                 </div>
 
                 <!-- Highest Qualification & Degree Objective (Step 1) -->
-                <div id="current-edu-wrap" class="space-y-3.5">
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1.5">What did you finish? (Last Class / Degree) *</label>
-                    <select id="inp_edu_stage" required onchange="onCurrentEduStageChange(this.value)"
-                      class="hidden">
-                      <option value="" selected disabled>Choose Highest Qualification...</option>
-                      <option value="CLASS_12">12th Class / Inter / PUC</option>
-                      <option value="DIPLOMA">Diploma (3-Year)</option>
-                      <option value="UG">Bachelor's Degree (UG)</option>
-                      <option value="PG">Master's Degree (PG)</option>
-                    </select>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <button type="button" id="chip-edu-CLASS_12" onclick="pickEduStageCard('CLASS_12')"
-                        class="chip-btn edu-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        12th Class
-                      </button>
-                      <button type="button" id="chip-edu-DIPLOMA" onclick="pickEduStageCard('DIPLOMA')"
-                        class="chip-btn edu-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        Diploma
-                      </button>
-                      <button type="button" id="chip-edu-UG" onclick="pickEduStageCard('UG')"
-                        class="chip-btn edu-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        Bachelor's (UG)
-                      </button>
-                      <button type="button" id="chip-edu-PG" onclick="pickEduStageCard('PG')"
-                        class="chip-btn edu-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        Master's (PG)
-                      </button>
+                <div id="current-edu-wrap" class="space-y-1.5">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Highest Qualification *</label>
+                      <select id="inp_edu_stage" required onchange="onCurrentEduStageChange(this.value)"
+                        class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
+                        <option value="" selected disabled>Choose Highest Qualification...</option>
+                        <option value="CLASS_12" class="text-stone-900 font-bold">12th Class / Inter / PUC</option>
+                        <option value="DIPLOMA" class="text-stone-900 font-bold">Diploma (3-Year)</option>
+                        <option value="UG" class="text-stone-900 font-bold">Bachelor's Degree (UG)</option>
+                        <option value="PG" class="text-stone-900 font-bold">Master's Degree (PG)</option>
+                      </select>
                     </div>
-                  </div>
-                  <div id="target-level-wrap">
-                    <label class="block text-xs font-bold text-stone-700 mb-1.5">What do you want to study abroad? *</label>
-                    <select id="inp_target_level" required onchange="onCollegeLevelSelect(this.value)"
-                      class="hidden">
-                      <option value="" selected disabled>Choose Degree Objective...</option>
-                      <option value="DIPLOMA">Diploma</option>
-                      <option value="UG">Undergraduate</option>
-                      <option value="PG">Post Graduate / Masters</option>
-                      <option value="PHD">PhD / Doctorate</option>
-                      <option value="NOT_DECIDED">Not Decided</option>
-                      <option value="OTHER">Others</option>
-                    </select>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <button type="button" id="chip-target-DIPLOMA" onclick="pickTargetLevelCard('DIPLOMA')"
-                        class="chip-btn target-level-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        Diploma
-                      </button>
-                      <button type="button" id="chip-target-UG" onclick="pickTargetLevelCard('UG')"
-                        class="chip-btn target-level-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        Bachelor's (UG)
-                      </button>
-                      <button type="button" id="chip-target-PG" onclick="pickTargetLevelCard('PG')"
-                        class="chip-btn target-level-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        Master's (PG)
-                      </button>
-                      <button type="button" id="chip-target-PHD" onclick="pickTargetLevelCard('PHD')"
-                        class="chip-btn target-level-chip p-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        PhD / Doctorate
-                      </button>
+                    <div id="target-level-wrap">
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Degree Objective *</label>
+                      <select id="inp_target_level" required onchange="onCollegeLevelSelect(this.value)"
+                        class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
+                        <option value="" selected disabled>Choose Degree Objective...</option>
+                        <option value="DIPLOMA" class="text-stone-900 font-bold">Diploma</option>
+                        <option value="UG" class="text-stone-900 font-bold">Undergraduate</option>
+                        <option value="PG" class="text-stone-900 font-bold">Post Graduate / Masters</option>
+                        <option value="PHD" class="text-stone-900 font-bold">PhD / Doctorate</option>
+                        <option value="NOT_DECIDED" class="text-stone-900 font-bold">Not Decided</option>
+                        <option value="OTHER" class="text-stone-900 font-bold">Others</option>
+                      </select>
                     </div>
                   </div>
                 </div>
@@ -2090,25 +2056,22 @@
                       <span id="step3-domain-hint" class="text-[11px] font-semibold text-[#246b5c]">Pick a study domain
                         below</span>
                     </div>
-                    <div id="step3-domain-picks" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-0.5">
-                      <button type="button" data-goal="Computer Science" onclick="pickQuickCourseGoal('Computer Science')"
+                    <div id="step3-domain-picks" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-0.5">
+                      <button type="button" onclick="pickQuickCourseGoal('Computer Science')"
                         class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Computer
                         Science &amp; AI</button>
-                      <button type="button" data-goal="Business Management" onclick="pickQuickCourseGoal('Business Management')"
+                      <button type="button" onclick="pickQuickCourseGoal('Business Management')"
                         class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Business
                         &amp; Management</button>
-                      <button type="button" data-goal="Commerce Accounting" onclick="pickQuickCourseGoal('Commerce Accounting')"
+                      <button type="button" onclick="pickQuickCourseGoal('Commerce Accounting')"
                         class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Finance
                         &amp; Commerce</button>
-                      <button type="button" data-goal="Mechanical Engineering" onclick="pickQuickCourseGoal('Mechanical Engineering')"
+                      <button type="button" onclick="pickQuickCourseGoal('Mechanical Engineering')"
                         class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Engineering
                         &amp; Technology</button>
-                      <button type="button" id="btn-other-subject" onclick="document.getElementById('career-goal-wrap').classList.remove('hidden'); document.getElementById('inp_career').focus();"
-                        class="domain-pick-btn chip-btn col-span-2 sm:col-span-1 p-2.5 rounded-xl text-xs font-bold bg-white hover:bg-[#FFF2EB] text-stone-700 hover:text-[#FC7133] border border-dashed border-[#E5DCD4] transition cursor-pointer">+ Other
-                        Subject</button>
                     </div>
-                    <div id="career-goal-wrap" class="hidden min-w-0 pt-1">
-                      <label class="block text-[11px] font-semibold text-stone-500 mb-1 whitespace-nowrap">Type Subject / Area *</label>
+                    <div id="career-goal-wrap" class="min-w-0 pt-1">
+                      <label class="block text-[11px] font-semibold text-stone-500 mb-1 whitespace-nowrap">Subject / Area *</label>
                       <input type="text" id="inp_career" required value="" oninput="onCareerGoalInput(this.value)"
                         placeholder="e.g. Computer Science, MBA, Finance, AI"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold">
@@ -2549,14 +2512,10 @@
 
                 <!-- 4B: Budget & Stay -->
                 <div class="space-y-3 pt-2 border-t border-[#E5DCD4]/80">
-                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center justify-between">
                     <label class="block text-xs font-bold text-stone-700">How much can your family spend in total?
                       *</label>
-                    <div class="flex items-center gap-3">
-                      <span id="budget-hint" class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap">Tap a box below</span>
-                      <button type="button" id="btn-toggle-exact-budget" onclick="document.getElementById('budget-exact-wrap').classList.toggle('hidden');"
-                        class="text-[11px] font-semibold text-stone-500 hover:text-[#FC7133] underline cursor-pointer">+ Exact amount</button>
-                    </div>
+                    <span id="budget-hint" class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap">Tap a box below</span>
                   </div>
                   <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <button type="button" data-budget="1500000" onclick="setBudgetPreset(1500000)"
@@ -2575,7 +2534,7 @@
                       class="chip-btn budget-chip p-3 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer col-span-2 sm:col-span-1">₹60
                       Lakhs+</button>
                   </div>
-                  <div id="budget-exact-wrap" class="hidden relative">
+                  <div class="relative">
                     <input type="number" id="inp_budget" required min="100000"
                       placeholder="Or type in Rupees (e.g. 2500000 for 25 Lakhs)" value=""
                       oninput="onBudgetNumberInput(this.value)"
@@ -2966,14 +2925,6 @@
                         <option value="NATIVE">Local Money</option>
                       </select>
 
-                      <div class="inline-flex rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] p-0.5 shrink-0"
-                        role="group" aria-label="View Mode">
-                        <button type="button" id="btn-view-cards" onclick="setShortlistViewMode('cards')"
-                          class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FC7133] text-white cursor-pointer transition">Cards</button>
-                        <button type="button" id="btn-view-table" onclick="setShortlistViewMode('table')"
-                          class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 cursor-pointer transition">Table</button>
-                      </div>
-
                     </div>
 
                   </div>
@@ -3034,11 +2985,6 @@
                 <!-- University Cards Grid -->
                 <div id="university-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                   <!-- Dynamically populated cards -->
-                </div>
-
-                <!-- Side-by-Side Comparison Table View -->
-                <div id="university-table-wrap"
-                  class="hidden bg-white border border-[#E5DCD4] rounded-2xl overflow-x-auto shadow-2xs">
                 </div>
 
               </div>
