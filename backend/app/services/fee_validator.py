@@ -24,6 +24,7 @@ DOMESTIC_FEE_MARKERS = (
     "select a country", "uk students", "home students", "home fee",
     "domestic fee", "uk/home", "home/uk", "uk/eu", "uk tuition",
     "domestic students", "resident tuition", "in-state",
+    "uk undergraduate", "uk/ireland", "uk / ireland", "uk and republic of ireland",
 )
 
 
@@ -47,6 +48,17 @@ def normalize_and_validate_fee(
                 "status": "quarantined",
                 "reason": "Possible domestic/UK-Home default fee or country selector detected without explicit International label",
             }
+    import re
+    if q_low and re.search(r"(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*[\d,]{4,}\s*(?:to|–|-|—)\s*(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)?\s*[\d,]{4,}", q_low):
+        return {
+            "status": "quarantined",
+            "reason": "needs_manual_band: Fee range detected (do not flatten to floor)",
+        }
+    if q_low and ("non-lab" in q_low or "non lab" in q_low) and ("lab-based" in q_low or "laboratory" in q_low or "clinical" in q_low):
+        return {
+            "status": "quarantined",
+            "reason": "needs_manual_band: Lab vs non-lab fee band detected",
+        }
     raw = float(raw_fee_native or 0.0)
     unit = (billing_unit or "per_year").strip().lower()
     duration = max(0.25, float(duration_years or 1.0))
@@ -73,8 +85,15 @@ def normalize_and_validate_fee(
     else:
         return {"status": "quarantined", "reason": f"Unknown billing_unit: {unit}"}
 
-    cap = MAX_ANNUAL_TUITION.get(curr, 90000.0)
     cname_low = (course_name or "").lower()
+    if curr == "GBP" and annual_fee < 15000.0:
+        if not any(ex in cname_low for ex in ("online", "distance", "pgcert", "pgdip", "certificate", "diploma")):
+            return {
+                "status": "quarantined",
+                "reason": f"GBP {annual_fee:,.0f} is below £15,000 UK international floor (likely Home/Domestic rate)",
+            }
+
+    cap = MAX_ANNUAL_TUITION.get(curr, 90000.0)
     if any(tok in cname_low for tok in CLINICAL_OR_EXEC_TOKENS):
         cap = cap * 1.45
 

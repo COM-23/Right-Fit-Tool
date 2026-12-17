@@ -660,7 +660,7 @@ async def trigger_n8n_sync(
                         clean_txt = _extract_fee_context(page_resp.text)
                         prompt = (
                             f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
-                            f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. When multiple intakes or entry years appear (e.g. January 2027 vs September 2027 / 2027-28), ALWAYS prefer the Fall / September 2027 (2027/28 academic year) international fee—never an earlier January 2027 or 2026 fee. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, return null for annual_tuition_fee. "
+                            f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. When multiple intakes or entry years appear (e.g. January 2027 vs September 2027 / 2027-28), ALWAYS prefer the Fall / September 2027 (2027/28 academic year) international fee—never an earlier January 2027 or 2026 fee. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, or if the fee is a range (e.g. £25,900 to £58,100) or split by lab vs non-lab, return null for annual_tuition_fee. "
                             f"Keys: annual_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
                             f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
                             f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
@@ -724,6 +724,12 @@ async def trigger_n8n_sync(
                         staged_dl = str(parsed["application_deadline_fall"])[:50] if parsed.get("application_deadline_fall") else c_obj.application_deadline_fall
 
                         if has_valid_diff:
+                            old_fee = float(c_obj.annual_tuition_fee or 0.0)
+                            old_af = float(c_obj.application_fee_amount or 0.0)
+                            if abs(staged_fee - old_fee) < 1.0 and abs(staged_af - old_af) < 1.0 and staged_dl == c_obj.application_deadline_fall:
+                                item_res["status"] = "NO_CHANGE_SKIPPED"
+                                res_list.append(item_res)
+                                continue
                             existing_stg = (
                                 await sync_db.execute(
                                     select(CourseStaging)

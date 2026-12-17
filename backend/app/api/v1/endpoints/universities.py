@@ -361,9 +361,14 @@ async def ingest_from_n8n(
                 continue
             staged_fee = float(chk["yr1_tuition_native"])
 
+        staged_af = float(item.application_fee_amount) if item.application_fee_amount is not None else float(course.application_fee_amount or 0.0)
+        staged_dl = item.application_deadline_fall.strip()[:50] if item.application_deadline_fall else course.application_deadline_fall
+        if abs(staged_fee - float(course.annual_tuition_fee or 0.0)) < 1.0 and abs(staged_af - float(course.application_fee_amount or 0.0)) < 1.0 and staged_dl == course.application_deadline_fall:
+            continue
+
         uni_row = (await db.execute(select(University).where(University.id == course.university_id))).scalars().first()
         u_name = uni_row.name if uni_row else (item.university_name or "University")
-        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{item.application_fee_amount or 0}".encode()).hexdigest()
+        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_af}".encode()).hexdigest()
         db.add(CourseStaging(
             program_id=course.id,
             source_file="N8N_SCRAPE_DIFF",
