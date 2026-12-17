@@ -1030,20 +1030,24 @@
 
               <!-- ==================== WIZARD STEP 1: STUDENT NAME & PASSPORT ==================== -->
               <div id="wizard-step-1" class="space-y-5">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1.5">First Name *</label>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label class="block text-xs font-bold text-stone-700">First Name *</label>
+                      <button type="button" id="btn-show-middle-name" onclick="document.getElementById('middle-name-wrap').classList.remove('hidden'); this.classList.add('hidden');"
+                        class="text-[11px] font-semibold text-[#FC7133] hover:underline cursor-pointer">+ Middle name</button>
+                    </div>
                     <input type="text" id="inp_first_name" required placeholder="e.g. Rahul" value=""
-                      class="lo-input w-full p-3 rounded-xl text-xs font-bold">
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Middle Name (optional)</label>
-                    <input type="text" id="inp_middle_name" placeholder="Leave blank if none" value=""
                       class="lo-input w-full p-3 rounded-xl text-xs font-bold">
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-stone-700 mb-1.5">Last Name *</label>
                     <input type="text" id="inp_last_name" required placeholder="e.g. Sharma" value=""
+                      class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+                  </div>
+                  <div id="middle-name-wrap" class="hidden sm:col-span-2">
+                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Middle Name (optional)</label>
+                    <input type="text" id="inp_middle_name" placeholder="Leave blank if none" value=""
                       class="lo-input w-full p-3 rounded-xl text-xs font-bold">
                   </div>
                 </div>
@@ -2038,10 +2042,9 @@
                         &amp; Technology</button>
                     </div>
                     <div id="career-goal-wrap" class="min-w-0 pt-1">
-                      <label class="block text-[11px] font-semibold text-stone-500 mb-1 whitespace-nowrap">Selected
-                        Domain (or type custom specialization)</label>
+                      <label class="block text-[11px] font-semibold text-stone-500 mb-1 whitespace-nowrap">Subject / Area *</label>
                       <input type="text" id="inp_career" required value="" oninput="onCareerGoalInput(this.value)"
-                        placeholder="Auto-fills from domain above, or type a domain (e.g. Robotics, Actuarial Science, FinTech)"
+                        placeholder="e.g. Computer Science, MBA, Finance, AI"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold">
                     </div>
                   </div>
@@ -2508,7 +2511,7 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                     <div class="sm:col-span-2">
                       <label class="block text-xs font-bold text-stone-700 mb-1.5">How will you pay for college? *</label>
-                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-1">
                         <button type="button" data-fund="Education Loan" onclick="pickSourceOfFundCard('Education Loan')"
                           class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                           Education Loan
@@ -2525,9 +2528,13 @@
                           class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                           Scholarship
                         </button>
+                        <button type="button" data-fund="To Be Discussed" onclick="pickSourceOfFundCard('To Be Discussed')"
+                          class="chip-btn fund-quick-chip col-span-2 sm:col-span-1 p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-700 transition cursor-pointer">
+                          Not Sure Yet
+                        </button>
                       </div>
                       <select id="inp_source_of_fund" required onchange="onSourceOfFundChange(this.value)"
-                        class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
+                        class="hidden">
                         <option value="" selected disabled>Or pick another payment option...</option>
                         <option value="Education Loan" class="text-stone-900 font-bold">Education Loan</option>
                         <option value="Fully Funded" class="text-stone-900 font-bold">Family Savings (Full)</option>
@@ -5680,8 +5687,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v160"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v160"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v161"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v161"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

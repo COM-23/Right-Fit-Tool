@@ -5437,7 +5437,14 @@ function populateFormFromStudent(student) {
   const fullFirst = (student.first_name || '').trim();
   const firstParts = fullFirst.split(/\s+/);
   if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = firstParts[0] || '';
-  if (document.getElementById('inp_middle_name')) document.getElementById('inp_middle_name').value = firstParts.slice(1).join(' ');
+  if (document.getElementById('inp_middle_name')) {
+    const midVal = firstParts.slice(1).join(' ');
+    document.getElementById('inp_middle_name').value = midVal;
+    const midWrap = document.getElementById('middle-name-wrap');
+    const midBtn = document.getElementById('btn-show-middle-name');
+    if (midWrap) midWrap.classList.toggle('hidden', !midVal);
+    if (midBtn) midBtn.classList.toggle('hidden', Boolean(midVal));
+  }
   if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = student.last_name || '';
   if (document.getElementById('inp_email')) document.getElementById('inp_email').value = student.email || '';
   if (document.getElementById('inp_marital_status')) {
