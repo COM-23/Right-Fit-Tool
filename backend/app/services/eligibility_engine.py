@@ -436,6 +436,8 @@ class EligibilityEngine:
             country=university.country,
             city=university.city,
             university_name=university.name,
+            verified_annual_local=getattr(university, "annual_accommodation_local", None),
+            verified_currency=getattr(university, "accommodation_currency", None),
         )
         estimated_living_inr = acc_benchmark["total_living_annual_inr"]
         estimated_living_local = acc_benchmark["total_living_annual_local"]
@@ -1138,6 +1140,8 @@ class EligibilityEngine:
             country=university.country,
             city=university.city or "Central",
             university_name=university.name,
+            verified_annual_local=getattr(university, "annual_accommodation_local", None),
+            verified_currency=getattr(university, "accommodation_currency", None),
         )
         annual_living = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
         eff_tuition = EligibilityEngine._resolve_intake_tuition(course, preferences)

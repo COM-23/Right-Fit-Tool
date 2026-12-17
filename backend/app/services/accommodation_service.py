@@ -122,7 +122,9 @@ class AccommodationService:
         cls,
         country: str,
         city: Optional[str] = None,
-        university_name: Optional[str] = None
+        university_name: Optional[str] = None,
+        verified_annual_local: Optional[float] = None,
+        verified_currency: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Dynamically computes accommodation fees and converts to INR at live real-time forex rates.
@@ -147,7 +149,12 @@ class AccommodationService:
                     verified_match = v
                     break
 
-        if verified_match:
+        if verified_annual_local is not None and float(verified_annual_local) > 0:
+            annual_local = round(float(verified_annual_local), 2)
+            if verified_currency:
+                curr = str(verified_currency).strip().upper()
+            monthly_local = round(annual_local / 12.0, 2)
+        elif verified_match:
             annual_local = verified_match["annual_local"]
             curr = verified_match["currency"]
             monthly_local = round(annual_local / 12.0, 2)

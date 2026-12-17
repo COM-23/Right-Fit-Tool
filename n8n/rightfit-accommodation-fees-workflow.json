@@ -1,0 +1,198 @@
+{
+  "name": "Right Fit - Official University Accommodation Fees Sync",
+  "nodes": [
+    {
+      "id": "acc-webhook-trigger",
+      "name": "RightFit Accommodation Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "parameters": {
+        "path": "rightfit-accommodation-fees",
+        "httpMethod": "POST",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "acc-split-unis",
+      "name": "Split Universities",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [420, 300],
+      "parameters": {
+        "fieldToSplitOut": "universities",
+        "options": {}
+      }
+    },
+    {
+      "id": "acc-build-url",
+      "name": "Build Housing URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [640, 300],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const u = $json;\nlet targetUrl = (u.accommodation_url || '').trim();\nif (!targetUrl && u.official_website) {\n  try {\n    const parsed = new URL(u.official_website);\n    const pathLow = parsed.pathname.toLowerCase();\n    if (/accommodation|housing|residence|halls|living/.test(pathLow)) {\n      targetUrl = u.official_website;\n    } else {\n      targetUrl = `${parsed.origin}/accommodation`;\n    }\n  } catch (_) {\n    targetUrl = u.official_website;\n  }\n}\nreturn { json: { ...u, targetUrl } };"
+      }
+    },
+    {
+      "id": "acc-fetch-page",
+      "name": "Fetch University Housing Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, 300],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.targetUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 500
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "acc-clean-html",
+      "name": "Clean HTML & Extract Housing Sections",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1080, 300],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const src = $('Build Housing URL').item.json;\nconst rawHtml = typeof $json.data === 'string' ? $json.data : (typeof $json.body === 'string' ? $json.body : '');\nif (!rawHtml || $json.error) {\n  return { json: { ...src, skip: true, reason: $json.error?.message || 'Empty or blocked HTTP response', housingContext: '' } };\n}\nlet text = rawHtml\n  .replace(/<(script|style|noscript|svg|nav|header|footer|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/gi, ' ')\n  .replace(/&amp;/gi, '&')\n  .replace(/&ast;/gi, '*')\n  .replace(/&#163;|&pound;/gi, 'GBP ')\n  .replace(/&#8364;|&euro;/gi, 'EUR ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst patterns = [\n  /((?:£|\\$|€|GBP|USD|EUR|AUD|CAD|AED)\\s*[\\d,]{2,}\\s*(?:per\\s*week|pw|p\\/w|per\\s*month|pm|per\\s*year|p\\.a\\.|annual|semester))/gi,\n  /(accommodation|student hall|residence|dormitory|room rate|weekly rent|housing cost|catered|self-catered)/gi\n];\nconst windows = [];\nconst seenStarts = [];\nlet totalLen = 0;\nfor (const pat of patterns) {\n  let match;\n  while ((match = pat.exec(text)) !== null && totalLen < 4000) {\n    const start = Math.max(0, match.index - 200);\n    if (seenStarts.some(s => Math.abs(s - start) < 250)) continue;\n    const end = Math.min(text.length, match.index + 380);\n    const chunk = text.slice(start, end);\n    seenStarts.push(start);\n    windows.push(chunk);\n    totalLen += chunk.length + 5;\n  }\n}\nconst housingContext = (windows.length > 0 ? windows.join(' ... ') : text).slice(0, 4000);\nreturn { json: { ...src, skip: housingContext.length < 80, housingContext } };"
+      }
+    },
+    {
+      "id": "acc-filter-valid",
+      "name": "Filter Valid Housing Pages",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1300, 300],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "acc-not-skipped",
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": false,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "acc-ollama-extract",
+      "name": "Extract Accommodation via Ollama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1520, 240],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 220, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for \"' + $json.university_name + '\". NEVER extract tuition fees, application fees, or booking deposits. Return keys: raw_rent (number or null), billing_unit (\"per_week\"|\"per_month\"|\"per_semester\"|\"per_year\" or null), currency (3-letter ISO code or null), quote_snippet (verbatim rent sentence).\\n\\nPage Text:\\n' + $json.housingContext }) }}",
+        "options": { "timeout": 45000 }
+      }
+    },
+    {
+      "id": "acc-parse-validate",
+      "name": "Normalize & Validate Housing JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1740, 240],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const src = $('Clean HTML & Extract Housing Sections').item.json;\nlet raw = ($json.response || '').trim().replace(/```(?:json)?/gi, '').trim();\nlet parsed = {};\ntry { parsed = JSON.parse(raw); } catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (_) {} }\n}\nlet rent = typeof parsed.raw_rent === 'number' && parsed.raw_rent > 0 ? parsed.raw_rent : null;\nconst unit = String(parsed.billing_unit || 'per_year').toLowerCase();\nconst quote = String(parsed.quote_snippet || '').replace(/&ast;/g, '*').trim();\nconst qLow = quote.toLowerCase();\nconst isDeposit = /(booking fee|retainer|deposit)/i.test(qLow) && !/(rent|week|month|year|hall|dorm)/i.test(qLow);\nif (isDeposit || !rent) rent = null;\nif (rent !== null && quote) {\n  const rawD = String(Math.round(rent));\n  const fmtD = Math.round(rent).toLocaleString('en-US');\n  if (!quote.includes(rawD) && !quote.includes(fmtD)) rent = null;\n}\nconst mult = unit.includes('week') ? 44 : (unit.includes('month') ? 12 : (unit.includes('semester') ? 2 : 1));\nconst annualEst = rent !== null ? rent * mult : 0;\nconst hasData = rent !== null && annualEst >= 3200 && annualEst <= 45000;\nreturn {\n  json: {\n    hasData,\n    payload: {\n      items: [\n        {\n          university_id: src.university_id || null,\n          university_name: src.university_name,\n          raw_rent: rent,\n          billing_unit: unit,\n          currency: parsed.currency || null,\n          source_url: src.targetUrl,\n          quote_snippet: quote\n        }\n      ]\n    }\n  }\n};"
+      }
+    },
+    {
+      "id": "acc-filter-extracted",
+      "name": "Only Push If Housing Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1960, 240],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "acc-has-data",
+              "leftValue": "={{ $json.hasData }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "acc-push-rightfit",
+      "name": "Update Right Fit Accommodation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2180, 200],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/v1/universities/n8n-accommodation-ingest",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": { "timeout": 60000 }
+      }
+    }
+  ],
+  "connections": {
+    "RightFit Accommodation Webhook": { "main": [[{ "node": "Split Universities", "type": "main", "index": 0 }]] },
+    "Split Universities": { "main": [[{ "node": "Build Housing URL", "type": "main", "index": 0 }]] },
+    "Build Housing URL": { "main": [[{ "node": "Fetch University Housing Page", "type": "main", "index": 0 }]] },
+    "Fetch University Housing Page": { "main": [[{ "node": "Clean HTML & Extract Housing Sections", "type": "main", "index": 0 }]] },
+    "Clean HTML & Extract Housing Sections": { "main": [[{ "node": "Filter Valid Housing Pages", "type": "main", "index": 0 }]] },
+    "Filter Valid Housing Pages": { "main": [[{ "node": "Extract Accommodation via Ollama", "type": "main", "index": 0 }], []] },
+    "Extract Accommodation via Ollama": { "main": [[{ "node": "Normalize & Validate Housing JSON", "type": "main", "index": 0 }]] },
+    "Normalize & Validate Housing JSON": { "main": [[{ "node": "Only Push If Housing Found", "type": "main", "index": 0 }]] },
+    "Only Push If Housing Found": { "main": [[{ "node": "Update Right Fit Accommodation", "type": "main", "index": 0 }], []] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

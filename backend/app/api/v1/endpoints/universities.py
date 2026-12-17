@@ -430,3 +430,111 @@ async def ingest_from_n8n(
     settings["n8n_workflow"] = n8n
     save_settings(settings)
     return {"status": "SUCCESS", "updated": updated}
+
+
+class N8nAccommodationItem(BaseModel):
+    university_id: Optional[str] = None
+    university_name: Optional[str] = None
+    raw_rent: Optional[float] = None
+    billing_unit: Optional[str] = "per_year"
+    currency: Optional[str] = None
+    source_url: Optional[str] = None
+    quote_snippet: Optional[str] = None
+
+
+class N8nAccommodationPayload(BaseModel):
+    items: List[N8nAccommodationItem]
+
+
+@router.get("/n8n-accommodation-batch", summary="List Universities for n8n Accommodation Sync")
+async def get_n8n_accommodation_batch(
+    limit: int = 100,
+    x_n8n_secret: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.api.v1.endpoints.settings import load_settings
+    settings = load_settings()
+    expected_secret = (settings.get("n8n_workflow", {}).get("auth_secret") or "").strip()
+    if expected_secret and (x_n8n_secret or "").strip() != expected_secret:
+        raise HTTPException(status_code=401, detail="Invalid X-N8N-Secret header")
+
+    safe_limit = max(1, min(2000, int(limit or 100)))
+    unis = (
+        await db.execute(
+            select(University)
+            .where(~University.official_website.ilike("%learnoverseas.com%"))
+            .order_by(University.qs_ranking.asc().nullslast())
+            .limit(safe_limit)
+        )
+    ).scalars().all()
+    return {
+        "universities": [
+            {
+                "university_id": u.id,
+                "university_name": u.name,
+                "country": u.country,
+                "city": u.city,
+                "official_website": u.official_website,
+            }
+            for u in unis
+            if u.official_website and u.official_website.startswith("http")
+        ]
+    }
+
+
+@router.post("/n8n-accommodation-ingest", summary="Receive Official University Accommodation Fees from n8n")
+async def ingest_accommodation_from_n8n(
+    payload: N8nAccommodationPayload,
+    x_n8n_secret: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
+):
+    from datetime import datetime, timezone
+    from app.api.v1.endpoints.settings import load_settings
+    from app.models.university import QuarantineLog
+    from app.services.fee_validator import normalize_and_validate_accommodation
+
+    settings = load_settings()
+    expected_secret = (settings.get("n8n_workflow", {}).get("auth_secret") or "").strip()
+    if expected_secret and (x_n8n_secret or "").strip() != expected_secret:
+        raise HTTPException(status_code=401, detail="Invalid X-N8N-Secret header")
+
+    updated = 0
+    quarantined = 0
+    now = datetime.now(timezone.utc)
+    for item in payload.items:
+        uni = None
+        if item.university_id:
+            uni = (await db.execute(select(University).where(University.id == item.university_id))).scalars().first()
+        if not uni and item.university_name:
+            uni = (await db.execute(select(University).where(func.lower(University.name) == item.university_name.strip().lower()))).scalars().first()
+        if not uni or item.raw_rent is None or item.raw_rent <= 0:
+            continue
+
+        default_curr = {"United Kingdom": "GBP", "United States": "USD", "Germany": "EUR", "Ireland": "EUR", "Canada": "CAD", "Australia": "AUD", "United Arab Emirates": "AED"}.get(uni.country, "GBP")
+        curr = (item.currency or default_curr).strip().upper()[:10]
+        chk = normalize_and_validate_accommodation(
+            raw_amount=float(item.raw_rent),
+            billing_unit=item.billing_unit or "per_year",
+            currency=curr,
+            quote_snippet=item.quote_snippet or "",
+        )
+        if chk["status"] == "quarantined":
+            db.add(QuarantineLog(
+                source_file="N8N_ACCOMMODATION_INGEST",
+                row_number=0,
+                program_id=uni.id,
+                error_reason=f"ERR_ACCOMMODATION: {chk['reason']}",
+                raw_payload=item.model_dump(),
+            ))
+            quarantined += 1
+            continue
+
+        uni.annual_accommodation_local = float(chk["annual_accommodation_local"])
+        uni.accommodation_currency = chk["currency"]
+        if item.source_url:
+            uni.accommodation_source_url = item.source_url.strip()[:500]
+        uni.accommodation_verified_at = now
+        updated += 1
+
+    await db.commit()
+    return {"status": "SUCCESS", "updated": updated, "quarantined": quarantined}

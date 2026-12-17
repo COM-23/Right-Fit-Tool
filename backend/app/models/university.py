@@ -21,6 +21,10 @@ class University(Base):
     public_or_private = Column(String(30), default="PUBLIC")
     accreditations = Column(JSON, default=list)
     campus_setting = Column(String(50), default="URBAN")
+    annual_accommodation_local = Column(Float, nullable=True)
+    accommodation_currency = Column(String(10), nullable=True)
+    accommodation_source_url = Column(String(500), nullable=True)
+    accommodation_verified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime, default=utc_now)
 
     courses = relationship("Course", back_populates="university", cascade="all, delete-orphan")

@@ -114,3 +114,67 @@ def normalize_and_validate_fee(
         "yr1_tuition_native": round(annual_fee, 2),
         "total_tuition_native": round(total_fee, 2),
     }
+
+
+MAX_ANNUAL_ACCOMMODATION: Dict[str, float] = {
+    "GBP": 28000.0,
+    "USD": 36000.0,
+    "EUR": 24000.0,
+    "AUD": 42000.0,
+    "CAD": 36000.0,
+    "NZD": 34000.0,
+    "AED": 120000.0,
+    "SGD": 36000.0,
+}
+
+MIN_ANNUAL_ACCOMMODATION: Dict[str, float] = {
+    "GBP": 3600.0,
+    "USD": 5000.0,
+    "EUR": 3200.0,
+    "AUD": 6000.0,
+    "CAD": 5000.0,
+    "NZD": 5000.0,
+    "AED": 12000.0,
+    "SGD": 4800.0,
+}
+
+
+def normalize_and_validate_accommodation(
+    raw_amount: float,
+    billing_unit: str,
+    currency: str,
+    quote_snippet: str = "",
+) -> Dict[str, Any]:
+    """
+    Normalizes per_week (*44), per_month (*12), per_semester (*2), or per_year
+    university accommodation rent into an annual figure and blocks deposits/outliers.
+    """
+    q_low = (quote_snippet or "").lower()
+    if any(tok in q_low for tok in ("booking fee", "retainer", "application fee")) and "rent" not in q_low and "week" not in q_low:
+        return {"status": "quarantined", "reason": "Booking/application fee detected instead of accommodation rent"}
+
+    raw = float(raw_amount or 0.0)
+    unit = (billing_unit or "per_year").strip().lower()
+    curr = (currency or "GBP").strip().upper()
+    if raw <= 0:
+        return {"status": "quarantined", "reason": "Zero or negative accommodation rent"}
+
+    if unit in ("per_week", "weekly", "pw"):
+        annual = raw * 44.0
+    elif unit in ("per_month", "monthly", "pm"):
+        annual = raw * 12.0
+    elif unit in ("per_semester", "semester", "term"):
+        annual = raw * 2.0
+    elif unit in ("per_year", "annual", "yearly", "pa"):
+        annual = raw
+    else:
+        return {"status": "quarantined", "reason": f"Unknown accommodation billing_unit: {unit}"}
+
+    min_cap = MIN_ANNUAL_ACCOMMODATION.get(curr, 3200.0)
+    max_cap = MAX_ANNUAL_ACCOMMODATION.get(curr, 40000.0)
+    if annual < min_cap:
+        return {"status": "quarantined", "reason": f"Annualized accommodation {curr} {annual:,.0f} below floor ({min_cap:,.0f}) — likely deposit or unscaled weekly rate"}
+    if annual > max_cap:
+        return {"status": "quarantined", "reason": f"Annualized accommodation {curr} {annual:,.0f} exceeds cap ({max_cap:,.0f})"}
+
+    return {"status": "verified", "annual_accommodation_local": round(annual, 2), "currency": curr}
