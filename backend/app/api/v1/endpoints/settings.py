@@ -1006,12 +1006,13 @@ async def trigger_accommodation_sync(
                     u = (await sync_db.execute(select(University).where(University.id == u_id))).scalars().first()
                     if not u or not u.official_website:
                         continue
+                    from urllib.parse import urljoin
                     parsed_url = urlparse(u.official_website)
                     origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
                     candidates = (
                         [u.official_website]
                         if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls"))
-                        else [f"{origin}/accommodation", f"{origin}/housing", f"{origin}/student-accommodation", u.official_website]
+                        else [f"{origin}/accommodation", f"{origin}/housing", f"{origin}/student-accommodation"]
                     )
                     target_url = candidates[0]
                     item_res = {"university": u.name, "url": target_url, "status": "FETCHED"}
@@ -1022,6 +1023,21 @@ async def trigger_accommodation_sync(
                             target_url = cand_url
                             if resp.status_code < 400:
                                 break
+                        if (resp is None or resp.status_code >= 400) and u.official_website != target_url:
+                            home_resp = await client.get(u.official_website)
+                            if home_resp.status_code < 400:
+                                resp = home_resp
+                                target_url = u.official_website
+                                for m_href in re.finditer(r'href=["\']([^"\']+)["\']', home_resp.text, re.I):
+                                    href_val = m_href.group(1).strip()
+                                    if any(k in href_val.lower() for k in ("accommodation", "housing", "hostel", "residence", "halls")):
+                                        disc_url = urljoin(u.official_website, href_val)
+                                        if disc_url.startswith("http"):
+                                            d_resp = await client.get(disc_url)
+                                            if d_resp.status_code < 400:
+                                                resp = d_resp
+                                                target_url = disc_url
+                                                break
                         item_res["url"] = target_url
                         if resp is None or resp.status_code >= 400:
                             item_res["status"] = f"HTTP_{resp.status_code if resp is not None else 0}"
