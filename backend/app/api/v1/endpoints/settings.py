@@ -661,7 +661,11 @@ async def trigger_n8n_sync(
                             res_list.append(item_res)
                             continue
                         clean_txt = _extract_fee_context(page_resp.text)
-                        from app.services.university_adapters import extract_with_university_adapter
+                        from app.services.university_adapters import extract_with_university_adapter, is_manual_partner_domain
+                        if is_manual_partner_domain(url):
+                            item_res["status"] = "SKIPPED_MANUAL_PATHWAY_DOMAIN"
+                            res_list.append(item_res)
+                            continue
                         adapter_out = extract_with_university_adapter(url, page_resp.text)
                         if adapter_out:
                             parsed = adapter_out
@@ -748,11 +752,11 @@ async def trigger_n8n_sync(
                         if isinstance(af, (int, float)) and af >= 0:
                             has_valid_diff = True
                         staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
-                        raw_dl_fall = str(parsed.get("application_deadline_fall") or "").strip()[:50]
-                        if raw_dl_fall in ("2027-09-01", "2027-01-01", "2026-09-01", "September 2027", "January 2027"):
-                            raw_dl_fall = ""
+                        from app.services.fee_validator import normalize_deadline
+                        raw_dl_fall = normalize_deadline(parsed.get("application_deadline_fall")) or ""
                         staged_dl = raw_dl_fall if raw_dl_fall else c_obj.application_deadline_fall
-                        staged_dl_spring = str(parsed["application_deadline_spring"])[:50] if parsed.get("application_deadline_spring") else c_obj.application_deadline_spring
+                        raw_dl_spring = normalize_deadline(parsed.get("application_deadline_spring")) or ""
+                        staged_dl_spring = raw_dl_spring if raw_dl_spring else c_obj.application_deadline_spring
 
                         staged_spring_fee = getattr(c_obj, "spring_tuition_fee", None)
                         if isinstance(sf, (int, float)) and sf > 0:

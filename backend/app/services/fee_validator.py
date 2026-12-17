@@ -65,6 +65,11 @@ def normalize_and_validate_fee(
             "status": "quarantined",
             "reason": "needs_manual_band: Multi-year step-up or SQE variant detected",
         }
+    if q_low and re.search(r"\b(2025/26|2026/27)\b", q_low) and not re.search(r"\b2027(?:/28)?\b", q_low):
+        return {
+            "status": "quarantined",
+            "reason": "STALE_YEAR: Quote references 2025/26 or 2026/27 instead of 2027/28",
+        }
     raw = float(raw_fee_native or 0.0)
     unit = (billing_unit or "per_year").strip().lower()
     duration = max(0.25, float(duration_years or 1.0))
@@ -178,3 +183,32 @@ def normalize_and_validate_accommodation(
         return {"status": "quarantined", "reason": f"Annualized accommodation {curr} {annual:,.0f} exceeds cap ({max_cap:,.0f})"}
 
     return {"status": "verified", "annual_accommodation_local": round(annual, 2), "currency": curr}
+
+
+def normalize_deadline(raw: Optional[str], intake_year: int = 2027) -> Optional[str]:
+    """Normalizes '31 st January', '30 June', '1 June' -> 'YYYY-MM-DD', rejecting date ranges."""
+    import re
+    if not raw or not str(raw).strip():
+        return None
+    s = re.sub(r"\b(\d{1,2})\s*(?:st|nd|rd|th)\b", r"\1", str(raw).strip(), flags=re.I)
+    if re.search(r"\d{4}\s*[-–]\s*\d{1,2}\s+[A-Za-z]+", s):
+        return None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        if s in ("2027-09-01", "2027-01-01", "2026-09-01"):
+            return None
+        return s
+    months = {
+        "jan": "01", "feb": "02", "mar": "03", "apr": "04",
+        "may": "05", "jun": "06", "jul": "07", "aug": "08",
+        "sep": "09", "oct": "10", "nov": "11", "dec": "12",
+    }
+    m = re.search(r"(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?", s)
+    if m:
+        mon = months.get(m.group(2)[:3].lower())
+        yr = int(m.group(3)) if m.group(3) else intake_year
+        if mon:
+            iso = f"{yr}-{mon}-{int(m.group(1)):02d}"
+            if iso in ("2027-09-01", "2027-01-01", "2026-09-01"):
+                return None
+            return iso
+    return None

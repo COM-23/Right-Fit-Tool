@@ -112,6 +112,37 @@ def parse_glasgow_html(raw_html: str) -> Optional[Dict[str, Any]]:
     }
 
 
+def parse_exeter_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Picks the latest academic year (2027/28 over 2026/27 over 2025/26) on Exeter pages."""
+    txt = _strip_html(raw_html)
+    blocks = re.findall(
+        r"(20\d{2}/\d{2}).{0,160}?International\s*:\s*(?:£|GBP\s*)([\d,]{4,})",
+        txt,
+        flags=re.I | re.S,
+    )
+    if not blocks:
+        return None
+    latest_year, latest_fee = sorted(blocks, key=lambda x: x[0], reverse=True)[0]
+    fee = float(latest_fee.replace(",", ""))
+    if fee < 15000:
+        return None
+    return {
+        "annual_tuition_fee": fee,
+        "spring_tuition_fee": None,
+        "tuition_fee_currency": "GBP",
+        "billing_unit": "per_year",
+        "quote_snippet": f"Tuition Fees per year {latest_year} International: GBP {int(fee):,} full-time",
+    }
+
+
+MANUAL_PARTNER_ONLY_DOMAINS = ("oncampus.global",)
+
+
+def is_manual_partner_domain(url: str) -> bool:
+    u_low = (url or "").lower()
+    return any(dom in u_low for dom in MANUAL_PARTNER_ONLY_DOMAINS)
+
+
 def extract_with_university_adapter(url: str, raw_html: str) -> Optional[Dict[str, Any]]:
     """Routes known complex university domains to deterministic adapters before LLM fallback."""
     u_low = (url or "").lower()
@@ -125,4 +156,6 @@ def extract_with_university_adapter(url: str, raw_html: str) -> Optional[Dict[st
         return parse_leeds_html(raw_html)
     if "gla.ac.uk" in u_low:
         return parse_glasgow_html(raw_html)
+    if "exeter.ac.uk" in u_low:
+        return parse_exeter_html(raw_html)
     return None
