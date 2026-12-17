@@ -1362,7 +1362,7 @@
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                     </div>
 
-                    <div id="tenth-year-wrap" class="sm:col-span-2 min-w-0">
+                    <div id="tenth-year-wrap" class="hidden sm:col-span-2 min-w-0">
                       <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">10th Pass
                         Year</label>
                       <input type="number" min="1995" max="2030" id="inp_tenth_year" placeholder="e.g. 2020" value=""
@@ -1379,7 +1379,7 @@
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                     </div>
 
-                    <div id="twelfth-year-wrap" class="sm:col-span-2 min-w-0">
+                    <div id="twelfth-year-wrap" class="hidden sm:col-span-2 min-w-0">
                       <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th Pass
                         Year</label>
                       <input type="number" min="1997" max="2032" id="inp_twelfth_year" placeholder="e.g. 2022" value=""
@@ -2466,7 +2466,19 @@
                       </select>
                     </div>
 
-                    <div id="eng-status-wrap" class="sm:col-span-4 min-w-0">
+                    <div id="eng-score-wrap" class="sm:col-span-6 min-w-0">
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Your Score</label>
+                      <input type="number" step="any" min="0" id="inp_ielts" value="" oninput="onPrimaryEnglishInput()"
+                        placeholder="e.g. 6.5"
+                        class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-bold text-[#FC7133]">
+                    </div>
+                    <div class="sm:col-span-6 flex items-center justify-end h-[42px]">
+                      <button type="button" id="btn-toggle-eng-meta" onclick="document.getElementById('eng-status-wrap').classList.toggle('hidden'); document.getElementById('eng-date-wrap').classList.toggle('hidden');"
+                        class="text-[11px] font-semibold text-stone-500 hover:text-[#FC7133] underline cursor-pointer">
+                        + Test status / date (optional)
+                      </button>
+                    </div>
+                    <div id="eng-status-wrap" class="hidden sm:col-span-6 min-w-0">
                       <label class="block text-xs font-bold text-stone-700 mb-1.5">Done or Booked?</label>
                       <select id="inp_exam_status" onchange="onExamStatusChange(this.value)"
                         class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
@@ -2478,13 +2490,7 @@
                         <option value="NOT_ATTEMPTED">Not Taken Yet</option>
                       </select>
                     </div>
-                    <div id="eng-score-wrap" class="sm:col-span-4 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Your Score</label>
-                      <input type="number" step="any" min="0" id="inp_ielts" value="" oninput="onPrimaryEnglishInput()"
-                        placeholder="e.g. 6.5"
-                        class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-bold text-[#FC7133]">
-                    </div>
-                    <div id="eng-date-wrap" class="sm:col-span-4 min-w-0">
+                    <div id="eng-date-wrap" class="hidden sm:col-span-6 min-w-0">
                       <label class="flex items-center justify-between text-xs font-bold text-stone-700 mb-1.5">
                         <span>Test Date</span>
                         <span id="eng-validity-pill" class="text-[10px] font-semibold text-stone-400">2-Yr Valid</span>
@@ -5716,8 +5722,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v163"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v163"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v164"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v164"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
