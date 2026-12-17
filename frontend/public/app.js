@@ -3235,6 +3235,47 @@ function pickPassportStatusCard(val) {
 }
 window.pickPassportStatusCard = pickPassportStatusCard;
 
+function pickMaritalStatusCard(val) {
+  const norm = String(val || '').toUpperCase();
+  const sel = document.getElementById('inp_marital_status');
+  if (sel) sel.value = norm;
+  document.querySelectorAll('.marital-chip').forEach(btn => {
+    btn.classList.remove('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
+  });
+  const activeBtn = document.getElementById('chip-marital-' + norm);
+  if (activeBtn) activeBtn.classList.add('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
+}
+window.pickMaritalStatusCard = pickMaritalStatusCard;
+
+function pickQuickEnglishChip(val) {
+  const sel = document.getElementById('inp_exam_type');
+  const stSel = document.getElementById('inp_exam_status');
+  if (sel) sel.value = val;
+  if (stSel) {
+    stSel.value = val === 'Not Taken' ? 'NOT_ATTEMPTED' : 'COMPLETED';
+    onExamStatusChange(stSel.value);
+  }
+  document.querySelectorAll('.eng-quick-chip').forEach(btn => {
+    const match = btn.getAttribute('data-eng') === val;
+    btn.classList.toggle('active', match);
+    btn.classList.toggle('border-[#FC7133]', match);
+    btn.classList.toggle('bg-[#FFF5EE]', match);
+  });
+  onPrimaryEnglishInput();
+  if (val !== 'Not Taken') {
+    const scoreEl = document.getElementById('inp_ielts');
+    if (scoreEl && typeof scoreEl.focus === 'function') scoreEl.focus();
+  }
+}
+window.pickQuickEnglishChip = pickQuickEnglishChip;
+
+function pickSourceOfFundCard(val) {
+  const sel = document.getElementById('inp_source_of_fund');
+  if (sel) sel.value = val;
+  onSourceOfFundChange(val);
+}
+window.pickSourceOfFundCard = pickSourceOfFundCard;
+
 function pickEduStageCard(stage) {
   const sel = document.getElementById('inp_edu_stage');
   if (sel) sel.value = stage;
@@ -3816,6 +3857,12 @@ const FUNDING_DETAIL_OPTIONS = {
 
 function onSourceOfFundChange(val) {
   setSelectSelectedStyle(document.getElementById('inp_source_of_fund'));
+  document.querySelectorAll('.fund-quick-chip').forEach(btn => {
+    const match = btn.getAttribute('data-fund') === val;
+    btn.classList.toggle('active', match);
+    btn.classList.toggle('border-[#FC7133]', match);
+    btn.classList.toggle('bg-[#FFF5EE]', match);
+  });
   const needsLoan = val === 'Education Loan' || val === 'Loan + Savings';
   const loanHidden = document.getElementById('inp_loan_req');
   if (loanHidden) loanHidden.value = needsLoan ? 'YES' : 'NO';
@@ -5394,8 +5441,10 @@ function populateFormFromStudent(student) {
   if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = student.last_name || '';
   if (document.getElementById('inp_email')) document.getElementById('inp_email').value = student.email || '';
   if (document.getElementById('inp_marital_status')) {
-    document.getElementById('inp_marital_status').value = (student.marital_status || 'SINGLE').toUpperCase();
+    const msVal = (student.marital_status || 'SINGLE').toUpperCase();
+    document.getElementById('inp_marital_status').value = msVal;
     setSelectSelectedStyle(document.getElementById('inp_marital_status'));
+    pickMaritalStatusCard(msVal);
   }
   ['inp_tenth_year', 'inp_twelfth_year'].forEach(id => {
     const yEl = document.getElementById(id);

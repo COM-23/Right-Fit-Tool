@@ -1054,15 +1054,29 @@
                     <input type="email" id="inp_email" required placeholder="e.g. rahul@gmail.com" value=""
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold">
                   </div>
-                  <div>
+                  <div class="sm:col-span-2">
                     <label class="block text-xs font-bold text-stone-700 mb-1.5">Marital Status *</label>
-                    <select id="inp_marital_status" required onchange="setSelectSelectedStyle(this)"
-                      class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                      <option value="" selected disabled>Single or Married?</option>
-                      <option value="SINGLE" class="text-stone-900 font-bold">Single (Not Married)</option>
-                      <option value="MARRIED" class="text-stone-900 font-bold">Married</option>
-                      <option value="OTHER" class="text-stone-900 font-bold">Other</option>
+                    <select id="inp_marital_status" required onchange="setSelectSelectedStyle(this); pickMaritalStatusCard(this.value);"
+                      class="hidden">
+                      <option value="" selected disabled>Choose...</option>
+                      <option value="SINGLE">Single (Not Married)</option>
+                      <option value="MARRIED">Married</option>
+                      <option value="OTHER">Divorced / Widowed</option>
                     </select>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" id="chip-marital-SINGLE" onclick="pickMaritalStatusCard('SINGLE')"
+                        class="chip-btn marital-chip h-[42px] px-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        Single
+                      </button>
+                      <button type="button" id="chip-marital-MARRIED" onclick="pickMaritalStatusCard('MARRIED')"
+                        class="chip-btn marital-chip h-[42px] px-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        Married
+                      </button>
+                      <button type="button" id="chip-marital-OTHER" onclick="pickMaritalStatusCard('OTHER')"
+                        class="chip-btn marital-chip h-[42px] px-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        Divorced / Widowed
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -2376,7 +2390,33 @@
               <div id="wizard-step-4" class="hidden space-y-5">
                 <!-- 4A: Test Scores -->
                 <div class="space-y-3">
-                  <label class="block text-xs font-bold text-stone-700">Did you take an English test?</label>
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <label class="block text-xs font-bold text-stone-700">1. Which English test did you take?</label>
+                    <span class="text-[11px] text-stone-500 font-medium">Tap one below</span>
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <button type="button" data-eng="IELTS" onclick="pickQuickEnglishChip('IELTS')"
+                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      IELTS
+                    </button>
+                    <button type="button" data-eng="PTE" onclick="pickQuickEnglishChip('PTE')"
+                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      PTE
+                    </button>
+                    <button type="button" data-eng="TOEFL" onclick="pickQuickEnglishChip('TOEFL')"
+                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      TOEFL
+                    </button>
+                    <button type="button" data-eng="Duolingo" onclick="pickQuickEnglishChip('Duolingo')"
+                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      Duolingo
+                    </button>
+                    <button type="button" data-eng="Not Taken" onclick="pickQuickEnglishChip('Not Taken')"
+                      class="chip-btn eng-quick-chip col-span-2 sm:col-span-1 p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-700 transition cursor-pointer">
+                      Not Taken Yet
+                    </button>
+                  </div>
 
                   <div
                     class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
@@ -2466,11 +2506,29 @@
                   </div>
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-                    <div>
+                    <div class="sm:col-span-2">
                       <label class="block text-xs font-bold text-stone-700 mb-1.5">How will you pay for college? *</label>
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                        <button type="button" data-fund="Education Loan" onclick="pickSourceOfFundCard('Education Loan')"
+                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          Education Loan
+                        </button>
+                        <button type="button" data-fund="Fully Funded" onclick="pickSourceOfFundCard('Fully Funded')"
+                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          Family Savings
+                        </button>
+                        <button type="button" data-fund="Loan + Savings" onclick="pickSourceOfFundCard('Loan + Savings')"
+                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          Loan + Savings
+                        </button>
+                        <button type="button" data-fund="Looking for full scholarship" onclick="pickSourceOfFundCard('Looking for full scholarship')"
+                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          Scholarship
+                        </button>
+                      </div>
                       <select id="inp_source_of_fund" required onchange="onSourceOfFundChange(this.value)"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Choose how you will pay...</option>
+                        <option value="" selected disabled>Or pick another payment option...</option>
                         <option value="Education Loan" class="text-stone-900 font-bold">Education Loan</option>
                         <option value="Fully Funded" class="text-stone-900 font-bold">Family Savings (Full)</option>
                         <option value="Loan + Savings" class="text-stone-900 font-bold">Loan + Family Savings</option>
@@ -5622,8 +5680,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v159"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v159"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v160"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v160"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
