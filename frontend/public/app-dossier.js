@@ -5468,16 +5468,24 @@ async function loadN8nSettings() {
   } catch (e) { console.warn('loadN8nSettings:', e); }
 }
 
-async function loadStagingFeeQueue() {
+async function loadStagingFeeQueue(manual = false) {
   const listEl = document.getElementById('staging-fee-queue-list');
+  const btn = document.getElementById('btn-refresh-staging-queue');
   if (!listEl) return;
+  if (manual && btn) { btn.disabled = true; btn.innerText = 'Refreshing...'; }
   try {
     const res = await fetch('/api/v1/settings/staging-fees', { headers: getAuthHeaders() });
-    if (!res.ok) return;
+    if (!res.ok) {
+      if (manual) showToast('Refresh Failed', `Server returned ${res.status}`, 'error');
+      return;
+    }
     const data = await res.json();
     const statEl = document.getElementById('n8n-sync-status');
     if (statEl && data.sync_summary) statEl.innerText = data.sync_summary;
     const items = data.items || [];
+    if (manual) {
+      showToast('Queue Refreshed', items.length ? `${items.length} pending fee update(s) ready for review.` : (data.sync_summary || 'No pending fee diffs in staging queue.'), 'info');
+    }
     if (items.length === 0) {
       listEl.innerHTML = '<div class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-stone-500 text-[11px]">No pending fee diffs in staging queue.</div>';
       return;
@@ -5508,7 +5516,12 @@ async function loadStagingFeeQueue() {
         </div>
       `;
     }).join('');
-  } catch (e) { console.warn('loadStagingFeeQueue:', e); }
+  } catch (e) {
+    console.warn('loadStagingFeeQueue:', e);
+    if (manual) showToast('Refresh Failed', e.message || 'Could not reach server', 'error');
+  } finally {
+    if (manual && btn) { btn.disabled = false; btn.innerText = 'Refresh Queue'; }
+  }
 }
 window.loadStagingFeeQueue = loadStagingFeeQueue;
 
