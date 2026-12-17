@@ -3261,6 +3261,8 @@ function pickQuickEnglishChip(val) {
     btn.classList.toggle('border-[#FC7133]', match);
     btn.classList.toggle('bg-[#FFF5EE]', match);
   });
+  const detailsRow = document.getElementById('eng-details-row');
+  if (detailsRow) detailsRow.classList.toggle('hidden', val === 'Not Taken');
   onPrimaryEnglishInput();
   if (val !== 'Not Taken') {
     const scoreEl = document.getElementById('inp_ielts');
@@ -3336,6 +3338,8 @@ window.pickEduStageCard = pickEduStageCard;
 function pickEnglishTestCard(testName) {
   const sel = document.getElementById('inp_exam_type');
   if (sel) sel.value = testName;
+  const detailsRow = document.getElementById('eng-details-row');
+  if (detailsRow) detailsRow.classList.toggle('hidden', val === 'Not Taken');
   onPrimaryEnglishInput();
   if (testName !== 'Not Taken') {
     document.getElementById('inp_ielts')?.focus();
@@ -5076,17 +5080,17 @@ function onDobChange(dobStr) {
   const age = calculateAgeFromDob(dobStr);
   if (disp) {
     if (age === null || age < 0 || age > 100) {
-      disp.innerHTML = '<span>Auto-calculated from DOB</span>';
-      disp.className = 'lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-500 bg-[#FAF6F2] flex items-center justify-between';
+      disp.innerText = 'Age shows automatically';
+      disp.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FAF6F2] text-stone-500 border border-[#E5DCD4]';
     } else if (age >= 30) {
-      disp.innerHTML = `<span class="text-[#9a3b10]">${age} Years</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#FC7133]/35 text-[#FC7133]">Loan Vidya limit: &lt; 30 yrs</span>`;
-      disp.className = 'lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold bg-[#FFF2EB] border-[#FC7133]/40 flex items-center justify-between';
+      disp.innerText = `${age} Years (Loan Vidya limit: < 30 yrs)`;
+      disp.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF2EB] text-[#9a3b10] border border-[#FC7133]/40';
     } else if (age < 18) {
-      disp.innerHTML = `<span class="text-[#7a5e00]">${age} Years</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#F9D440]/60 text-[#7a5e00]">Minor (&lt; 18 yrs)</span>`;
-      disp.className = 'lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold bg-[#fef9e8] border-[#F9D440]/60 flex items-center justify-between';
+      disp.innerText = `${age} Years (Under 18)`;
+      disp.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#fef9e8] text-[#7a5e00] border border-[#F9D440]/60';
     } else {
-      disp.innerHTML = `<span class="text-[#246b5c]">${age} Years</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#7DC1B1]/45 text-[#246b5c]">Eligible Age</span>`;
-      disp.className = 'lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold bg-[#eff8f6] border-[#7DC1B1]/50 flex items-center justify-between';
+      disp.innerText = `${age} Years • Eligible`;
+      disp.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50';
     }
   }
   const lcAge = document.getElementById('lc_student_age');
