@@ -3604,9 +3604,7 @@ function renderCards() {
     return (n > 0 && n < 999999) ? n : 999999;
   };
   const filtered = deduplicated.filter(r => {
-    const matchesTier = activeTierFilter === 'ALL'
-      || r.calculatedCat === activeTierFilter
-      || (activeTierFilter === 'AMBITIOUS' && (r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE'));
+    const matchesTier = activeTierFilter === 'ALL' || r.calculatedCat === activeTierFilter;
     const rCountry = r.country || (r.university && r.university.country) || 'Global';
     const knownCountrySet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
     const matchesCountry = activeCountryFilter === 'All'
@@ -5125,39 +5123,10 @@ window.loadMoreCards = function () { toggleShowAllUniversities(true); };
 window.viewMoreUniversities = function () { toggleShowAllUniversities(true); };
 
 // Filters
-function _countTierMatches(tier) {
-  return (allRecommendations || []).filter(r => {
-    const cat = r.calculatedCat || r.category || '';
-    if (tier === 'ALL') return true;
-    if (tier === 'AMBITIOUS') return cat === 'AMBITIOUS' || cat === 'REACH' || cat === 'COMPETITIVE';
-    return cat === tier;
-  }).length;
-}
-
-function _hasMatchesForCombo(tier, country) {
-  const knownCountrySet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
-  return (allRecommendations || []).some(r => {
-    const cat = r.calculatedCat || r.category || '';
-    const okTier = tier === 'ALL' || cat === tier || (tier === 'AMBITIOUS' && (cat === 'REACH' || cat === 'COMPETITIVE'));
-    const rc = (r.country || (r.university && r.university.country) || 'Global').toLowerCase();
-    const okCountry = country === 'All'
-      || (country === 'OTHER' ? !knownCountrySet.has(rc) : rc === country.toLowerCase());
-    return okTier && okCountry;
-  });
-}
-
 function setTierFilter(tier) {
   showAllUniversities = false;
   visibleCardLimit = 5;
   activeTierFilter = tier;
-  if (activeCountryFilter !== 'All' && !_hasMatchesForCombo(tier, activeCountryFilter) && _countTierMatches(tier) > 0) {
-    activeCountryFilter = 'All';
-    const sel = document.getElementById('country-filter-select');
-    if (sel) sel.value = 'All';
-    document.querySelectorAll('.country-pill').forEach(b => b.classList.remove('active'));
-    const allCountryBtn = document.getElementById('country-pill-All');
-    if (allCountryBtn) allCountryBtn.classList.add('active');
-  }
   document.querySelectorAll('.tier-pill').forEach(b => b.classList.remove('active'));
   const idMap = {
     'ALL': 'filter-all', 'SAFE': 'filter-safe', 'MODERATE': 'filter-mod',
@@ -5181,12 +5150,6 @@ function onCountrySelect(c) {
   showAllUniversities = false;
   visibleCardLimit = 5;
   activeCountryFilter = c;
-  if (activeTierFilter !== 'ALL' && !_hasMatchesForCombo(activeTierFilter, c) && _hasMatchesForCombo('ALL', c)) {
-    activeTierFilter = 'ALL';
-    document.querySelectorAll('.tier-pill').forEach(b => b.classList.remove('active'));
-    const allTierBtn = document.getElementById('filter-all');
-    if (allTierBtn) allTierBtn.classList.add('active');
-  }
 
   // Sync select dropdown
   const sel = document.getElementById('country-filter-select');
@@ -5200,9 +5163,7 @@ function onCountrySelect(c) {
     'Ireland': 'ie',
     'Canada': 'ca',
     'United States': 'us',
-    'Australia': 'au',
-    'United Arab Emirates': 'ae',
-    'OTHER': 'other'
+    'Australia': 'au'
   };
   document.querySelectorAll('.country-pill').forEach(b => b.classList.remove('active'));
   const activeCode = pillMap[c] || 'All';
@@ -5625,10 +5586,23 @@ async function triggerN8nSync() {
       resBox.classList.remove('hidden');
       resBox.innerHTML = data.results.length
         ? data.results.map(r => `<div class='flex items-center justify-between gap-2 py-1 border-b border-[#E5DCD4]/60 last:border-0'><span class='font-bold text-stone-800 truncate'>${escapeHtml(r.university)} — ${escapeHtml(r.course)}</span><span class='font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E5DCD4] shrink-0'>${escapeHtml(r.status)}</span></div>`).join('')
-        : '<div class="text-stone-500">Dispatched to external n8n webhook.</div>';
+        : (data.mode === 'builtin_background'
+          ? '<div class="text-stone-600">Background sync started — checking official pages in batches of 5. Progress updates automatically below.</div>'
+          : '<div class="text-stone-500">Dispatched to external n8n webhook.</div>');
     }
-    showToast('Official Fee Sync Complete', data.message || 'Sync completed.', 'success');
+    showToast(data.mode === 'builtin_background' ? 'Background Fee Sync Started' : 'Official Fee Sync Complete', data.message || 'Sync started.', 'success');
     if (typeof loadStagingFeeQueue === 'function') loadStagingFeeQueue();
+    if (data.mode === 'builtin_background') {
+      if (window._n8nPollTimer) clearInterval(window._n8nPollTimer);
+      window._n8nPollTimer = setInterval(async () => {
+        if (typeof loadStagingFeeQueue === 'function') await loadStagingFeeQueue();
+        const curTxt = document.getElementById('n8n-sync-status')?.innerText || '';
+        if (!curTxt.startsWith('Running:')) {
+          clearInterval(window._n8nPollTimer);
+          window._n8nPollTimer = null;
+        }
+      }, 4000);
+    }
   } catch (err) {
     showToast('Sync Error', err.message, 'error');
   } finally {
