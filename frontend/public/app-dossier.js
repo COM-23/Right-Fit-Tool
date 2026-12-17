@@ -3127,8 +3127,8 @@ function openCollegeDetailModal(recId, e) {
     r.country === 'United Kingdom' ? ((r.city || '').includes('London') ? 'UKVI London Mandate: £1,334/mo for 9 months (~£12,006)' : 'UKVI Outside London Mandate: £1,023/mo for 9 months (~£9,207)') :
       r.country === 'Germany' ? 'German Visa Sperrkonto Requirement: €11,904/year in blocked account' :
         r.country === 'Ireland' ? 'Irish Immigration Service Requirement: €10,000/year proof of funds' :
-        r.country === 'United States'
-          ? (isVisitingCert ? 'US 1-Semester Visiting Living Funds: ~$10,000–$12,300 + Tuition' : 'US I-20 Mandated Living Funds: ~$17,000/academic year') :
+          r.country === 'United States'
+            ? (isVisitingCert ? 'US 1-Semester Visiting Living Funds: ~$10,000–$12,300 + Tuition' : 'US I-20 Mandated Living Funds: ~$17,000/academic year') :
             r.country === 'Australia' ? 'Australia Migration Living Cost: AUD 29,710/year requirement' :
               'Mandated National Living Cost Requirement: ~$15,000/year'
   );
@@ -5931,6 +5931,32 @@ async function saveCityLivingRow(country, city, idx) {
   }
 }
 window.saveCityLivingRow = saveCityLivingRow;
+
+async function _downloadCsvWithAuth(url, filename) {
+  try {
+    const res = await fetch(url, { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error(`Export failed (${res.status})`);
+    const csvText = await res.text();
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    showToast('CSV Downloaded', `Saved ${filename} for verification.`, 'success');
+  } catch (err) {
+    showToast('CSV Export Failed', err.message, 'error');
+  }
+}
+
+function downloadTuitionStagingCsv() {
+  return _downloadCsvWithAuth('/api/v1/settings/staging-fees/export-csv', 'rightfit_tuition_fee_verification.csv');
+}
+window.downloadTuitionStagingCsv = downloadTuitionStagingCsv;
+
+function downloadCityLivingCsv() {
+  return _downloadCsvWithAuth('/api/v1/settings/city-living-benchmarks/export-csv', 'rightfit_place_living_costs.csv');
+}
+window.downloadCityLivingCsv = downloadCityLivingCsv;
 
 async function rejectStagedAccommodation(stagingId) {
   try {

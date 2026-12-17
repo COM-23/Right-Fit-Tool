@@ -1591,3 +1591,168 @@ async def sync_city_living_benchmarks(
             results.append(item_res)
     await db.commit()
     return {"status": "success", "dispatched": len(results), "updated": staged, "message": f"Place Living Sync: checked {len(results)} cities, staged {staged} updates for review", "results": results}
+
+
+@router.get("/staging-fees/export-csv", summary="Download CSV of Tuition & Application Fee Staging / Catalog")
+async def export_staging_fees_csv(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import csv
+    import io
+    from fastapi.responses import StreamingResponse
+    from app.models.university import Course, CourseStaging, University
+
+    stg_rows = (
+        await db.execute(
+            select(CourseStaging)
+            .where(CourseStaging.intake_status == "PENDING_REVIEW")
+            .order_by(CourseStaging.created_at.desc())
+            .limit(2000)
+        )
+    ).scalars().all()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "Status", "University", "Country", "Course", "Old_Fall_Tuition", "New_Fall_Tuition",
+        "New_Spring_Tuition", "Currency", "Old_App_Fee", "New_App_Fee", "App_Fee_Currency",
+        "Fall_Deadline", "Spring_Deadline", "Official_Page_URL", "Quote_Evidence",
+    ])
+
+    if stg_rows:
+        c_ids = [r.program_id for r in stg_rows if r.program_id]
+        live_map = {}
+        if c_ids:
+            live_rows = (await db.execute(select(Course).where(Course.id.in_(c_ids)))).scalars().all()
+            live_map = {c.id: c for c in live_rows}
+        for r in stg_rows:
+            live = live_map.get(r.program_id)
+            writer.writerow([
+                "PENDING_REVIEW",
+                r.university_name,
+                r.country,
+                r.course_name,
+                live.annual_tuition_fee if live else "",
+                r.annual_tuition_fee,
+                getattr(r, "spring_tuition_fee", "") or "",
+                r.tuition_fee_currency,
+                live.application_fee_amount if live else "",
+                r.application_fee_amount,
+                r.application_fee_currency or r.tuition_fee_currency,
+                r.application_deadline_fall or "",
+                getattr(r, "application_deadline_spring", "") or "",
+                r.source_url or "",
+                r.specialisation or "",
+            ])
+    else:
+        live_pairs = (
+            await db.execute(
+                select(Course, University)
+                .join(University, Course.university_id == University.id)
+                .order_by(University.qs_ranking.asc().nullslast())
+                .limit(500)
+            )
+        ).all()
+        for c, u in live_pairs:
+            writer.writerow([
+                c.confidence_level or "LIVE_CATALOG",
+                u.name,
+                u.country,
+                c.course_name,
+                c.annual_tuition_fee,
+                c.annual_tuition_fee,
+                getattr(c, "spring_tuition_fee", "") or "",
+                c.tuition_fee_currency,
+                c.application_fee_amount,
+                c.application_fee_amount,
+                c.application_fee_currency or c.tuition_fee_currency,
+                c.application_deadline_fall or "",
+                getattr(c, "application_deadline_spring", "") or "",
+                c.source_url or u.official_website or "",
+                "Live catalog record (no pending queue items)",
+            ])
+
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="rightfit_tuition_fee_verification.csv"'},
+    )
+
+
+@router.get("/city-living-benchmarks/export-csv", summary="Download CSV of Place (City) Living Cost Benchmarks & Pending Queue")
+async def export_city_living_csv(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import csv
+    import io
+    from fastapi.responses import StreamingResponse
+    from app.models.university import CourseStaging, University
+    from app.services.accommodation_service import AccommodationService
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "Status", "City", "Country", "Universities_Count", "Currency",
+        "Monthly_Rent_Local", "Annual_Living_Local", "Annual_Living_INR",
+        "Source", "Source_URL", "Quote_or_Visa_Floor",
+    ])
+
+    stg_rows = (
+        await db.execute(
+            select(CourseStaging)
+            .where(CourseStaging.intake_status == "PENDING_ACC_REVIEW")
+            .order_by(CourseStaging.created_at.desc())
+            .limit(500)
+        )
+    ).scalars().all()
+    for r in stg_rows:
+        m_rent = round(float(r.annual_tuition_fee or 0.0) / 12.0, 2)
+        writer.writerow([
+            "PENDING_REVIEW",
+            r.city,
+            r.country,
+            "",
+            r.tuition_fee_currency,
+            m_rent,
+            r.annual_tuition_fee,
+            r.annual_tuition_fee_inr,
+            r.source_file,
+            r.source_url or "",
+            r.specialisation or "",
+        ])
+
+    rows = (
+        await db.execute(
+            select(University.country, University.city, func.count(University.id).label("uni_count"))
+            .group_by(University.country, University.city)
+            .order_by(func.count(University.id).desc())
+            .limit(200)
+        )
+    ).all()
+    for country, city, uni_count in rows:
+        if not country or not city:
+            continue
+        b = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
+        writer.writerow([
+            "ACTIVE_BENCHMARK",
+            b["city"],
+            b["country"],
+            int(uni_count or 0),
+            b["currency"],
+            b["monthly_accommodation_local"],
+            b["total_living_annual_local"],
+            b["total_living_annual_inr"],
+            b.get("living_source", "City Tier Benchmark"),
+            "",
+            b.get("visa_housing_requirement", ""),
+        ])
+
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="rightfit_place_living_costs.csv"'},
+    )
