@@ -5553,6 +5553,49 @@ async function rejectStagedFee(stagingId) {
   }
 }
 window.rejectStagedFee = rejectStagedFee;
+
+async function rejectAllStagedFees() {
+  const btn = document.getElementById('btn-reject-all-staging');
+  if (btn) { btn.disabled = true; btn.innerText = 'Rejecting...'; }
+  try {
+    const res = await fetch('/api/v1/settings/staging-fees/reject-all', {
+      method: 'POST', headers: getAuthHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Reject All failed');
+    showToast('Queue Cleared', `Rejected ${data.deleted || 0} pending fee update(s).`, 'info');
+    loadStagingFeeQueue();
+  } catch (err) {
+    showToast('Reject All Failed', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Reject All'; }
+  }
+}
+window.rejectAllStagedFees = rejectAllStagedFees;
+
+async function stopN8nSync() {
+  const btn = document.getElementById('btn-stop-n8n');
+  if (btn) { btn.disabled = true; btn.innerText = 'Stopping...'; }
+  try {
+    if (window._n8nPollTimer) {
+      clearInterval(window._n8nPollTimer);
+      window._n8nPollTimer = null;
+    }
+    const res = await fetch('/api/v1/settings/n8n/stop', {
+      method: 'POST', headers: getAuthHeaders()
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Stop failed');
+    const statEl = document.getElementById('n8n-sync-status');
+    if (statEl) statEl.innerText = data.message || 'Stopped by user';
+    showToast('Sync Stopped', 'Stopped active built-in fee sync.', 'info');
+  } catch (err) {
+    showToast('Stop Failed', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Stop Sync'; }
+  }
+}
+window.stopN8nSync = stopN8nSync;
 window.loadN8nSettings = loadN8nSettings;
 
 async function saveN8nSettings(silent = false) {

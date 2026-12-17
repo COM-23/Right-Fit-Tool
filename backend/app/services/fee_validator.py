@@ -25,6 +25,7 @@ DOMESTIC_FEE_MARKERS = (
     "domestic fee", "uk/home", "home/uk", "uk/eu", "uk tuition",
     "domestic students", "resident tuition", "in-state",
     "uk undergraduate", "uk/ireland", "uk / ireland", "uk and republic of ireland",
+    "eu fee", "eu/uk", "eea fee", "home:",
 )
 
 
@@ -58,6 +59,11 @@ def normalize_and_validate_fee(
         return {
             "status": "quarantined",
             "reason": "needs_manual_band: Lab vs non-lab fee band detected",
+        }
+    if q_low and re.search(r"\byear\s*2\b", q_low):
+        return {
+            "status": "quarantined",
+            "reason": "needs_manual_band: Multi-year step-up fee (Year 2) detected",
         }
     raw = float(raw_fee_native or 0.0)
     unit = (billing_unit or "per_year").strip().lower()

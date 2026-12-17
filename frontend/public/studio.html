@@ -4708,6 +4708,10 @@
                 class="px-4 py-2.5 rounded-xl bg-[#FC7133] hover:bg-[#e85f22] text-white text-xs font-bold shadow-sm transition cursor-pointer">
                 Run Official Fee Sync Now
               </button>
+              <button type="button" id="btn-stop-n8n" onclick="stopN8nSync()"
+                class="px-4 py-2.5 rounded-xl bg-white hover:bg-red-50 text-red-700 border border-[#E5DCD4] hover:border-red-300 text-xs font-bold transition cursor-pointer">
+                Stop Sync
+              </button>
               <button type="button" onclick="downloadN8nWorkflow()"
                 class="px-4 py-2.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] border border-[#E5DCD4] hover:border-[#FC7133] text-xs font-bold transition cursor-pointer">
                 Download n8n Workflow JSON
@@ -4725,10 +4729,16 @@
                   <p class="text-[11px] text-stone-500">Staged diffs from official university pages require 1-click
                     admin approval before updating live courses. Partner-locked rows stay protected.</p>
                 </div>
-                <button type="button" id="btn-refresh-staging-queue" onclick="loadStagingFeeQueue(true)"
-                  class="px-3 py-1.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] border border-[#E5DCD4] text-xs font-bold text-stone-700 cursor-pointer shrink-0">
-                  Refresh Queue
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" id="btn-refresh-staging-queue" onclick="loadStagingFeeQueue(true)"
+                    class="px-3 py-1.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] border border-[#E5DCD4] text-xs font-bold text-stone-700 cursor-pointer">
+                    Refresh Queue
+                  </button>
+                  <button type="button" id="btn-reject-all-staging" onclick="rejectAllStagedFees()"
+                    class="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 border border-[#E5DCD4] hover:border-red-300 text-xs font-bold text-red-700 cursor-pointer">
+                    Reject All
+                  </button>
+                </div>
               </div>
               <div id="staging-fee-queue-list" class="space-y-2 text-xs">
                 <div class="text-stone-400 text-[11px] italic">Click Refresh Queue or Run Official Fee Sync Now to
@@ -5741,8 +5751,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v167"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v167"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v168"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v168"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

@@ -595,7 +595,7 @@ async def trigger_n8n_sync(
     def _extract_fee_context(raw_html: str) -> str:
         clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", raw_html, flags=re.S | re.I)
         clean = re.sub(r"<[^>]+>", " ", clean)
-        clean = clean.replace("&nbsp;", " ").replace("&amp;", "&").replace("&#163;", "GBP ").replace("&pound;", "GBP ")
+        clean = clean.replace("&nbsp;", " ").replace("&amp;", "&").replace("&ast;", "*").replace("&#163;", "GBP ").replace("&pound;", "GBP ")
         clean = " ".join(clean.split())
         if len(clean) <= 5500:
             return clean
@@ -726,6 +726,17 @@ async def trigger_n8n_sync(
                         if has_valid_diff:
                             old_fee = float(c_obj.annual_tuition_fee or 0.0)
                             old_af = float(c_obj.application_fee_amount or 0.0)
+                            if old_fee > 0 and staged_fee > 0 and staged_fee < old_fee * 0.75:
+                                sync_db.add(QuarantineLog(
+                                    source_file="OFFICIAL_SCRAPE",
+                                    row_number=0,
+                                    program_id=c_obj.program_id or c_obj.id,
+                                    error_reason=f"ERR_SEVERE_DROP: {curr} {staged_fee:,.0f} is >25% below existing {old_fee:,.0f}",
+                                    raw_payload={"url": url, "extracted": parsed},
+                                ))
+                                item_res["status"] = "QUARANTINED_SEVERE_DROP"
+                                res_list.append(item_res)
+                                continue
                             if abs(staged_fee - old_fee) < 1.0 and abs(staged_af - old_af) < 1.0 and staged_dl == c_obj.application_deadline_fall:
                                 item_res["status"] = "NO_CHANGE_SKIPPED"
                                 res_list.append(item_res)
@@ -843,6 +854,24 @@ async def trigger_n8n_sync(
     return {"status": "success", "mode": "builtin_background", "dispatched": len(batch_pairs), "updated": 0, "message": summary, "results": []}
 
 
+@router.post("/n8n/stop", summary="Stop Active Built-in Official Fee Sync")
+async def stop_n8n_sync(current_user: User = Depends(get_current_user)):
+    globals()["_ACTIVE_SYNC_TOKEN"] = None
+    msg = "Stopped by user"
+    prog_file = "/tmp/rightfit_sync_progress.json"
+    try:
+        with open(prog_file, "w", encoding="utf-8") as pf:
+            json.dump({"summary": msg}, pf)
+    except Exception:
+        pass
+    cfg = load_settings()
+    cur = cfg.get("n8n_workflow", {})
+    cur["last_sync_summary"] = msg
+    cfg["n8n_workflow"] = cur
+    save_settings(cfg)
+    return {"status": "stopped", "message": msg}
+
+
 @router.get("/n8n/workflow-template", summary="Download Ready-to-Import n8n Workflow JSON")
 async def download_n8n_workflow_template():
     from pathlib import Path
@@ -951,6 +980,19 @@ async def approve_staging_fee(
     await db.delete(stg)
     await db.commit()
     return {"status": "promoted", "course_id": course.id}
+
+
+@router.post("/staging-fees/reject-all", summary="Reject & Clear All Pending Staged Fee Diffs")
+async def reject_all_staging_fees(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    from sqlalchemy import delete
+    from app.models.university import CourseStaging
+
+    res = await db.execute(delete(CourseStaging).where(CourseStaging.intake_status == "PENDING_REVIEW"))
+    await db.commit()
+    return {"status": "rejected_all", "deleted": int(res.rowcount or 0)}
 
 
 @router.post("/staging-fees/{staging_id}/reject", summary="Reject & Discard Staged Fee Diff")

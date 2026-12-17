@@ -361,9 +361,20 @@ async def ingest_from_n8n(
                 continue
             staged_fee = float(chk["yr1_tuition_native"])
 
+        old_fee = float(course.annual_tuition_fee or 0.0)
+        if old_fee > 0 and staged_fee > 0 and staged_fee < old_fee * 0.75:
+            db.add(QuarantineLog(
+                source_file="N8N_INGEST",
+                row_number=0,
+                program_id=course.program_id or course.id,
+                error_reason=f"ERR_SEVERE_DROP: {curr} {staged_fee:,.0f} is >25% below existing {old_fee:,.0f}",
+                raw_payload=item.model_dump(),
+            ))
+            continue
+
         staged_af = float(item.application_fee_amount) if item.application_fee_amount is not None else float(course.application_fee_amount or 0.0)
         staged_dl = item.application_deadline_fall.strip()[:50] if item.application_deadline_fall else course.application_deadline_fall
-        if abs(staged_fee - float(course.annual_tuition_fee or 0.0)) < 1.0 and abs(staged_af - float(course.application_fee_amount or 0.0)) < 1.0 and staged_dl == course.application_deadline_fall:
+        if abs(staged_fee - old_fee) < 1.0 and abs(staged_af - float(course.application_fee_amount or 0.0)) < 1.0 and staged_dl == course.application_deadline_fall:
             continue
 
         uni_row = (await db.execute(select(University).where(University.id == course.university_id))).scalars().first()
