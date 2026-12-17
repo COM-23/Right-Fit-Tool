@@ -1,3 +1,5 @@
+import os
+import json
 from typing import Dict, Any, Optional
 from datetime import datetime, timezone
 from app.services.currency_service import CurrencyService
@@ -117,6 +119,19 @@ class AccommodationService:
         "Global Banking School Dubai": {"annual_local": 36000.0, "currency": "AED"}
     }
 
+    @staticmethod
+    def _load_city_overrides() -> Dict[str, Dict[str, Any]]:
+        settings_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../data/system_settings.json"))
+        if not os.path.exists(settings_path):
+            return {}
+        try:
+            with open(settings_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            overrides = data.get("city_living_benchmarks")
+            return overrides if isinstance(overrides, dict) else {}
+        except Exception:
+            return {}
+
     @classmethod
     def get_live_accommodation_benchmark(
         cls,
@@ -127,7 +142,7 @@ class AccommodationService:
         verified_currency: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Dynamically computes accommodation fees and converts to INR at live real-time forex rates.
+        Dynamically computes place (city/country) living costs and converts to INR at live forex rates.
         """
         clean_country = (country or "United Kingdom").strip()
         bench = cls.DESTINATION_BENCHMARKS.get(clean_country)
@@ -138,26 +153,16 @@ class AccommodationService:
             clean_country = "United Kingdom"
 
         curr = bench["currency"]
-        city_str = (city or "").lower()
-        uni_str = (university_name or "").strip()
+        city_str = (city or "").lower().strip()
+        overrides = cls._load_city_overrides()
+        ov_key = f"{clean_country.lower()}::{city_str}"
+        city_override = overrides.get(ov_key)
 
-        # Check if university has exact verified annual accommodation figure from CSV
-        verified_match = None
-        if uni_str:
-            for k, v in cls.VERIFIED_UNI_ACCOMMODATION.items():
-                if k.lower() in uni_str.lower() or uni_str.lower() in k.lower():
-                    verified_match = v
-                    break
-
-        if verified_annual_local is not None and float(verified_annual_local) > 0:
-            annual_local = round(float(verified_annual_local), 2)
-            if verified_currency:
-                curr = str(verified_currency).strip().upper()
-            monthly_local = round(annual_local / 12.0, 2)
-        elif verified_match:
-            annual_local = verified_match["annual_local"]
-            curr = verified_match["currency"]
-            monthly_local = round(annual_local / 12.0, 2)
+        living_source = "City Tier Benchmark"
+        if isinstance(city_override, dict) and float(city_override.get("monthly_rent_local") or 0) > 0:
+            monthly_local = round(float(city_override["monthly_rent_local"]), 2)
+            annual_local = round(monthly_local * 12.0, 2)
+            living_source = "Verified Place Override"
         else:
             # City/region-specific monthly rent tiers per country
             tier1_cities = [
@@ -234,6 +239,7 @@ class AccommodationService:
             "monthly_range_inr": f"₹{round(monthly_local * fx_rate):,.0f} / mo",
             "annual_living_range_inr": f"₹{round(total_living_annual_inr):,.0f}",
             "housing_model": bench["housing_model"],
+            "living_source": living_source,
             "visa_housing_requirement": bench["visa_housing_requirement"],
             "is_live": True,
             "timestamp": datetime.now(timezone.utc).isoformat()

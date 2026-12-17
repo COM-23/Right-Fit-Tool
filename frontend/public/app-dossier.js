@@ -5466,6 +5466,7 @@ async function loadN8nSettings() {
     if (statEl) statEl.innerText = cfg.last_sync_summary || 'Ready (Built-in Mode)';
     if (typeof loadStagingFeeQueue === 'function') loadStagingFeeQueue();
     if (typeof loadStagingAccommodationQueue === 'function') loadStagingAccommodationQueue();
+    if (typeof loadCityLivingBenchmarks === 'function') loadCityLivingBenchmarks();
   } catch (e) { console.warn('loadN8nSettings:', e); }
 }
 
@@ -5814,13 +5815,122 @@ async function approveStagedAccommodation(stagingId) {
     const res = await fetch(`/api/v1/settings/staging-accommodation/${encodeURIComponent(stagingId)}/approve`, { method: 'POST', headers: getAuthHeaders() });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || 'Approve failed');
-    showToast('Accommodation Approved', 'Updated university housing rate.', 'success');
+    showToast('Place Living Cost Approved', 'Updated city living benchmark.', 'success');
     loadStagingAccommodationQueue();
+    loadCityLivingBenchmarks();
   } catch (err) {
     showToast('Approval Blocked', err.message, 'error');
   }
 }
 window.approveStagedAccommodation = approveStagedAccommodation;
+
+async function syncCityLivingBenchmarks() {
+  const btn = document.getElementById('btn-sync-city-living');
+  const statEl = document.getElementById('n8n-acc-status');
+  const resBox = document.getElementById('n8n-acc-results');
+  const limit = parseInt(document.getElementById('city-living-limit')?.value, 10) || 10;
+  if (btn) { btn.disabled = true; btn.innerText = 'Syncing Cities...'; }
+  try {
+    const res = await fetch('/api/v1/settings/city-living-benchmarks/sync', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ limit })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'City sync failed');
+    if (statEl) statEl.innerText = data.message || `Checked ${data.dispatched} cities`;
+    if (resBox && Array.isArray(data.results)) {
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = data.results.map(r => `<div class='flex items-center justify-between gap-2 py-1 border-b border-[#E5DCD4]/60 last:border-0'><span class='font-bold text-stone-800 truncate'>${escapeHtml(r.place)}</span><span class='font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E5DCD4] shrink-0'>${escapeHtml(r.status)}</span></div>`).join('');
+    }
+    showToast('City Living Sync Complete', data.message || 'Done.', 'success');
+    loadStagingAccommodationQueue();
+  } catch (err) {
+    showToast('City Living Sync Error', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Sync City Living Costs'; }
+  }
+}
+window.syncCityLivingBenchmarks = syncCityLivingBenchmarks;
+
+async function loadCityLivingBenchmarks(manual = false) {
+  const wrap = document.getElementById('city-living-table-wrap');
+  if (!wrap) return;
+  try {
+    const res = await fetch('/api/v1/settings/city-living-benchmarks', { headers: getAuthHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    const items = data.items || [];
+    if (!items.length) {
+      wrap.innerHTML = '<div class="p-3 text-stone-400 text-[11px]">No city benchmarks found.</div>';
+      return;
+    }
+    wrap.innerHTML = `
+      <table class="w-full text-left text-xs">
+        <thead class="bg-[#FAF6F2] text-[10px] uppercase tracking-wider text-stone-500 border-b border-[#E5DCD4]">
+          <tr>
+            <th class="px-3 py-2">City &amp; Country</th>
+            <th class="px-3 py-2">Monthly Rent</th>
+            <th class="px-3 py-2">Annual Living (incl. Food/Utils)</th>
+            <th class="px-3 py-2">Source</th>
+            <th class="px-3 py-2 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E5DCD4]/60">
+          ${items.map((it, idx) => `
+            <tr class="hover:bg-[#FAF6F2]/50">
+              <td class="px-3 py-2">
+                <strong class="text-stone-900">${escapeHtml(it.city)}</strong>
+                <span class="text-stone-500">• ${escapeHtml(it.country)} (${it.uni_count} unis)</span>
+              </td>
+              <td class="px-3 py-2 tabular-nums">
+                <div class="inline-flex items-center gap-1">
+                  <span class="text-stone-500">${escapeHtml(it.currency)}</span>
+                  <input type="number" id="city-rent-inp-${idx}" value="${Math.round(it.monthly_rent_local)}" min="50" step="10"
+                    class="w-24 px-2 py-1 rounded-lg border border-[#E5DCD4] text-xs font-bold text-stone-900 tabular-nums">
+                </div>
+              </td>
+              <td class="px-3 py-2 tabular-nums font-semibold text-stone-800">
+                ${escapeHtml(it.currency)} ${Math.round(it.annual_living_local).toLocaleString()} <span class="text-stone-500">(₹${(it.annual_living_inr / 100000).toFixed(1)}L)</span>
+              </td>
+              <td class="px-3 py-2 text-[11px] text-[#246b5c] font-semibold">${escapeHtml(it.living_source)}</td>
+              <td class="px-3 py-2 text-right">
+                <button type="button" onclick="saveCityLivingRow('${escapeHtml(it.country)}', '${escapeHtml(it.city)}', ${idx})"
+                  class="px-2.5 py-1 rounded-lg bg-[#246b5c] hover:bg-[#1b5347] text-white text-[11px] font-bold cursor-pointer">Save</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+    if (manual) showToast('City Benchmarks Loaded', `${items.length} study cities loaded.`, 'info');
+  } catch (e) {
+    console.warn('loadCityLivingBenchmarks:', e);
+  }
+}
+window.loadCityLivingBenchmarks = loadCityLivingBenchmarks;
+
+async function saveCityLivingRow(country, city, idx) {
+  const val = parseFloat(document.getElementById(`city-rent-inp-${idx}`)?.value || '0');
+  if (!val || val <= 0) {
+    showToast('Invalid Amount', 'Enter a valid monthly rent > 0.', 'error');
+    return;
+  }
+  try {
+    const res = await fetch('/api/v1/settings/city-living-benchmarks', {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ country, city, monthly_rent_local: val })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Save failed');
+    showToast('City Living Cost Saved', `${city}, ${country} updated.`, 'success');
+    loadCityLivingBenchmarks();
+  } catch (err) {
+    showToast('Save Failed', err.message, 'error');
+  }
+}
+window.saveCityLivingRow = saveCityLivingRow;
 
 async function rejectStagedAccommodation(stagingId) {
   try {

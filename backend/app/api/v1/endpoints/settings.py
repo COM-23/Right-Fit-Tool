@@ -1245,6 +1245,24 @@ async def approve_staging_accommodation(
     stg = (await db.execute(select(CourseStaging).where(CourseStaging.id == staging_id))).scalars().first()
     if not stg:
         raise HTTPException(status_code=404, detail="Staged accommodation update not found.")
+    if stg.source_file == "CITY_LIVING_DIFF":
+        cfg = load_settings()
+        overrides = cfg.get("city_living_benchmarks", {})
+        ov_key = f"{(stg.country or '').strip().lower()}::{(stg.city or '').strip().lower()}"
+        overrides[ov_key] = {
+            "country": stg.country,
+            "city": stg.city,
+            "monthly_rent_local": round(float(stg.annual_tuition_fee or 0.0) / 12.0, 2),
+            "currency": (stg.tuition_fee_currency or "GBP").strip().upper(),
+            "source_url": stg.source_url,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        cfg["city_living_benchmarks"] = overrides
+        save_settings(cfg)
+        await db.delete(stg)
+        await db.commit()
+        return {"status": "promoted", "city_key": ov_key}
+
     uni = (await db.execute(select(University).where(University.id == stg.program_id))).scalars().first()
     if not uni:
         raise HTTPException(status_code=404, detail="Target university not found.")
@@ -1409,3 +1427,167 @@ async def reject_staging_fee(
     await db.delete(stg)
     await db.commit()
     return {"status": "rejected", "staging_id": staging_id}
+
+
+@router.get("/city-living-benchmarks", summary="List Place (City/Country) Living Cost Benchmarks")
+async def list_city_living_benchmarks(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.university import University
+    from app.services.accommodation_service import AccommodationService
+
+    rows = (
+        await db.execute(
+            select(University.country, University.city, func.count(University.id).label("uni_count"))
+            .group_by(University.country, University.city)
+            .order_by(func.count(University.id).desc())
+            .limit(80)
+        )
+    ).all()
+    items = []
+    for country, city, uni_count in rows:
+        if not country or not city:
+            continue
+        b = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
+        items.append({
+            "country": b["country"],
+            "city": b["city"],
+            "uni_count": int(uni_count or 0),
+            "currency": b["currency"],
+            "monthly_rent_local": b["monthly_accommodation_local"],
+            "annual_living_local": b["total_living_annual_local"],
+            "annual_living_inr": b["total_living_annual_inr"],
+            "living_source": b.get("living_source", "City Tier Benchmark"),
+            "visa_floor_note": b.get("visa_housing_requirement", ""),
+        })
+    return {"status": "success", "count": len(items), "items": items}
+
+
+@router.put("/city-living-benchmarks", summary="Save Place (City/Country) Monthly Rent Override")
+async def save_city_living_benchmark(
+    payload: Dict[str, Any] = Body(...),
+    current_user: User = Depends(get_current_user),
+):
+    country = str(payload.get("country") or "").strip()
+    city = str(payload.get("city") or "").strip()
+    monthly_rent = float(payload.get("monthly_rent_local") or 0.0)
+    if not country or not city or monthly_rent <= 0:
+        raise HTTPException(status_code=400, detail="Valid country, city, and monthly_rent_local > 0 are required.")
+    cfg = load_settings()
+    overrides = cfg.get("city_living_benchmarks", {})
+    ov_key = f"{country.lower()}::{city.lower()}"
+    overrides[ov_key] = {
+        "country": country,
+        "city": city,
+        "monthly_rent_local": round(monthly_rent, 2),
+        "updated_by": current_user.full_name if current_user else "Admin",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    cfg["city_living_benchmarks"] = overrides
+    save_settings(cfg)
+    return {"status": "saved", "city_key": ov_key, "monthly_rent_local": round(monthly_rent, 2)}
+
+
+@router.post("/city-living-benchmarks/sync", summary="Fetch & Stage Place Living Costs by City via LivingCost + Ollama")
+async def sync_city_living_benchmarks(
+    payload: Optional[Dict[str, Any]] = Body(default=None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    import hashlib
+    import httpx
+    from app.models.university import University, CourseStaging
+    from app.services.accommodation_service import AccommodationService
+    from app.services.currency_service import CurrencyService
+    from app.services.fee_validator import normalize_and_validate_accommodation
+    from app.services.ollama_service import OllamaService
+
+    body = payload or {}
+    limit = max(1, min(30, int(body.get("limit") or 10)))
+    rows = (
+        await db.execute(
+            select(University.country, University.city, func.count(University.id).label("cnt"))
+            .group_by(University.country, University.city)
+            .order_by(func.count(University.id).desc())
+            .limit(limit)
+        )
+    ).all()
+
+    slug_country = {
+        "united kingdom": "united-kingdom",
+        "united states": "united-states",
+        "germany": "germany",
+        "ireland": "ireland",
+        "canada": "canada",
+        "australia": "australia",
+        "united arab emirates": "united-arab-emirates",
+    }
+    staged = 0
+    results = []
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=headers) as client:
+        for country, city, _ in rows:
+            if not country or not city:
+                continue
+            c_slug = slug_country.get(country.strip().lower())
+            city_slug = re.sub(r"[^a-z0-9]+", "-", city.strip().lower()).strip("-")
+            if not c_slug or not city_slug or city_slug in ("central", "online", "remote"):
+                continue
+            url = f"https://livingcost.org/cost/{c_slug}/{city_slug}"
+            item_res = {"place": f"{city}, {country}", "url": url, "status": "FETCHED"}
+            try:
+                resp = await client.get(url)
+                if resp.status_code >= 400:
+                    item_res["status"] = f"HTTP_{resp.status_code}"
+                    results.append(item_res)
+                    continue
+                clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I)
+                clean = " ".join(re.sub(r"<[^>]+>", " ", clean).replace("&nbsp;", " ").split())[:3500]
+                bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
+                curr = bench["currency"]
+                prompt = (
+                    f"Extract ONLY the monthly rent for a 1-bedroom apartment or student studio (in {curr} if shown, else USD) in {city}, {country} from the text below. "
+                    f"Keys: monthly_rent (number or null), currency (3-letter code or null), quote_snippet (verbatim sentence).\nText: {clean}"
+                )
+                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=160, num_ctx=2048, timeout=30.0)
+                parsed = OllamaService._parse_json_safe(ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}")
+                rent = parsed.get("monthly_rent")
+                if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
+                    ex_curr = str(parsed.get("currency") or curr).upper()[:10]
+                    if ex_curr != curr:
+                        rent = CurrencyService.convert(float(rent), ex_curr, curr)
+                    chk = normalize_and_validate_accommodation(float(rent), "per_month", curr, str(parsed.get("quote_snippet") or ""))
+                    if chk["status"] == "verified":
+                        annual_rent = float(chk["annual_accommodation_local"])
+                        ov_key = f"{country.strip().lower()}::{city.strip().lower()}"
+                        r_hash = hashlib.sha256(f"CITY:{ov_key}:{annual_rent}".encode()).hexdigest()
+                        db.add(CourseStaging(
+                            program_id=ov_key[:120],
+                            source_file="CITY_LIVING_DIFF",
+                            university_name=f"{city}, {country}",
+                            country=country,
+                            city=city,
+                            official_website=url,
+                            course_name=f"Place Living Cost — {city} (Annual Rent)",
+                            degree_level="PLACE_LIVING",
+                            specialisation=str(parsed.get("quote_snippet") or f"{city} monthly rent")[:200],
+                            duration_months=12,
+                            tuition_fee_currency=curr,
+                            annual_tuition_fee=annual_rent,
+                            annual_tuition_fee_inr=CurrencyService.convert(annual_rent, curr, "INR"),
+                            intake_status="PENDING_ACC_REVIEW",
+                            source_url=url[:500],
+                            row_hash=r_hash,
+                        ))
+                        staged += 1
+                        item_res["status"] = f"STAGED ({curr} {round(annual_rent/12):,}/mo)"
+                    else:
+                        item_res["status"] = f"QUARANTINED ({chk['reason'][:45]})"
+                else:
+                    item_res["status"] = "NO_RENT_FOUND"
+            except Exception as ex:
+                item_res["status"] = f"SKIPPED ({str(ex)[:45]})"
+            results.append(item_res)
+    await db.commit()
+    return {"status": "success", "dispatched": len(results), "updated": staged, "message": f"Place Living Sync: checked {len(results)} cities, staged {staged} updates for review", "results": results}

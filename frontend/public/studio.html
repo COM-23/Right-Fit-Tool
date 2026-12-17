@@ -4806,66 +4806,43 @@
             </div>
           </div>
 
-          <!-- Separate n8n University Accommodation Fees Sync Card -->
+          <!-- Place (City) Living Cost Benchmarks & Sync Card -->
           <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-5">
             <div class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">n8n University Accommodation Sync
-                </h3>
-                <p class="text-xs text-stone-500">Separate workflow that fetches official student hall/dorm rent per
-                  university and overrides city fallback benchmarks.</p>
+                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">Place (City) Living Cost Benchmarks</h3>
+                <p class="text-xs text-stone-500">Monthly rent + living cost by city &amp; country (visa-floored). Shared consistently across all universities in the same city.</p>
               </div>
               <span id="n8n-acc-status"
                 class="text-[11px] font-mono px-3 py-1 rounded-full bg-[#FAF6F2] border border-[#E5DCD4] text-stone-600">
-                Ready (Separate Accommodation Workflow)
+                Ready (City Benchmarks)
               </span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-              <div class="md:col-span-3">
-                <label class="block text-xs font-bold text-stone-700 mb-1.5">Sync Runner Mode</label>
-                <select id="n8n-acc-mode"
-                  class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold text-stone-800 bg-white">
-                  <option value="builtin" selected>Built-in Runner (Works Now)</option>
-                  <option value="webhook">External n8n Webhook</option>
-                </select>
+            <div class="flex items-center flex-wrap gap-2.5">
+              <div class="w-36">
+                <label class="block text-[11px] font-bold text-stone-600 mb-1">Cities Per Sync</label>
+                <input type="number" id="city-living-limit" min="1" max="30" value="10"
+                  class="lo-input w-full h-[38px] px-3 rounded-xl text-xs font-mono text-stone-800">
               </div>
-              <div class="md:col-span-6">
-                <label class="block text-xs font-bold text-stone-700 mb-1.5">n8n Accommodation Webhook URL</label>
-                <input type="url" id="n8n-acc-webhook-url"
-                  placeholder="http://127.0.0.1:5678/webhook/rightfit-accommodation-fees"
-                  class="lo-input w-full h-[42px] px-3.5 rounded-xl text-xs font-mono text-stone-800">
-              </div>
-              <div class="md:col-span-3">
-                <label class="block text-xs font-bold text-stone-700 mb-1.5">Universities Per Run</label>
-                <input type="number" id="n8n-acc-limit" min="1" max="2000" value="10"
-                  class="lo-input w-full h-[42px] px-3.5 rounded-xl text-xs font-mono text-stone-800">
-              </div>
-            </div>
-
-            <div class="flex items-center flex-wrap gap-2.5 pt-1">
-              <button type="button" id="btn-trigger-acc-sync" onclick="triggerAccommodationSync()"
-                class="px-4 py-2.5 rounded-xl bg-[#246b5c] hover:bg-[#1b5347] text-white text-xs font-bold shadow-sm transition cursor-pointer">
-                Run Accommodation Sync Now
+              <button type="button" id="btn-sync-city-living" onclick="syncCityLivingBenchmarks()"
+                class="mt-4 px-4 py-2.5 rounded-xl bg-[#246b5c] hover:bg-[#1b5347] text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                Sync City Living Costs
               </button>
-              <button type="button" id="btn-stop-acc-sync" onclick="stopAccommodationSync()"
-                class="px-4 py-2.5 rounded-xl bg-white hover:bg-red-50 text-red-700 border border-[#E5DCD4] hover:border-red-300 text-xs font-bold transition cursor-pointer">
-                Stop Sync
-              </button>
-              <button type="button" onclick="downloadAccommodationWorkflow()"
-                class="px-4 py-2.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] border border-[#E5DCD4] hover:border-[#FC7133] text-xs font-bold transition cursor-pointer">
-                Download Accommodation Workflow JSON
+              <button type="button" onclick="loadCityLivingBenchmarks(true)"
+                class="mt-4 px-4 py-2.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 border border-[#E5DCD4] text-xs font-bold transition cursor-pointer">
+                Load City Table
               </button>
             </div>
             <div id="n8n-acc-results"
-              class="hidden p-3.5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs space-y-1.5 max-h-56 overflow-y-auto">
+              class="hidden p-3.5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs space-y-1.5 max-h-48 overflow-y-auto">
             </div>
 
             <div class="pt-3 border-t border-[#E5DCD4] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <h4 class="text-xs font-black text-stone-900 uppercase tracking-wide">Pending Accommodation Updates (Approval Queue)</h4>
-                  <p class="text-[11px] text-stone-500">Staged university hall/dorm rates require 1-click admin approval before overriding city fallback benchmarks.</p>
+                  <h4 class="text-xs font-black text-stone-900 uppercase tracking-wide">Pending Place Living Cost Updates (Approval Queue)</h4>
+                  <p class="text-[11px] text-stone-500">Approve city rent updates to apply them across all universities in that city.</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" id="btn-refresh-acc-queue" onclick="loadStagingAccommodationQueue(true)"
@@ -4879,7 +4856,14 @@
                 </div>
               </div>
               <div id="staging-acc-queue-list" class="space-y-2 text-xs">
-                <div class="text-stone-400 text-[11px] italic">Click Refresh Queue or Run Accommodation Sync Now to inspect staged housing updates.</div>
+                <div class="text-stone-400 text-[11px] italic">Click Sync City Living Costs or Refresh Queue to review city updates.</div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[#E5DCD4] space-y-2.5">
+              <h4 class="text-xs font-black text-stone-900 uppercase tracking-wide">Active City Living Benchmarks (Editable)</h4>
+              <div id="city-living-table-wrap" class="max-h-72 overflow-y-auto rounded-2xl border border-[#E5DCD4] bg-white">
+                <div class="p-3 text-stone-400 text-[11px] italic">Click Load City Table to inspect or override city living costs.</div>
               </div>
             </div>
           </div>
@@ -5888,8 +5872,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v173"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v173"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v174"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v174"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
