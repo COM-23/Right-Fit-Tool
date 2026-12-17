@@ -5683,6 +5683,55 @@ async function downloadN8nWorkflow() {
     showToast('Download Failed', err.message, 'error');
   }
 }
+
+async function triggerAccommodationSync() {
+  const btn = document.getElementById('btn-trigger-acc-sync');
+  const statEl = document.getElementById('n8n-acc-status');
+  const resBox = document.getElementById('n8n-acc-results');
+  const mode = document.getElementById('n8n-acc-mode')?.value || 'builtin';
+  const webhook_url = (document.getElementById('n8n-acc-webhook-url')?.value || '').trim();
+  const limit = parseInt(document.getElementById('n8n-acc-limit')?.value, 10) || 10;
+  if (btn) { btn.disabled = true; btn.innerText = 'Fetching Housing Pages...'; }
+  try {
+    const res = await fetch('/api/v1/settings/n8n/accommodation-trigger', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ mode, webhook_url, limit })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Accommodation sync failed');
+    if (statEl) statEl.innerText = data.message || `Checked ${data.dispatched} universities`;
+    if (resBox && Array.isArray(data.results)) {
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = data.results.length
+        ? data.results.map(r => `<div class='flex items-center justify-between gap-2 py-1 border-b border-[#E5DCD4]/60 last:border-0'><span class='font-bold text-stone-800 truncate'>${escapeHtml(r.university)}</span><span class='font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E5DCD4] shrink-0'>${escapeHtml(r.status)}</span></div>`).join('')
+        : '<div class="text-stone-500">Dispatched to external n8n accommodation webhook.</div>';
+    }
+    showToast('Accommodation Sync Complete', data.message || 'Done.', 'success');
+  } catch (err) {
+    showToast('Accommodation Sync Error', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Run Accommodation Sync Now'; }
+  }
+}
+window.triggerAccommodationSync = triggerAccommodationSync;
+
+async function downloadAccommodationWorkflow() {
+  try {
+    const res = await fetch('/api/v1/settings/n8n/accommodation-workflow-template', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Could not fetch accommodation workflow template');
+    const json = await res.json();
+    const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rightfit-accommodation-fees-workflow.json';
+    a.click();
+    showToast('Workflow Downloaded', 'Import rightfit-accommodation-fees-workflow.json into n8n.', 'success');
+  } catch (err) {
+    showToast('Download Failed', err.message, 'error');
+  }
+}
+window.downloadAccommodationWorkflow = downloadAccommodationWorkflow;
 window.downloadN8nWorkflow = downloadN8nWorkflow;
 
 async function loadAiSettings() {

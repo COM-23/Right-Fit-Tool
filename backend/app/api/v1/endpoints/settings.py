@@ -904,6 +904,118 @@ async def download_n8n_workflow_template():
     raise HTTPException(status_code=404, detail="n8n workflow template file not found")
 
 
+@router.get("/n8n/accommodation-workflow-template", summary="Download n8n Accommodation Workflow JSON")
+async def download_n8n_accommodation_template():
+    from pathlib import Path
+    workflow_path = Path(__file__).resolve().parents[5] / "n8n" / "rightfit-accommodation-fees-workflow.json"
+    if workflow_path.exists():
+        return json.loads(workflow_path.read_text(encoding="utf-8"))
+    raise HTTPException(status_code=404, detail="n8n accommodation workflow template file not found")
+
+
+@router.post("/n8n/accommodation-trigger", summary="Run University Accommodation Fees Sync Now (Built-in or External n8n)")
+async def trigger_accommodation_sync(
+    payload: Optional[Dict[str, Any]] = Body(default=None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from urllib.parse import urlparse
+    import httpx
+    from app.models.university import University
+    from app.services.fee_validator import normalize_and_validate_accommodation
+    from app.services.ollama_service import OllamaService
+
+    body = payload or {}
+    settings = load_settings()
+    n8n = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
+    mode = (body.get("mode") or n8n.get("mode") or "builtin").strip().lower()
+    webhook_url = (body.get("webhook_url") or "").strip()
+    limit = max(1, min(100, int(body.get("limit") or 10)))
+
+    unis = (
+        await db.execute(
+            select(University)
+            .where(~University.official_website.ilike("%learnoverseas.com%"))
+            .order_by(University.qs_ranking.asc().nullslast())
+            .limit(limit * 2)
+        )
+    ).scalars().all()
+    unis = [u for u in unis if u.official_website and u.official_website.startswith("http")][:limit]
+
+    if mode == "webhook":
+        if not webhook_url:
+            raise HTTPException(status_code=400, detail="Enter your n8n Accommodation Webhook URL, or use Built-in Runner.")
+        batch = [
+            {
+                "university_id": u.id,
+                "university_name": u.name,
+                "country": u.country,
+                "city": u.city,
+                "official_website": u.official_website,
+            }
+            for u in unis
+        ]
+        headers = {"Content-Type": "application/json"}
+        if n8n.get("auth_secret"):
+            headers["X-N8N-Secret"] = n8n["auth_secret"]
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(webhook_url, json={"universities": batch}, headers=headers)
+                resp.raise_for_status()
+            return {"status": "success", "mode": "webhook", "dispatched": len(batch), "updated": 0, "message": f"Dispatched {len(batch)} universities to n8n Accommodation workflow (HTTP {resp.status_code})", "results": []}
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Could not reach n8n accommodation webhook: {exc}")
+
+    # Built-in Runner: fetch /accommodation page + extract via Ollama
+    updated = 0
+    results = []
+    now = datetime.now(timezone.utc)
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=headers) as client:
+        for u in unis:
+            parsed_url = urlparse(u.official_website)
+            target_url = u.official_website if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls")) else f"{parsed_url.scheme}://{parsed_url.netloc}/accommodation"
+            item_res = {"university": u.name, "url": target_url, "status": "FETCHED"}
+            try:
+                resp = await client.get(target_url)
+                if resp.status_code >= 400:
+                    item_res["status"] = f"HTTP_{resp.status_code}"
+                    results.append(item_res)
+                    continue
+                clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I)
+                clean = " ".join(re.sub(r"<[^>]+>", " ", clean).replace("&nbsp;", " ").replace("&amp;", "&").replace("&ast;", "*").replace("&#163;", "GBP ").split())[:3500]
+                prompt = (
+                    f"Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for '{u.name}'. "
+                    f"NEVER extract tuition fees, application fees, or booking deposits. "
+                    f"Keys: raw_rent (number or null), billing_unit ('per_week'|'per_month'|'per_semester'|'per_year'|null), "
+                    f"currency (3-letter code or null), quote_snippet (verbatim rent sentence).\nText: {clean}"
+                )
+                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=200, num_ctx=2048, timeout=35.0)
+                raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
+                parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
+                rent = parsed.get("raw_rent")
+                if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
+                    default_curr = {"United Kingdom": "GBP", "United States": "USD", "Germany": "EUR", "Ireland": "EUR", "Canada": "CAD", "Australia": "AUD", "United Arab Emirates": "AED"}.get(u.country, "GBP")
+                    curr = str(parsed.get("currency") or default_curr).upper()[:10]
+                    chk = normalize_and_validate_accommodation(float(rent), str(parsed.get("billing_unit") or "per_year"), curr, str(parsed.get("quote_snippet") or ""))
+                    if chk["status"] == "verified":
+                        u.annual_accommodation_local = float(chk["annual_accommodation_local"])
+                        u.accommodation_currency = chk["currency"]
+                        u.accommodation_source_url = target_url[:500]
+                        u.accommodation_verified_at = now
+                        updated += 1
+                        item_res["status"] = f"UPDATED ({chk['currency']} {chk['annual_accommodation_local']:,.0f}/yr)"
+                    else:
+                        item_res["status"] = f"QUARANTINED ({chk['reason'][:50]})"
+                else:
+                    item_res["status"] = "NO_RENT_FOUND"
+            except Exception as ex:
+                item_res["status"] = f"SKIPPED ({str(ex)[:50]})"
+            results.append(item_res)
+    await db.commit()
+    return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": updated, "message": f"Accommodation Sync: checked {len(results)} universities, updated {updated} housing rates", "results": results}
+
+
 @router.get("/staging-fees", summary="List Pending Official Fee Updates for Admin Review")
 async def list_staging_fees(
     db: AsyncSession = Depends(get_db),
