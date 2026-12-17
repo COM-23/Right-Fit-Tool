@@ -3269,6 +3269,56 @@ function pickQuickEnglishChip(val) {
 }
 window.pickQuickEnglishChip = pickQuickEnglishChip;
 
+function toggleSimpleBacklogs(hasBacklogs) {
+  const row = document.getElementById('simple-backlogs-row');
+  const btnNo = document.getElementById('btn-bl-no');
+  const btnYes = document.getElementById('btn-bl-yes');
+  if (row) row.classList.toggle('hidden', !hasBacklogs);
+  if (btnNo) {
+    btnNo.classList.toggle('active', !hasBacklogs);
+    btnNo.classList.toggle('border-[#FC7133]', !hasBacklogs);
+    btnNo.classList.toggle('bg-[#FFF5EE]', !hasBacklogs);
+  }
+  if (btnYes) {
+    btnYes.classList.toggle('active', hasBacklogs);
+    btnYes.classList.toggle('border-[#FC7133]', hasBacklogs);
+    btnYes.classList.toggle('bg-[#FFF5EE]', hasBacklogs);
+  }
+  if (!hasBacklogs) {
+    const tEl = document.getElementById('inp_total_backlogs');
+    const aEl = document.getElementById('inp_active_backlogs');
+    const cEl = document.getElementById('inp_backlogs');
+    if (tEl) tEl.value = '0';
+    if (aEl) aEl.value = '0';
+    if (cEl) cEl.value = '0';
+    if (typeof onTotalBacklogsInput === 'function') onTotalBacklogsInput(0);
+  }
+}
+window.toggleSimpleBacklogs = toggleSimpleBacklogs;
+
+function toggleSimpleWorkExp(hasWork) {
+  const row = document.getElementById('simple-work-exp-row');
+  const btnNo = document.getElementById('btn-work-no');
+  const btnYes = document.getElementById('btn-work-yes');
+  if (row) row.classList.toggle('hidden', !hasWork);
+  if (btnNo) {
+    btnNo.classList.toggle('active', !hasWork);
+    btnNo.classList.toggle('border-[#FC7133]', !hasWork);
+    btnNo.classList.toggle('bg-[#FFF5EE]', !hasWork);
+  }
+  if (btnYes) {
+    btnYes.classList.toggle('active', hasWork);
+    btnYes.classList.toggle('border-[#FC7133]', hasWork);
+    btnYes.classList.toggle('bg-[#FFF5EE]', hasWork);
+  }
+  if (!hasWork) {
+    const wEl = document.getElementById('inp_work_exp');
+    if (wEl) wEl.value = '0';
+    if (typeof onWorkExpInput === 'function') onWorkExpInput(0);
+  }
+}
+window.toggleSimpleWorkExp = toggleSimpleWorkExp;
+
 function pickSourceOfFundCard(val) {
   const sel = document.getElementById('inp_source_of_fund');
   if (sel) sel.value = val;
@@ -5608,6 +5658,7 @@ function populateFormFromStudent(student) {
   if (document.getElementById('inp_total_backlogs')) document.getElementById('inp_total_backlogs').value = effectiveTotal;
   if (document.getElementById('inp_active_backlogs')) document.getElementById('inp_active_backlogs').value = actBacklogs;
   if (document.getElementById('inp_backlogs')) document.getElementById('inp_backlogs').value = clearedOnly;
+  toggleSimpleBacklogs(effectiveTotal > 0 || actBacklogs > 0);
   syncBacklogControls('init');
 
   const workMonths = acad.work_experience_months || 0;
@@ -5657,6 +5708,7 @@ function populateFormFromStudent(student) {
   } else if (document.getElementById('inp_work_exp')) {
     document.getElementById('inp_work_exp').value = workMonths;
     onWorkExpInput(workMonths);
+    toggleSimpleWorkExp(workMonths > 0);
   }
 
   const extraListEl = document.getElementById('extra-tests-list');
