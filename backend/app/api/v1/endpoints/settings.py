@@ -902,6 +902,8 @@ async def list_staging_fees(
         try:
             with open(prog_file, "r", encoding="utf-8") as pf:
                 sync_summary = json.load(pf).get("summary")
+            if sync_summary and sync_summary.startswith("Running:") and not globals().get("_ACTIVE_SYNC_TOKEN"):
+                sync_summary = f"Stopped ({sync_summary.replace('Running: ', '')})"
         except Exception:
             pass
     return {"status": "success", "count": len(items), "items": items, "sync_summary": sync_summary}
