@@ -523,6 +523,13 @@ function onStandaloneLoanTypeChange(loanType) {
 }
 window.onStandaloneLoanTypeChange = onStandaloneLoanTypeChange;
 
+function setStandaloneLoanAmount(val) {
+  const amtEl = document.getElementById('lc_amount');
+  if (amtEl) amtEl.value = String(val);
+  recalculateStandaloneLoan();
+}
+window.setStandaloneLoanAmount = setStandaloneLoanAmount;
+
 function recalculateStandaloneLoan() {
   const P = Math.max(0, parseFloat(document.getElementById('lc_amount')?.value || '2500000') || 0);
   const slider = document.getElementById('lc_slider');
@@ -595,6 +602,17 @@ function recalculateStandaloneLoan() {
   if (maxEl) maxEl.innerText = annualIncome > 0 ? formatINR(maxEligibleLoan) : 'Enter Income';
   if (totEl) totEl.innerText = formatINR(totalPay);
 
+  const prinPct = totalPay > 0 ? Math.max(5, Math.min(95, Math.round((P / totalPay) * 100))) : 55;
+  const intPct = 100 - prinPct;
+  const barP = document.getElementById('lc_bar_principal');
+  const barI = document.getElementById('lc_bar_interest');
+  const lblP = document.getElementById('lc_bar_prin_pct');
+  const lblI = document.getElementById('lc_bar_int_pct');
+  if (barP) barP.style.width = `${prinPct}%`;
+  if (barI) barI.style.width = `${intPct}%`;
+  if (lblP) lblP.innerText = `${prinPct}%`;
+  if (lblI) lblI.innerText = `${intPct}%`;
+
   if (preEl) {
     const tenureYrs = Math.max(1, Math.round(n / 12));
     const milestoneYrs = [3, 5, 7, 10].filter(y => y < tenureYrs);
@@ -625,16 +643,16 @@ function recalculateStandaloneLoan() {
           </div>
           <div class="flex items-center gap-1">${yrBtns}</div>
         </div>
-        <div class="grid grid-cols-3 gap-2 pt-2 text-[11px] tabular-nums">
-          <div class="bg-white/80 rounded-lg p-2 border border-[#7DC1B1]/40">
+        <div class="grid grid-cols-3 divide-x divide-[#7DC1B1]/40 pt-2.5 text-[11px] tabular-nums bg-white/75 rounded-lg border border-[#7DC1B1]/40">
+          <div class="p-2">
             <span class="text-stone-500 block">Payoff at Yr ${selectedYr}</span>
             <strong class="text-stone-900 font-bold text-xs">${formatINR(balAtK)}</strong>
           </div>
-          <div class="bg-white/80 rounded-lg p-2 border border-[#7DC1B1]/40">
+          <div class="p-2">
             <span class="text-stone-500 block">Interest Saved</span>
             <strong class="text-[#246b5c] font-bold text-xs">${formatINR(savedAfterK)}</strong>
           </div>
-          <div class="bg-white/80 rounded-lg p-2 border border-[#7DC1B1]/40">
+          <div class="p-2">
             <span class="text-stone-500 block">Total Paid (Yr ${selectedYr})</span>
             <strong class="text-stone-900 font-bold text-xs">${formatINR(totalIfClosed)}</strong>
           </div>
