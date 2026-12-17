@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Right Fit AI Assistant"
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = "SUPER_SECRET_PRODUCTION_KEY_LEARN_OVERSEAS_2026_CHANGE_IN_PROD"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     ALGORITHM: str = "HS256"
     
     # Superleap CRM Webhook Security

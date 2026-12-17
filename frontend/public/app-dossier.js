@@ -5926,6 +5926,10 @@ async function saveCityLivingRow(country, city, idx) {
       headers: getAuthHeaders(),
       body: JSON.stringify({ country, city, monthly_rent_local: val })
     });
+    if (res.status === 401) {
+      if (typeof logoutUser === 'function') logoutUser();
+      throw new Error('Session expired — please sign in again.');
+    }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || 'Save failed');
     showToast('City Living Cost Saved', `${city}, ${country} updated.`, 'success');
