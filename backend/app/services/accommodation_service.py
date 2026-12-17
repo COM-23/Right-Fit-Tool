@@ -1,4 +1,5 @@
 import os
+import re
 import json
 from typing import Dict, Any, Optional
 from datetime import datetime, timezone
@@ -89,7 +90,7 @@ class AccommodationService:
         "United Arab Emirates": {
             "currency": "AED",
             "base_monthly_rent_outer": 2400.0,
-            "base_monthly_rent_dublin": 3200.0,
+            "base_monthly_rent_metro": 3350.0,
             "monthly_range_inr": "₹46,100 – ₹1,15,300",
             "annual_living_range_inr": "₹8,28,000 – ₹17,28,000",
             "housing_model": "On-campus Dorms & The Myriad",
@@ -97,7 +98,98 @@ class AccommodationService:
             "utilities_monthly_local": 250.0,
             "food_monthly_local": 800.0,
             "transport_monthly_local": 300.0
+        },
+        "France": {
+            "currency": "EUR",
+            "base_monthly_rent_outer": 550.0,
+            "base_monthly_rent_metro": 950.0,
+            "housing_model": "CROUS Residences & Shared Apartments",
+            "visa_housing_requirement": "Campus France / VLS-TS Requirement: €615/month (€7,380/year) proof of means.",
+            "utilities_monthly_local": 80.0,
+            "food_monthly_local": 250.0,
+            "transport_monthly_local": 50.0
+        },
+        "Singapore": {
+            "currency": "SGD",
+            "base_monthly_rent_outer": 1100.0,
+            "base_monthly_rent_metro": 1400.0,
+            "housing_model": "University Hostels & Private Shared Flats",
+            "visa_housing_requirement": "Singapore ICA Student Pass living cost benchmark: ~S$1,500–S$2,000/month.",
+            "utilities_monthly_local": 100.0,
+            "food_monthly_local": 450.0,
+            "transport_monthly_local": 120.0
+        },
+        "New Zealand": {
+            "currency": "NZD",
+            "base_monthly_rent_outer": 1100.0,
+            "base_monthly_rent_metro": 1350.0,
+            "housing_model": "University Halls & Shared Flats",
+            "visa_housing_requirement": "Immigration NZ Requirement: NZ$20,000/year proof of living funds.",
+            "utilities_monthly_local": 120.0,
+            "food_monthly_local": 350.0,
+            "transport_monthly_local": 120.0
+        },
+        "Malaysia": {
+            "currency": "MYR",
+            "base_monthly_rent_outer": 1200.0,
+            "base_monthly_rent_metro": 1800.0,
+            "housing_model": "University Hostels & Student Condos",
+            "visa_housing_requirement": "EMGS Malaysia living cost estimate: ~MYR 2,000–3,000/month.",
+            "utilities_monthly_local": 150.0,
+            "food_monthly_local": 800.0,
+            "transport_monthly_local": 150.0
+        },
+        "Switzerland": {
+            "currency": "CHF",
+            "base_monthly_rent_outer": 850.0,
+            "base_monthly_rent_metro": 1200.0,
+            "housing_model": "Student Housing Cooperatives (WOKO / Juwo)",
+            "visa_housing_requirement": "Swiss Student Visa Requirement: CHF 21,000/year proof of funds.",
+            "utilities_monthly_local": 100.0,
+            "food_monthly_local": 450.0,
+            "transport_monthly_local": 85.0
+        },
+        "India": {
+            "currency": "INR",
+            "base_monthly_rent_outer": 12000.0,
+            "base_monthly_rent_metro": 20000.0,
+            "housing_model": "Campus Hostels & PG Accommodations",
+            "visa_housing_requirement": "Domestic / Transnational campus living benchmark.",
+            "utilities_monthly_local": 2500.0,
+            "food_monthly_local": 6000.0,
+            "transport_monthly_local": 2000.0
         }
+    }
+
+    COUNTRY_CITY_TIERS: Dict[str, Dict[str, tuple]] = {
+        "United Kingdom": {
+            "t1": ("london",),
+            "t2": ("edinburgh", "manchester", "bristol", "oxford", "cambridge", "birmingham", "leeds", "glasgow", "bath", "brighton", "york", "reading", "st andrews"),
+        },
+        "United States": {
+            "t1": ("new york", "manhattan", "brooklyn", "boston", "cambridge", "san francisco", "berkeley", "palo alto", "stanford", "san jose", "oakland", "los angeles"),
+            "t2": ("chicago", "seattle", "austin", "atlanta", "san diego", "miami", "washington", "philadelphia"),
+        },
+        "Canada": {
+            "t1": ("toronto", "vancouver", "burnaby", "new westminster"),
+            "t2": ("ottawa", "calgary", "victoria", "waterloo", "halifax", "montreal", "edmonton", "hamilton", "london", "cambridge", "guelph", "kingston"),
+        },
+        "Australia": {
+            "t1": ("sydney", "melbourne"),
+            "t2": ("brisbane", "perth", "canberra", "adelaide", "gold coast"),
+        },
+        "Germany": {
+            "t1": ("munich", "münchen", "frankfurt"),
+            "t2": ("berlin", "hamburg", "stuttgart", "heidelberg", "cologne", "düsseldorf"),
+        },
+        "Ireland": {
+            "t1": ("dublin",),
+            "t2": ("cork", "galway", "limerick", "maynooth"),
+        },
+        "United Arab Emirates": {
+            "t1": ("dubai",),
+            "t2": ("abu dhabi",),
+        },
     }
 
     # Specific verified university accommodation figures from QS & Edvoy CSVs
@@ -144,19 +236,63 @@ class AccommodationService:
         """
         Dynamically computes place (city/country) living costs and converts to INR at live forex rates.
         """
-        clean_country = (country or "United Kingdom").strip()
+        clean_country = (country or "").strip()
         bench = cls.DESTINATION_BENCHMARKS.get(clean_country)
-
-        # Fallback to UK benchmarks if country not explicitly listed
-        if not bench:
-            bench = cls.DESTINATION_BENCHMARKS["United Kingdom"]
-            clean_country = "United Kingdom"
+        if not bench and clean_country in ("Spain", "Italy", "Netherlands", "Austria", "Finland", "Cyprus", "Malta", "Greece", "Latvia", "Lithuania", "Georgia", "Hungary"):
+            bench = {
+                "currency": "EUR",
+                "base_monthly_rent_outer": 550.0,
+                "base_monthly_rent_metro": 800.0,
+                "housing_model": "Student Residences & Shared Flats",
+                "visa_housing_requirement": "EU National Student Visa living-means proof (~€7,200–€10,800/year).",
+                "utilities_monthly_local": 80.0,
+                "food_monthly_local": 220.0,
+                "transport_monthly_local": 45.0,
+            }
+        elif not bench:
+            bench = {
+                "currency": "USD",
+                "base_monthly_rent_outer": 750.0,
+                "base_monthly_rent_metro": 1050.0,
+                "housing_model": "University Hostels & Shared Flats",
+                "visa_housing_requirement": "Standard international student living cost benchmark.",
+                "utilities_monthly_local": 80.0,
+                "food_monthly_local": 250.0,
+                "transport_monthly_local": 60.0,
+            }
+            clean_country = clean_country or "International"
 
         curr = bench["currency"]
-        city_str = (city or "").lower().strip()
+        raw_city = (city or "").lower().strip()
+        city_str = re.sub(r",\s*(england|scotland|wales|ireland|uk)$", "", raw_city).strip()
+
+        if city_str in ("online", "remote", "distance"):
+            return {
+                "country": clean_country,
+                "city": city or "Online",
+                "university": university_name or "Target University",
+                "currency": curr,
+                "currency_symbol": CurrencyService.get_currency_symbol(curr),
+                "live_fx_rate_to_inr": CurrencyService.get_rate_to_inr(curr),
+                "monthly_accommodation_local": 0.0,
+                "monthly_accommodation_inr": 0.0,
+                "annual_accommodation_local": 0.0,
+                "annual_accommodation_inr": 0.0,
+                "total_living_annual_local": 0.0,
+                "total_living_annual_inr": 0.0,
+                "visa_floor_local": 0.0,
+                "monthly_range_inr": "₹0 / mo (Online)",
+                "annual_living_range_inr": "₹0",
+                "housing_model": "Online / Distance Learning (No Relocation Cost)",
+                "living_source": "Online Exempt",
+                "visa_housing_requirement": "No relocation or student visa living-funds required for online delivery.",
+                "is_live": True,
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+
         overrides = cls._load_city_overrides()
         ov_key = f"{clean_country.lower()}::{city_str}"
-        city_override = overrides.get(ov_key)
+        city_override = overrides.get(ov_key) or overrides.get(f"{clean_country.lower()}::{raw_city}")
 
         living_source = "City Tier Benchmark"
         if isinstance(city_override, dict) and float(city_override.get("monthly_rent_local") or 0) > 0:
@@ -164,24 +300,14 @@ class AccommodationService:
             annual_local = round(monthly_local * 12.0, 2)
             living_source = "Verified Place Override"
         else:
-            # City/region-specific monthly rent tiers per country
-            tier1_cities = [
-                "london", "sydney", "melbourne", "new york", "manhattan", "brooklyn",
-                "boston", "cambridge", "san francisco", "berkeley", "palo alto", "stanford",
-                "san jose", "oakland", "los angeles", "toronto",
-                "vancouver", "munich", "münchen", "frankfurt", "dublin", "dubai"
-            ]
-            tier2_cities = [
-                "edinburgh", "manchester", "bristol", "oxford", "birmingham", "leeds",
-                "glasgow", "brisbane", "perth", "canberra", "ottawa", "montreal",
-                "calgary", "berlin", "hamburg", "stuttgart", "cork", "galway",
-                "chicago", "seattle", "austin", "atlanta", "san diego", "abu dhabi"
-            ]
-            is_t1 = any(m in city_str for m in tier1_cities)
-            is_t2 = (not is_t1) and any(m in city_str for m in tier2_cities)
+            c_tiers = cls.COUNTRY_CITY_TIERS.get(clean_country, {})
+            t1_list = c_tiers.get("t1", ())
+            t2_list = c_tiers.get("t2", ())
+            is_t1 = any(city_str == m or city_str.startswith(m + " ") for m in t1_list)
+            is_t2 = (not is_t1) and any(city_str == m or city_str.startswith(m + " ") for m in t2_list)
 
             city_rent_table = {
-                "United Kingdom": (827.50, 680.0, 552.25),
+                "United Kingdom": (1250.0, 820.0, 650.0),
                 "United States": (1550.0, 1150.0, 900.0),
                 "Germany": (885.0, 775.0, 677.0),
                 "Ireland": (850.0, 660.0, 540.0),
@@ -193,7 +319,7 @@ class AccommodationService:
                 clean_country,
                 (
                     bench.get("base_monthly_rent_london") or bench.get("base_monthly_rent_metro") or 950.0,
-                    round((bench.get("base_monthly_rent_outer", 750.0) + 950.0) / 2.0, 2),
+                    round((bench.get("base_monthly_rent_outer", 750.0) + (bench.get("base_monthly_rent_metro") or 950.0)) / 2.0, 2),
                     bench.get("base_monthly_rent_outer", 750.0),
                 ),
             )
@@ -216,7 +342,9 @@ class AccommodationService:
             "Canada": 23448.0,
             "Germany": 11904.0,
             "Ireland": 10000.0,
-            "United Kingdom": 14130.0 if "london" in city_str else 10827.0,
+            "United Kingdom": 14130.0 if city_str == "london" else 10827.0,
+            "New Zealand": 20000.0,
+            "Switzerland": 21000.0,
         }
         floor_local = visa_floors.get(clean_country)
         if floor_local and total_living_annual_local < floor_local:
@@ -236,6 +364,7 @@ class AccommodationService:
             "annual_accommodation_inr": annual_inr,
             "total_living_annual_local": total_living_annual_local,
             "total_living_annual_inr": total_living_annual_inr,
+            "visa_floor_local": floor_local or 0.0,
             "monthly_range_inr": f"₹{round(monthly_local * fx_rate):,.0f} / mo",
             "annual_living_range_inr": f"₹{round(total_living_annual_inr):,.0f}",
             "housing_model": bench["housing_model"],

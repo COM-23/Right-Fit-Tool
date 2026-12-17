@@ -1445,15 +1445,23 @@ async def list_city_living_benchmarks(
             .limit(80)
         )
     ).all()
-    items = []
+    grouped: Dict[tuple, int] = {}
     for country, city, uni_count in rows:
         if not country or not city:
             continue
+        clean_city = re.sub(r",\s*(england|scotland|wales|ireland|uk)$", "", city.strip(), flags=re.I).strip()
+        if clean_city.lower() in ("online", "remote", "distance") or clean_city.count(",") >= 2:
+            continue
+        gk = (country.strip(), clean_city)
+        grouped[gk] = grouped.get(gk, 0) + int(uni_count or 0)
+
+    items = []
+    for (country, city), uni_count in sorted(grouped.items(), key=lambda x: x[1], reverse=True):
         b = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
         items.append({
             "country": b["country"],
-            "city": b["city"],
-            "uni_count": int(uni_count or 0),
+            "city": city,
+            "uni_count": uni_count,
             "currency": b["currency"],
             "monthly_rent_local": b["monthly_accommodation_local"],
             "annual_living_local": b["total_living_annual_local"],
@@ -1732,15 +1740,23 @@ async def export_city_living_csv(
             .limit(200)
         )
     ).all()
+    grouped: Dict[tuple, int] = {}
     for country, city, uni_count in rows:
         if not country or not city:
             continue
+        clean_city = re.sub(r",\s*(england|scotland|wales|ireland|uk)$", "", city.strip(), flags=re.I).strip()
+        if clean_city.lower() in ("online", "remote", "distance") or clean_city.count(",") >= 2:
+            continue
+        gk = (country.strip(), clean_city)
+        grouped[gk] = grouped.get(gk, 0) + int(uni_count or 0)
+
+    for (country, city), uni_count in sorted(grouped.items(), key=lambda x: x[1], reverse=True):
         b = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
         writer.writerow([
             "ACTIVE_BENCHMARK",
-            b["city"],
+            city,
             b["country"],
-            int(uni_count or 0),
+            uni_count,
             b["currency"],
             b["monthly_accommodation_local"],
             b["total_living_annual_local"],
