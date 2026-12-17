@@ -222,6 +222,10 @@ class AccommodationService:
             "t1": ("tokyo",),
             "t2": ("osaka", "kyoto"),
         },
+        "South Korea": {
+            "t1": ("seoul",),
+            "t2": ("busan", "incheon"),
+        },
     }
 
     # Specific verified university accommodation figures from QS & Edvoy CSVs

@@ -1647,6 +1647,9 @@ async def sync_city_living_benchmarks(
                     chk = normalize_and_validate_accommodation(float(rent), "per_month", curr, quote_txt)
                     if chk["status"] == "verified":
                         annual_rent = float(chk["annual_accommodation_local"])
+                        non_rent_annual = max(0.0, float(bench["total_living_annual_local"]) - float(bench["annual_accommodation_local"]))
+                        visa_floor = float(bench.get("visa_floor_local") or 0.0)
+                        total_annual = max(annual_rent + non_rent_annual, visa_floor)
                         ov_key = f"{country.strip().lower()}::{city.strip().lower()}"
                         r_hash = hashlib.sha256(f"CITY:{ov_key}:{annual_rent}".encode()).hexdigest()
                         db.add(CourseStaging(
@@ -1662,13 +1665,14 @@ async def sync_city_living_benchmarks(
                             duration_months=12,
                             tuition_fee_currency=curr,
                             annual_tuition_fee=annual_rent,
-                            annual_tuition_fee_inr=CurrencyService.convert(annual_rent, curr, "INR"),
+                            spring_tuition_fee=total_annual,
+                            annual_tuition_fee_inr=CurrencyService.convert(total_annual, curr, "INR"),
                             intake_status="PENDING_ACC_REVIEW",
                             source_url=url[:500],
                             row_hash=r_hash,
                         ))
                         staged += 1
-                        item_res["status"] = f"STAGED ({curr} {round(annual_rent/12):,}/mo)"
+                        item_res["status"] = f"STAGED ({curr} {round(annual_rent/12):,}/mo | {curr} {round(total_annual):,}/yr)"
                     else:
                         item_res["status"] = f"QUARANTINED ({chk['reason'][:45]})"
                 else:
@@ -1797,6 +1801,11 @@ async def export_city_living_csv(
     ).scalars().all()
     for r in stg_rows:
         m_rent = round(float(r.annual_tuition_fee or 0.0) / 12.0, 2)
+        b_ref = AccommodationService.get_live_accommodation_benchmark(country=r.country, city=r.city)
+        non_rent = max(0.0, float(b_ref["total_living_annual_local"]) - float(b_ref["annual_accommodation_local"]))
+        tot_local = float(getattr(r, "spring_tuition_fee", None) or max(float(r.annual_tuition_fee or 0.0) + non_rent, float(b_ref.get("visa_floor_local") or 0.0)))
+        from app.services.currency_service import CurrencyService
+        tot_inr = CurrencyService.convert(tot_local, r.tuition_fee_currency, "INR")
         writer.writerow([
             "PENDING_REVIEW",
             r.city,
@@ -1804,8 +1813,8 @@ async def export_city_living_csv(
             "",
             r.tuition_fee_currency,
             m_rent,
-            r.annual_tuition_fee,
-            r.annual_tuition_fee_inr,
+            round(tot_local, 2),
+            tot_inr,
             r.source_file,
             r.source_url or "",
             r.specialisation or "",
