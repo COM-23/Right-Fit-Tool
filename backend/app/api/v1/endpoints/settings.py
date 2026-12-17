@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import time
 from datetime import datetime, timezone
@@ -974,12 +975,24 @@ async def trigger_accommodation_sync(
     async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=headers) as client:
         for u in unis:
             parsed_url = urlparse(u.official_website)
-            target_url = u.official_website if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls")) else f"{parsed_url.scheme}://{parsed_url.netloc}/accommodation"
+            origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
+            candidates = (
+                [u.official_website]
+                if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls"))
+                else [f"{origin}/accommodation", f"{origin}/housing", f"{origin}/student-accommodation", u.official_website]
+            )
+            target_url = candidates[0]
             item_res = {"university": u.name, "url": target_url, "status": "FETCHED"}
             try:
-                resp = await client.get(target_url)
-                if resp.status_code >= 400:
-                    item_res["status"] = f"HTTP_{resp.status_code}"
+                resp = None
+                for cand_url in candidates:
+                    resp = await client.get(cand_url)
+                    target_url = cand_url
+                    if resp.status_code < 400:
+                        break
+                item_res["url"] = target_url
+                if resp is None or resp.status_code >= 400:
+                    item_res["status"] = f"HTTP_{resp.status_code if resp is not None else 0}"
                     results.append(item_res)
                     continue
                 clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I)
