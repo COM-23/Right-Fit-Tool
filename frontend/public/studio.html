@@ -1058,17 +1058,17 @@
                     <label class="block text-xs font-bold text-stone-700 mb-1.5">Marital Status *</label>
                     <select id="inp_marital_status" required onchange="setSelectSelectedStyle(this)"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                      <option value="" selected disabled>Choose Marital Status...</option>
-                      <option value="SINGLE" class="text-stone-900 font-bold">Single / Unmarried</option>
+                      <option value="" selected disabled>Single or Married?</option>
+                      <option value="SINGLE" class="text-stone-900 font-bold">Single (Not Married)</option>
                       <option value="MARRIED" class="text-stone-900 font-bold">Married</option>
-                      <option value="OTHER" class="text-stone-900 font-bold">Divorced / Widowed</option>
+                      <option value="OTHER" class="text-stone-900 font-bold">Other</option>
                     </select>
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Date of Birth *</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Birthday (Date of Birth) *</label>
                     <input type="hidden" id="inp_dob" value="">
                     <div class="grid grid-cols-3 gap-2">
                       <select id="inp_dob_day" required onchange="setSelectSelectedStyle(this); onDobPartsChange();"
@@ -1098,16 +1098,16 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Calculated Age</label>
+                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Age</label>
                     <div id="inp_age_display"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-500 bg-[#FAF6F2] flex items-center justify-between">
-                      <span>Auto-calculated from DOB</span>
+                      <span>Shows automatically from birthday</span>
                     </div>
                   </div>
                 </div>
 
                 <div id="passport-status-wrap" class="space-y-2.5">
-                  <label class="block text-xs font-bold text-stone-700">Does the student have a passport? *</label>
+                  <label class="block text-xs font-bold text-stone-700">Do you have a passport? *</label>
                   <select id="inp_passport_status" required onchange="onPassportStatusChange(this.value)"
                     class="hidden">
                     <option value="" selected disabled>Choose Yes or No...</option>
@@ -1118,12 +1118,12 @@
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <button type="button" id="chip-passport-VALID" onclick="pickPassportStatusCard('VALID')"
                       class="chip-btn passport-chip p-3.5 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                      Yes, I have a passport
+                      Yes, I have one
                     </button>
                     <button type="button" id="chip-passport-NOT_AVAILABLE"
                       onclick="pickPassportStatusCard('NOT_AVAILABLE')"
                       class="chip-btn passport-chip p-3.5 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                      No passport yet
+                      No, not yet
                     </button>
                     <button type="button" id="chip-passport-EXPIRED_RENEWING"
                       onclick="pickPassportStatusCard('EXPIRED_RENEWING')"
@@ -1138,7 +1138,7 @@
                   <div id="passport-validity-wrap" class="sm:col-span-6 hidden">
                     <div class="flex items-center justify-between gap-1 mb-1.5 h-[18px]">
                       <label id="lbl-passport-validity"
-                        class="block text-xs font-bold text-stone-700 whitespace-nowrap">How many years is it valid?
+                        class="block text-xs font-bold text-stone-700 whitespace-nowrap">Years left on passport?
                         *</label>
                       <span id="passport-validity-pill"
                         class="text-[10px] font-semibold text-stone-400 whitespace-nowrap shrink-0">Choose</span>
@@ -2376,21 +2376,21 @@
               <div id="wizard-step-4" class="hidden space-y-5">
                 <!-- 4A: Test Scores -->
                 <div class="space-y-3">
-                  <label class="block text-xs font-bold text-stone-700">Test Scores (English / Entrance Exams)</label>
+                  <label class="block text-xs font-bold text-stone-700">Did you take an English test?</label>
 
                   <div
                     class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]">
                     <div id="eng-type-wrap" class="sm:col-span-4 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">English Proficiency Test</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Which English Test?</label>
                       <select id="inp_exam_type" onchange="onPrimaryEnglishInput()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Select English Test...</option>
+                        <option value="" selected disabled>Choose test...</option>
                         <option value="IELTS">IELTS</option>
                         <option value="TOEFL">TOEFL</option>
                         <option value="PTE">PTE</option>
                         <option value="Duolingo">Duolingo (DET)</option>
-                        <option value="MOI">MOI / Waiver</option>
-                        <option value="Not Taken">Not Taken</option>
+                        <option value="MOI">Studied in English School (MOI)</option>
+                        <option value="Not Taken">Not Taken Yet</option>
                       </select>
                     </div>
 
@@ -2398,23 +2398,23 @@
                       <label class="block text-xs font-bold text-stone-700 mb-1.5">Status</label>
                       <select id="inp_exam_status" onchange="onExamStatusChange(this.value)"
                         class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Select Status...</option>
-                        <option value="COMPLETED">Done</option>
-                        <option value="PLANNED">Booked</option>
-                        <option value="RETAKING">Retaking</option>
+                        <option value="" selected disabled>Done or Booked?</option>
+                        <option value="COMPLETED">Done (Got Score)</option>
+                        <option value="PLANNED">Booked (Date Set)</option>
+                        <option value="RETAKING">Writing Again</option>
                         <option value="WAIVER_NA">Not Needed</option>
-                        <option value="NOT_ATTEMPTED">Not Taken</option>
+                        <option value="NOT_ATTEMPTED">Not Taken Yet</option>
                       </select>
                     </div>
                     <div id="eng-score-wrap" class="sm:col-span-2 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Overall Score</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Your Score</label>
                       <input type="number" step="any" min="0" id="inp_ielts" value="" oninput="onPrimaryEnglishInput()"
-                        placeholder="Score"
+                        placeholder="e.g. 6.5"
                         class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-bold text-[#FC7133]">
                     </div>
                     <div id="eng-date-wrap" class="sm:col-span-3 min-w-0">
                       <label class="flex items-center justify-between text-xs font-bold text-stone-700 mb-1.5">
-                        <span>Date</span>
+                        <span>Test Date</span>
                         <span id="eng-validity-pill" class="text-[10px] font-semibold text-stone-400">2-Yr Valid</span>
                       </label>
                       <input type="date" id="inp_exam_date" value="" onchange="updateExamValidityBadge('eng')"
@@ -2427,7 +2427,7 @@
                   <div>
                     <button type="button" id="btn-add-extra-test" onclick="addExtraTestRow()"
                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FFF5EE] text-[#FC7133] border border-[#FC7133]/35 hover:bg-[#FC7133] hover:text-white transition cursor-pointer">
-                      <span>+ Add Academic / Entrance Exam (GRE, GMAT, SAT, UCAT, LSAT, NEET)</span>
+                      <span>+ Add Another Exam (GRE, GMAT, SAT, etc.)</span>
                     </button>
                   </div>
                 </div>
@@ -2435,10 +2435,9 @@
                 <!-- 4B: Budget & Stay -->
                 <div class="space-y-3 pt-2 border-t border-[#E5DCD4]/80">
                   <div class="flex items-center justify-between">
-                    <label class="block text-xs font-bold text-stone-700">How much can the family spend? (Total Budget)
+                    <label class="block text-xs font-bold text-stone-700">How much can your family spend in total?
                       *</label>
-                    <span id="budget-hint" class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap">Pick one
-                      below</span>
+                    <span id="budget-hint" class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap">Tap a box below</span>
                   </div>
                   <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <button type="button" data-budget="1500000" onclick="setBudgetPreset(1500000)"
@@ -2459,7 +2458,7 @@
                   </div>
                   <div class="relative">
                     <input type="number" id="inp_budget" required min="100000"
-                      placeholder="Or type amount in Rupees (e.g. 2500000)" value=""
+                      placeholder="Or type in Rupees (e.g. 2500000 for 25 Lakhs)" value=""
                       oninput="onBudgetNumberInput(this.value)"
                       class="lo-input w-full h-[42px] px-3 pr-11 rounded-xl text-xs font-bold text-stone-900">
                     <span
@@ -2468,39 +2467,38 @@
 
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                     <div>
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Source of Fund *</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">How will you pay for college? *</label>
                       <select id="inp_source_of_fund" required onchange="onSourceOfFundChange(this.value)"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Choose Source of Fund...</option>
+                        <option value="" selected disabled>Choose how you will pay...</option>
                         <option value="Education Loan" class="text-stone-900 font-bold">Education Loan</option>
-                        <option value="Fully Funded" class="text-stone-900 font-bold">Fully Funded</option>
-                        <option value="Loan + Savings" class="text-stone-900 font-bold">Loan + Savings</option>
+                        <option value="Fully Funded" class="text-stone-900 font-bold">Family Savings (Full)</option>
+                        <option value="Loan + Savings" class="text-stone-900 font-bold">Loan + Family Savings</option>
                         <option value="Looking for full scholarship" class="text-stone-900 font-bold">Looking for full
                           scholarship</option>
                         <option value="Govt / Private Scholarship" class="text-stone-900 font-bold">Govt / Private
                           Scholarship</option>
-                        <option value="To Be Discussed" class="text-stone-900 font-bold">To Be Discussed</option>
+                        <option value="To Be Discussed" class="text-stone-900 font-bold">Not Sure Yet</option>
                       </select>
                     </div>
                     <div id="funding-detail-wrap" class="hidden">
                       <label id="lbl-funding-detail" class="block text-xs font-bold text-stone-700 mb-1.5">Parent's
-                        Source of Income *</label>
+                        Job / Income *</label>
                       <select id="inp_funding_detail" onchange="setSelectSelectedStyle(this)"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                         <option value="" selected disabled>Choose...</option>
                       </select>
                     </div>
                     <div id="collateral-wrap" class="hidden sm:col-span-2">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Collateral Type for Loan *</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Do you have property or FD for a loan? *</label>
                       <select id="inp_collateral"
                         onchange="setSelectSelectedStyle(this); onCollateralChange(this.value);"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Choose Collateral Type...</option>
-                        <option value="YES" class="text-stone-900 font-bold">Property Collateral (House / Flat / Land)
+                        <option value="" selected disabled>Choose Yes or No...</option>
+                        <option value="YES" class="text-stone-900 font-bold">Yes — House / Flat / Land
                         </option>
-                        <option value="FD" class="text-stone-900 font-bold">FD / Liquid Security (Subject to Country
-                          Rules)</option>
-                        <option value="NO" class="text-stone-900 font-bold">Non-Collateral (Income Based)</option>
+                        <option value="FD" class="text-stone-900 font-bold">Yes — Bank FD / Liquid Savings</option>
+                        <option value="NO" class="text-stone-900 font-bold">No Property Needed (Income Based Loan)</option>
                       </select>
                       <div id="collateral-fd-note"
                         class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 leading-relaxed">
@@ -5624,8 +5622,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v158"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v158"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v159"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v159"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

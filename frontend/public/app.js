@@ -3253,10 +3253,10 @@ function pickEnglishTestCard(testName) {
 window.pickEnglishTestCard = pickEnglishTestCard;
 
 const WIZARD_STEP_META = {
-  1: { title: 'Who is the student?', subtitle: 'Enter name, email, passport, and current education.' },
-  2: { title: 'Your School or College Marks', subtitle: 'Enter your marks or CGPA based on your education level.' },
-  3: { title: 'Which course do you want abroad?', subtitle: 'Tap a popular course or type your own.' },
-  4: { title: 'English Test & Money Budget', subtitle: 'Almost done! Pick your test score and study budget.' }
+  1: { title: 'Who is the student?', subtitle: 'Just enter name, email, birthday, and passport.' },
+  2: { title: 'School or College Marks', subtitle: 'Type your marks or CGPA. We calculate the percentage for you.' },
+  3: { title: 'What do you want to study?', subtitle: 'Tap a popular course or type the subject you like.' },
+  4: { title: 'English Test & Family Budget', subtitle: 'Last step! Pick your test score and study budget.' }
 };
 
 function getCurrentWizardStep() {
