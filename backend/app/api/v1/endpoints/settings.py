@@ -1522,7 +1522,10 @@ async def list_city_living_benchmarks(
         if not country or not city:
             continue
         clean_city = re.sub(r",\s*(england|scotland|wales|ireland|uk)$", "", city.strip(), flags=re.I).strip()
-        if clean_city.lower() in ("online", "remote", "distance") or clean_city.count(",") >= 2:
+        clean_city = clean_city.replace("İstanbul", "Istanbul").replace("Ras Al-Khaimah", "Ras Al Khaimah")
+        if clean_city.lower() == "newcastle upon tyne":
+            clean_city = "Newcastle"
+        if clean_city.lower() in ("online", "remote", "distance", "united kingdom", "uk", "england", "various", "various, uk") or clean_city.count(",") >= 2:
             continue
         gk = (country.strip(), clean_city)
         grouped[gk] = grouped.get(gk, 0) + int(uni_count or 0)
@@ -1627,17 +1630,21 @@ async def sync_city_living_benchmarks(
                 bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
                 curr = bench["currency"]
                 prompt = (
-                    f"Extract ONLY the monthly rent for a 1-bedroom apartment or student studio (in {curr} if shown, else USD) in {city}, {country} from the text below. "
-                    f"Keys: monthly_rent (number or null), currency (3-letter code or null), quote_snippet (verbatim sentence).\nText: {clean}"
+                    f"Extract ONLY the monthly rent for a shared student flat or room outside center (if shown, else 1-bedroom) in {city}, {country} from the text below. "
+                    f"NOTE: '$' on livingcost.org is USD unless AUD/CAD/NZD/SGD is explicitly written. "
+                    f"Keys: monthly_rent (number or null), currency (3-letter code e.g. 'USD' for '$', or null), quote_snippet (verbatim sentence).\nText: {clean}"
                 )
                 ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=160, num_ctx=2048, timeout=30.0)
                 parsed = OllamaService._parse_json_safe(ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}")
                 rent = parsed.get("monthly_rent")
+                quote_txt = str(parsed.get("quote_snippet") or "")
                 if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
-                    ex_curr = str(parsed.get("currency") or curr).upper()[:10]
+                    ex_curr = str(parsed.get("currency") or "").upper()[:10]
+                    if not ex_curr or ("$" in quote_txt and not re.search(r"\b(AUD|CAD|NZD|SGD|A\$|C\$|S\$)\b", quote_txt, re.I)):
+                        ex_curr = "USD"
                     if ex_curr != curr:
                         rent = CurrencyService.convert(float(rent), ex_curr, curr)
-                    chk = normalize_and_validate_accommodation(float(rent), "per_month", curr, str(parsed.get("quote_snippet") or ""))
+                    chk = normalize_and_validate_accommodation(float(rent), "per_month", curr, quote_txt)
                     if chk["status"] == "verified":
                         annual_rent = float(chk["annual_accommodation_local"])
                         ov_key = f"{country.strip().lower()}::{city.strip().lower()}"
@@ -1817,7 +1824,10 @@ async def export_city_living_csv(
         if not country or not city:
             continue
         clean_city = re.sub(r",\s*(england|scotland|wales|ireland|uk)$", "", city.strip(), flags=re.I).strip()
-        if clean_city.lower() in ("online", "remote", "distance") or clean_city.count(",") >= 2:
+        clean_city = clean_city.replace("İstanbul", "Istanbul").replace("Ras Al-Khaimah", "Ras Al Khaimah")
+        if clean_city.lower() == "newcastle upon tyne":
+            clean_city = "Newcastle"
+        if clean_city.lower() in ("online", "remote", "distance", "united kingdom", "uk", "england", "various", "various, uk") or clean_city.count(",") >= 2:
             continue
         gk = (country.strip(), clean_city)
         grouped[gk] = grouped.get(gk, 0) + int(uni_count or 0)

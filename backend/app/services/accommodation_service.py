@@ -101,13 +101,33 @@ class AccommodationService:
         },
         "France": {
             "currency": "EUR",
-            "base_monthly_rent_outer": 550.0,
+            "base_monthly_rent_outer": 600.0,
             "base_monthly_rent_metro": 950.0,
             "housing_model": "CROUS Residences & Shared Apartments",
-            "visa_housing_requirement": "Campus France / VLS-TS Requirement: €615/month (€7,380/year) proof of means.",
+            "visa_housing_requirement": "Campus France / VLS-TS Requirement (eff. Aug 1, 2026): €877.50/month (€10,530/year) proof of means.",
             "utilities_monthly_local": 80.0,
             "food_monthly_local": 250.0,
             "transport_monthly_local": 50.0
+        },
+        "Netherlands": {
+            "currency": "EUR",
+            "base_monthly_rent_outer": 750.0,
+            "base_monthly_rent_metro": 950.0,
+            "housing_model": "Student Housing (DUWO / SSH) & Shared Flats",
+            "visa_housing_requirement": "Dutch IND 2026 Norm: €1,130.77/month (€13,569.24/year) mandatory study living funds.",
+            "utilities_monthly_local": 90.0,
+            "food_monthly_local": 240.0,
+            "transport_monthly_local": 60.0
+        },
+        "Georgia": {
+            "currency": "USD",
+            "base_monthly_rent_outer": 450.0,
+            "base_monthly_rent_metro": 600.0,
+            "housing_model": "Shared Student Apartments & Hostels",
+            "visa_housing_requirement": "Georgia Student Residence Permit living cost benchmark (~$700–$950/month).",
+            "utilities_monthly_local": 60.0,
+            "food_monthly_local": 200.0,
+            "transport_monthly_local": 30.0
         },
         "Singapore": {
             "currency": "SGD",
@@ -190,6 +210,18 @@ class AccommodationService:
             "t1": ("dubai",),
             "t2": ("abu dhabi",),
         },
+        "France": {
+            "t1": ("paris", "île-de-france", "ile-de-france"),
+            "t2": ("lyon", "toulouse", "nice", "bordeaux"),
+        },
+        "Netherlands": {
+            "t1": ("amsterdam", "rotterdam", "utrecht"),
+            "t2": ("enschede", "delft", "eindhoven", "groningen"),
+        },
+        "Japan": {
+            "t1": ("tokyo",),
+            "t2": ("osaka", "kyoto"),
+        },
     }
 
     # Specific verified university accommodation figures from QS & Edvoy CSVs
@@ -238,13 +270,13 @@ class AccommodationService:
         """
         clean_country = (country or "").strip()
         bench = cls.DESTINATION_BENCHMARKS.get(clean_country)
-        if not bench and clean_country in ("Spain", "Italy", "Netherlands", "Austria", "Finland", "Cyprus", "Malta", "Greece", "Latvia", "Lithuania", "Georgia", "Hungary"):
+        if not bench and clean_country in ("Spain", "Italy", "Austria", "Finland", "Cyprus", "Malta", "Greece", "Latvia", "Lithuania", "Hungary"):
             bench = {
                 "currency": "EUR",
                 "base_monthly_rent_outer": 550.0,
                 "base_monthly_rent_metro": 800.0,
                 "housing_model": "Student Residences & Shared Flats",
-                "visa_housing_requirement": "EU National Student Visa living-means proof (~€7,200–€10,800/year).",
+                "visa_housing_requirement": "National Student Visa living-means proof (~€7,500–€10,800/year).",
                 "utilities_monthly_local": 80.0,
                 "food_monthly_local": 220.0,
                 "transport_monthly_local": 45.0,
@@ -345,6 +377,8 @@ class AccommodationService:
             "United Kingdom": 14130.0 if city_str == "london" else 10827.0,
             "New Zealand": 20000.0,
             "Switzerland": 21000.0,
+            "France": 10530.0,
+            "Netherlands": 13569.24,
         }
         floor_local = visa_floors.get(clean_country)
         if floor_local and total_living_annual_local < floor_local:
