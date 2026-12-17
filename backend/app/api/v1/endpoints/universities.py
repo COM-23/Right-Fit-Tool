@@ -291,11 +291,13 @@ class N8nIngestItem(BaseModel):
     university_name: Optional[str] = None
     course_name: Optional[str] = None
     annual_tuition_fee: Optional[float] = None
+    spring_tuition_fee: Optional[float] = None
     tuition_fee_currency: Optional[str] = None
     application_fee_amount: Optional[float] = None
     application_fee_currency: Optional[str] = None
     app_fee_waiver_available: Optional[bool] = None
     application_deadline_fall: Optional[str] = None
+    application_deadline_spring: Optional[str] = None
     source_url: Optional[str] = None
 
 
@@ -372,14 +374,28 @@ async def ingest_from_n8n(
             ))
             continue
 
+        staged_spring_fee = getattr(course, "spring_tuition_fee", None)
+        if item.spring_tuition_fee is not None and item.spring_tuition_fee > 0:
+            sf_chk = normalize_and_validate_fee(
+                raw_fee_native=float(item.spring_tuition_fee),
+                billing_unit="per_year",
+                duration_years=max(0.5, (course.duration_months or 12) / 12.0),
+                currency=curr,
+                course_name=course.course_name,
+            )
+            if sf_chk["status"] == "verified":
+                staged_spring_fee = float(sf_chk["yr1_tuition_native"])
+
         staged_af = float(item.application_fee_amount) if item.application_fee_amount is not None else float(course.application_fee_amount or 0.0)
         staged_dl = item.application_deadline_fall.strip()[:50] if item.application_deadline_fall else course.application_deadline_fall
-        if abs(staged_fee - old_fee) < 1.0 and abs(staged_af - float(course.application_fee_amount or 0.0)) < 1.0 and staged_dl == course.application_deadline_fall:
+        staged_dl_spring = item.application_deadline_spring.strip()[:50] if item.application_deadline_spring else course.application_deadline_spring
+        old_spring = float(getattr(course, "spring_tuition_fee", None) or 0.0)
+        if abs(staged_fee - old_fee) < 1.0 and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0 and abs(staged_af - float(course.application_fee_amount or 0.0)) < 1.0 and staged_dl == course.application_deadline_fall and staged_dl_spring == course.application_deadline_spring:
             continue
 
         uni_row = (await db.execute(select(University).where(University.id == course.university_id))).scalars().first()
         u_name = uni_row.name if uni_row else (item.university_name or "University")
-        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_af}".encode()).hexdigest()
+        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_spring_fee}:{staged_af}".encode()).hexdigest()
         db.add(CourseStaging(
             program_id=course.id,
             source_file="N8N_SCRAPE_DIFF",
@@ -394,11 +410,13 @@ async def ingest_from_n8n(
             duration_months=course.duration_months or 12,
             tuition_fee_currency=curr,
             annual_tuition_fee=staged_fee,
+            spring_tuition_fee=staged_spring_fee,
             annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR") if staged_fee > 0 else 0.0,
-            application_fee_amount=float(item.application_fee_amount) if item.application_fee_amount is not None else float(course.application_fee_amount or 0.0),
+            application_fee_amount=staged_af,
             application_fee_currency=(item.application_fee_currency or course.application_fee_currency or curr).strip().upper()[:10],
             app_fee_waiver_available=bool(item.app_fee_waiver_available) if item.app_fee_waiver_available is not None else bool(course.app_fee_waiver_available),
-            application_deadline_fall=item.application_deadline_fall.strip()[:50] if item.application_deadline_fall else course.application_deadline_fall,
+            application_deadline_fall=staged_dl,
+            application_deadline_spring=staged_dl_spring,
             intake_status="PENDING_REVIEW",
             source_url=(item.source_url or course.source_url or "https://official.edu").strip()[:500],
             row_hash=r_hash,

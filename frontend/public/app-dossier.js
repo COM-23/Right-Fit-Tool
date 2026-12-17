@@ -5493,6 +5493,7 @@ async function loadStagingFeeQueue(manual = false) {
     listEl.innerHTML = items.map(it => {
       const oldTxt = it.old_fee > 0 ? `${escapeHtml(it.old_currency)} ${Number(it.old_fee).toLocaleString()}` : 'TBD / 0';
       const newTxt = it.new_fee > 0 ? `${escapeHtml(it.new_currency)} ${Number(it.new_fee).toLocaleString()}` : `App Fee ${escapeHtml(it.new_app_currency)} ${Number(it.new_app_fee).toLocaleString()}`;
+      const springTxt = it.new_spring_fee > 0 ? ` • Jan/Spring: <strong class="text-[#246b5c]">${escapeHtml(it.new_currency)} ${Number(it.new_spring_fee).toLocaleString()}</strong>` : '';
       return `
         <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="min-w-0 space-y-0.5">
@@ -5502,7 +5503,7 @@ async function loadStagingFeeQueue(manual = false) {
               ${it.partner_locked ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Partner Locked</span>' : ''}
             </div>
             <div class="text-[11px] font-mono text-stone-700">
-              Old: <span>${oldTxt}</span> &rarr; New: <strong class="text-[#246b5c]">${newTxt}</strong>
+              Old: <span>${oldTxt}</span> &rarr; New: <strong class="text-[#246b5c]">${newTxt}</strong>${springTxt}
               ${it.source_url ? ` • <a href="${escapeHtml(it.source_url)}" target="_blank" rel="noopener noreferrer" class="underline text-[#FC7133]">Official Page ↗</a>` : ''}
             </div>
             ${it.quote_snippet ? `<div class="text-[10px] text-stone-500 italic truncate">"${escapeHtml(it.quote_snippet)}"</div>` : ''}

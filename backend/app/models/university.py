@@ -38,6 +38,7 @@ class Course(Base):
     tuition_fee_currency = Column(String(10), nullable=False)
     annual_tuition_fee = Column(Float, nullable=False)
     annual_tuition_fee_inr = Column(Float, nullable=False)
+    spring_tuition_fee = Column(Float, nullable=True)
     initial_deposit_required = Column(Float, default=0.0)
 
     # Admission Requirements & Cutoffs
@@ -103,6 +104,7 @@ class CourseStaging(Base):
     tuition_fee_currency = Column(String(10), default="GBP")
     annual_tuition_fee = Column(Float, default=0.0)
     annual_tuition_fee_inr = Column(Float, default=0.0)
+    spring_tuition_fee = Column(Float, nullable=True)
     initial_deposit_required = Column(Float, default=0.0)
     tuition_tbd = Column(Boolean, default=False)
     min_10th_pct = Column(Float, nullable=True)

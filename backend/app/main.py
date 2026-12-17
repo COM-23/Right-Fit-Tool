@@ -70,9 +70,14 @@ async def lifespan(app: FastAPI):
                     ("updated_at", "DATETIME"),
                     ("row_hash", "VARCHAR(64)"),
                     ("needs_ai_remediation", "BOOLEAN DEFAULT 0"),
+                    ("spring_tuition_fee", "FLOAT"),
                 ]:
                     if col_name not in course_cols:
                         sync_conn.execute(text(f"ALTER TABLE courses ADD COLUMN {col_name} {col_type}"))
+                if "courses_staging" in insp.get_table_names():
+                    stg_cols = {c["name"] for c in insp.get_columns("courses_staging")}
+                    if "spring_tuition_fee" not in stg_cols:
+                        sync_conn.execute(text("ALTER TABLE courses_staging ADD COLUMN spring_tuition_fee FLOAT"))
             except Exception as mig_err:
                 print(f"Column migration warning: {mig_err}")
         await conn.run_sync(_migrate_columns)

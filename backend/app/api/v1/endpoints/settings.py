@@ -660,11 +660,11 @@ async def trigger_n8n_sync(
                         clean_txt = _extract_fee_context(page_resp.text)
                         prompt = (
                             f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
-                            f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. When multiple intakes or entry years appear (e.g. January 2027 vs September 2027 / 2027-28), ALWAYS prefer the Fall / September 2027 (2027/28 academic year) international fee—never an earlier January 2027 or 2026 fee. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, or if the fee is a range (e.g. £25,900 to £58,100) or split by lab vs non-lab, return null for annual_tuition_fee. "
-                            f"Keys: annual_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
+                            f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear; if only one intake appears, put it in annual_tuition_fee and set spring_tuition_fee to null. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, or if the fee is a range (e.g. £25,900 to £58,100) or split by lab vs non-lab, return null for tuition fees. "
+                            f"Keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
                             f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
                             f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
-                            f"application_deadline_fall (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
+                            f"application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
                         )
                         ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=240, num_ctx=2048, timeout=45.0)
                         raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
@@ -722,9 +722,28 @@ async def trigger_n8n_sync(
                             has_valid_diff = True
                         staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
                         staged_dl = str(parsed["application_deadline_fall"])[:50] if parsed.get("application_deadline_fall") else c_obj.application_deadline_fall
+                        staged_dl_spring = str(parsed["application_deadline_spring"])[:50] if parsed.get("application_deadline_spring") else c_obj.application_deadline_spring
+
+                        sf = parsed.get("spring_tuition_fee")
+                        staged_spring_fee = getattr(c_obj, "spring_tuition_fee", None)
+                        if isinstance(sf, (int, float)) and sf > 0:
+                            sf_digits = str(int(round(float(sf))))
+                            if sf_digits in compact_source:
+                                sf_chk = normalize_and_validate_fee(
+                                    raw_fee_native=float(sf),
+                                    billing_unit=b_unit,
+                                    duration_years=max(0.5, (c_obj.duration_months or 12) / 12.0),
+                                    currency=curr,
+                                    course_name=c_obj.course_name,
+                                    quote_snippet=quote,
+                                )
+                                if sf_chk["status"] == "verified":
+                                    staged_spring_fee = float(sf_chk["yr1_tuition_native"])
+                                    has_valid_diff = True
 
                         if has_valid_diff:
                             old_fee = float(c_obj.annual_tuition_fee or 0.0)
+                            old_spring = float(getattr(c_obj, "spring_tuition_fee", None) or 0.0)
                             old_af = float(c_obj.application_fee_amount or 0.0)
                             if old_fee > 0 and staged_fee > 0 and staged_fee < old_fee * 0.75:
                                 sync_db.add(QuarantineLog(
@@ -737,7 +756,7 @@ async def trigger_n8n_sync(
                                 item_res["status"] = "QUARANTINED_SEVERE_DROP"
                                 res_list.append(item_res)
                                 continue
-                            if abs(staged_fee - old_fee) < 1.0 and abs(staged_af - old_af) < 1.0 and staged_dl == c_obj.application_deadline_fall:
+                            if abs(staged_fee - old_fee) < 1.0 and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0 and abs(staged_af - old_af) < 1.0 and staged_dl == c_obj.application_deadline_fall and staged_dl_spring == c_obj.application_deadline_spring:
                                 item_res["status"] = "NO_CHANGE_SKIPPED"
                                 res_list.append(item_res)
                                 continue
@@ -748,14 +767,16 @@ async def trigger_n8n_sync(
                                     .where(CourseStaging.intake_status == "PENDING_REVIEW")
                                 )
                             ).scalars().first()
-                            r_hash = hashlib.sha256(f"{c_obj.id}:{staged_fee}:{staged_af}:{quote}".encode()).hexdigest()
+                            r_hash = hashlib.sha256(f"{c_obj.id}:{staged_fee}:{staged_spring_fee}:{staged_af}:{quote}".encode()).hexdigest()
                             if existing_stg:
                                 existing_stg.annual_tuition_fee = staged_fee
+                                existing_stg.spring_tuition_fee = staged_spring_fee
                                 existing_stg.tuition_fee_currency = curr
                                 existing_stg.annual_tuition_fee_inr = CurrencyService.convert(staged_fee, curr, "INR")
                                 existing_stg.application_fee_amount = staged_af
                                 existing_stg.application_fee_currency = staged_af_curr
                                 existing_stg.application_deadline_fall = staged_dl
+                                existing_stg.application_deadline_spring = staged_dl_spring
                                 existing_stg.specialisation = (quote or "Verified from official page")[:200]
                                 existing_stg.source_url = url[:500]
                                 existing_stg.row_hash = r_hash
@@ -774,11 +795,13 @@ async def trigger_n8n_sync(
                                     duration_months=c_obj.duration_months or 12,
                                     tuition_fee_currency=curr,
                                     annual_tuition_fee=staged_fee,
+                                    spring_tuition_fee=staged_spring_fee,
                                     annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR"),
                                     application_fee_amount=staged_af,
                                     application_fee_currency=staged_af_curr,
                                     app_fee_waiver_available=bool(parsed.get("app_fee_waiver_available", False)),
                                     application_deadline_fall=staged_dl,
+                                    application_deadline_spring=staged_dl_spring,
                                     intake_status="PENDING_REVIEW",
                                     source_url=url[:500],
                                     row_hash=r_hash,
@@ -913,9 +936,11 @@ async def list_staging_fees(
             "course_name": r.course_name,
             "country": r.country,
             "old_fee": float(live.annual_tuition_fee) if live and live.annual_tuition_fee is not None else 0.0,
+            "old_spring_fee": float(getattr(live, "spring_tuition_fee", None) or 0.0) if live else 0.0,
             "old_currency": live.tuition_fee_currency if live else r.tuition_fee_currency,
             "old_app_fee": float(live.application_fee_amount) if live and live.application_fee_amount is not None else 0.0,
             "new_fee": float(r.annual_tuition_fee or 0.0),
+            "new_spring_fee": float(getattr(r, "spring_tuition_fee", None) or 0.0),
             "new_currency": r.tuition_fee_currency,
             "new_app_fee": float(r.application_fee_amount or 0.0),
             "new_app_currency": r.application_fee_currency or r.tuition_fee_currency,
@@ -965,12 +990,16 @@ async def approve_staging_fee(
         course.tuition_fee_currency = curr
         course.annual_tuition_fee_inr = CurrencyService.convert(float(stg.annual_tuition_fee), curr, "INR")
         course.tuition_tbd = False
+    if getattr(stg, "spring_tuition_fee", None) and float(stg.spring_tuition_fee) > 0:
+        course.spring_tuition_fee = float(stg.spring_tuition_fee)
     if stg.application_fee_amount is not None and float(stg.application_fee_amount) >= 0:
         course.application_fee_amount = float(stg.application_fee_amount)
         if stg.application_fee_currency:
             course.application_fee_currency = stg.application_fee_currency
     if stg.application_deadline_fall:
         course.application_deadline_fall = stg.application_deadline_fall
+    if getattr(stg, "application_deadline_spring", None):
+        course.application_deadline_spring = stg.application_deadline_spring
     if stg.source_url:
         course.source_url = stg.source_url
     if course.confidence_level != "VERIFIED_PARTNER":

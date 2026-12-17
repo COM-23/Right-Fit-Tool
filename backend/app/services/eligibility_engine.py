@@ -262,7 +262,7 @@ class EligibilityEngine:
         )
 
         fin_passed, fin_score, fin_notes, fin_gaps, fin_improvements = EligibilityEngine._evaluate_financials(
-            financials, course, university
+            financials, course, university, preferences=preferences
         )
 
         pref_passed, pref_notes = EligibilityEngine._evaluate_preferences(preferences, course, university)
@@ -450,6 +450,7 @@ class EligibilityEngine:
             "United Arab Emirates": "2 to 5-Year UAE Golden / Student Residence Visa",
         }
 
+        eff_tuition_local = EligibilityEngine._resolve_intake_tuition(course, preferences)
         return {
             "course_id": course.id,
             "course_name": course.course_name,
@@ -458,11 +459,12 @@ class EligibilityEngine:
             "city": university.city,
             "qs_ranking": university.qs_ranking,
             "annual_tuition_fee_inr": (
-                CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
-                if (course.annual_tuition_fee and float(course.annual_tuition_fee) > 0 and course.tuition_fee_currency)
+                CurrencyService.convert(float(eff_tuition_local), course.tuition_fee_currency, "INR")
+                if (eff_tuition_local and float(eff_tuition_local) > 0 and course.tuition_fee_currency)
                 else float(course.annual_tuition_fee_inr or 0.0)
             ),
-            "annual_tuition_fee_local": course.annual_tuition_fee,
+            "annual_tuition_fee_local": eff_tuition_local,
+            "spring_tuition_fee_local": getattr(course, "spring_tuition_fee", None),
             "currency": course.tuition_fee_currency,
             "category": category,
             "matching_score": total_score,
@@ -1112,10 +1114,19 @@ class EligibilityEngine:
         return passed, score, "; ".join(notes), gaps, improvements
 
     @staticmethod
+    def _resolve_intake_tuition(course: Course, preferences: Optional[StudentPreferences] = None) -> float:
+        season = (getattr(preferences, "target_intake_season", None) or "FALL").upper()
+        spring_fee = getattr(course, "spring_tuition_fee", None)
+        if season == "SPRING" and spring_fee is not None and float(spring_fee) > 0:
+            return float(spring_fee)
+        return float(course.annual_tuition_fee or 0.0)
+
+    @staticmethod
     def _evaluate_financials(
         financials: Optional[StudentFinancials],
         course: Course,
-        university: University
+        university: University,
+        preferences: Optional[StudentPreferences] = None
     ) -> Tuple[bool, float, str, List[str], List[ProfileImprovementItem]]:
         if not financials:
             return False, 0.0, "No financial details declared.", ["Missing financial declaration"], []
@@ -1129,9 +1140,10 @@ class EligibilityEngine:
             university_name=university.name,
         )
         annual_living = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
+        eff_tuition = EligibilityEngine._resolve_intake_tuition(course, preferences)
         live_tuition_inr = (
-            CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
-            if (course.annual_tuition_fee and float(course.annual_tuition_fee) > 0 and course.tuition_fee_currency)
+            CurrencyService.convert(eff_tuition, course.tuition_fee_currency, "INR")
+            if (eff_tuition > 0 and course.tuition_fee_currency)
             else float(course.annual_tuition_fee_inr or 0.0)
         )
         annual_total_cost = live_tuition_inr + annual_living
