@@ -506,6 +506,7 @@ async def update_n8n_settings(
         "batch_limit": max(1, min(8500, int(payload.batch_limit or 5))),
         "last_sync_at": prev.get("last_sync_at"),
         "last_sync_summary": prev.get("last_sync_summary", "Saved"),
+        "resume_offset": prev.get("resume_offset", 0),
         "updated_by": current_user.full_name,
     }
     save_settings(settings)
@@ -844,6 +845,18 @@ async def trigger_n8n_sync(
                 pass
         if start_offset <= 0:
             start_offset = int(n8n.get("resume_offset") or 0)
+        if start_offset <= 0:
+            for cand_txt in (
+                (pdata.get("summary") if isinstance(locals().get("pdata"), dict) else ""),
+                n8n.get("last_sync_summary", ""),
+            ):
+                m_chk = re.search(r"checked\s+(\d+)\s*/\s*\d+", str(cand_txt or ""), re.I)
+                if m_chk:
+                    start_offset = int(m_chk.group(1))
+                    m_stg = re.search(r"staged\s+(\d+)", str(cand_txt or ""), re.I)
+                    if m_stg and prev_staged <= 0:
+                        prev_staged = int(m_stg.group(1))
+                    break
         if start_offset >= len(all_batch_pairs):
             start_offset = 0
     batch_pairs = all_batch_pairs[start_offset:]
