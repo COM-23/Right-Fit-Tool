@@ -60,10 +60,10 @@ def normalize_and_validate_fee(
             "status": "quarantined",
             "reason": "needs_manual_band: Lab vs non-lab fee band detected",
         }
-    if q_low and re.search(r"\byear\s*2\b", q_low):
+    if q_low and re.search(r"\b(year\s*2|with\s+sqe|sqe\s+prep)\b", q_low):
         return {
             "status": "quarantined",
-            "reason": "needs_manual_band: Multi-year step-up fee (Year 2) detected",
+            "reason": "needs_manual_band: Multi-year step-up or SQE variant detected",
         }
     raw = float(raw_fee_native or 0.0)
     unit = (billing_unit or "per_year").strip().lower()

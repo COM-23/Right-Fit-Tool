@@ -1,0 +1,128 @@
+"""Deterministic per-university HTML adapters for tricky fee pages."""
+
+import re
+from typing import Dict, Any, Optional
+
+
+def _strip_html(raw_html: str) -> str:
+    txt = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", raw_html or "", flags=re.S | re.I)
+    txt = re.sub(r"<[^>]+>", " ", txt)
+    txt = txt.replace("&nbsp;", " ").replace("&amp;", "&").replace("&ast;", "*").replace("&#163;", "£").replace("&pound;", "£").replace("&#8364;", "€").replace("&euro;", "€")
+    return " ".join(txt.split())
+
+
+def parse_ucd_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Strictly extracts Non-EU fee from UCD pages and ignores EU fee."""
+    txt = _strip_html(raw_html)
+    m = re.search(r"non[-\s]?eu\s+fee\s+per\s+year\s*[-:]\s*(?:€|EUR)?\s*([\d,]{4,})", txt, re.I)
+    if not m:
+        return None
+    fee = float(m.group(1).replace(",", ""))
+    return {
+        "annual_tuition_fee": fee,
+        "spring_tuition_fee": None,
+        "tuition_fee_currency": "EUR",
+        "billing_unit": "per_year",
+        "quote_snippet": f"nonEU fee per year - EUR {int(fee):,}",
+    }
+
+
+def parse_qmul_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Extracts September 2027 Overseas fee from QMUL pages, skipping SQE / part-time / Year 2."""
+    txt = _strip_html(raw_html)
+    blocks = re.split(r"Starting\s+in\s+", txt, flags=re.I)
+    for b in blocks:
+        if re.match(r"^(?:September|Fall)\s*202[78]", b, re.I) and not re.search(r"\b(?:part-time|sqe)\b", b, re.I):
+            if re.search(r"\byear\s*2\b", b, re.I):
+                return None
+            m = re.search(r"Overseas:\s*(?:£|GBP)\s*([\d,]{4,})", b, re.I)
+            if m:
+                fee = float(m.group(1).replace(",", ""))
+                return {
+                    "annual_tuition_fee": fee,
+                    "spring_tuition_fee": None,
+                    "tuition_fee_currency": "GBP",
+                    "billing_unit": "per_year",
+                    "quote_snippet": f"Full-time September 2027 Overseas: GBP {int(fee):,}",
+                }
+    return None
+
+
+def parse_birmingham_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Separates January 2027 (Spring) vs September 2027 (Fall) international fees on Birmingham pages."""
+    txt = _strip_html(raw_html)
+    m_jan = re.search(r"January\s*2027[^£\d]{0,60}(?:£|GBP)\s*([\d,]{4,})", txt, re.I) or re.search(r"(?:£|GBP)\s*([\d,]{4,})\s*(?:\([^)]*\)\s*)?(?:Full-time\s*)?January\s*2027", txt, re.I)
+    m_sep = re.search(r"September\s*2027[^£\d]{0,60}(?:£|GBP)\s*([\d,]{4,})", txt, re.I) or re.search(r"(?:£|GBP)\s*([\d,]{4,})\s*(?:\([^)]*\)\s*)?(?:Full-time\s*)?September\s*2027", txt, re.I)
+    m_pgr = re.search(r"International[^£\d]{0,40}(?:£|GBP)\s*([\d,]{4,})\s*\(?\s*full-time", txt, re.I)
+
+    fall_fee = float(m_sep.group(1).replace(",", "")) if m_sep else (float(m_pgr.group(1).replace(",", "")) if m_pgr else None)
+    spring_fee = float(m_jan.group(1).replace(",", "")) if m_jan else None
+    if not fall_fee and not spring_fee:
+        return None
+    if fall_fee and fall_fee < 15000:
+        return None
+
+    parts = []
+    if fall_fee:
+        parts.append(f"International Full-time September 2027: GBP {int(fall_fee):,}")
+    if spring_fee:
+        parts.append(f"International Full-time January 2027: GBP {int(spring_fee):,}")
+    return {
+        "annual_tuition_fee": fall_fee,
+        "spring_tuition_fee": spring_fee,
+        "tuition_fee_currency": "GBP",
+        "billing_unit": "per_year",
+        "quote_snippet": " | ".join(parts),
+    }
+
+
+def parse_leeds_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Extracts International total/annual fee from University of Leeds course pages."""
+    txt = _strip_html(raw_html)
+    m = re.search(r"International[^£\d]{0,80}(?:£|GBP)\s*([\d,]{4,})\s*\((?:Total|per\s*year)\)", txt, re.I)
+    if not m:
+        return None
+    fee = float(m.group(1).replace(",", ""))
+    if fee < 15000:
+        return None
+    return {
+        "annual_tuition_fee": fee,
+        "spring_tuition_fee": None,
+        "tuition_fee_currency": "GBP",
+        "billing_unit": "per_year",
+        "quote_snippet": f"International fee: GBP {int(fee):,}",
+    }
+
+
+def parse_glasgow_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Extracts International & EU full-time fee from University of Glasgow course pages."""
+    txt = _strip_html(raw_html)
+    m = re.search(r"(?:International\s*(?:&|and)\s*EU|Overseas)[^£\d]{0,90}(?:£|GBP)\s*([\d,]{4,})", txt, re.I)
+    if not m:
+        return None
+    fee = float(m.group(1).replace(",", ""))
+    if fee < 15000:
+        return None
+    return {
+        "annual_tuition_fee": fee,
+        "spring_tuition_fee": None,
+        "tuition_fee_currency": "GBP",
+        "billing_unit": "per_year",
+        "quote_snippet": f"International full-time fee: GBP {int(fee):,}",
+    }
+
+
+def extract_with_university_adapter(url: str, raw_html: str) -> Optional[Dict[str, Any]]:
+    """Routes known complex university domains to deterministic adapters before LLM fallback."""
+    u_low = (url or "").lower()
+    if "ucd.ie" in u_low:
+        return parse_ucd_html(raw_html)
+    if "qmul.ac.uk" in u_low:
+        return parse_qmul_html(raw_html)
+    if "birmingham.ac.uk" in u_low:
+        return parse_birmingham_html(raw_html)
+    if "leeds.ac.uk" in u_low:
+        return parse_leeds_html(raw_html)
+    if "gla.ac.uk" in u_low:
+        return parse_glasgow_html(raw_html)
+    return None

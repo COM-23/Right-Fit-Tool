@@ -661,17 +661,22 @@ async def trigger_n8n_sync(
                             res_list.append(item_res)
                             continue
                         clean_txt = _extract_fee_context(page_resp.text)
-                        prompt = (
-                            f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
-                            f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear; if only one intake appears, put it in annual_tuition_fee and set spring_tuition_fee to null. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, or if the fee is a range (e.g. £25,900 to £58,100) or split by lab vs non-lab, return null for tuition fees. "
-                            f"Keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
-                            f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
-                            f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
-                            f"application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
-                        )
-                        ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=240, num_ctx=2048, timeout=45.0)
-                        raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
-                        parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
+                        from app.services.university_adapters import extract_with_university_adapter
+                        adapter_out = extract_with_university_adapter(url, page_resp.text)
+                        if adapter_out:
+                            parsed = adapter_out
+                        else:
+                            prompt = (
+                                f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
+                                f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear; if only one intake appears, put it in annual_tuition_fee and set spring_tuition_fee to null. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, or if the fee is a range (e.g. £25,900 to £58,100) or split by lab vs non-lab, return null for tuition fees. "
+                                f"Keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
+                                f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
+                                f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
+                                f"application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
+                            )
+                            ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=240, num_ctx=2048, timeout=45.0)
+                            raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
+                            parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
 
                         compact_source = re.sub(r"[,\s]", "", clean_txt)
                         tf = parsed.get("annual_tuition_fee")
