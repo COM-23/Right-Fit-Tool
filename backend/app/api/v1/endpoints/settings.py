@@ -675,23 +675,42 @@ async def trigger_n8n_sync(
 
                         compact_source = re.sub(r"[,\s]", "", clean_txt)
                         tf = parsed.get("annual_tuition_fee")
+                        sf = parsed.get("spring_tuition_fee")
                         curr = str(parsed.get("tuition_fee_currency") or c_obj.tuition_fee_currency or "GBP").upper()[:10]
                         b_unit = str(parsed.get("billing_unit") or "per_year").strip().lower()
                         quote = str(parsed.get("quote_snippet") or "").strip()
+
+                        # Deterministic January vs September intake guard (prevents Jan 2027 from overwriting Fall/Sep 2027)
+                        m_jan = re.search(r"January\s+202[678][^£$€\d]{0,90}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)\s*([\d,]{4,})", clean_txt, re.I)
+                        m_sep = re.search(r"(?:September|Fall)\s+202[678][^£$€\d]{0,90}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)\s*([\d,]{4,})", clean_txt, re.I)
+                        if m_jan and m_sep:
+                            jan_val = float(m_jan.group(1).replace(",", ""))
+                            sep_val = float(m_sep.group(1).replace(",", ""))
+                            if jan_val > 0 and sep_val > 0:
+                                tf = sep_val
+                                sf = jan_val
+                        elif isinstance(tf, (int, float)) and tf > 0 and not sf:
+                            tf_pat = rf"(?:{int(round(float(tf)))}|{int(round(float(tf))):,})"
+                            if re.search(rf"January\s+202[678][^£$€\d]{{0,90}}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)?\s*{tf_pat}", clean_txt, re.I) and not re.search(rf"(?:September|Fall)\s+202[678][^£$€\d]{{0,90}}{tf_pat}", clean_txt, re.I):
+                                sf = float(tf)
+                                tf = None
 
                         staged_fee = float(c_obj.annual_tuition_fee or 0.0)
                         has_valid_diff = False
 
                         if isinstance(tf, (int, float)) and tf > 0:
                             digits = str(int(round(float(tf))))
+                            fmt_digits = f"{int(round(float(tf))):,}"
                             if digits not in compact_source:
                                 item_res["status"] = "REJECTED_UNGROUNDED_QUOTE"
                                 res_list.append(item_res)
                                 continue
-                            raw_idx = clean_txt.find(digits)
+                            raw_idx = clean_txt.find(fmt_digits)
                             if raw_idx == -1:
-                                raw_idx = clean_txt.find(f"{int(round(float(tf))):,}")
-                            ctx_win = clean_txt[max(0, raw_idx - 250):raw_idx + 250] if raw_idx != -1 else clean_txt[:600]
+                                raw_idx = clean_txt.find(digits)
+                            ctx_win = clean_txt[max(0, raw_idx - 160):raw_idx + 220] if raw_idx != -1 else clean_txt[:400]
+                            if digits not in quote and fmt_digits not in quote:
+                                quote = ctx_win
                             combined_quote = f"{quote} || {ctx_win}"
                             if "select a country" in clean_txt.lower() and not re.search(rf"(?:international|overseas|non[- ]eu).{{0,120}}(?:{digits}|{int(round(float(tf))):,})", clean_txt, re.I):
                                 item_res["status"] = "QUARANTINED_DOMESTIC_SELECTOR"
@@ -724,10 +743,12 @@ async def trigger_n8n_sync(
                         if isinstance(af, (int, float)) and af >= 0:
                             has_valid_diff = True
                         staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
-                        staged_dl = str(parsed["application_deadline_fall"])[:50] if parsed.get("application_deadline_fall") else c_obj.application_deadline_fall
+                        raw_dl_fall = str(parsed.get("application_deadline_fall") or "").strip()[:50]
+                        if raw_dl_fall in ("2027-09-01", "2027-01-01", "2026-09-01", "September 2027", "January 2027"):
+                            raw_dl_fall = ""
+                        staged_dl = raw_dl_fall if raw_dl_fall else c_obj.application_deadline_fall
                         staged_dl_spring = str(parsed["application_deadline_spring"])[:50] if parsed.get("application_deadline_spring") else c_obj.application_deadline_spring
 
-                        sf = parsed.get("spring_tuition_fee")
                         staged_spring_fee = getattr(c_obj, "spring_tuition_fee", None)
                         if isinstance(sf, (int, float)) and sf > 0:
                             sf_digits = str(int(round(float(sf))))
@@ -759,7 +780,13 @@ async def trigger_n8n_sync(
                                 item_res["status"] = "QUARANTINED_SEVERE_DROP"
                                 res_list.append(item_res)
                                 continue
-                            if abs(staged_fee - old_fee) < 1.0 and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0 and abs(staged_af - old_af) < 1.0 and staged_dl == c_obj.application_deadline_fall and staged_dl_spring == c_obj.application_deadline_spring:
+                            fees_unchanged = (
+                                abs(staged_fee - old_fee) < 1.0
+                                and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0
+                                and abs(staged_af - old_af) < 1.0
+                            )
+                            old_dl_empty = not c_obj.application_deadline_fall or str(c_obj.application_deadline_fall).strip().lower() in ("rolling", "rolling admissions", "asap", "tbd")
+                            if fees_unchanged and (not raw_dl_fall or not old_dl_empty):
                                 item_res["status"] = "NO_CHANGE_SKIPPED"
                                 res_list.append(item_res)
                                 continue
