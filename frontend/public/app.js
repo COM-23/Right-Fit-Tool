@@ -2876,9 +2876,17 @@ function syncEducationVisibility() {
   if (sec2Dep) sec2Dep.classList.toggle('hidden', !hasAny);
   if (sec3Prog) sec3Prog.classList.toggle('hidden', !hasAny);
 
-  document.querySelectorAll('.edu-chip').forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('.edu-chip').forEach(btn => {
+    btn.classList.remove('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
+  });
   if (stage) {
-    document.getElementById(`chip-edu-${stage}`)?.classList.add('active');
+    document.getElementById(`chip-edu-${stage}`)?.classList.add('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
+  }
+  document.querySelectorAll('.target-level-chip').forEach(btn => {
+    btn.classList.remove('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
+  });
+  if (uiLevel) {
+    document.getElementById(`chip-target-${uiLevel}`)?.classList.add('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
   }
 
   const trackPill = document.getElementById('track-guidance-pill');
@@ -3138,7 +3146,10 @@ function pickQuickCourseGoal(goalText) {
     btn.classList.toggle('active', (btn.dataset?.goal || '').toLowerCase() === String(goalText || '').trim().toLowerCase());
   });
   onCareerGoalInput(goalText);
-  careerInp.focus();
+  const wrap = document.getElementById('career-goal-wrap');
+  if (wrap && !wrap.classList.contains('hidden')) {
+    careerInp.focus();
+  }
 }
 window.pickQuickCourseGoal = pickQuickCourseGoal;
 
@@ -3246,6 +3257,22 @@ function pickMaritalStatusCard(val) {
   if (activeBtn) activeBtn.classList.add('active', 'border-[#FC7133]', 'bg-[#FFF5EE]', 'text-[#c2410c]');
 }
 window.pickMaritalStatusCard = pickMaritalStatusCard;
+
+function pickEduStageCard(val) {
+  const norm = String(val || '').trim().toUpperCase();
+  const sel = document.getElementById('inp_edu_stage');
+  if (sel) sel.value = norm;
+  onCurrentEduStageChange(norm);
+}
+window.pickEduStageCard = pickEduStageCard;
+
+function pickTargetLevelCard(val) {
+  const norm = String(val || '').trim().toUpperCase();
+  const sel = document.getElementById('inp_target_level');
+  if (sel) sel.value = norm;
+  onCollegeLevelSelect(norm);
+}
+window.pickTargetLevelCard = pickTargetLevelCard;
 
 function pickQuickEnglishChip(val) {
   const sel = document.getElementById('inp_exam_type');
