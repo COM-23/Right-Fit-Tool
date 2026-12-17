@@ -5465,6 +5465,7 @@ async function loadN8nSettings() {
     if (limEl) limEl.value = cfg.batch_limit || 5;
     if (statEl) statEl.innerText = cfg.last_sync_summary || 'Ready (Built-in Mode)';
     if (typeof loadStagingFeeQueue === 'function') loadStagingFeeQueue();
+    if (typeof loadStagingAccommodationQueue === 'function') loadStagingAccommodationQueue();
   } catch (e) { console.warn('loadN8nSettings:', e); }
 }
 
@@ -5705,9 +5706,23 @@ async function triggerAccommodationSync() {
       resBox.classList.remove('hidden');
       resBox.innerHTML = data.results.length
         ? data.results.map(r => `<div class='flex items-center justify-between gap-2 py-1 border-b border-[#E5DCD4]/60 last:border-0'><span class='font-bold text-stone-800 truncate'>${escapeHtml(r.university)}</span><span class='font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-[#E5DCD4] shrink-0'>${escapeHtml(r.status)}</span></div>`).join('')
-        : '<div class="text-stone-500">Dispatched to external n8n accommodation webhook.</div>';
+        : (data.mode === 'builtin_background'
+          ? '<div class="text-stone-600">Background accommodation sync started — progress updates automatically below.</div>'
+          : '<div class="text-stone-500">Dispatched to external n8n accommodation webhook.</div>');
     }
-    showToast('Accommodation Sync Complete', data.message || 'Done.', 'success');
+    showToast(data.mode === 'builtin_background' ? 'Background Accommodation Sync Started' : 'Accommodation Sync Complete', data.message || 'Done.', 'success');
+    loadStagingAccommodationQueue();
+    if (data.mode === 'builtin_background') {
+      if (window._n8nAccPollTimer) clearInterval(window._n8nAccPollTimer);
+      window._n8nAccPollTimer = setInterval(async () => {
+        await loadStagingAccommodationQueue();
+        const curTxt = document.getElementById('n8n-acc-status')?.innerText || '';
+        if (!curTxt.startsWith('Running:')) {
+          clearInterval(window._n8nAccPollTimer);
+          window._n8nAccPollTimer = null;
+        }
+      }, 4000);
+    }
   } catch (err) {
     showToast('Accommodation Sync Error', err.message, 'error');
   } finally {
@@ -5715,6 +5730,126 @@ async function triggerAccommodationSync() {
   }
 }
 window.triggerAccommodationSync = triggerAccommodationSync;
+
+async function stopAccommodationSync() {
+  const btn = document.getElementById('btn-stop-acc-sync');
+  if (btn) { btn.disabled = true; btn.innerText = 'Stopping...'; }
+  try {
+    if (window._n8nAccPollTimer) {
+      clearInterval(window._n8nAccPollTimer);
+      window._n8nAccPollTimer = null;
+    }
+    const res = await fetch('/api/v1/settings/n8n/accommodation-stop', { method: 'POST', headers: getAuthHeaders() });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Stop failed');
+    const statEl = document.getElementById('n8n-acc-status');
+    if (statEl) statEl.innerText = data.message || 'Stopped by user';
+    showToast('Accommodation Sync Stopped', 'Stopped active accommodation sync.', 'info');
+  } catch (err) {
+    showToast('Stop Failed', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Stop Sync'; }
+  }
+}
+window.stopAccommodationSync = stopAccommodationSync;
+
+async function loadStagingAccommodationQueue(manual = false) {
+  const listEl = document.getElementById('staging-acc-queue-list');
+  const btn = document.getElementById('btn-refresh-acc-queue');
+  if (!listEl) return;
+  if (manual && btn) { btn.disabled = true; btn.innerText = 'Refreshing...'; }
+  try {
+    const res = await fetch('/api/v1/settings/staging-accommodation', { headers: getAuthHeaders() });
+    if (!res.ok) {
+      if (manual) showToast('Refresh Failed', `Server returned ${res.status}`, 'error');
+      return;
+    }
+    const data = await res.json();
+    const statEl = document.getElementById('n8n-acc-status');
+    if (statEl && data.sync_summary) statEl.innerText = data.sync_summary;
+    const items = data.items || [];
+    if (manual) {
+      showToast('Accommodation Queue Refreshed', items.length ? `${items.length} pending housing update(s) ready for review.` : (data.sync_summary || 'No pending housing updates.'), 'info');
+    }
+    if (items.length === 0) {
+      listEl.innerHTML = '<div class="p-3 rounded-xl bg-[#FAF6F2] border border-[#E5DCD4] text-stone-500 text-[11px]">No pending accommodation updates in staging queue.</div>';
+      return;
+    }
+    listEl.innerHTML = items.map(it => {
+      const oldTxt = it.old_acc > 0 ? `${escapeHtml(it.old_currency)} ${Number(it.old_acc).toLocaleString()}/yr` : 'City Benchmark';
+      const newTxt = `${escapeHtml(it.new_currency)} ${Number(it.new_acc).toLocaleString()}/yr`;
+      return `
+        <div class="p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <strong class="text-xs text-stone-900">${escapeHtml(it.university_name)}</strong>
+              <span class="text-[10px] font-bold text-[#246b5c]">${escapeHtml(it.country)}</span>
+            </div>
+            <div class="text-[11px] font-mono text-stone-700">
+              Old: <span>${oldTxt}</span> &rarr; New: <strong class="text-[#246b5c]">${newTxt}</strong>
+              ${it.source_url ? ` • <a href="${escapeHtml(it.source_url)}" target="_blank" rel="noopener noreferrer" class="underline text-[#FC7133]">Housing Page ↗</a>` : ''}
+            </div>
+            ${it.quote_snippet ? `<div class="text-[10px] text-stone-500 italic truncate">"${escapeHtml(it.quote_snippet)}"</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="approveStagedAccommodation('${escapeHtml(it.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-[#246b5c] hover:bg-[#1b5246] text-white text-[11px] font-bold cursor-pointer">Approve</button>
+            <button type="button" onclick="rejectStagedAccommodation('${escapeHtml(it.id)}')"
+              class="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 text-stone-700 hover:text-red-700 border border-[#E5DCD4] text-[11px] font-bold cursor-pointer">Reject</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (e) {
+    console.warn('loadStagingAccommodationQueue:', e);
+    if (manual) showToast('Refresh Failed', e.message || 'Could not reach server', 'error');
+  } finally {
+    if (manual && btn) { btn.disabled = false; btn.innerText = 'Refresh Queue'; }
+  }
+}
+window.loadStagingAccommodationQueue = loadStagingAccommodationQueue;
+
+async function approveStagedAccommodation(stagingId) {
+  try {
+    const res = await fetch(`/api/v1/settings/staging-accommodation/${encodeURIComponent(stagingId)}/approve`, { method: 'POST', headers: getAuthHeaders() });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Approve failed');
+    showToast('Accommodation Approved', 'Updated university housing rate.', 'success');
+    loadStagingAccommodationQueue();
+  } catch (err) {
+    showToast('Approval Blocked', err.message, 'error');
+  }
+}
+window.approveStagedAccommodation = approveStagedAccommodation;
+
+async function rejectStagedAccommodation(stagingId) {
+  try {
+    const res = await fetch(`/api/v1/settings/staging-accommodation/${encodeURIComponent(stagingId)}/reject`, { method: 'POST', headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Reject failed');
+    showToast('Accommodation Update Rejected', 'Discarded staged housing change.', 'info');
+    loadStagingAccommodationQueue();
+  } catch (err) {
+    showToast('Reject Failed', err.message, 'error');
+  }
+}
+window.rejectStagedAccommodation = rejectStagedAccommodation;
+
+async function rejectAllStagedAccommodation() {
+  const btn = document.getElementById('btn-reject-all-acc');
+  if (btn) { btn.disabled = true; btn.innerText = 'Rejecting...'; }
+  try {
+    const res = await fetch('/api/v1/settings/staging-accommodation/reject-all', { method: 'POST', headers: getAuthHeaders() });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || 'Reject All failed');
+    showToast('Accommodation Queue Cleared', `Rejected ${data.deleted || 0} pending housing update(s).`, 'info');
+    loadStagingAccommodationQueue();
+  } catch (err) {
+    showToast('Reject All Failed', err.message, 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerText = 'Reject All'; }
+  }
+}
+window.rejectAllStagedAccommodation = rejectAllStagedAccommodation;
 
 async function downloadAccommodationWorkflow() {
   try {

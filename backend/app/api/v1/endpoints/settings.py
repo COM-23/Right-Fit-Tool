@@ -921,8 +921,12 @@ async def trigger_accommodation_sync(
     current_user: User = Depends(get_current_user),
 ):
     from urllib.parse import urlparse
+    import asyncio
+    import hashlib
     import httpx
-    from app.models.university import University
+    from app.core.database import AsyncSessionLocal
+    from app.models.university import University, CourseStaging, QuarantineLog
+    from app.services.currency_service import CurrencyService
     from app.services.fee_validator import normalize_and_validate_accommodation
     from app.services.ollama_service import OllamaService
 
@@ -931,7 +935,7 @@ async def trigger_accommodation_sync(
     n8n = settings.get("n8n_workflow", DEFAULT_SETTINGS["n8n_workflow"])
     mode = (body.get("mode") or n8n.get("mode") or "builtin").strip().lower()
     webhook_url = (body.get("webhook_url") or "").strip()
-    limit = max(1, min(100, int(body.get("limit") or 10)))
+    limit = max(1, min(2000, int(body.get("limit") or 10)))
 
     unis = (
         await db.execute(
@@ -967,66 +971,292 @@ async def trigger_accommodation_sync(
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"Could not reach n8n accommodation webhook: {exc}")
 
-    # Built-in Runner: fetch /accommodation page + extract via Ollama
-    updated = 0
-    results = []
-    now = datetime.now(timezone.utc)
-    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
-    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=headers) as client:
-        for u in unis:
-            parsed_url = urlparse(u.official_website)
-            origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
-            candidates = (
-                [u.official_website]
-                if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls"))
-                else [f"{origin}/accommodation", f"{origin}/housing", f"{origin}/student-accommodation", u.official_website]
-            )
-            target_url = candidates[0]
-            item_res = {"university": u.name, "url": target_url, "status": "FETCHED"}
-            try:
-                resp = None
-                for cand_url in candidates:
-                    resp = await client.get(cand_url)
-                    target_url = cand_url
-                    if resp.status_code < 400:
-                        break
-                item_res["url"] = target_url
-                if resp is None or resp.status_code >= 400:
-                    item_res["status"] = f"HTTP_{resp.status_code if resp is not None else 0}"
-                    results.append(item_res)
+    def _extract_housing_context(raw_html: str) -> str:
+        clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", raw_html, flags=re.S | re.I)
+        clean = " ".join(re.sub(r"<[^>]+>", " ", clean).replace("&nbsp;", " ").replace("&amp;", "&").replace("&ast;", "*").replace("&#163;", "GBP ").split())
+        if len(clean) <= 3500:
+            return clean
+        pat_pri = re.compile(r"((?:£|\$|€|GBP|USD|EUR|AUD|CAD|AED)\s*[\d,]{2,}\s*(?:per\s*week|pw|p/w|per\s*month|pm|per\s*year|p\.a\.|annual|semester))", re.I)
+        pat_sec = re.compile(r"(accommodation|student hall|residence|dormitory|room rate|weekly rent|housing cost|catered|self-catered)", re.I)
+        windows, seen, total_len = [], [], 0
+        for pat in (pat_pri, pat_sec):
+            for m in pat.finditer(clean):
+                start = max(0, m.start() - 180)
+                if any(abs(s - start) < 220 for s in seen):
                     continue
-                clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I)
-                clean = " ".join(re.sub(r"<[^>]+>", " ", clean).replace("&nbsp;", " ").replace("&amp;", "&").replace("&ast;", "*").replace("&#163;", "GBP ").split())[:3500]
-                prompt = (
-                    f"Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for '{u.name}'. "
-                    f"NEVER extract tuition fees, application fees, or booking deposits. "
-                    f"Keys: raw_rent (number or null), billing_unit ('per_week'|'per_month'|'per_semester'|'per_year'|null), "
-                    f"currency (3-letter code or null), quote_snippet (verbatim rent sentence).\nText: {clean}"
-                )
-                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=200, num_ctx=2048, timeout=35.0)
-                raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
-                parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
-                rent = parsed.get("raw_rent")
-                if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
-                    default_curr = {"United Kingdom": "GBP", "United States": "USD", "Germany": "EUR", "Ireland": "EUR", "Canada": "CAD", "Australia": "AUD", "United Arab Emirates": "AED"}.get(u.country, "GBP")
-                    curr = str(parsed.get("currency") or default_curr).upper()[:10]
-                    chk = normalize_and_validate_accommodation(float(rent), str(parsed.get("billing_unit") or "per_year"), curr, str(parsed.get("quote_snippet") or ""))
-                    if chk["status"] == "verified":
-                        u.annual_accommodation_local = float(chk["annual_accommodation_local"])
-                        u.accommodation_currency = chk["currency"]
-                        u.accommodation_source_url = target_url[:500]
-                        u.accommodation_verified_at = now
-                        updated += 1
-                        item_res["status"] = f"UPDATED ({chk['currency']} {chk['annual_accommodation_local']:,.0f}/yr)"
-                    else:
-                        item_res["status"] = f"QUARANTINED ({chk['reason'][:50]})"
-                else:
-                    item_res["status"] = "NO_RENT_FOUND"
-            except Exception as ex:
-                item_res["status"] = f"SKIPPED ({str(ex)[:50]})"
-            results.append(item_res)
+                chunk = clean[start:min(len(clean), m.end() + 360)]
+                seen.append(start)
+                windows.append(chunk)
+                total_len += len(chunk) + 5
+                if total_len >= 3500:
+                    break
+            if total_len >= 3500:
+                break
+        return (" ... ".join(windows) if windows else clean)[:3500]
+
+    async def _process_acc_batch(uni_ids, sync_db: AsyncSession, progress_cb=None, run_token: str = ""):
+        staged_cnt = 0
+        res_list = []
+        headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=headers) as client:
+            for idx_u, u_id in enumerate(uni_ids, start=1):
+                if run_token and globals().get("_ACTIVE_ACC_TOKEN") != run_token:
+                    break
+                try:
+                    u = (await sync_db.execute(select(University).where(University.id == u_id))).scalars().first()
+                    if not u or not u.official_website:
+                        continue
+                    parsed_url = urlparse(u.official_website)
+                    origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
+                    candidates = (
+                        [u.official_website]
+                        if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls"))
+                        else [f"{origin}/accommodation", f"{origin}/housing", f"{origin}/student-accommodation", u.official_website]
+                    )
+                    target_url = candidates[0]
+                    item_res = {"university": u.name, "url": target_url, "status": "FETCHED"}
+                    try:
+                        resp = None
+                        for cand_url in candidates:
+                            resp = await client.get(cand_url)
+                            target_url = cand_url
+                            if resp.status_code < 400:
+                                break
+                        item_res["url"] = target_url
+                        if resp is None or resp.status_code >= 400:
+                            item_res["status"] = f"HTTP_{resp.status_code if resp is not None else 0}"
+                            res_list.append(item_res)
+                            continue
+                        clean = _extract_housing_context(resp.text)
+                        prompt = (
+                            f"Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for '{u.name}'. "
+                            f"NEVER extract tuition fees, application fees, or booking deposits. "
+                            f"Keys: raw_rent (number or null), billing_unit ('per_week'|'per_month'|'per_semester'|'per_year'|null), "
+                            f"currency (3-letter code or null), quote_snippet (verbatim rent sentence).\nText: {clean}"
+                        )
+                        ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=200, num_ctx=2048, timeout=35.0)
+                        raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
+                        parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
+                        rent = parsed.get("raw_rent")
+                        quote = str(parsed.get("quote_snippet") or "").strip()
+                        if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
+                            default_curr = {"United Kingdom": "GBP", "United States": "USD", "Germany": "EUR", "Ireland": "EUR", "Canada": "CAD", "Australia": "AUD", "United Arab Emirates": "AED"}.get(u.country, "GBP")
+                            curr = str(parsed.get("currency") or default_curr).upper()[:10]
+                            chk = normalize_and_validate_accommodation(float(rent), str(parsed.get("billing_unit") or "per_year"), curr, quote)
+                            if chk["status"] == "verified":
+                                staged_acc = float(chk["annual_accommodation_local"])
+                                old_acc = float(getattr(u, "annual_accommodation_local", None) or 0.0)
+                                if old_acc > 0 and abs(staged_acc - old_acc) < 1.0:
+                                    item_res["status"] = "NO_CHANGE_SKIPPED"
+                                else:
+                                    r_hash = hashlib.sha256(f"ACC:{u.id}:{staged_acc}:{curr}:{quote}".encode()).hexdigest()
+                                    existing_stg = (
+                                        await sync_db.execute(
+                                            select(CourseStaging)
+                                            .where(CourseStaging.program_id == u.id)
+                                            .where(CourseStaging.intake_status == "PENDING_ACC_REVIEW")
+                                        )
+                                    ).scalars().first()
+                                    if existing_stg:
+                                        existing_stg.annual_tuition_fee = staged_acc
+                                        existing_stg.tuition_fee_currency = curr
+                                        existing_stg.annual_tuition_fee_inr = CurrencyService.convert(staged_acc, curr, "INR")
+                                        existing_stg.specialisation = (quote or "Verified from official housing page")[:200]
+                                        existing_stg.source_url = target_url[:500]
+                                        existing_stg.row_hash = r_hash
+                                    else:
+                                        sync_db.add(CourseStaging(
+                                            program_id=u.id,
+                                            source_file="OFFICIAL_ACC_DIFF",
+                                            university_name=u.name,
+                                            country=u.country,
+                                            city=u.city or "Central",
+                                            qs_ranking=u.qs_ranking,
+                                            official_website=u.official_website or target_url,
+                                            course_name="University Student Accommodation (Annual)",
+                                            degree_level="HOUSING",
+                                            specialisation=(quote or "Verified from official housing page")[:200],
+                                            duration_months=12,
+                                            tuition_fee_currency=curr,
+                                            annual_tuition_fee=staged_acc,
+                                            annual_tuition_fee_inr=CurrencyService.convert(staged_acc, curr, "INR"),
+                                            intake_status="PENDING_ACC_REVIEW",
+                                            source_url=target_url[:500],
+                                            row_hash=r_hash,
+                                        ))
+                                    staged_cnt += 1
+                                    item_res["status"] = f"STAGED ({curr} {staged_acc:,.0f}/yr)"
+                            else:
+                                sync_db.add(QuarantineLog(
+                                    source_file="OFFICIAL_ACC_SCRAPE",
+                                    row_number=0,
+                                    program_id=u.id,
+                                    error_reason=f"ERR_ACCOMMODATION: {chk['reason']}",
+                                    raw_payload={"url": target_url, "extracted": parsed},
+                                ))
+                                item_res["status"] = f"QUARANTINED ({chk['reason'][:50]})"
+                        else:
+                            item_res["status"] = "NO_RENT_FOUND"
+                    except Exception as ex:
+                        item_res["status"] = f"SKIPPED ({str(ex)[:50]})"
+                    res_list.append(item_res)
+                finally:
+                    if idx_u % 5 == 0:
+                        try:
+                            await sync_db.commit()
+                        except Exception:
+                            await sync_db.rollback()
+                    if progress_cb:
+                        progress_cb(idx_u, len(uni_ids), staged_cnt)
+        await sync_db.commit()
+        return staged_cnt, res_list
+
+    uni_ids = [u.id for u in unis]
+    if len(uni_ids) <= 15:
+        staged, results = await _process_acc_batch(uni_ids, db)
+        summary = f"Accommodation Sync: checked {len(results)} universities, staged {staged} housing updates for review"
+        return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": staged, "message": summary, "results": results}
+
+    run_token = datetime.now(timezone.utc).isoformat()
+    globals()["_ACTIVE_ACC_TOKEN"] = run_token
+
+    async def _acc_bg_worker(ids, tot_n, token):
+        prog_file = "/tmp/rightfit_acc_progress.json"
+        def _upd(done_n, t_n, stg_n):
+            try:
+                with open(prog_file, "w", encoding="utf-8") as pf:
+                    json.dump({"summary": f"Running: checked {done_n} / {t_n} universities, staged {stg_n} for review..."}, pf)
+            except Exception:
+                pass
+        _upd(0, tot_n, 0)
+        try:
+            async with AsyncSessionLocal() as bg_db:
+                stg_t, bg_res = await _process_acc_batch(ids, bg_db, progress_cb=_upd, run_token=token)
+                final_msg = f"Accommodation Sync Complete: checked {len(bg_res)} / {tot_n} universities, staged {stg_t} for review"
+        except Exception as exc:
+            final_msg = f"Accommodation Sync Stopped: {str(exc)[:100]}"
+        try:
+            with open(prog_file, "w", encoding="utf-8") as pf:
+                json.dump({"summary": final_msg}, pf)
+        except Exception:
+            pass
+
+    asyncio.create_task(_acc_bg_worker(uni_ids, len(uni_ids), run_token))
+    return {"status": "success", "mode": "builtin_background", "dispatched": len(uni_ids), "updated": 0, "message": f"Running: started background accommodation sync for {len(uni_ids)} universities", "results": []}
+
+
+@router.post("/n8n/accommodation-stop", summary="Stop Active Built-in Accommodation Sync")
+async def stop_accommodation_sync(current_user: User = Depends(get_current_user)):
+    globals()["_ACTIVE_ACC_TOKEN"] = None
+    msg = "Stopped by user"
+    try:
+        with open("/tmp/rightfit_acc_progress.json", "w", encoding="utf-8") as pf:
+            json.dump({"summary": msg}, pf)
+    except Exception:
+        pass
+    return {"status": "stopped", "message": msg}
+
+
+@router.get("/staging-accommodation", summary="List Pending University Accommodation Updates for Review")
+async def list_staging_accommodation(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.university import CourseStaging, University
+
+    stg_rows = (
+        await db.execute(
+            select(CourseStaging)
+            .where(CourseStaging.intake_status == "PENDING_ACC_REVIEW")
+            .order_by(CourseStaging.created_at.desc())
+            .limit(100)
+        )
+    ).scalars().all()
+    uni_ids = [r.program_id for r in stg_rows if r.program_id]
+    uni_map = {}
+    if uni_ids:
+        uni_rows = (await db.execute(select(University).where(University.id.in_(uni_ids)))).scalars().all()
+        uni_map = {u.id: u for u in uni_rows}
+    items = []
+    for r in stg_rows:
+        u = uni_map.get(r.program_id)
+        items.append({
+            "id": r.id,
+            "university_id": r.program_id,
+            "university_name": r.university_name,
+            "country": r.country,
+            "old_acc": float(getattr(u, "annual_accommodation_local", None) or 0.0) if u else 0.0,
+            "old_currency": (getattr(u, "accommodation_currency", None) or r.tuition_fee_currency) if u else r.tuition_fee_currency,
+            "new_acc": float(r.annual_tuition_fee or 0.0),
+            "new_currency": r.tuition_fee_currency,
+            "quote_snippet": r.specialisation or "",
+            "source_url": r.source_url,
+        })
+    sync_summary = None
+    prog_file = "/tmp/rightfit_acc_progress.json"
+    if os.path.exists(prog_file):
+        try:
+            with open(prog_file, "r", encoding="utf-8") as pf:
+                sync_summary = json.load(pf).get("summary")
+            if sync_summary and sync_summary.startswith("Running:") and not globals().get("_ACTIVE_ACC_TOKEN"):
+                sync_summary = f"Stopped ({sync_summary.replace('Running: ', '')})"
+        except Exception:
+            pass
+    return {"status": "success", "count": len(items), "items": items, "sync_summary": sync_summary}
+
+
+@router.post("/staging-accommodation/reject-all", summary="Reject All Pending Accommodation Updates")
+async def reject_all_staging_accommodation(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from sqlalchemy import delete
+    from app.models.university import CourseStaging
+
+    res = await db.execute(delete(CourseStaging).where(CourseStaging.intake_status == "PENDING_ACC_REVIEW"))
     await db.commit()
-    return {"status": "success", "mode": "builtin", "dispatched": len(results), "updated": updated, "message": f"Accommodation Sync: checked {len(results)} universities, updated {updated} housing rates", "results": results}
+    return {"status": "rejected_all", "deleted": int(res.rowcount or 0)}
+
+
+@router.post("/staging-accommodation/{staging_id}/approve", summary="Approve & Promote Staged Accommodation Fee")
+async def approve_staging_accommodation(
+    staging_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.university import CourseStaging, University
+
+    stg = (await db.execute(select(CourseStaging).where(CourseStaging.id == staging_id))).scalars().first()
+    if not stg:
+        raise HTTPException(status_code=404, detail="Staged accommodation update not found.")
+    uni = (await db.execute(select(University).where(University.id == stg.program_id))).scalars().first()
+    if not uni:
+        raise HTTPException(status_code=404, detail="Target university not found.")
+    if stg.annual_tuition_fee and float(stg.annual_tuition_fee) > 0:
+        uni.annual_accommodation_local = float(stg.annual_tuition_fee)
+        uni.accommodation_currency = (stg.tuition_fee_currency or "GBP").strip().upper()
+    if stg.source_url:
+        uni.accommodation_source_url = stg.source_url[:500]
+    uni.accommodation_verified_at = datetime.now(timezone.utc)
+    await db.delete(stg)
+    await db.commit()
+    return {"status": "promoted", "university_id": uni.id}
+
+
+@router.post("/staging-accommodation/{staging_id}/reject", summary="Reject Staged Accommodation Update")
+async def reject_staging_accommodation(
+    staging_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from app.models.university import CourseStaging
+
+    stg = (await db.execute(select(CourseStaging).where(CourseStaging.id == staging_id))).scalars().first()
+    if not stg:
+        raise HTTPException(status_code=404, detail="Staged accommodation update not found.")
+    await db.delete(stg)
+    await db.commit()
+    return {"status": "rejected", "staging_id": staging_id}
 
 
 @router.get("/staging-fees", summary="List Pending Official Fee Updates for Admin Review")

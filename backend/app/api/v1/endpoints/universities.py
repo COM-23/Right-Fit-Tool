@@ -489,8 +489,10 @@ async def ingest_accommodation_from_n8n(
     db: AsyncSession = Depends(get_db),
 ):
     from datetime import datetime, timezone
+    import hashlib
     from app.api.v1.endpoints.settings import load_settings
-    from app.models.university import QuarantineLog
+    from app.models.university import CourseStaging, QuarantineLog
+    from app.services.currency_service import CurrencyService
     from app.services.fee_validator import normalize_and_validate_accommodation
 
     settings = load_settings()
@@ -500,7 +502,6 @@ async def ingest_accommodation_from_n8n(
 
     updated = 0
     quarantined = 0
-    now = datetime.now(timezone.utc)
     for item in payload.items:
         uni = None
         if item.university_id:
@@ -529,11 +530,48 @@ async def ingest_accommodation_from_n8n(
             quarantined += 1
             continue
 
-        uni.annual_accommodation_local = float(chk["annual_accommodation_local"])
-        uni.accommodation_currency = chk["currency"]
-        if item.source_url:
-            uni.accommodation_source_url = item.source_url.strip()[:500]
-        uni.accommodation_verified_at = now
+        staged_acc = float(chk["annual_accommodation_local"])
+        old_acc = float(getattr(uni, "annual_accommodation_local", None) or 0.0)
+        if old_acc > 0 and abs(staged_acc - old_acc) < 1.0:
+            continue
+
+        quote = (item.quote_snippet or "Verified from official housing page").strip()[:200]
+        src_url = (item.source_url or uni.official_website or "https://official.edu").strip()[:500]
+        r_hash = hashlib.sha256(f"ACC:{uni.id}:{staged_acc}:{curr}:{quote}".encode()).hexdigest()
+        existing_stg = (
+            await db.execute(
+                select(CourseStaging)
+                .where(CourseStaging.program_id == uni.id)
+                .where(CourseStaging.intake_status == "PENDING_ACC_REVIEW")
+            )
+        ).scalars().first()
+        if existing_stg:
+            existing_stg.annual_tuition_fee = staged_acc
+            existing_stg.tuition_fee_currency = curr
+            existing_stg.annual_tuition_fee_inr = CurrencyService.convert(staged_acc, curr, "INR")
+            existing_stg.specialisation = quote
+            existing_stg.source_url = src_url
+            existing_stg.row_hash = r_hash
+        else:
+            db.add(CourseStaging(
+                program_id=uni.id,
+                source_file="N8N_ACC_DIFF",
+                university_name=uni.name,
+                country=uni.country,
+                city=uni.city or "Central",
+                qs_ranking=uni.qs_ranking,
+                official_website=uni.official_website or src_url,
+                course_name="University Student Accommodation (Annual)",
+                degree_level="HOUSING",
+                specialisation=quote,
+                duration_months=12,
+                tuition_fee_currency=curr,
+                annual_tuition_fee=staged_acc,
+                annual_tuition_fee_inr=CurrencyService.convert(staged_acc, curr, "INR"),
+                intake_status="PENDING_ACC_REVIEW",
+                source_url=src_url,
+                row_hash=r_hash,
+            ))
         updated += 1
 
     await db.commit()

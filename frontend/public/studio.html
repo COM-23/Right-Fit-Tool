@@ -3772,9 +3772,12 @@
           <!-- Header -->
           <div class="border-b border-[#E5DCD4] pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span class="text-[11px] uppercase tracking-widest text-[#FC7133] font-extrabold">Finance &amp; EMI Planner</span>
-              <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight mt-0.5">Education Loan Calculator</h2>
-              <p class="text-xs text-stone-500 mt-1">Estimate monthly EMIs, study-period interest, pre-closure savings, and co-applicant eligibility.</p>
+              <span class="text-[11px] uppercase tracking-widest text-[#FC7133] font-extrabold">Finance &amp; EMI
+                Planner</span>
+              <h2 class="text-xl sm:text-2xl font-black text-stone-900 tracking-tight mt-0.5">Education Loan Calculator
+              </h2>
+              <p class="text-xs text-stone-500 mt-1">Estimate monthly EMIs, study-period interest, pre-closure savings,
+                and co-applicant eligibility.</p>
             </div>
             <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
               <button type="button" id="lc_fetch_budget_btn" onclick="openLoanCalculatorFromAnalysis()"
@@ -3792,7 +3795,8 @@
             class="hidden px-4 py-3 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div id="lc_student_context_text" class="font-semibold text-[#1f5c4e]"></div>
             <span id="lc_saved_badge"
-              class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-[#246b5c] border border-[#7DC1B1]/40 shrink-0">Saved in Student Profile</span>
+              class="hidden text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white text-[#246b5c] border border-[#7DC1B1]/40 shrink-0">Saved
+              in Student Profile</span>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -3801,20 +3805,29 @@
               <!-- Group 1: Loan Amount + Quick Presets -->
               <div class="p-5 space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <label for="lc_amount" class="text-xs font-extrabold uppercase tracking-wider text-stone-600">1. Loan Amount (INR)</label>
-                  <strong id="lc_amount_display" class="tabular-nums text-[#FC7133] font-black text-lg">₹25,00,000</strong>
+                  <label for="lc_amount" class="text-xs font-extrabold uppercase tracking-wider text-stone-600">1. Loan
+                    Amount (INR)</label>
+                  <strong id="lc_amount_display"
+                    class="tabular-nums text-[#FC7133] font-black text-lg">₹25,00,000</strong>
                 </div>
                 <input type="range" id="lc_slider" min="300000" max="15000000" step="100000" value="2500000"
                   oninput="onStandaloneLoanSlider(this.value)"
                   class="w-full h-2 bg-stone-200 rounded-lg appearance-none cursor-pointer accent-[#FC7133]">
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="setStandaloneLoanAmount(1500000)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹15L</button>
-                    <button type="button" onclick="setStandaloneLoanAmount(2500000)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹25L</button>
-                    <button type="button" onclick="setStandaloneLoanAmount(4000000)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹40L</button>
-                    <button type="button" onclick="setStandaloneLoanAmount(6000000)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹60L</button>
-                    <button type="button" onclick="setStandaloneLoanAmount(8000000)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹80L</button>
-                    <button type="button" onclick="setStandaloneLoanAmount(10000000)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹1 Cr</button>
+                    <button type="button" onclick="setStandaloneLoanAmount(1500000)"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹15L</button>
+                    <button type="button" onclick="setStandaloneLoanAmount(2500000)"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹25L</button>
+                    <button type="button" onclick="setStandaloneLoanAmount(4000000)"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹40L</button>
+                    <button type="button" onclick="setStandaloneLoanAmount(6000000)"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹60L</button>
+                    <button type="button" onclick="setStandaloneLoanAmount(8000000)"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹80L</button>
+                    <button type="button" onclick="setStandaloneLoanAmount(10000000)"
+                      class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-[11px] font-bold text-stone-700 tabular-nums cursor-pointer transition">₹1
+                      Cr</button>
                   </div>
                   <input type="number" id="lc_amount" min="100000" max="20000000" step="50000" value="2500000"
                     oninput="recalculateStandaloneLoan()"
@@ -3825,12 +3838,16 @@
               <!-- Group 2: Collateral, Rate, Tenure & Moratorium -->
               <div class="p-5 space-y-4">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-stone-600">2. Loan Terms &amp; Study Period</span>
-                  <span class="text-[11px] font-bold text-[#246b5c] bg-[#eff8f6] px-2.5 py-0.5 rounded-full border border-[#7DC1B1]/40">Partner: Loan Vidya</span>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-stone-600">2. Loan Terms &amp; Study
+                    Period</span>
+                  <span
+                    class="text-[11px] font-bold text-[#246b5c] bg-[#eff8f6] px-2.5 py-0.5 rounded-full border border-[#7DC1B1]/40">Partner:
+                    Loan Vidya</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div class="sm:col-span-2">
-                    <label for="lc_loan_type" class="block text-xs font-bold text-stone-700 mb-1.5">Collateral / Loan Type</label>
+                    <label for="lc_loan_type" class="block text-xs font-bold text-stone-700 mb-1.5">Collateral / Loan
+                      Type</label>
                     <select id="lc_loan_type" onchange="onStandaloneLoanTypeChange(this.value)"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-800 bg-white">
                       <option value="SECURED" selected>Property Collateral (9% p.a. | Min 15 Yrs)</option>
@@ -3839,25 +3856,29 @@
                     </select>
                   </div>
                   <div>
-                    <label for="lc_rate" class="block text-xs font-bold text-stone-700 mb-1.5">Interest Rate (% per year)</label>
+                    <label for="lc_rate" class="block text-xs font-bold text-stone-700 mb-1.5">Interest Rate (% per
+                      year)</label>
                     <input type="number" id="lc_rate" min="5" max="18" step="0.1" value="9"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
                   </div>
                   <div>
-                    <label for="lc_tenure" class="block text-xs font-bold text-stone-700 mb-1.5">Repayment Tenure (Years)</label>
+                    <label for="lc_tenure" class="block text-xs font-bold text-stone-700 mb-1.5">Repayment Tenure
+                      (Years)</label>
                     <input type="number" id="lc_tenure" min="15" max="20" step="1" value="15"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
                   </div>
                   <div>
-                    <label for="lc_moratorium" class="block text-xs font-bold text-stone-700 mb-1.5">Course + Grace Period (Months)</label>
+                    <label for="lc_moratorium" class="block text-xs font-bold text-stone-700 mb-1.5">Course + Grace
+                      Period (Months)</label>
                     <input type="number" id="lc_moratorium" min="0" max="48" step="1" value="24"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
                   </div>
                   <div>
-                    <label for="lc_moratorium_mode" class="block text-xs font-bold text-stone-700 mb-1.5">During Study / Moratorium</label>
+                    <label for="lc_moratorium_mode" class="block text-xs font-bold text-stone-700 mb-1.5">During Study /
+                      Moratorium</label>
                     <select id="lc_moratorium_mode" onchange="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-800 bg-white">
                       <option value="CAPITALIZE" selected>Pay ₹0 While Studying (Interest Capitalized)</option>
@@ -3869,16 +3890,19 @@
 
               <!-- Group 3: Co-applicant Income & Credit Profile -->
               <div class="p-5 space-y-4">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-stone-600 block">3. Co-Applicant &amp; Credit Profile</span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-stone-600 block">3. Co-Applicant &amp;
+                  Credit Profile</span>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label for="lc_income" class="block text-xs font-bold text-stone-700 mb-1.5">Co-applicant Annual Income (INR)</label>
+                    <label for="lc_income" class="block text-xs font-bold text-stone-700 mb-1.5">Co-applicant Annual
+                      Income (INR)</label>
                     <input type="number" id="lc_income" min="0" step="50000" value="800000"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
                   </div>
                   <div>
-                    <label for="lc_existing_emi" class="block text-xs font-bold text-stone-700 mb-1.5">Existing Monthly EMIs (INR)</label>
+                    <label for="lc_existing_emi" class="block text-xs font-bold text-stone-700 mb-1.5">Existing Monthly
+                      EMIs (INR)</label>
                     <input type="number" id="lc_existing_emi" min="0" step="1000" value="0"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
@@ -3886,19 +3910,22 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
-                    <label for="lc_student_age" class="block text-xs font-bold text-stone-700 mb-1.5">Student Age (&lt; 30 yrs)</label>
+                    <label for="lc_student_age" class="block text-xs font-bold text-stone-700 mb-1.5">Student Age (&lt;
+                      30 yrs)</label>
                     <input type="number" id="lc_student_age" min="16" max="50" step="1" value="22"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
                   </div>
                   <div>
-                    <label for="lc_app_cibil" class="block text-xs font-bold text-stone-700 mb-1.5">Applicant CIBIL (700+)</label>
+                    <label for="lc_app_cibil" class="block text-xs font-bold text-stone-700 mb-1.5">Applicant CIBIL
+                      (700+)</label>
                     <input type="number" id="lc_app_cibil" min="300" max="900" step="10" value="750"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
                   </div>
                   <div>
-                    <label for="lc_co_cibil" class="block text-xs font-bold text-stone-700 mb-1.5">Co-applicant CIBIL (700+)</label>
+                    <label for="lc_co_cibil" class="block text-xs font-bold text-stone-700 mb-1.5">Co-applicant CIBIL
+                      (700+)</label>
                     <input type="number" id="lc_co_cibil" min="300" max="900" step="10" value="750"
                       oninput="recalculateStandaloneLoan()"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold text-stone-900 tabular-nums bg-white">
@@ -3908,22 +3935,33 @@
             </div>
 
             <!-- Right Live Summary (Unified Crisp Card) -->
-            <div class="lg:col-span-5 rounded-2xl bg-white border border-[#E5DCD4] shadow-sm divide-y divide-[#E5DCD4] overflow-hidden">
+            <div
+              class="lg:col-span-5 rounded-2xl bg-white border border-[#E5DCD4] shadow-sm divide-y divide-[#E5DCD4] overflow-hidden">
               <!-- Hero EMI -->
               <div class="p-5 bg-[#FFFBF8] space-y-2.5">
-                <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500 block">Estimated Monthly EMI (Post-Study)</span>
-                <strong id="lc_emi" class="text-3xl sm:text-4xl font-black tabular-nums text-[#FC7133] block tracking-tight">₹25,357 / mo</strong>
-                <span id="lc_study_pay_note" class="text-xs font-medium text-stone-600 block">During study: ₹0/mo (simple interest added to repayment)</span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-500 block">Estimated Monthly
+                  EMI (Post-Study)</span>
+                <strong id="lc_emi"
+                  class="text-3xl sm:text-4xl font-black tabular-nums text-[#FC7133] block tracking-tight">₹25,357 /
+                  mo</strong>
+                <span id="lc_study_pay_note" class="text-xs font-medium text-stone-600 block">During study: ₹0/mo
+                  (simple interest added to repayment)</span>
 
                 <!-- Principal vs Interest Visual Ratio Bar -->
                 <div class="pt-2 space-y-1.5">
                   <div class="h-2.5 w-full rounded-full bg-stone-100 overflow-hidden flex">
-                    <div id="lc_bar_principal" class="h-full bg-[#246b5c] transition-all duration-300" style="width: 55%"></div>
-                    <div id="lc_bar_interest" class="h-full bg-[#FC7133] transition-all duration-300" style="width: 45%"></div>
+                    <div id="lc_bar_principal" class="h-full bg-[#246b5c] transition-all duration-300"
+                      style="width: 55%"></div>
+                    <div id="lc_bar_interest" class="h-full bg-[#FC7133] transition-all duration-300"
+                      style="width: 45%"></div>
                   </div>
                   <div class="flex items-center justify-between text-[11px] font-semibold text-stone-600">
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#246b5c]"></span>Principal <span id="lc_bar_prin_pct" class="tabular-nums font-bold text-stone-800">55%</span></span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#FC7133]"></span>Interest <span id="lc_bar_int_pct" class="tabular-nums font-bold text-stone-800">45%</span></span>
+                    <span class="inline-flex items-center gap-1.5"><span
+                        class="w-2 h-2 rounded-full bg-[#246b5c]"></span>Principal <span id="lc_bar_prin_pct"
+                        class="tabular-nums font-bold text-stone-800">55%</span></span>
+                    <span class="inline-flex items-center gap-1.5"><span
+                        class="w-2 h-2 rounded-full bg-[#FC7133]"></span>Interest <span id="lc_bar_int_pct"
+                        class="tabular-nums font-bold text-stone-800">45%</span></span>
                   </div>
                 </div>
               </div>
@@ -3932,19 +3970,23 @@
               <div class="grid grid-cols-2 divide-x divide-y divide-[#E5DCD4]">
                 <div class="p-3.5">
                   <span class="text-[11px] text-stone-500 block">Principal Loan</span>
-                  <strong id="lc_principal_out" class="text-sm tabular-nums font-extrabold text-stone-900 block mt-0.5">₹25,00,000</strong>
+                  <strong id="lc_principal_out"
+                    class="text-sm tabular-nums font-extrabold text-stone-900 block mt-0.5">₹25,00,000</strong>
                 </div>
                 <div class="p-3.5">
                   <span class="text-[11px] text-stone-500 block">Total Interest</span>
-                  <strong id="lc_interest" class="text-sm tabular-nums font-extrabold text-stone-900 block mt-0.5">₹20,64,200</strong>
+                  <strong id="lc_interest"
+                    class="text-sm tabular-nums font-extrabold text-stone-900 block mt-0.5">₹20,64,200</strong>
                 </div>
                 <div class="p-3.5">
                   <span class="text-[11px] text-stone-500 block">Study Period Interest</span>
-                  <strong id="lc_moratorium_out" class="text-sm tabular-nums font-extrabold text-stone-900 block mt-0.5">₹4,50,000</strong>
+                  <strong id="lc_moratorium_out"
+                    class="text-sm tabular-nums font-extrabold text-stone-900 block mt-0.5">₹4,50,000</strong>
                 </div>
                 <div class="p-3.5">
                   <span class="text-[11px] text-stone-500 block">Max Eligible (60% FOIR)</span>
-                  <strong id="lc_max_eligible" class="text-sm tabular-nums font-extrabold text-[#246b5c] block mt-0.5">₹39,43,720</strong>
+                  <strong id="lc_max_eligible"
+                    class="text-sm tabular-nums font-extrabold text-[#246b5c] block mt-0.5">₹39,43,720</strong>
                 </div>
               </div>
 
@@ -3977,7 +4019,8 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 border-t border-[#E5DCD4]">
             <div class="lg:col-span-7 p-5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-800">Loan Eligibility Check (Loan Vidya)</h3>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-800">Loan Eligibility Check (Loan
+                  Vidya)</h3>
                 <span id="lc_overall_elig_badge"
                   class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/50">Checking...</span>
               </div>
@@ -3986,17 +4029,31 @@
               </div>
             </div>
 
-            <div class="lg:col-span-5 rounded-2xl bg-white border border-[#E5DCD4] divide-y divide-[#E5DCD4] overflow-hidden">
+            <div
+              class="lg:col-span-5 rounded-2xl bg-white border border-[#E5DCD4] divide-y divide-[#E5DCD4] overflow-hidden">
               <div class="px-5 py-3.5 bg-[#FAF6F2]/70">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-800">Documents Required for Loan</h3>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-800">Documents Required for Loan
+                </h3>
               </div>
               <ul class="divide-y divide-[#E5DCD4]/70 text-xs text-stone-700 font-medium">
-                <li class="px-5 py-2.5 flex items-center gap-2.5"><span class="text-[11px] font-bold text-[#FC7133] tabular-nums">01</span><span>10th &amp; 12th Marksheets</span></li>
-                <li class="px-5 py-2.5 flex items-center gap-2.5"><span class="text-[11px] font-bold text-[#FC7133] tabular-nums">02</span><span>Degree Marksheets &amp; Certificate</span></li>
-                <li class="px-5 py-2.5 flex items-center gap-2.5"><span class="text-[11px] font-bold text-[#FC7133] tabular-nums">03</span><span>Student &amp; Co-applicant PAN and Aadhaar</span></li>
-                <li class="px-5 py-2.5 flex items-center gap-2.5"><span class="text-[11px] font-bold text-[#FC7133] tabular-nums">04</span><span>Last 3 Months' Salary Slips</span></li>
-                <li class="px-5 py-2.5 flex items-center gap-2.5"><span class="text-[11px] font-bold text-[#FC7133] tabular-nums">05</span><span>Last 6 Months' Bank Statements</span></li>
-                <li class="px-5 py-2.5 flex items-center gap-2.5"><span class="text-[11px] font-bold text-[#FC7133] tabular-nums">06</span><span>Co-applicant CIBIL Report</span></li>
+                <li class="px-5 py-2.5 flex items-center gap-2.5"><span
+                    class="text-[11px] font-bold text-[#FC7133] tabular-nums">01</span><span>10th &amp; 12th
+                    Marksheets</span></li>
+                <li class="px-5 py-2.5 flex items-center gap-2.5"><span
+                    class="text-[11px] font-bold text-[#FC7133] tabular-nums">02</span><span>Degree Marksheets &amp;
+                    Certificate</span></li>
+                <li class="px-5 py-2.5 flex items-center gap-2.5"><span
+                    class="text-[11px] font-bold text-[#FC7133] tabular-nums">03</span><span>Student &amp; Co-applicant
+                    PAN and Aadhaar</span></li>
+                <li class="px-5 py-2.5 flex items-center gap-2.5"><span
+                    class="text-[11px] font-bold text-[#FC7133] tabular-nums">04</span><span>Last 3 Months' Salary
+                    Slips</span></li>
+                <li class="px-5 py-2.5 flex items-center gap-2.5"><span
+                    class="text-[11px] font-bold text-[#FC7133] tabular-nums">05</span><span>Last 6 Months' Bank
+                    Statements</span></li>
+                <li class="px-5 py-2.5 flex items-center gap-2.5"><span
+                    class="text-[11px] font-bold text-[#FC7133] tabular-nums">06</span><span>Co-applicant CIBIL
+                    Report</span></li>
               </ul>
             </div>
           </div>
@@ -4665,7 +4722,8 @@
               <div>
                 <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">n8n Official Tuition &amp;
                   Application Fee Sync</h3>
-                <p class="text-xs text-stone-500">Fetch verified Fall/Spring tuition, application fees, and deadlines directly
+                <p class="text-xs text-stone-500">Fetch verified Fall/Spring tuition, application fees, and deadlines
+                  directly
                   from official university course webpages</p>
               </div>
               <span id="n8n-sync-status"
@@ -4752,8 +4810,10 @@
           <div class="lo-card rounded-3xl p-6 sm:p-8 bg-white border border-[#E5DCD4] space-y-5">
             <div class="border-b border-[#E5DCD4] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">n8n University Accommodation Sync</h3>
-                <p class="text-xs text-stone-500">Separate workflow that fetches official student hall/dorm rent per university and overrides city fallback benchmarks.</p>
+                <h3 class="text-sm font-black text-stone-900 uppercase tracking-wider">n8n University Accommodation Sync
+                </h3>
+                <p class="text-xs text-stone-500">Separate workflow that fetches official student hall/dorm rent per
+                  university and overrides city fallback benchmarks.</p>
               </div>
               <span id="n8n-acc-status"
                 class="text-[11px] font-mono px-3 py-1 rounded-full bg-[#FAF6F2] border border-[#E5DCD4] text-stone-600">
@@ -4764,7 +4824,8 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
               <div class="md:col-span-3">
                 <label class="block text-xs font-bold text-stone-700 mb-1.5">Sync Runner Mode</label>
-                <select id="n8n-acc-mode" class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold text-stone-800 bg-white">
+                <select id="n8n-acc-mode"
+                  class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold text-stone-800 bg-white">
                   <option value="builtin" selected>Built-in Runner (Works Now)</option>
                   <option value="webhook">External n8n Webhook</option>
                 </select>
@@ -4777,7 +4838,7 @@
               </div>
               <div class="md:col-span-3">
                 <label class="block text-xs font-bold text-stone-700 mb-1.5">Universities Per Run</label>
-                <input type="number" id="n8n-acc-limit" min="1" max="100" value="10"
+                <input type="number" id="n8n-acc-limit" min="1" max="2000" value="10"
                   class="lo-input w-full h-[42px] px-3.5 rounded-xl text-xs font-mono text-stone-800">
               </div>
             </div>
@@ -4787,6 +4848,10 @@
                 class="px-4 py-2.5 rounded-xl bg-[#246b5c] hover:bg-[#1b5347] text-white text-xs font-bold shadow-sm transition cursor-pointer">
                 Run Accommodation Sync Now
               </button>
+              <button type="button" id="btn-stop-acc-sync" onclick="stopAccommodationSync()"
+                class="px-4 py-2.5 rounded-xl bg-white hover:bg-red-50 text-red-700 border border-[#E5DCD4] hover:border-red-300 text-xs font-bold transition cursor-pointer">
+                Stop Sync
+              </button>
               <button type="button" onclick="downloadAccommodationWorkflow()"
                 class="px-4 py-2.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] text-[#FC7133] border border-[#E5DCD4] hover:border-[#FC7133] text-xs font-bold transition cursor-pointer">
                 Download Accommodation Workflow JSON
@@ -4794,6 +4859,28 @@
             </div>
             <div id="n8n-acc-results"
               class="hidden p-3.5 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4] text-xs space-y-1.5 max-h-56 overflow-y-auto">
+            </div>
+
+            <div class="pt-3 border-t border-[#E5DCD4] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-black text-stone-900 uppercase tracking-wide">Pending Accommodation Updates (Approval Queue)</h4>
+                  <p class="text-[11px] text-stone-500">Staged university hall/dorm rates require 1-click admin approval before overriding city fallback benchmarks.</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" id="btn-refresh-acc-queue" onclick="loadStagingAccommodationQueue(true)"
+                    class="px-3 py-1.5 rounded-xl bg-[#FAF6F2] hover:bg-[#FFF2EB] border border-[#E5DCD4] text-xs font-bold text-stone-700 cursor-pointer">
+                    Refresh Queue
+                  </button>
+                  <button type="button" id="btn-reject-all-acc" onclick="rejectAllStagedAccommodation()"
+                    class="px-3 py-1.5 rounded-xl bg-white hover:bg-red-50 border border-[#E5DCD4] hover:border-red-300 text-xs font-bold text-red-700 cursor-pointer">
+                    Reject All
+                  </button>
+                </div>
+              </div>
+              <div id="staging-acc-queue-list" class="space-y-2 text-xs">
+                <div class="text-stone-400 text-[11px] italic">Click Refresh Queue or Run Accommodation Sync Now to inspect staged housing updates.</div>
+              </div>
             </div>
           </div>
 
@@ -5801,8 +5888,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-07-simple-ui-v172"></script>
-  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v172"></script>
+  <script src="/static/app.js?v=2026-12-07-simple-ui-v173"></script>
+  <script src="/static/app-dossier.js?v=2026-12-07-simple-ui-v173"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
