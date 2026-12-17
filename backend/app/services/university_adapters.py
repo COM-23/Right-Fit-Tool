@@ -126,11 +126,13 @@ def parse_exeter_html(raw_html: str) -> Optional[Dict[str, Any]]:
     fee = float(latest_fee.replace(",", ""))
     if fee < 15000:
         return None
+    dl_m = re.search(r"(?:Application\s+deadline|Closing\s+date)[^0-9A-Za-z]{0,25}(\d{1,2}\s*(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}(?:\s+202[678])?)", txt, re.I)
     return {
         "annual_tuition_fee": fee,
         "spring_tuition_fee": None,
         "tuition_fee_currency": "GBP",
         "billing_unit": "per_year",
+        "application_deadline_fall": dl_m.group(1) if dl_m else None,
         "quote_snippet": f"Tuition Fees per year {latest_year} International: GBP {int(fee):,} full-time",
     }
 

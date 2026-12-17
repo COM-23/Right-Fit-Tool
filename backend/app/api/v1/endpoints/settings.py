@@ -551,7 +551,7 @@ async def trigger_n8n_sync(
     seen_urls = set()
     seen_root_unis = set()
     for c, u in candidate_rows:
-        url = (c.source_url if c.source_url and "learnoverseas.com" not in c.source_url else u.official_website) or ""
+        url = ((c.source_url if c.source_url and "learnoverseas.com" not in c.source_url else u.official_website) or "").split("#")[0].strip()
         if not url.startswith("http") or url in seen_urls:
             continue
         has_deep_path = len(urlparse(url).path.strip("/")) > 0
@@ -660,6 +660,9 @@ async def trigger_n8n_sync(
                             item_res["status"] = f"HTTP_{page_resp.status_code}"
                             res_list.append(item_res)
                             continue
+                        if getattr(page_resp, "url", None):
+                            url = str(page_resp.url).split("#")[0]
+                            item_res["url"] = url
                         clean_txt = _extract_fee_context(page_resp.text)
                         from app.services.university_adapters import extract_with_university_adapter, is_manual_partner_domain
                         if is_manual_partner_domain(url):
