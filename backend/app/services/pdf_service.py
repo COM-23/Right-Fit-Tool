@@ -463,9 +463,10 @@ class PDFService:
         lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
         l_amt = float(lp.get("loan_amount_inr") or (fin.loan_amount_needed_inr if fin else 0) or 0)
         if fin and l_amt <= 0 and loan_req:
-            top_rec_yr1 = 0.0
-            if deduped_recs:
-                top_c = deduped_recs[0].course
+            max_loan_gap = 0.0
+            max_loan_uni = deduped_recs[0].course.university.name if deduped_recs else "Selected Program"
+            for rec in deduped_recs:
+                top_c = rec.course
                 top_u = top_c.university
                 top_tuition = (
                     CurrencyService.convert(float(top_c.annual_tuition_fee), top_c.tuition_fee_currency, "INR")
@@ -477,8 +478,16 @@ class PDFService:
                     city=getattr(top_u, "city", None) or "Central",
                     university_name=top_u.name or "",
                 )
-                top_rec_yr1 = top_tuition + float(top_acc.get("total_living_annual_inr") or 1200000.0)
-            l_amt = max(0.0, top_rec_yr1 - budget_inr) if top_rec_yr1 > budget_inr else max(budget_inr, 2000000.0)
+                yr1_tot = top_tuition + float(top_acc.get("total_living_annual_inr") or 1200000.0)
+                dur_y = max(1.0, float(getattr(top_c, "duration_months", None) or 12) / 12.0)
+                full_tot = yr1_tot * dur_y
+                gap = max(0.0, full_tot - budget_inr)
+                if gap > max_loan_gap:
+                    max_loan_gap = gap
+                    max_loan_uni = top_u.name or max_loan_uni
+            l_amt = max_loan_gap if max_loan_gap > 0 else max(budget_inr, 2000000.0)
+            lp = dict(lp)
+            lp.setdefault("university_name", max_loan_uni)
         if fin and (l_amt > 0 and (loan_plan or loan_req)):
             l_type_raw = str(lp.get("loan_type") or ("SECURED" if has_collat else "UNSECURED")).upper()
             l_type_label = (
@@ -537,9 +546,19 @@ class PDFService:
             elements.append(Paragraph("1. Profile & Counsellor Assessment", section_heading))
             elements.append(Spacer(1, 5))
 
-            str_items = list(assessment.strengths_analysis) if isinstance(assessment.strengths_analysis, list) else []
+            str_items = [re.sub(r"\ba\s+(8\d%|11%|18%)", r"an \1", str(x)) for x in (assessment.strengths_analysis if isinstance(assessment.strengths_analysis, list) else [])]
             opp_items = list(assessment.opportunities_analysis) if isinstance(assessment.opportunities_analysis, list) else []
-            risk_items = list(assessment.risks_analysis) if isinstance(assessment.risks_analysis, list) else []
+            risk_items = [
+                str(x) for x in (assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else [])
+                if "lower admission in less competitive" not in str(x).lower()
+            ]
+            if not risk_items:
+                if loan_req and l_amt > 0:
+                    risk_items.append(f"Funding plan: benchmark program requires up to INR {l_amt/100000.0:.1f}L via {funding_mode_str}; initiate bank valuation early.")
+                if any(float(getattr(r.course, "duration_months", 12) or 12) >= 24 for r in deduped_recs):
+                    risk_items.append("Multi-year commitment: confirm full 2-year tuition + living funding, not just Year 1.")
+                if any("united kingdom" in (getattr(r.course.university, "country", "") or "").lower() for r in deduped_recs):
+                    risk_items.append("UKVI compliance: self-funded bank balance must season for 28 consecutive days before visa filing.")
             if (getattr(acad, "work_experience_months", 0) or 0) <= 0:
                 str_items = [s for s in str_items if "work experience" not in str(s).lower()]
             rec_cats = {(getattr(r, "category", "") or "").upper() for r in (approved_recommendations or [])}
@@ -729,11 +748,16 @@ class PDFService:
                 clean_title = re.sub(r"\bCAS\s*/\s*(?:LOA\s*/\s*CoE|[I1]-20)\b", visa_doc_label, raw_title, flags=re.IGNORECASE)
 
                 owner_lbl = _OWNER_LABELS.get((t.owner_type or "").upper(), (t.owner_type or "Student").title())
+                eff_start = t.start_date
+                eff_due = t.due_date
+                if "australia" in shortlisted_countries and ("departure" in combo_low or "enrolment" in combo_low) and eff_due and eff_due >= date(2027, 7, 26):
+                    eff_start = date(2027, 7, 12)
+                    eff_due = date(2027, 7, 21)
                 eff_status = (t.status or "").upper()
-                if eff_status == "COMPLETED" and getattr(t, "start_date", None) and t.start_date > datetime.now().date():
+                if eff_status == "COMPLETED" and eff_start and eff_start > datetime.now().date():
                     eff_status = "IN_PROGRESS"
                 status_lbl, status_fg = _STATUS_LABELS.get(eff_status, ("Scheduled", "#78716c"))
-                window_str = f"{t.start_date.strftime('%d %b %Y')} - {t.due_date.strftime('%d %b %Y')}"
+                window_str = f"{eff_start.strftime('%d %b %Y')} - {eff_due.strftime('%d %b %Y')}"
 
                 task_rows.append([
                     Paragraph(f"<b>{step_num}. {_clean_text(clean_stage)}</b><br/><font color='#57534e'>{_clean_text(clean_title)}</font>", body_text),

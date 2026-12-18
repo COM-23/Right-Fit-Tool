@@ -400,9 +400,26 @@ class RoadmapEngine:
                 "status": "PENDING"
             })
 
+        max_days_from_start = max(1, (departure_date - today).days)
+        if "australia" in shortlisted_countries and target_intake_season == "FALL":
+            earliest_course_start = date(target_year, 7, 26)
+            if departure_date >= earliest_course_start:
+                departure_date = earliest_course_start - timedelta(days=7)
+                roadmap.target_departure_date = departure_date
+        else:
+            earliest_course_start = date(target_year, 9, 20) if target_intake_season == "FALL" else departure_date
+
+        # Scale late-stage tasks so Departure & Enrolment always finishes before earliest_course_start - 5 days
+        latest_allowed_dep_end = earliest_course_start - timedelta(days=5)
+        latest_allowed_dep_days = max(30, (latest_allowed_dep_end - today).days)
+
         task_responses = []
         for t in tasks_spec:
-            task_start = today + timedelta(days=t["days_from_start"])
+            d_start = t["days_from_start"]
+            if d_start >= 180 and latest_allowed_dep_days < 257:
+                shift = 257 - latest_allowed_dep_days
+                d_start = max(1, d_start - shift)
+            task_start = today + timedelta(days=d_start)
             task_due = task_start + timedelta(days=t["duration_days"])
             task_status = "IN_PROGRESS" if (t["status"] == "COMPLETED" and task_start > today) else t["status"]
             db_task = RoadmapTask(
