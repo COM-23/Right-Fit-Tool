@@ -383,8 +383,8 @@ class PDFService:
         has_collat = bool(getattr(fin, "has_property_collateral", False)) if fin else False
         effective_cap_inr = budget_inr + ((4500000.0 if has_collat else 3000000.0) if loan_req else budget_inr * 0.10)
         funding_mode_str = (
-            "Education Loan (Collateral)" if (loan_req and has_collat)
-            else ("Education Loan (Non-Collateral)" if loan_req else "Self / Family Funded")
+            "Education Loan - Collateral" if (loan_req and has_collat)
+            else ("Education Loan - Non-Collateral" if loan_req else "Self / Family Funded")
         )
         budget_str = (
             f"{_format_inr(fin.total_family_budget_inr)} ({funding_mode_str})"
@@ -445,14 +445,38 @@ class PDFService:
         elements.append(Spacer(1, 13))
 
         # --- Saved or Estimated Education Loan Plan (Loan Vidya) ---
+        from app.services.currency_service import CurrencyService
+        from app.services.accommodation_service import AccommodationService
+        deduped_recs = []
+        if approved_recommendations:
+            seen_base_unis = set()
+            for rec in approved_recommendations:
+                u_name = (rec.course.university.name or "").strip().lower()
+                base_u = u_name.split(",")[0].split(" - ")[0].strip()
+                if base_u in seen_base_unis:
+                    continue
+                seen_base_unis.add(base_u)
+                deduped_recs.append(rec)
+
         loan_plan = getattr(fin, "loan_plan_details", None) if fin else None
         lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
         l_amt = float(lp.get("loan_amount_inr") or (fin.loan_amount_needed_inr if fin else 0) or 0)
         if fin and l_amt <= 0 and loan_req:
             top_rec_yr1 = 0.0
-            if approved_recommendations:
-                top_c = approved_recommendations[0].course
-                top_rec_yr1 = float(getattr(top_c, "annual_tuition_fee_inr", 0.0) or 0.0) + 1200000.0
+            if deduped_recs:
+                top_c = deduped_recs[0].course
+                top_u = top_c.university
+                top_tuition = (
+                    CurrencyService.convert(float(top_c.annual_tuition_fee), top_c.tuition_fee_currency, "INR")
+                    if (getattr(top_c, "annual_tuition_fee", None) and float(top_c.annual_tuition_fee) > 0 and getattr(top_c, "tuition_fee_currency", None))
+                    else float(top_c.annual_tuition_fee_inr or 0.0)
+                )
+                top_acc = AccommodationService.get_live_accommodation_benchmark(
+                    country=top_u.country or "United Kingdom",
+                    city=getattr(top_u, "city", None) or "Central",
+                    university_name=top_u.name or "",
+                )
+                top_rec_yr1 = top_tuition + float(top_acc.get("total_living_annual_inr") or 1200000.0)
             l_amt = max(0.0, top_rec_yr1 - budget_inr) if top_rec_yr1 > budget_inr else max(budget_inr, 2000000.0)
         if fin and (l_amt > 0 and (loan_plan or loan_req)):
             l_type_raw = str(lp.get("loan_type") or ("SECURED" if has_collat else "UNSECURED")).upper()
@@ -469,7 +493,7 @@ class PDFService:
                 n_m = l_tenure * 12
                 l_emi = (l_amt * r_m * ((1 + r_m) ** n_m)) / (((1 + r_m) ** n_m) - 1) if r_m > 0 else (l_amt / n_m)
                 l_total = l_emi * n_m
-            l_uni = lp.get("university_name") or (approved_recommendations[0].course.university.name if approved_recommendations else "Selected Program")
+            l_uni = lp.get("university_name") or (deduped_recs[0].course.university.name if deduped_recs else "Selected Program")
             emi_str = f"{_format_inr(float(l_emi))} / mo" if l_emi else "Calculate in Portal"
             tot_str = _format_inr(float(l_total)) if l_total else "Depends on moratorium"
 
@@ -487,10 +511,10 @@ class PDFService:
                     Paragraph(f"<font color='#78716c'>Partner &amp; Flexibility</font><br/><b>Loan Vidya (0% pre-closure after 6m)</b>", body_text),
                 ],
             ]
-            if lp.get("university_name"):
+            if lp.get("university_name") or deduped_recs:
                 loan_rows.append([
-                    Paragraph(f"<font color='#78716c'>Linked University</font><br/><b>{_clean_text(str(l_uni))}</b>", body_text),
-                    Paragraph("", body_text),
+                    Paragraph(f"<font color='#78716c'>Benchmark University</font><br/><b>{_clean_text(str(l_uni))}</b>", body_text),
+                    Paragraph("<font color='#78716c'>Moratorium Note</font><br/>Indicative EMI excludes study-period moratorium interest.", body_text),
                     Paragraph("", body_text),
                 ])
             loan_table = Table(loan_rows, colWidths=[180, 180, 180])
@@ -574,23 +598,12 @@ class PDFService:
             Paragraph("<b>Annual Tuition</b>", tbl_header),
         ]]
 
-        if approved_recommendations:
-            seen_base_unis = set()
-            deduped_recs = []
-            for rec in approved_recommendations:
-                u_name = (rec.course.university.name or "").strip().lower()
-                base_u = u_name.split(",")[0].split(" - ")[0].strip()
-                if base_u in seen_base_unis:
-                    continue
-                seen_base_unis.add(base_u)
-                deduped_recs.append(rec)
+        if deduped_recs:
             for rec in deduped_recs:
                 course = rec.course
                 uni = course.university
                 tier_raw = (rec.category or "MATCH").upper()
                 tier_fg, _ = _TIER_BADGES.get(tier_raw, ("#44403c", "#f5f5f4"))
-                from app.services.currency_service import CurrencyService
-                from app.services.accommodation_service import AccommodationService
                 live_inr = (
                     CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
                     if (getattr(course, "annual_tuition_fee", None) and float(course.annual_tuition_fee) > 0 and getattr(course, "tuition_fee_currency", None))
@@ -615,16 +628,16 @@ class PDFService:
                 budget_flag = ""
                 if budget_inr > 0 and yr1_coa_inr > effective_cap_inr:
                     over_l = (yr1_coa_inr - effective_cap_inr) / 100000.0
-                    budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+₹{over_l:.1f}L above cap)</b></font>"
+                    budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+INR {over_l:.1f}L above cap)</b></font>"
                 elif budget_inr > 0 and loan_req and yr1_coa_inr > budget_inr:
                     loan_need_l = (yr1_coa_inr - budget_inr) / 100000.0
                     if dur_years > 1.1 and full_coa_inr > effective_cap_inr:
                         collat_note = " (Collateral Loan Needed)" if not has_collat and full_coa_inr > 5000000.0 else ""
-                        budget_flag = f"<br/><font color='#b45309'>Loan Needed: ₹{loan_need_l:.1f}L Yr-1 | {dur_years:.1f}-Yr Total ~₹{full_coa_inr/100000.0:.1f}L{collat_note}</font>"
+                        budget_flag = f"<br/><font color='#b45309'>Loan Needed: INR {loan_need_l:.1f}L Yr-1 | {dur_years:.1f}-Yr Total ~INR {full_coa_inr/100000.0:.1f}L{collat_note}</font>"
                     else:
-                        budget_flag = f"<br/><font color='#0f766e'>Loan Covered (Est. Loan: ₹{loan_need_l:.1f}L)</font>"
+                        budget_flag = f"<br/><font color='#0f766e'>Loan Covered (Est. Loan: INR {loan_need_l:.1f}L)</font>"
                 elif budget_inr > 0 and dur_years > 1.1 and full_coa_inr > effective_cap_inr:
-                    budget_flag = f"<br/><font color='#b45309'>{dur_years:.1f}-Yr Total ~₹{full_coa_inr/100000.0:.1f}L (Multi-Yr Funding)</font>"
+                    budget_flag = f"<br/><font color='#b45309'>{dur_years:.1f}-Yr Total ~INR {full_coa_inr/100000.0:.1f}L (Multi-Yr Funding)</font>"
 
                 uni_rows.append([
                     Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_raw)}</b></font>", body_text),

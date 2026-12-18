@@ -270,11 +270,15 @@ class RoadmapEngine:
             {
                 "stage": "11. Education Loan Processing",
                 "title": "Bank Loan File Processing & Sanction Letter",
-                "desc": "Execute loan application with Loan Vidya (Learn Overseas loan partner); secure formal sanction.",
+                "desc": (
+                    "Execute secured loan application with Loan Vidya (4–6 weeks for property title verification, legal check & valuation before sanction)."
+                    if getattr(student.financials, "has_property_collateral", False)
+                    else "Execute loan application with Loan Vidya (Learn Overseas loan partner); secure formal sanction."
+                ),
                 "owner": "SHARED",
                 "priority": "CRITICAL",
-                "days_from_start": 125,
-                "duration_days": 25,
+                "days_from_start": 95 if getattr(student.financials, "has_property_collateral", False) else 120,
+                "duration_days": 45 if getattr(student.financials, "has_property_collateral", False) else 28,
                 "docs": ["Bank Loan Sanction Letter", "Disbursement schedule"],
                 "status": "PENDING"
             },
@@ -400,6 +404,7 @@ class RoadmapEngine:
         for t in tasks_spec:
             task_start = today + timedelta(days=t["days_from_start"])
             task_due = task_start + timedelta(days=t["duration_days"])
+            task_status = "IN_PROGRESS" if (t["status"] == "COMPLETED" and task_start > today) else t["status"]
             db_task = RoadmapTask(
                 roadmap_id=roadmap.id,
                 stage_name=t["stage"],
@@ -409,9 +414,9 @@ class RoadmapEngine:
                 priority=t["priority"],
                 start_date=task_start,
                 due_date=task_due,
-                status=t["status"],
+                status=task_status,
                 required_documents=t["docs"],
-                completed_at=datetime.now(timezone.utc) if t["status"] == "COMPLETED" else None
+                completed_at=datetime.now(timezone.utc) if task_status == "COMPLETED" else None
             )
             db.add(db_task)
             await db.flush()
