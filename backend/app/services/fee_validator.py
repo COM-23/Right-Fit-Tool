@@ -1,5 +1,6 @@
 """Deterministic tuition fee normalization and sanity-check quarantine gate."""
 
+import math
 import re
 from datetime import date
 from typing import Dict, Any, Optional
@@ -17,10 +18,11 @@ MAX_ANNUAL_TUITION: Dict[str, float] = {
 }
 
 # Clinical / executive exceptions (Medicine, Dentistry, Veterinary, Executive MBA)
-CLINICAL_OR_EXEC_TOKENS = (
-    "medicine", "mbbs", "mbchb", "dentistry", "bds", "dental",
-    "veterinary", "oral surgery", "agsm", "executive mba",
+CLINICAL_OR_EXEC_RE = re.compile(
+    r"\b(?:medicine|mbbs|mbchb|dentistry|bds|dental|veterinary|oral surgery|agsm|executive mba)\b",
+    re.I,
 )
+CLINICAL_EXCLUDE_RE = re.compile(r"\b(?:sports medicine|complementary medicine|alternative medicine)\b", re.I)
 
 DOMESTIC_FEE_MARKERS = (
     "select a country", "uk students", "home students", "home fee",
@@ -54,7 +56,12 @@ APP_FEE_CAPS: Dict[str, float] = {
     "AUD": 200.0,
     "CAD": 250.0,
     "USD": 325.0,
+    "AED": 600.0,
+    "NZD": 250.0,
+    "SGD": 250.0,
 }
+
+_CLAUSE_SPLIT_RE = re.compile(r"(?<!\d)[;\n!?]+|(?<!\d)(?<!approx)(?<!etc)(?<!e\.g)(?<!i\.e)\.(?!\d)")
 
 
 def _quarantine(reason: str) -> Dict[str, Any]:
@@ -62,7 +69,29 @@ def _quarantine(reason: str) -> Dict[str, Any]:
 
 
 def _has_2027_28(text: str) -> bool:
-    return bool(re.search(r"\b2027\s*[-/]\s*28\b", text, flags=re.I))
+    return bool(re.search(r"\b2027\s*[-–/]\s*(?:20)?28\b", text, flags=re.I))
+
+
+def _amount_in_text(text: str, amount: float) -> bool:
+    """Checks that exact numeric amount appears in text without matching inside larger numbers or wrong decimals."""
+    if text is None or amount is None or not math.isfinite(float(amount)):
+        return False
+    val = float(amount)
+    if abs(val - round(val)) < 1e-6:
+        whole = int(round(val))
+        forms = {str(whole), f"{whole:,}"}
+        for form in forms:
+            # Match whole integer, optionally followed by .00, not preceded/followed by digits or comma+digits or non-zero decimals
+            if re.search(rf"(?<![\d,.]){re.escape(form)}(?:\.00)?(?![\d,]|(?:\.[1-9]\d*))", text):
+                return True
+        return False
+    # Decimal amount (e.g. 25.5 -> 25.5 or 25.50)
+    s_trim = f"{val:.2f}".rstrip("0").rstrip(".")
+    s_two = f"{val:.2f}"
+    for form in {s_trim, s_two, f"{int(val):,}.{s_two.split('.')[1]}"}:
+        if re.search(rf"(?<![\d,.]){re.escape(form)}(?!\d)", text):
+            return True
+    return False
 
 
 def _international_fee_is_explicit(
@@ -70,16 +99,15 @@ def _international_fee_is_explicit(
 ) -> bool:
     """Require the fee amount and an international marker in the same clause."""
     intl = ("international", "overseas", "non-eu", "non eu", "non-european")
-    clauses = re.split(r"[;\n.!?]+", quote)
-    amount_tokens = {str(int(round(raw_fee))), f"{int(round(raw_fee)):,}"}
+    clauses = _CLAUSE_SPLIT_RE.split(quote)
     currency_tokens = {
         "GBP": ("£", "gbp"), "USD": ("$", "usd"), "EUR": ("€", "eur"),
-        "AUD": ("a$", "aud"), "CAD": ("c$", "cad"), "NZD": ("n$", "nzd"),
-        "AED": ("aed",), "SGD": ("s$", "sgd"),
+        "AUD": ("a$", "aud", "$"), "CAD": ("c$", "cad", "$"), "NZD": ("n$", "nzd", "$"),
+        "AED": ("aed",), "SGD": ("s$", "sgd", "$"),
     }.get(currency, (currency.lower(),))
     for clause in clauses:
         low = clause.lower()
-        has_amount = any(re.search(rf"(?<!\d){re.escape(t)}(?!\d)", clause) for t in amount_tokens)
+        has_amount = _amount_in_text(clause, raw_fee)
         has_currency = any(token in low for token in currency_tokens)
         has_intl = any(token in low for token in intl)
         if has_amount and has_currency and has_intl:
@@ -97,6 +125,7 @@ def normalize_and_validate_fee(
     quote_snippet: str = "",
     delivery_mode: str = "",
     non_visa: bool = False,
+    require_year_evidence: bool = False,
 ) -> Dict[str, Any]:
     """
     Normalize tuition to annual and full-course amounts. Ambiguous fee evidence
@@ -106,20 +135,26 @@ def normalize_and_validate_fee(
     if q_low and q_low.strip(". ") in PLACEHOLDER_QUOTES:
         return _quarantine("Placeholder Quote_Evidence rejected (missing verbatim fee text)")
 
+    try:
+        raw = float(raw_fee_native) if raw_fee_native is not None else 0.0
+    except (TypeError, ValueError):
+        return _quarantine("Invalid numeric tuition input")
+    if not math.isfinite(raw):
+        return _quarantine("Non-finite tuition amount (NaN/Inf)")
+
+    curr = (currency or "").strip().upper()
+    if not curr or curr not in MAX_ANNUAL_TUITION:
+        return _quarantine(f"Unsupported or blank currency: {curr or 'NONE'}")
+
     if any(m in q_low for m in DOMESTIC_FEE_MARKERS):
-        try:
-            raw_for_check = float(raw_fee_native or 0.0)
-        except (TypeError, ValueError):
-            raw_for_check = 0.0
-        curr_for_check = (currency or "USD").strip().upper()
-        if not _international_fee_is_explicit(q_low, raw_for_check, curr_for_check):
+        if not _international_fee_is_explicit(quote_snippet or "", raw, curr):
             return _quarantine(
                 "Possible domestic/UK-Home fee or mixed Home/International quote; "
                 "international label is not tied to the extracted fee"
             )
 
     if q_low and re.search(
-        r"(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*[\d,]{4,}\s*(?:to|–|-|—)\s*(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)?\s*[\d,]{4,}",
+        r"(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad|nzd)\s*[\d,]{4,}\s*(?:to|–|-|—)\s*(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad|nzd)?\s*[\d,]{4,}",
         q_low,
     ):
         return _quarantine("needs_manual_band: Fee range detected (do not flatten to floor)")
@@ -127,45 +162,45 @@ def normalize_and_validate_fee(
         "lab-based" in q_low or "laboratory" in q_low or "clinical" in q_low
     ):
         return _quarantine("needs_manual_band: Lab vs non-lab fee band detected")
-    if q_low and re.search(r"\b(year\s*2|with\s+sqe|sqe\s+prep)\b", q_low):
-        return _quarantine("needs_manual_band: Multi-year step-up or SQE variant detected")
+    if q_low and re.search(r"\b(?:with\s+sqe|sqe\s+prep)\b", q_low):
+        return _quarantine("needs_manual_band: SQE variant detected")
+    if q_low and re.search(r"\byear\s*2\b[^.;\n]{0,40}(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*[\d,]{4,}", q_low):
+        return _quarantine("needs_manual_band: Multi-year step-up fee detected")
 
-    has_stale_year = bool(re.search(r"\b(?:2025|2026)\s*[-/]\s*(?:26|27)\b", q_low))
+    has_stale_year = bool(re.search(r"\b(?:2025|2026)\s*[-–/]\s*(?:20)?(?:26|27)\b", q_low))
     if has_stale_year and not _has_2027_28(q_low):
         return _quarantine("STALE_YEAR: Missing explicit 2027/28 (or 2027-28) fee evidence")
-
-    try:
-        raw = float(raw_fee_native or 0.0)
-        unit = (billing_unit or "per_year").strip().lower()
-        curr = (currency or "USD").strip().upper()
-        duration_value = float(duration_years) if duration_years is not None else 0.0
-    except (TypeError, ValueError, AttributeError):
-        return _quarantine("Invalid numeric tuition, duration, or currency input")
+    if require_year_evidence and not _has_2027_28(q_low):
+        return _quarantine("STALE_YEAR: Missing explicit 2027/28 fee evidence")
 
     if raw <= 0:
         return {"status": "tbd", "yr1_tuition_native": 0.0, "total_tuition_native": 0.0}
 
-    if unit == "total_program":
-        if duration_years is None or duration_value <= 0:
-            return _quarantine("Missing duration_years for total_program")
-        duration = duration_value
-    else:
-        duration = duration_value if duration_value > 0 else 1.0
+    try:
+        duration_value = float(duration_years) if duration_years is not None else 0.0
+    except (TypeError, ValueError):
+        return _quarantine("Invalid duration_years")
+    if not math.isfinite(duration_value) or duration_value <= 0:
+        return _quarantine("Missing or invalid duration_years (must be > 0)")
+    duration = duration_value
 
-    if unit == "per_year":
+    unit = (billing_unit or "per_year").strip().lower().replace(" ", "_")
+    if unit in ("per_year", "annual", "yearly", "pa"):
         annual_fee, total_fee = raw, raw * duration
-    elif unit == "per_semester":
+    elif unit in ("per_semester", "semester"):
         annual_fee = raw * 2.0
         total_fee = annual_fee * duration
     elif unit == "total_program":
         total_fee = raw
         annual_fee = raw / duration
+    elif unit in ("per_term", "term"):
+        return _quarantine("Ambiguous per_term billing_unit (varies 2 vs 3 terms/year)")
     elif unit == "per_credit":
         try:
             credits = float(credits_per_year or 0.0)
         except (TypeError, ValueError):
             credits = 0.0
-        if credits <= 0:
+        if credits <= 0 or not math.isfinite(credits):
             return _quarantine("Missing credits_per_year for per_credit billing_unit")
         annual_fee = raw * credits
         total_fee = annual_fee * duration
@@ -188,7 +223,7 @@ def normalize_and_validate_fee(
         )
 
     cap = MAX_ANNUAL_TUITION.get(curr, 90000.0)
-    if any(tok in cname_low for tok in CLINICAL_OR_EXEC_TOKENS):
+    if CLINICAL_OR_EXEC_RE.search(cname_low) and not CLINICAL_EXCLUDE_RE.search(cname_low):
         cap *= 1.45
     if annual_fee > cap:
         return _quarantine(
@@ -236,74 +271,112 @@ def normalize_and_validate_accommodation(
     university accommodation rent into an annual figure and blocks deposits/outliers.
     """
     q_low = (quote_snippet or "").lower()
-    if any(tok in q_low for tok in ("booking fee", "retainer", "application fee")) and "rent" not in q_low and "week" not in q_low:
-        return {"status": "quarantined", "reason": "Booking/application fee detected instead of accommodation rent"}
+    if any(tok in q_low for tok in ("booking fee", "retainer", "application fee")) and not re.search(r"\b(?:rent|week|weekly)\b", q_low):
+        return _quarantine("Booking/application fee detected instead of accommodation rent")
 
-    raw = float(raw_amount or 0.0)
-    unit = (billing_unit or "per_year").strip().lower()
-    curr = (currency or "GBP").strip().upper()
-    if raw <= 0:
-        return {"status": "quarantined", "reason": "Zero or negative accommodation rent"}
+    try:
+        raw = float(raw_amount)
+    except (TypeError, ValueError):
+        return _quarantine("Invalid numeric accommodation rent")
+    if not math.isfinite(raw) or raw <= 0:
+        return _quarantine("Zero, negative, or non-finite accommodation rent")
 
+    curr = (currency or "").strip().upper()
+    if not curr or curr not in MAX_ANNUAL_ACCOMMODATION:
+        return _quarantine(f"Unsupported or blank accommodation currency: {curr or 'NONE'}")
+
+    unit = (billing_unit or "per_year").strip().lower().replace(" ", "_")
     if unit in ("per_week", "weekly", "pw"):
         annual = raw * 44.0
     elif unit in ("per_month", "monthly", "pm"):
         annual = raw * 12.0
-    elif unit in ("per_semester", "semester", "term"):
+    elif unit in ("per_semester", "semester"):
         annual = raw * 2.0
+    elif unit in ("per_term", "term"):
+        return _quarantine("Ambiguous accommodation billing_unit: term")
     elif unit in ("per_year", "annual", "yearly", "pa"):
         annual = raw
     else:
-        return {"status": "quarantined", "reason": f"Unknown accommodation billing_unit: {unit}"}
+        return _quarantine(f"Unknown accommodation billing_unit: {unit}")
 
     min_cap = MIN_ANNUAL_ACCOMMODATION.get(curr, 3200.0)
     max_cap = MAX_ANNUAL_ACCOMMODATION.get(curr, 40000.0)
     if annual < min_cap:
-        return {"status": "quarantined", "reason": f"Annualized accommodation {curr} {annual:,.0f} below floor ({min_cap:,.0f}) — likely deposit or unscaled weekly rate"}
+        return _quarantine(f"Annualized accommodation {curr} {annual:,.0f} below floor ({min_cap:,.0f}) — likely deposit or unscaled weekly rate")
     if annual > max_cap:
-        return {"status": "quarantined", "reason": f"Annualized accommodation {curr} {annual:,.0f} exceeds cap ({max_cap:,.0f})"}
+        return _quarantine(f"Annualized accommodation {curr} {annual:,.0f} exceeds cap ({max_cap:,.0f})")
 
     return {"status": "verified", "annual_accommodation_local": round(annual, 2), "currency": curr}
 
 
-def normalize_deadline(raw: Optional[str], intake_year: int = 2027) -> Optional[str]:
-    """Normalize common day-month and US month-day date formats to YYYY-MM-DD."""
+def normalize_deadline(
+    raw: Optional[str], intake_year: int = 2027, infer_year: bool = True
+) -> Optional[str]:
+    """Normalize ISO, slash, day-month, and month-day date formats to YYYY-MM-DD."""
     if raw is None or not str(raw).strip():
         return None
-    s = re.sub(r"\b(\d{1,2})\s*(?:st|nd|rd|th)\b", r"\1", str(raw).strip(), flags=re.I)
+    s = re.sub(r"\b(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+", "", str(raw).strip(), flags=re.I)
+    s = re.sub(r"\b(\d{1,2})\s*(?:st|nd|rd|th)\b", r"\1", s, flags=re.I).strip()
     if re.search(r"\d{4}\s*[-–]\s*\d{1,2}\s+[A-Za-z]+", s):
         return None
 
-    candidates = [
-        (r"^(\d{4})-(\d{1,2})-(\d{1,2})$", "ymd"),
-        (r"^(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?$", "dmy"),
-        (r"^([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})$", "mdy"),
-    ]
-    months = {name: f"{i:02d}" for i, name in enumerate(
-        ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1
-    )}
-    try:
-        m = re.match(candidates[0][0], s, flags=re.I)
-        if m:
-            yr, mon, day = map(int, m.groups())
-        else:
-            m = re.match(candidates[1][0], s, flags=re.I)
-            if m:
-                day = int(m.group(1))
-                mon = int(months[m.group(2)[:3].lower()])
-                yr = int(m.group(3) or intake_year)
+    months = {
+        "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+        "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+        "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+        "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+    }
+    yr = mon = day = None
+
+    m_ymd = re.match(r"^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$", s)
+    if m_ymd:
+        yr, mon, day = map(int, m_ymd.groups())
+    else:
+        m_slash = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{4})$", s)
+        if m_slash:
+            a, b, yr = map(int, m_slash.groups())
+            if a > 12 and 1 <= b <= 12:
+                day, mon = a, b
+            elif b > 12 and 1 <= a <= 12:
+                mon, day = a, b
             else:
-                m = re.match(candidates[2][0], s, flags=re.I)
-                if not m:
+                return None  # ambiguous d/m vs m/d
+        else:
+            m_dmy = re.match(r"^(\d{1,2})\s+([A-Za-z]{3,9})(?:\s+(\d{4}))?$", s)
+            if m_dmy:
+                day = int(m_dmy.group(1))
+                mon_key = m_dmy.group(2).lower()
+                if mon_key not in months:
                     return None
-                mon = int(months[m.group(1)[:3].lower()])
-                day, yr = int(m.group(2)), int(m.group(3))
-        parsed = date(yr, mon, day)
-        iso = parsed.isoformat()
-    except (ValueError, KeyError):
+                mon = months[mon_key]
+                if m_dmy.group(3):
+                    yr = int(m_dmy.group(3))
+                elif infer_year:
+                    yr = intake_year - 1 if mon >= 9 else intake_year
+                else:
+                    return None
+            else:
+                m_mdy = re.match(r"^([A-Za-z]{3,9})\s+(\d{1,2})(?:,?\s+(\d{4}))?$", s)
+                if not m_mdy:
+                    return None
+                mon_key = m_mdy.group(1).lower()
+                if mon_key not in months:
+                    return None
+                mon = months[mon_key]
+                day = int(m_mdy.group(2))
+                if m_mdy.group(3):
+                    yr = int(m_mdy.group(3))
+                elif infer_year:
+                    yr = intake_year - 1 if mon >= 9 else intake_year
+                else:
+                    return None
+
+    try:
+        iso = date(yr, mon, day).isoformat()
+    except (ValueError, TypeError):
         return None
 
-    if iso in ("2027-09-01", "2027-01-01", "2026-09-01") or iso < "2027-01-15":
+    if iso in ("2027-09-01", "2027-01-01", "2026-09-01") or iso < "2026-09-01" or iso > "2028-06-30":
         return None
     return iso
 
@@ -312,7 +385,8 @@ def _parse_fee_amount(value: Any) -> Optional[float]:
     if isinstance(value, bool) or value is None:
         return None
     if isinstance(value, (int, float)):
-        return float(value)
+        fval = float(value)
+        return fval if math.isfinite(fval) else None
     if isinstance(value, str):
         cleaned = re.sub(r"(?i)\b(?:gbp|usd|eur|aud|cad|nzd|aed|sgd)\b", "", value)
         cleaned = cleaned.replace(",", "").replace(" ", "")
@@ -320,7 +394,8 @@ def _parse_fee_amount(value: Any) -> Optional[float]:
         if not re.fullmatch(r"\d+(?:\.\d{1,2})?", cleaned):
             return None
         try:
-            return float(cleaned)
+            fval = float(cleaned)
+            return fval if math.isfinite(fval) else None
         except ValueError:
             return None
     return None
@@ -340,6 +415,10 @@ def validate_application_fee(
     if amt is None or amt < 0:
         return {"status": "skip", "reason": "Missing, invalid, or negative application fee"}
 
+    curr = (currency or "").strip().upper()
+    if curr not in APP_FEE_CAPS:
+        return _quarantine(f"Unsupported application fee currency: {curr or 'NONE'}")
+
     q_low = (quote_snippet or "").lower()
     haystack = f"{quote_snippet or ''} {compact_source or ''}"
     hay_low = haystack.lower()
@@ -349,30 +428,30 @@ def validate_application_fee(
 
     if amt == 0.0:
         positive_fee_claim = re.search(
-            r"application fee[^.;\n]{0,50}(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)?\s*\d[\d,]*(?:\.\d{1,2})?",
+            r"application fee[^.;\n]{0,50}(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*(?:[1-9]\d*|0\.\d*[1-9]\d*)",
             hay_low,
         )
         if positive_fee_claim:
             return _quarantine("Extracted application fee is zero but source states a non-zero application fee")
-        if re.search(r"(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*0(?:\.00)?\b", hay_low) or any(
-            phrase in hay_low for phrase in ("no application fee", "application is free", "free to apply")
-        ):
-            return {"status": "verified", "amount": 0.0}
-        return {"status": "quarantined", "reason": "Zero application fee lacks explicit source confirmation"}
+        for clause in _CLAUSE_SPLIT_RE.split(haystack):
+            cl_low = clause.lower()
+            if ("application fee" in cl_low or "free to apply" in cl_low or "application is free" in cl_low) and (
+                re.search(r"(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*0(?:\.00)?(?![\d.])", cl_low)
+                or any(phrase in cl_low for phrase in ("no application fee", "application is free", "free to apply"))
+            ):
+                return {"status": "verified", "amount": 0.0}
+        return _quarantine("Zero application fee lacks explicit source confirmation")
 
-    curr = (currency or "GBP").strip().upper()
-    cap = APP_FEE_CAPS.get(curr, 325.0)
+    cap = APP_FEE_CAPS[curr]
     if amt > cap:
         return _quarantine(
             f"Application fee {curr} {amt:,.2f} exceeds currency cap ({cap:,.2f})"
         )
 
-    whole = int(round(amt))
-    numeric_forms = {str(whole), f"{whole:,}"}
-    if not any(re.search(rf"(?<!\d){re.escape(form)}(?!\d)", haystack) for form in numeric_forms):
-        return _quarantine(f"Unverified application fee ({whole} missing from source)")
+    # Require amount and "application fee(s)" to appear in the same clause
+    for clause in _CLAUSE_SPLIT_RE.split(haystack):
+        cl_low = clause.lower()
+        if ("application fee" in cl_low or "application fees" in cl_low) and _amount_in_text(clause, amt):
+            return {"status": "verified", "amount": amt}
 
-    if "application fee" not in hay_low and "application fees" not in hay_low:
-        return _quarantine("Source does not explicitly identify this charge as an application fee")
-
-    return {"status": "verified", "amount": amt}
+    return _quarantine("Unverified application fee (amount and 'application fee' not in same clause)")
