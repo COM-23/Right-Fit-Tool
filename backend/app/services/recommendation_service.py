@@ -168,10 +168,16 @@ class RecommendationService:
         has_collat = bool(fin.has_property_collateral) if fin else False
         effective_budget = budget + ((4500000.0 if has_collat else 3000000.0) if has_loan else 0.0)
         est_total_cost = float(course.annual_tuition_fee_inr or 0.0) + float(evaluation.get("estimated_living_cost_inr") or 1200000.0)
-        if est_total_cost <= budget:
+        dur_years = max(1.0, float(getattr(course, "duration_months", None) or 12) / 12.0)
+        full_program_cost = est_total_cost * dur_years
+        if full_program_cost <= budget:
             affordability_score = 15.0
-        elif est_total_cost <= effective_budget:
+        elif est_total_cost <= budget:
+            affordability_score = 12.0
+        elif full_program_cost <= effective_budget:
             affordability_score = 10.0
+        elif est_total_cost <= effective_budget:
+            affordability_score = 5.0
         else:
             affordability_score = 2.0
 

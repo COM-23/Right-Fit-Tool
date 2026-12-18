@@ -379,7 +379,18 @@ class PDFService:
         qual_str = f"{acad.highest_qualification} ({acad.undergraduate_percentage:.1f}%)" if acad else "N/A"
         course_str = prefs.preferred_course if prefs and prefs.preferred_course else "N/A"
         budget_inr = float(getattr(fin, "total_family_budget_inr", 0.0) or 0.0) if fin else 0.0
-        budget_str = _format_inr(fin.total_family_budget_inr) if fin else "Not Specified"
+        loan_req = bool(getattr(fin, "loan_required", False)) if fin else False
+        has_collat = bool(getattr(fin, "has_property_collateral", False)) if fin else False
+        effective_cap_inr = budget_inr + ((4500000.0 if has_collat else 3000000.0) if loan_req else budget_inr * 0.10)
+        funding_mode_str = (
+            "Education Loan (Collateral)" if (loan_req and has_collat)
+            else ("Education Loan (Non-Collateral)" if loan_req else "Self / Family Funded")
+        )
+        budget_str = (
+            f"{_format_inr(fin.total_family_budget_inr)} ({funding_mode_str})"
+            if fin and fin.total_family_budget_inr
+            else funding_mode_str
+        )
         cert_human = "Certified by Counsellor" if is_certified else "Pending Counsellor Sign-Off"
 
         p_stat = (getattr(student, "passport_status", None) or "").upper()
@@ -433,21 +444,32 @@ class PDFService:
         elements.append(student_table)
         elements.append(Spacer(1, 13))
 
-        # --- Saved Education Loan Plan (Loan Vidya) ---
+        # --- Saved or Estimated Education Loan Plan (Loan Vidya) ---
         loan_plan = getattr(fin, "loan_plan_details", None) if fin else None
         lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
         l_amt = float(lp.get("loan_amount_inr") or (fin.loan_amount_needed_inr if fin else 0) or 0)
-        if fin and l_amt > 0 and (loan_plan or fin.loan_required):
-            l_type_raw = str(lp.get("loan_type") or ("SECURED" if fin.has_property_collateral else "UNSECURED")).upper()
+        if fin and l_amt <= 0 and loan_req:
+            top_rec_yr1 = 0.0
+            if approved_recommendations:
+                top_c = approved_recommendations[0].course
+                top_rec_yr1 = float(getattr(top_c, "annual_tuition_fee_inr", 0.0) or 0.0) + 1200000.0
+            l_amt = max(0.0, top_rec_yr1 - budget_inr) if top_rec_yr1 > budget_inr else max(budget_inr, 2000000.0)
+        if fin and (l_amt > 0 and (loan_plan or loan_req)):
+            l_type_raw = str(lp.get("loan_type") or ("SECURED" if has_collat else "UNSECURED")).upper()
             l_type_label = (
                 "Property Collateral" if l_type_raw == "SECURED"
                 else ("FD / Liquid Security" if l_type_raw == "FD" else "Non-Collateral")
             )
-            l_rate = lp.get("interest_rate") or (9 if l_type_raw in {"SECURED", "FD"} else 12)
-            l_tenure = lp.get("tenure_years") or (15 if l_type_raw in {"SECURED", "FD"} else 14)
+            l_rate = float(lp.get("interest_rate") or (9.0 if l_type_raw in {"SECURED", "FD"} else 11.5))
+            l_tenure = int(lp.get("tenure_years") or (15 if l_type_raw in {"SECURED", "FD"} else 12))
             l_emi = lp.get("estimated_emi_inr")
             l_total = lp.get("total_repayment_inr")
-            l_uni = lp.get("university_name") or "Selected Program"
+            if not l_emi and l_amt > 0:
+                r_m = (l_rate / 12.0) / 100.0
+                n_m = l_tenure * 12
+                l_emi = (l_amt * r_m * ((1 + r_m) ** n_m)) / (((1 + r_m) ** n_m) - 1) if r_m > 0 else (l_amt / n_m)
+                l_total = l_emi * n_m
+            l_uni = lp.get("university_name") or (approved_recommendations[0].course.university.name if approved_recommendations else "Selected Program")
             emi_str = f"{_format_inr(float(l_emi))} / mo" if l_emi else "Calculate in Portal"
             tot_str = _format_inr(float(l_total)) if l_total else "Depends on moratorium"
 
@@ -591,11 +613,18 @@ class PDFService:
                 local_note = f"<br/><font color='#78716c'>{_clean_text(local_curr)} {float(local_amt):,.0f} / yr</font>" if (local_curr and local_amt) else ""
 
                 budget_flag = ""
-                if budget_inr > 0 and yr1_coa_inr > budget_inr:
-                    over_l = (yr1_coa_inr - budget_inr) / 100000.0
-                    budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+₹{over_l:.1f}L Yr-1 w/ living)</b></font>"
-                elif budget_inr > 0 and dur_years > 1.1 and full_coa_inr > budget_inr:
-                    budget_flag = f"<br/><font color='#b45309'>{dur_years:.1f}-Yr Total ~₹{full_coa_inr/100000.0:.1f}L (Loan/Multi-Yr Needed)</font>"
+                if budget_inr > 0 and yr1_coa_inr > effective_cap_inr:
+                    over_l = (yr1_coa_inr - effective_cap_inr) / 100000.0
+                    budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+₹{over_l:.1f}L above cap)</b></font>"
+                elif budget_inr > 0 and loan_req and yr1_coa_inr > budget_inr:
+                    loan_need_l = (yr1_coa_inr - budget_inr) / 100000.0
+                    if dur_years > 1.1 and full_coa_inr > effective_cap_inr:
+                        collat_note = " (Collateral Loan Needed)" if not has_collat and full_coa_inr > 5000000.0 else ""
+                        budget_flag = f"<br/><font color='#b45309'>Loan Needed: ₹{loan_need_l:.1f}L Yr-1 | {dur_years:.1f}-Yr Total ~₹{full_coa_inr/100000.0:.1f}L{collat_note}</font>"
+                    else:
+                        budget_flag = f"<br/><font color='#0f766e'>Loan Covered (Est. Loan: ₹{loan_need_l:.1f}L)</font>"
+                elif budget_inr > 0 and dur_years > 1.1 and full_coa_inr > effective_cap_inr:
+                    budget_flag = f"<br/><font color='#b45309'>{dur_years:.1f}-Yr Total ~₹{full_coa_inr/100000.0:.1f}L (Multi-Yr Funding)</font>"
 
                 uni_rows.append([
                     Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_raw)}</b></font>", body_text),
