@@ -1,7 +1,7 @@
 import io
 import os
 import re
-from datetime import datetime
+from datetime import datetime, date
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 

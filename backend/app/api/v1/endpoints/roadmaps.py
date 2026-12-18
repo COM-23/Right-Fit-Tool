@@ -227,7 +227,7 @@ async def export_roadmap_pdf(
 
         # Prefer verified catalog rows first before tier balancing
         conf_rank = {"VERIFIED_PARTNER": 0, "HIGH": 1, "VERIFIED": 1, "MEDIUM": 2}
-        eligible_pool.sort(key=lambda r: (conf_rank.get((getattr(r.course, "confidence_level", "") or "").upper(), 3), -(r.match_score or 0)))
+        eligible_pool.sort(key=lambda r: (conf_rank.get((getattr(r.course, "confidence_level", "") or "").upper(), 3), -(getattr(r, "matching_score", 0) or 0)))
 
         # Balance across AMBITIOUS / MODERATE / SAFE tiers when available
         buckets = {"AMBITIOUS": [], "MODERATE": [], "SAFE": []}
