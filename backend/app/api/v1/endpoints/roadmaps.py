@@ -199,11 +199,49 @@ async def export_roadmap_pdf(
                 detail=f"Could not initialize roadmap: {str(e)}"
             )
 
-    # Filter approved recommendations
+    # Filter approved recommendations (and sanitize cached DB rows for PDF export)
     approved_recs = [r for r in (student.recommendations or []) if r.is_counsellor_approved]
     if not approved_recs:
-        # Fallback to top recommendations if none explicitly flagged
-        approved_recs = student.recommendations[:5] if student.recommendations else []
+        from app.services.eligibility_engine import EligibilityEngine
+        eligible_pool = []
+        seen_unis = set()
+        for r in (student.recommendations or []):
+            c = getattr(r, "course", None)
+            u = getattr(c, "university", None)
+            if not c or not u:
+                continue
+            cname_low = (c.course_name or "").lower()
+            if any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate")):
+                continue
+            if (u.country or "").lower() == "united kingdom" and float(c.annual_tuition_fee or 0) < 15000:
+                continue
+            ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(student, c, university_name=u.name or "")
+            if not ok:
+                continue
+            u_key = (u.name or "").strip().lower()
+            if u_key in seen_unis:
+                continue
+            seen_unis.add(u_key)
+            eligible_pool.append(r)
+
+        # Balance across AMBITIOUS / MODERATE / SAFE tiers when available
+        buckets = {"AMBITIOUS": [], "MODERATE": [], "SAFE": []}
+        for r in eligible_pool:
+            cat = (r.category or "MODERATE").upper()
+            buckets.setdefault(cat, []).append(r)
+        picked = []
+        picked_ids = set()
+        for tier_name, quota in (("AMBITIOUS", 1), ("MODERATE", 2), ("SAFE", 2)):
+            for r in buckets.get(tier_name, [])[:quota]:
+                picked.append(r)
+                picked_ids.add(r.id)
+        for r in eligible_pool:
+            if len(picked) >= 5:
+                break
+            if r.id not in picked_ids:
+                picked.append(r)
+                picked_ids.add(r.id)
+        approved_recs = picked[:5] if picked else (student.recommendations[:5] if student.recommendations else [])
 
     pdf_bytes = PDFService.generate_roadmap_pdf(
         student=student,
