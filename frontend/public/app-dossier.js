@@ -1743,7 +1743,7 @@ async function executeConsultation(data) {
     showToast('Analysis Error', err.message || 'Failed to complete AI synthesis.', 'error');
   } finally {
     submitBtn.disabled = false;
-    submitBtn.innerHTML = `< span > Evaluate Student & Find Universities</span > <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>`;
+    submitBtn.innerHTML = `<span>Evaluate Student & Find Universities</span> <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path></svg>`;
   }
 }
 
