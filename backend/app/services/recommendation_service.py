@@ -555,10 +555,10 @@ class RecommendationService:
             if pref_countries and (uni.country or "").lower().strip() not in pref_countries:
                 continue
 
-            # Caliber rank floor: prevent unranked/bottom-750 colleges from diluting >=75% profiles when ranked options exist
+            # Caliber rank floor: prevent unranked/bottom-450 colleges from diluting >=75% profiles
             if student_pct >= 75.0 and track in {"POSTGRADUATE", "MBA"}:
                 qs_r = getattr(uni, "qs_ranking", None)
-                if qs_r is None or qs_r > 750:
+                if qs_r is None or qs_r > 450:
                     continue
 
             evaluation = EligibilityEngine.evaluate_course_match(

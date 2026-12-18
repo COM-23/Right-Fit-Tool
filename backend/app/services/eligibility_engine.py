@@ -201,10 +201,16 @@ class EligibilityEngine:
             url_str = f"{getattr(course, 'source_url', '') or ''} {getattr(university, 'official_website', '') or ''}".lower()
             if re.search(r"(?:^https?://online\.|//online\.|/online/|/distance-learning/)", url_str, re.I):
                 return "Online subdomain/URL is not eligible for on-campus student visa routes."
-            for c_name_k, c_spec in EligibilityEngine.COUNTRY_INTEGRITY_SPEC.items():
-                tld = c_spec["tld"]
-                if (f"{tld}/" in url_str or url_str.endswith(tld)) and c_name_k != country:
-                    return f"COUNTRY_DOMAIN_MISMATCH: {country} conflicts with official domain '{tld}'."
+            u_name_l = (getattr(university, "name", "") or "").lower()
+            is_branch_campus = any(
+                b in f"{u_name_l} {url_str}"
+                for b in ("/dubai", "/london", "/malaysia", "/singapore", "dubai", "hult.edu")
+            )
+            if not is_branch_campus:
+                for c_name_k, c_spec in EligibilityEngine.COUNTRY_INTEGRITY_SPEC.items():
+                    tld = c_spec["tld"]
+                    if (f"{tld}/" in url_str or url_str.endswith(tld)) and c_name_k != country:
+                        return f"COUNTRY_DOMAIN_MISMATCH: {country} conflicts with official domain '{tld}'."
             fee_val = float(getattr(course, "annual_tuition_fee", 0.0) or 0.0)
             is_tbd = bool(getattr(course, "tuition_tbd", False))
             min_floor = spec["min_tuition"]
@@ -627,9 +633,8 @@ class EligibilityEngine:
         if track in {"POSTGRADUATE", "MBA", "UNDERGRADUATE"}:
             u_low_ext = (university_name or (getattr(getattr(course, "university", None), "name", "") or "")).lower()
             if (
-                any(tok in c_full for tok in ("visiting certificate", "non-degree", "extension certificate", "non-credit", "pg diploma", "postgraduate diploma"))
-                or ("extension" in u_low_ext and "certificate" in c_full)
-                or ("berkeley extension" in u_low_ext)
+                any(tok in c_full for tok in ("visiting certificate", "non-degree", "extension certificate", "non-credit", "pg diploma", "postgraduate diploma", "global access", "graduate track"))
+                or re.search(r"\bextension\b", f"{u_low_ext} {c_full}", re.I)
                 or ("pge" in u_low_ext.split())
                 or ("professional & global education" in u_low_ext)
                 or ("(2 years)" in c_name and float(getattr(course, "annual_tuition_fee", 0) or 0) < 18000 and (getattr(course, "tuition_fee_currency", "") or "").upper() == "GBP")

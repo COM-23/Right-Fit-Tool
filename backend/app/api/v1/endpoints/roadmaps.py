@@ -212,8 +212,9 @@ async def export_roadmap_pdf(
         uname_low = (u.name or "").lower()
         url_low = (getattr(c, "source_url", "") or "").lower()
         if (
-            any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate", "visiting", "non-degree", "pg diploma", "postgraduate diploma"))
+            any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate", "visiting", "non-degree", "pg diploma", "postgraduate diploma", "global access", "graduate track"))
             or any(tok in uname_low for tok in ("extension", " pge", "pge ", "professional & global education"))
+            or re.search(r"\bextension\b", cname_low)
             or ("pge" in uname_low.split())
             or re.search(r"(?:^https?://online\.|//online\.|/online/|/distance-learning/)", url_low)
         ):

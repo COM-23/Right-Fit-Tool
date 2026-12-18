@@ -49,6 +49,7 @@ async def run_startup_catalog_integrity_cleanup(db: AsyncSession) -> Dict[str, i
             text(
                 "UPDATE courses SET annual_tuition_fee = :new_fee, annual_tuition_fee_inr = :new_inr "
                 "WHERE annual_tuition_fee = :old_fee AND tuition_fee_currency = :curr "
+                "AND (confidence_level IS NULL OR confidence_level != 'VERIFIED_PARTNER') "
                 "AND university_id IN (SELECT id FROM universities WHERE LOWER(name) LIKE :u_pat)"
             ),
             {"new_fee": new_fee, "new_inr": new_inr, "old_fee": old_fee, "curr": curr, "u_pat": u_pat},

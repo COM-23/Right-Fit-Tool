@@ -403,7 +403,7 @@ class RoadmapEngine:
                 "status": "PENDING"
             })
 
-        max_days_from_start = max(1, (departure_date - today).days)
+        # Anchor post-application stages backwards from earliest_course_start so Spring/Summer applicants never slip past start
         if "australia" in shortlisted_countries and target_intake_season == "FALL":
             earliest_course_start = date(target_year, 7, 26)
             if departure_date >= earliest_course_start:
@@ -412,18 +412,37 @@ class RoadmapEngine:
         else:
             earliest_course_start = date(target_year, 9, 20) if target_intake_season == "FALL" else departure_date
 
-        # Scale late-stage tasks so Departure & Enrolment always finishes before earliest_course_start - 5 days
-        latest_allowed_dep_end = earliest_course_start - timedelta(days=5)
-        latest_allowed_dep_days = max(30, (latest_allowed_dep_end - today).days)
+        is_collat = bool(getattr(student.financials, "has_property_collateral", False))
+        backwards_lead_map = {
+            "9.": 165,
+            "10.": 150,
+            "11.": 170 if is_collat else 130,
+            "12.": 120,
+            "13.": 95,
+            "14.": 75,
+            "14B.": 75,
+            "15.": 66,
+            "16.": 48,
+            "17.": 105,
+            "18.": 35,
+            "19.": 20,
+            "20.": 14,
+        }
+        latest_allowed_end = earliest_course_start - timedelta(days=5)
 
         task_responses = []
         for t in tasks_spec:
-            d_start = t["days_from_start"]
-            if d_start >= 180 and latest_allowed_dep_days < 257:
-                shift = 257 - latest_allowed_dep_days
-                d_start = max(1, d_start - shift)
-            task_start = today + timedelta(days=d_start)
-            task_due = task_start + timedelta(days=t["duration_days"])
+            stage_prefix = str(t["stage"]).split(" ", 1)[0]
+            if stage_prefix in backwards_lead_map:
+                raw_start = earliest_course_start - timedelta(days=backwards_lead_map[stage_prefix])
+                task_start = max(today, raw_start)
+                task_due = min(latest_allowed_end, task_start + timedelta(days=t["duration_days"]))
+                if task_due < task_start:
+                    task_start = max(today, latest_allowed_end - timedelta(days=3))
+                    task_due = max(task_start + timedelta(days=1), latest_allowed_end)
+            else:
+                task_start = today + timedelta(days=t["days_from_start"])
+                task_due = task_start + timedelta(days=t["duration_days"])
             task_status = "IN_PROGRESS" if (t["status"] == "COMPLETED" and task_start > today) else t["status"]
             db_task = RoadmapTask(
                 roadmap_id=roadmap.id,
