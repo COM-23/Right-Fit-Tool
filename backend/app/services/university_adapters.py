@@ -176,8 +176,8 @@ def parse_hw_html(raw_html: str) -> Optional[Dict[str, Any]]:
     }
 
 
-MANUAL_PARTNER_ONLY_DOMAINS = ("oncampus.global", "exeterisc.com", "on.abdn.ac.uk")
-BLOCKED_URL_PATTERNS = ("/phd-opportunities/", "/short-courses/", "/cpd/")
+MANUAL_PARTNER_ONLY_DOMAINS = ("oncampus.global", "exeterisc.com", "on.abdn.ac.uk", "henley.ac.uk/study/corporate")
+BLOCKED_URL_PATTERNS = ("/phd-opportunities/", "/short-courses/", "/cpd/", "/online-courses/", "international-foundation-pathways")
 
 
 def is_manual_partner_domain(url: str) -> bool:

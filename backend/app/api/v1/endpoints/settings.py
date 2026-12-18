@@ -636,6 +636,8 @@ async def trigger_n8n_sync(
 
         updated_cnt = 0
         res_list = []
+        url_cache: Dict[str, tuple] = {}
+        staged_urls_seen = set()
         browser_headers = {
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -660,36 +662,43 @@ async def trigger_n8n_sync(
                         res_list.append(item_res)
                         continue
                     try:
-                        page_resp = await client.get(url)
-                        if page_resp.status_code >= 400:
-                            item_res["status"] = f"HTTP_{page_resp.status_code}"
-                            res_list.append(item_res)
-                            continue
-                        if getattr(page_resp, "url", None):
-                            url = str(page_resp.url).split("#")[0]
+                        if url in url_cache:
+                            url, clean_txt, compact_source, parsed = url_cache[url]
+                            parsed = dict(parsed) if isinstance(parsed, dict) else {}
                             item_res["url"] = url
-                        if is_blocked_scrape_url(url):
-                            item_res["status"] = "SKIPPED_BLOCKED_URL_PATTERN"
-                            res_list.append(item_res)
-                            continue
-                        clean_txt = _extract_fee_context(page_resp.text)
-                        adapter_out = extract_with_university_adapter(url, page_resp.text)
-                        if adapter_out:
-                            parsed = adapter_out
                         else:
-                            prompt = (
-                                f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
-                                f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear; if only one intake appears, put it in annual_tuition_fee and set spring_tuition_fee to null. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, or if the fee is a range (e.g. £25,900 to £58,100) or split by lab vs non-lab, return null for tuition fees. "
-                                f"Keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
-                                f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
-                                f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
-                                f"application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
-                            )
-                            ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=240, num_ctx=2048, timeout=45.0)
-                            raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
-                            parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
-
-                        compact_source = re.sub(r"[,\s]", "", clean_txt)
+                            page_resp = await client.get(url)
+                            if page_resp.status_code >= 400:
+                                item_res["status"] = f"HTTP_{page_resp.status_code}"
+                                res_list.append(item_res)
+                                continue
+                            orig_url = url
+                            if getattr(page_resp, "url", None):
+                                url = str(page_resp.url).split("#")[0]
+                                item_res["url"] = url
+                            if is_blocked_scrape_url(url):
+                                item_res["status"] = "SKIPPED_BLOCKED_URL_PATTERN"
+                                res_list.append(item_res)
+                                continue
+                            clean_txt = _extract_fee_context(page_resp.text)
+                            adapter_out = extract_with_university_adapter(url, page_resp.text)
+                            if adapter_out:
+                                parsed = adapter_out
+                            else:
+                                prompt = (
+                                    f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
+                                    f"NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear; if only one intake appears, put it in annual_tuition_fee and set spring_tuition_fee to null. If fees are hidden behind a 'select a country' dropdown without an explicit International fee, or if the fee is a range (e.g. £25,900 to £58,100) or split by lab vs non-lab, return null for tuition fees. "
+                                    f"Keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit ('per_year'|'total_program'|'per_semester'), "
+                                    f"tuition_fee_currency (3-letter code or null), application_fee_amount (number or null), "
+                                    f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
+                                    f"application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
+                                )
+                                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=240, num_ctx=2048, timeout=45.0)
+                                raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
+                                parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
+                            compact_source = re.sub(r"[,\s]", "", clean_txt)
+                            url_cache[orig_url] = (url, clean_txt, compact_source, parsed)
+                            url_cache[url] = (url, clean_txt, compact_source, parsed)
                         tf = parsed.get("annual_tuition_fee")
                         sf = parsed.get("spring_tuition_fee")
                         curr = str(parsed.get("tuition_fee_currency") or c_obj.tuition_fee_currency or "GBP").upper()[:10]
@@ -782,14 +791,21 @@ async def trigger_n8n_sync(
                         staged_spring_fee = getattr(c_obj, "spring_tuition_fee", None)
                         if isinstance(sf, (int, float)) and sf > 0:
                             sf_digits = str(int(round(float(sf))))
+                            sf_fmt = f"{int(round(float(sf))):,}"
                             if sf_digits in compact_source:
+                                sf_idx = clean_txt.find(sf_fmt)
+                                if sf_idx == -1:
+                                    sf_idx = clean_txt.find(sf_digits)
+                                sf_ctx_win = clean_txt[max(0, sf_idx - 160):sf_idx + 220] if sf_idx != -1 else clean_txt[:400]
+                                if sf_digits not in quote and sf_fmt not in quote:
+                                    quote = sf_ctx_win
                                 sf_chk = normalize_and_validate_fee(
                                     raw_fee_native=float(sf),
                                     billing_unit=b_unit,
                                     duration_years=max(0.5, (c_obj.duration_months or 12) / 12.0),
                                     currency=curr,
                                     course_name=c_obj.course_name,
-                                    quote_snippet=quote,
+                                    quote_snippet=f"{quote} || {sf_ctx_win}",
                                 )
                                 if sf_chk["status"] == "verified":
                                     staged_spring_fee = float(sf_chk["yr1_tuition_native"])
@@ -820,6 +836,11 @@ async def trigger_n8n_sync(
                                 item_res["status"] = "NO_CHANGE_SKIPPED"
                                 res_list.append(item_res)
                                 continue
+                            if url in staged_urls_seen:
+                                item_res["status"] = "SKIPPED_DUPLICATE_URL"
+                                res_list.append(item_res)
+                                continue
+                            staged_urls_seen.add(url)
                             existing_stg = (
                                 await sync_db.execute(
                                     select(CourseStaging)
