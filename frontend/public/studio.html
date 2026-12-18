@@ -4827,7 +4827,16 @@
               </span>
             </div>
 
-            <div class="flex items-center flex-wrap gap-2.5">
+            <div class="flex items-end flex-wrap gap-2.5">
+              <div>
+                <label class="block text-[10px] font-bold text-stone-500 uppercase tracking-wider mb-1">Cities Per Sync</label>
+                <input id="city-living-limit" type="number" min="1" max="100" value="10"
+                  class="lo-input w-28 px-3 py-2 rounded-xl text-xs font-semibold tabular-nums" />
+              </div>
+              <button type="button" id="btn-sync-city-living" onclick="syncCityLivingBenchmarks()"
+                class="px-4 py-2.5 rounded-xl bg-[#FC7133] hover:bg-[#e05b20] text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                Sync City Living Costs
+              </button>
               <button type="button" onclick="loadCityLivingBenchmarks(true)"
                 class="px-4 py-2.5 rounded-xl bg-[#246b5c] hover:bg-[#1b5347] text-white text-xs font-bold shadow-sm transition cursor-pointer">
                 Load City Table
