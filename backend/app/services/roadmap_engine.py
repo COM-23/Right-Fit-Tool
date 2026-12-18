@@ -346,8 +346,8 @@ class RoadmapEngine:
                 "desc": "Book university hall or verified private student accommodation (PBSA) near campus.",
                 "owner": "STUDENT",
                 "priority": "HIGH",
-                "days_from_start": 220,
-                "duration_days": 10,
+                "days_from_start": 185,
+                "duration_days": 14,
                 "docs": ["Accommodation Tenancy Agreement & Deposit receipt"],
                 "status": "PENDING"
             },

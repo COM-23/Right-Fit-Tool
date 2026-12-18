@@ -586,6 +586,14 @@ class EligibilityEngine:
                 gap = f"Conversion MSc Restriction: '{course.course_name}' is strictly for non-computing graduates; route CS/IT students to MSc Advanced Computer Science."
                 return False, 12.0, gap, [gap]
 
+            non_cs_applied_tokens = (
+                "bioscience", "in the biosciences", "for the environment", "environmental",
+                "healthcare", "medicine", "clinical", "nursing", "public health", "biomedical",
+            )
+            if has_cs_it_bg and any(tok in c_name for tok in non_cs_applied_tokens) and not any(tok in target for tok in non_cs_applied_tokens):
+                gap = f"Applied Non-CS Track: '{course.course_name}' targets biology/health/environment graduates rather than pure CS/AI."
+                return False, 14.0, gap, [gap]
+
         # Unified canonical domain classification & strict anti-distortion compatibility
         student_domain = DomainTaxonomy.classify_student_target(
             preferred_course=pref_course,

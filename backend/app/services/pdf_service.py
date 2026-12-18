@@ -383,11 +383,12 @@ class PDFService:
         has_collat = bool(getattr(fin, "has_property_collateral", False)) if fin else False
         effective_cap_inr = budget_inr + ((4500000.0 if has_collat else 3000000.0) if loan_req else budget_inr * 0.10)
         funding_mode_str = (
-            "Education Loan - Collateral" if (loan_req and has_collat)
-            else ("Education Loan - Non-Collateral" if loan_req else "Self / Family Funded")
+            "Collateral Loan Top-Up" if (loan_req and has_collat)
+            else ("Non-Collateral Loan Top-Up" if loan_req else "Self / Family Funded")
         )
+        budget_label = "Self Budget + Loan" if loan_req else "Declared Budget"
         budget_str = (
-            f"{_format_inr(fin.total_family_budget_inr)} ({funding_mode_str})"
+            f"{_format_inr(fin.total_family_budget_inr)} + {funding_mode_str}"
             if fin and fin.total_family_budget_inr
             else funding_mode_str
         )
@@ -422,7 +423,7 @@ class PDFService:
             [
                 Paragraph(f"<font color='#78716c'>Qualification</font><br/><b>{_clean_text(qual_str)}</b>", body_text),
                 Paragraph(f"<font color='#78716c'>Target Course</font><br/><b>{_clean_text(course_str)}</b>", body_text),
-                Paragraph(f"<font color='#78716c'>Declared Budget</font><br/><b>{_clean_text(budget_str)}</b>", body_text),
+                Paragraph(f"<font color='#78716c'>{budget_label}</font><br/><b>{_clean_text(budget_str)}</b>", body_text),
             ],
             [
                 Paragraph("<font color='#78716c'>Assigned Advisor</font><br/><b>Priya Sharma (Senior Advisor)</b>", body_text),
@@ -728,7 +729,10 @@ class PDFService:
                 clean_title = re.sub(r"\bCAS\s*/\s*(?:LOA\s*/\s*CoE|[I1]-20)\b", visa_doc_label, raw_title, flags=re.IGNORECASE)
 
                 owner_lbl = _OWNER_LABELS.get((t.owner_type or "").upper(), (t.owner_type or "Student").title())
-                status_lbl, status_fg = _STATUS_LABELS.get((t.status or "").upper(), ("Scheduled", "#78716c"))
+                eff_status = (t.status or "").upper()
+                if eff_status == "COMPLETED" and getattr(t, "start_date", None) and t.start_date > datetime.now().date():
+                    eff_status = "IN_PROGRESS"
+                status_lbl, status_fg = _STATUS_LABELS.get(eff_status, ("Scheduled", "#78716c"))
                 window_str = f"{t.start_date.strftime('%d %b %Y')} - {t.due_date.strftime('%d %b %Y')}"
 
                 task_rows.append([
