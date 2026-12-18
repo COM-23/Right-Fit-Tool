@@ -1,3 +1,4 @@
+import re
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -200,32 +201,36 @@ async def export_roadmap_pdf(
             )
 
     # Filter approved recommendations (and sanitize cached DB rows for PDF export)
-    approved_recs = [r for r in (student.recommendations or []) if r.is_counsellor_approved]
+    from app.services.eligibility_engine import EligibilityEngine
+
+    def _is_valid_pdf_rec(r) -> bool:
+        c = getattr(r, "course", None)
+        u = getattr(c, "university", None)
+        if not c or not u:
+            return False
+        cname_low = (c.course_name or "").lower()
+        uname_low = (u.name or "").lower()
+        url_low = (getattr(c, "source_url", "") or "").lower()
+        if (
+            any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate", "visiting", "non-degree", "pg diploma", "postgraduate diploma"))
+            or any(tok in uname_low for tok in ("extension", " pge", "pge ", "professional & global education"))
+            or ("pge" in uname_low.split())
+            or re.search(r"(?:^https?://online\.|//online\.|/online/|/distance-learning/)", url_low)
+        ):
+            return False
+        if EligibilityEngine._check_country_currency_domain_and_floor(c, u, EligibilityEngine._detect_student_track(student), student.preferences):
+            return False
+        ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(student, c, university_name=u.name or "")
+        return bool(ok)
+
+    approved_recs = [r for r in (student.recommendations or []) if r.is_counsellor_approved and _is_valid_pdf_rec(r)]
     if not approved_recs:
-        from app.services.eligibility_engine import EligibilityEngine
         eligible_pool = []
         seen_unis = set()
         for r in (student.recommendations or []):
-            c = getattr(r, "course", None)
-            u = getattr(c, "university", None)
-            if not c or not u:
+            if not _is_valid_pdf_rec(r):
                 continue
-            cname_low = (c.course_name or "").lower()
-            uname_low = (u.name or "").lower()
-            if (
-                any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate", "visiting", "non-degree", "pg diploma", "postgraduate diploma"))
-                or any(tok in uname_low for tok in ("extension", " pge", "pge ", "professional & global education"))
-                or ("pge" in uname_low.split())
-            ):
-                continue
-            if (u.country or "").lower() == "united kingdom" and (float(c.annual_tuition_fee or 0) < 15000 or ("(2 years)" in cname_low and float(c.annual_tuition_fee or 0) < 18000)):
-                continue
-            if (u.country or "").lower() == "australia" and (c.tuition_fee_currency or "").upper() == "EUR":
-                continue
-            ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(student, c, university_name=u.name or "")
-            if not ok:
-                continue
-            u_key = uname_low.strip()
+            u_key = (r.course.university.name or "").lower().strip()
             if u_key in seen_unis:
                 continue
             seen_unis.add(u_key)

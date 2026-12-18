@@ -5079,11 +5079,32 @@ async function executeSignOff() {
   }
 }
 
-// PDF Download
-function downloadOfficialPDF() {
+// PDF Download (uses authenticated fetch + Blob download, with window.open fallback)
+async function downloadOfficialPDF() {
   if (!currentStudentId) return;
   showToast('Generating PDF', 'Compiling official study abroad roadmap with ReportLab...');
-  window.open(`/api/v1/roadmaps/export/pdf/${currentStudentId}`, '_blank');
+  const url = `/api/v1/roadmaps/export/pdf/${currentStudentId}`;
+  try {
+    const res = await fetch(url, { headers: getAuthHeaders() });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || `PDF generation failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    const disp = res.headers.get('Content-Disposition') || '';
+    const m = disp.match(/filename="?([^";]+)"?/i);
+    a.download = m ? m[1] : `LearnOverseas_Roadmap_${currentStudentId}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  } catch (e) {
+    console.error('PDF download error:', e);
+    showToast('PDF Error', e.message || 'Could not generate PDF.', 'error');
+  }
 }
 
 function resetDossierFilters() {

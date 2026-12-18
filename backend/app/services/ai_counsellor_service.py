@@ -253,6 +253,28 @@ class AICounsellorService:
             # Seamless fallback to verified deterministic benchmarks
             pass
 
+        # Sanitize LLM grammar, low GMAT praise, and generic risk filler before DB persistence
+        import re as _re
+        clean_strengths = []
+        for s_item in (swot.strengths or []):
+            s_txt = _re.sub(r"\ba\s+(8\d%|11%|18%)", r"an \1", str(s_item))
+            m_gm = _re.search(r"gmat[^\d]{0,20}(\d{3})", s_txt, _re.I)
+            if m_gm and int(m_gm.group(1)) < 600:
+                continue
+            clean_strengths.append(s_txt)
+        swot.strengths = clean_strengths or swot.strengths
+
+        clean_risks = [
+            str(r_item) for r_item in (swot.risks or [])
+            if "lower admission in less competitive" not in str(r_item).lower()
+        ]
+        if not clean_risks:
+            clean_risks = [
+                "Verify full-program tuition + living funding and initiate loan valuation early if collateral-backed.",
+                "Ensure 28-day bank balance seasoning and official transcript/English score readiness before visa filing.",
+            ]
+        swot.risks = clean_risks
+
         # Upsert Counsellor Assessment record
         ass_query = await db.execute(
             select(CounsellorAssessment).where(CounsellorAssessment.student_id == student.id)

@@ -98,6 +98,12 @@ async def lifespan(app: FastAPI):
             await CatalogService.auto_bootstrap_initial_data(session)
         except Exception as e:
             print(f"Warning during auto-bootstrap: {e}")
+        try:
+            from app.services.db_integrity import run_startup_catalog_integrity_cleanup
+            cleanup_stats = await run_startup_catalog_integrity_cleanup(session)
+            print(f"[DB_INTEGRITY] {cleanup_stats}", flush=True)
+        except Exception as ce:
+            print(f"Warning during DB integrity cleanup: {ce}")
 
     # Optional background watcher for portal-data-2026-12-11 live CSV syncing
     watcher_task = None
