@@ -5245,7 +5245,6 @@ function resetConsultationForm() {
   if (typeof updateExamValidityBadge === 'function') updateExamValidityBadge('apt');
   const extraWrap = document.getElementById('extra-tests-list');
   if (extraWrap) extraWrap.innerHTML = '';
-  document.getElementById('eng-type-wrap')?.classList.remove('hidden');
   if (typeof toggleAdvancedTaxonomyFields === 'function') toggleAdvancedTaxonomyFields(false);
   if (typeof toggleUgFieldWrap === 'function') toggleUgFieldWrap(false);
 

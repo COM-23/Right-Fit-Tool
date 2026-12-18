@@ -781,15 +781,10 @@ function validateExamScoreEntry(canonicalName, overallStr, subStr, status, score
 }
 
 function syncEnglishDetailVisibility(hasRealTest) {
-  const typeWrap = document.getElementById('eng-type-wrap');
-  const detailIds = ['eng-type-wrap', 'eng-status-wrap', 'eng-score-wrap', 'eng-date-wrap'];
+  const detailIds = ['eng-status-wrap', 'eng-score-wrap', 'eng-date-wrap'];
   detailIds.forEach(id => {
     document.getElementById(id)?.classList.remove('hidden');
   });
-  if (typeWrap) {
-    typeWrap.classList.remove('sm:col-span-12', 'hidden');
-    typeWrap.classList.add('sm:col-span-4');
-  }
 }
 
 function onPrimaryEnglishInput() {

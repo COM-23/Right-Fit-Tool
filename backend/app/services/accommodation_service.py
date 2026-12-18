@@ -301,6 +301,7 @@ class AccommodationService:
         curr = bench["currency"]
         raw_city = (city or "").lower().strip()
         city_str = re.sub(r",\s*(england|scotland|wales|ireland|uk)$", "", raw_city).strip()
+        city_str = city_str.split(",")[0].strip()
 
         if city_str in ("online", "remote", "distance"):
             return {
@@ -327,18 +328,38 @@ class AccommodationService:
             }
 
         overrides = cls._load_city_overrides()
+        c_tiers = cls.COUNTRY_CITY_TIERS.get(clean_country, {})
+        t1_list = c_tiers.get("t1", ())
+        t2_list = c_tiers.get("t2", ())
+
+        if city_str in ("", "central", "main") and university_name:
+            u_low = university_name.lower()
+            for cand in list(t1_list) + list(t2_list):
+                if re.search(rf"\b{re.escape(cand)}\b", u_low):
+                    city_str = cand
+                    break
+
         ov_key = f"{clean_country.lower()}::{city_str}"
         city_override = overrides.get(ov_key) or overrides.get(f"{clean_country.lower()}::{raw_city}")
 
+        uni_acc = None
+        if university_name:
+            u_low = university_name.strip().lower()
+            for k_uni, v_uni in cls.VERIFIED_UNI_ACCOMMODATION.items():
+                if k_uni.lower() == u_low or k_uni.lower() in u_low:
+                    uni_acc = v_uni
+                    break
+
         living_source = "City Tier Benchmark"
-        if isinstance(city_override, dict) and float(city_override.get("monthly_rent_local") or 0) > 0:
+        if uni_acc and (uni_acc.get("currency") == curr) and float(uni_acc.get("annual_local") or 0) > 0:
+            annual_local = round(float(uni_acc["annual_local"]), 2)
+            monthly_local = round(annual_local / 12.0, 2)
+            living_source = "Verified University Accommodation"
+        elif isinstance(city_override, dict) and float(city_override.get("monthly_rent_local") or 0) > 0:
             monthly_local = round(float(city_override["monthly_rent_local"]), 2)
             annual_local = round(monthly_local * 12.0, 2)
             living_source = "Verified Place Override"
         else:
-            c_tiers = cls.COUNTRY_CITY_TIERS.get(clean_country, {})
-            t1_list = c_tiers.get("t1", ())
-            t2_list = c_tiers.get("t2", ())
             is_t1 = any(city_str == m or city_str.startswith(m + " ") for m in t1_list)
             is_t2 = (not is_t1) and any(city_str == m or city_str.startswith(m + " ") for m in t2_list)
 
