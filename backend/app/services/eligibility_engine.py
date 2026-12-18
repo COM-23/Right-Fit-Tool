@@ -199,14 +199,20 @@ class EligibilityEngine:
             if curr and curr != spec["currency"]:
                 return f"COUNTRY_CURRENCY_MISMATCH: {country} cannot use {curr} (expected {spec['currency']})."
             url_str = f"{getattr(course, 'source_url', '') or ''} {getattr(university, 'official_website', '') or ''}".lower()
+            if re.search(r"(?:^https?://online\.|//online\.|/online/|/distance-learning/)", url_str, re.I):
+                return "Online subdomain/URL is not eligible for on-campus student visa routes."
             for c_name_k, c_spec in EligibilityEngine.COUNTRY_INTEGRITY_SPEC.items():
                 tld = c_spec["tld"]
                 if (f"{tld}/" in url_str or url_str.endswith(tld)) and c_name_k != country:
                     return f"COUNTRY_DOMAIN_MISMATCH: {country} conflicts with official domain '{tld}'."
             fee_val = float(getattr(course, "annual_tuition_fee", 0.0) or 0.0)
             is_tbd = bool(getattr(course, "tuition_tbd", False))
-            if not is_tbd and fee_val > 0 and track in {"POSTGRADUATE", "MBA", "UNDERGRADUATE"} and fee_val < spec["min_tuition"]:
-                return f"Tuition {curr} {fee_val:,.0f} is below {country} on-campus international floor ({spec['min_tuition']:,.0f})."
+            min_floor = spec["min_tuition"]
+            c_low_check = (getattr(course, "course_name", "") or "").lower()
+            if country == "United Kingdom" and any(k in c_low_check for k in ("artificial intelligence", "machine learning", "data science", "computer science", "cyber security")):
+                min_floor = max(min_floor, 19000.0)
+            if not is_tbd and fee_val > 0 and track in {"POSTGRADUATE", "MBA", "UNDERGRADUATE"} and fee_val < min_floor:
+                return f"Tuition {curr} {fee_val:,.0f} is below {country} on-campus international floor ({min_floor:,.0f})."
 
         intake_season = (getattr(preferences, "target_intake_season", "FALL") or "FALL").upper()
         c_low = (getattr(course, "course_name", "") or "").lower()

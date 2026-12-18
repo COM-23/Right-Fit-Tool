@@ -559,13 +559,13 @@ class PDFService:
                 str(x) for x in (assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else [])
                 if "lower admission in less competitive" not in str(x).lower()
             ]
-            if not risk_items:
-                if loan_req and l_amt > 0:
-                    risk_items.append(f"Funding plan: benchmark program requires up to INR {l_amt/100000.0:.1f}L via {funding_mode_str}; initiate bank valuation early.")
-                if any(float(getattr(r.course, "duration_months", 12) or 12) >= 24 for r in deduped_recs):
-                    risk_items.append("Multi-year commitment: confirm full 2-year tuition + living funding, not just Year 1.")
-                if any("united kingdom" in (getattr(r.course.university, "country", "") or "").lower() for r in deduped_recs):
-                    risk_items.append("UKVI compliance: self-funded bank balance must season for 28 consecutive days before visa filing.")
+            risk_joined = " ".join(risk_items).lower()
+            if loan_req and l_amt > 0 and "funding" not in risk_joined and "loan" not in risk_joined:
+                risk_items.append(f"Funding plan: benchmark program requires up to INR {l_amt/100000.0:.1f}L via {funding_mode_str}; initiate bank valuation early.")
+            if any(float(getattr(r.course, "duration_months", 12) or 12) >= 24 for r in deduped_recs) and "multi-year" not in risk_joined:
+                risk_items.append("Multi-year commitment: confirm full 2-year tuition + living funding, not just Year 1.")
+            if any("united kingdom" in (getattr(r.course.university, "country", "") or "").lower() for r in deduped_recs) and "28" not in risk_joined:
+                risk_items.append("UKVI compliance: self-funded bank balance must season for 28 consecutive days before visa filing.")
             if (getattr(acad, "work_experience_months", 0) or 0) <= 0:
                 str_items = [s for s in str_items if "work experience" not in str(s).lower()]
             rec_cats = {(getattr(r, "category", "") or "").upper() for r in (approved_recommendations or [])}
