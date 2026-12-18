@@ -564,7 +564,16 @@ class EligibilityEngine:
                 gap = f"Degree Level Mismatch: Doctoral program '{course.course_name}' requires PhD/Doctorate track."
                 return False, 15.0, gap, [gap]
 
-        # Guard: Non-computing Conversion MSc courses (e.g., Univ of Birmingham MSc Computer Science) reject B.Tech CS/IT graduates
+        # Block non-degree / extension / visiting certificate tracks from standard degree tracks
+        if track in {"POSTGRADUATE", "MBA", "UNDERGRADUATE"}:
+            u_low_ext = (university_name or (getattr(getattr(course, "university", None), "name", "") or "")).lower()
+            if (
+                any(tok in c_full for tok in ("visiting certificate", "non-degree", "extension certificate", "non-credit"))
+                or ("extension" in u_low_ext and "certificate" in c_full)
+                or ("berkeley extension" in u_low_ext)
+            ):
+                gap = f"Non-Degree Program: '{course.course_name}' is a non-degree / extension certificate without standard degree OPT/PSW eligibility."
+                return False, 10.0, gap, [gap]
         if track in {"POSTGRADUATE", "MBA"}:
             qual_l = ((student.academics.highest_qualification or "") if student.academics else "").lower()
             stu_bg = f"{qual_l} {stream}"

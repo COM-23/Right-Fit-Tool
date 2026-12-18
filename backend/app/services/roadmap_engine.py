@@ -25,13 +25,16 @@ class RoadmapEngine:
         unless allow_provisional is True for preview/draft export.
         """
         # Fetch student and assessment
+        from app.models.recommendation import Recommendation
+        from app.models.university import Course
         query = await db.execute(
             select(Student)
             .options(
                 selectinload(Student.preferences),
                 selectinload(Student.examinations),
+                selectinload(Student.financials),
                 selectinload(Student.assessment),
-                selectinload(Student.recommendations),
+                selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university),
                 selectinload(Student.roadmap).selectinload(Roadmap.tasks)
             )
             .where(Student.id == student_id)
@@ -156,7 +159,7 @@ class RoadmapEngine:
                 "desc": passport_task_desc,
                 "owner": "STUDENT",
                 "priority": "CRITICAL" if passport_task_status != "COMPLETED" else "MEDIUM",
-                "days_from_start": 1,
+                "days_from_start": 0,
                 "duration_days": 14,
                 "docs": ["Valid Indian Passport (Front & Back)", "PSK Application / Tatkaal Receipt (if renewing)"],
                 "status": passport_task_status

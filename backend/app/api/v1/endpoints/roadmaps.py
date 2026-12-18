@@ -211,18 +211,23 @@ async def export_roadmap_pdf(
             if not c or not u:
                 continue
             cname_low = (c.course_name or "").lower()
-            if any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate")):
+            uname_low = (u.name or "").lower()
+            if any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate", "visiting", "non-degree")) or "extension" in uname_low:
                 continue
             if (u.country or "").lower() == "united kingdom" and float(c.annual_tuition_fee or 0) < 15000:
                 continue
             ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(student, c, university_name=u.name or "")
             if not ok:
                 continue
-            u_key = (u.name or "").strip().lower()
+            u_key = uname_low.strip()
             if u_key in seen_unis:
                 continue
             seen_unis.add(u_key)
             eligible_pool.append(r)
+
+        # Prefer verified catalog rows first before tier balancing
+        conf_rank = {"VERIFIED_PARTNER": 0, "HIGH": 1, "VERIFIED": 1, "MEDIUM": 2}
+        eligible_pool.sort(key=lambda r: (conf_rank.get((getattr(r.course, "confidence_level", "") or "").upper(), 3), -(r.match_score or 0)))
 
         # Balance across AMBITIOUS / MODERATE / SAFE tiers when available
         buckets = {"AMBITIOUS": [], "MODERATE": [], "SAFE": []}

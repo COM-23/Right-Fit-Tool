@@ -152,7 +152,7 @@ def _task_sort_key(task) -> tuple:
     m = re.match(r"^\s*(\d+)", stage)
     stage_num = int(m.group(1)) if m else 999
     start_dt = getattr(task, "start_date", None)
-    return (stage_num, start_dt or datetime.max.date(), str(getattr(task, "task_title", "")))
+    return (start_dt or datetime.max.date(), stage_num, str(getattr(task, "task_title", "")))
 
 
 def _load_logo_flowable(size_pt: float = 34.0):
