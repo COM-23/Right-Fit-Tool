@@ -378,6 +378,7 @@ class PDFService:
         )
         qual_str = f"{acad.highest_qualification} ({acad.undergraduate_percentage:.1f}%)" if acad else "N/A"
         course_str = prefs.preferred_course if prefs and prefs.preferred_course else "N/A"
+        budget_inr = float(getattr(fin, "total_family_budget_inr", 0.0) or 0.0) if fin else 0.0
         budget_str = _format_inr(fin.total_family_budget_inr) if fin else "Not Specified"
         cert_human = "Certified by Counsellor" if is_certified else "Pending Counsellor Sign-Off"
 
