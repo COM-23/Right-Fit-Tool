@@ -1880,7 +1880,7 @@
                           class="text-[10px] font-semibold text-[#246b5c] whitespace-nowrap shrink-0"></span>
                       </div>
                       <input type="number" id="inp_completion_year" required min="1995" max="2030"
-                        placeholder="e.g. 2026" value="" oninput="onCompletionYearInput(this.value)"
+                        placeholder="e.g. 2026" value="" oninput="this.dataset.manualEdit='1'; onCompletionYearInput(this.value)"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                     </div>
 
@@ -5888,8 +5888,8 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-18-simple-ui-v179"></script>
-  <script src="/static/app-dossier.js?v=2026-12-18-simple-ui-v179"></script>
+  <script src="/static/app.js?v=2026-12-18-simple-ui-v180"></script>
+  <script src="/static/app-dossier.js?v=2026-12-18-simple-ui-v180"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
   <canvas id="pop-blast-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>

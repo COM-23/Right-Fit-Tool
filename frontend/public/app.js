@@ -3510,6 +3510,7 @@ function onSchoolPassYearChange() {
     }
   }
 
+  if (typeof syncGraduationYearFromSchool === 'function') syncGraduationYearFromSchool();
   if (alertEl) {
     if (notes.length > 0) {
       alertEl.innerText = notes.join(' ');
@@ -5106,23 +5107,59 @@ function onDobChange(dobStr) {
     lcAge.value = String(age);
     if (typeof recalculateStandaloneLoan === 'function') recalculateStandaloneLoan();
   }
-  // Auto-calculate typical 10th (+16 yrs) & 12th (+18 yrs) pass years from DOB unless manually edited
-  if (dobStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dobStr).trim())) {
+  // Auto-calculate 10th (+16 yrs), 12th (+18 yrs), and Graduation/Passing Year from DOB unless manually edited
+  const el10 = document.getElementById('inp_tenth_year');
+  const el12 = document.getElementById('inp_twelfth_year');
+  const elCy = document.getElementById('inp_completion_year');
+  if (!dobStr || !/^\d{4}-\d{2}-\d{2}$/.test(String(dobStr).trim())) {
+    if (el10 && el10.dataset?.manualEdit !== '1') el10.value = '';
+    if (el12 && el12.dataset?.manualEdit !== '1') el12.value = '';
+    if (elCy && elCy.dataset?.manualEdit !== '1') {
+      elCy.value = '';
+      if (typeof onCompletionYearInput === 'function') onCompletionYearInput('');
+    }
+    if (typeof onSchoolPassYearChange === 'function') onSchoolPassYearChange();
+  } else {
     const birthYear = parseInt(String(dobStr).slice(0, 4), 10);
     if (!isNaN(birthYear) && birthYear >= 1975 && birthYear <= 2018) {
-      const el10 = document.getElementById('inp_tenth_year');
-      const el12 = document.getElementById('inp_twelfth_year');
       if (el10 && el10.dataset?.manualEdit !== '1') {
         el10.value = String(birthYear + 16);
       }
       if (el12 && el12.dataset?.manualEdit !== '1') {
         el12.value = String(birthYear + 18);
       }
+      if (typeof syncGraduationYearFromSchool === 'function') syncGraduationYearFromSchool();
       if (typeof onSchoolPassYearChange === 'function') onSchoolPassYearChange();
     }
   }
 }
 window.onDobChange = onDobChange;
+
+function syncGraduationYearFromSchool() {
+  const elCy = document.getElementById('inp_completion_year');
+  if (!elCy || elCy.dataset?.manualEdit === '1') return;
+  const y10 = parseInt(document.getElementById('inp_tenth_year')?.value || '', 10);
+  const y12 = parseInt(document.getElementById('inp_twelfth_year')?.value || '', 10);
+  const stage = (document.getElementById('inp_edu_stage')?.value || '').trim().toUpperCase();
+  const ugDeg = (document.getElementById('inp_ug_degree')?.value || '').trim();
+  const hasPg = Boolean(document.getElementById('chk_has_pg')?.checked);
+  let gradYear = null;
+  if (stage === 'CLASS_10' && !isNaN(y10)) {
+    gradYear = y10;
+  } else if (stage === 'CLASS_12' && !isNaN(y12)) {
+    gradYear = y12;
+  } else if (stage === 'DIPLOMA' && !isNaN(y10)) {
+    gradYear = y10 + 3;
+  } else if (!isNaN(y12)) {
+    const isFourYr = /(b\.?tech|b\.?e\b|b\.?arch|b\.?pharm|mbbs|bds|b\.?des|engineering)/i.test(ugDeg);
+    gradYear = y12 + (isFourYr ? 4 : 3) + (hasPg ? 2 : 0);
+  }
+  if (gradYear && gradYear >= 1995 && gradYear <= 2032) {
+    elCy.value = String(gradYear);
+    if (typeof onCompletionYearInput === 'function') onCompletionYearInput(elCy.value);
+  }
+}
+window.syncGraduationYearFromSchool = syncGraduationYearFromSchool;
 
 function resetConsultationForm() {
   window._gradingManuallyChanged = false;
@@ -5133,7 +5170,7 @@ function resetConsultationForm() {
   if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = '';
   if (document.getElementById('inp_email')) document.getElementById('inp_email').value = '';
   if (document.getElementById('inp_dob')) document.getElementById('inp_dob').value = '';
-  ['inp_tenth_year', 'inp_twelfth_year'].forEach(id => {
+  ['inp_tenth_year', 'inp_twelfth_year', 'inp_completion_year'].forEach(id => {
     const yEl = document.getElementById(id);
     if (yEl) {
       yEl.value = '';
@@ -5514,7 +5551,7 @@ function populateFormFromStudent(student) {
     setSelectSelectedStyle(document.getElementById('inp_marital_status'));
     pickMaritalStatusCard(msVal);
   }
-  ['inp_tenth_year', 'inp_twelfth_year'].forEach(id => {
+  ['inp_tenth_year', 'inp_twelfth_year', 'inp_completion_year'].forEach(id => {
     const yEl = document.getElementById(id);
     if (yEl) {
       yEl.value = '';
