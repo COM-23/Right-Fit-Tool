@@ -174,6 +174,48 @@ class EligibilityEngine:
         pct = _norm(academics.undergraduate_percentage or academics.twelfth_percentage)
         return pct, "UG %"
 
+    COUNTRY_INTEGRITY_SPEC: Dict[str, Dict[str, Any]] = {
+        "United Kingdom": {"currency": "GBP", "tld": ".ac.uk", "min_tuition": 15000.0},
+        "Ireland": {"currency": "EUR", "tld": ".ie", "min_tuition": 12000.0},
+        "Australia": {"currency": "AUD", "tld": ".edu.au", "min_tuition": 24000.0},
+        "Canada": {"currency": "CAD", "tld": ".ca", "min_tuition": 15000.0},
+        "United States": {"currency": "USD", "tld": ".edu", "min_tuition": 18000.0},
+        "Germany": {"currency": "EUR", "tld": ".de", "min_tuition": 0.0},
+        "United Arab Emirates": {"currency": "AED", "tld": ".ac.ae", "min_tuition": 35000.0},
+    }
+
+    @staticmethod
+    def _check_country_currency_domain_and_floor(
+        course: Course,
+        university: University,
+        track: str,
+        preferences: Optional[StudentPreferences] = None,
+    ) -> Optional[str]:
+        """Gates 1 & 5: Country<->Currency<->TLD integrity, intake season lock, and on-campus tuition floor."""
+        country = (getattr(university, "country", None) or "").strip()
+        curr = (getattr(course, "tuition_fee_currency", None) or "").strip().upper()
+        spec = EligibilityEngine.COUNTRY_INTEGRITY_SPEC.get(country)
+        if spec:
+            if curr and curr != spec["currency"]:
+                return f"COUNTRY_CURRENCY_MISMATCH: {country} cannot use {curr} (expected {spec['currency']})."
+            url_str = f"{getattr(course, 'source_url', '') or ''} {getattr(university, 'official_website', '') or ''}".lower()
+            for c_name_k, c_spec in EligibilityEngine.COUNTRY_INTEGRITY_SPEC.items():
+                tld = c_spec["tld"]
+                if (f"{tld}/" in url_str or url_str.endswith(tld)) and c_name_k != country:
+                    return f"COUNTRY_DOMAIN_MISMATCH: {country} conflicts with official domain '{tld}'."
+            fee_val = float(getattr(course, "annual_tuition_fee", 0.0) or 0.0)
+            is_tbd = bool(getattr(course, "tuition_tbd", False))
+            if not is_tbd and fee_val > 0 and track in {"POSTGRADUATE", "MBA", "UNDERGRADUATE"} and fee_val < spec["min_tuition"]:
+                return f"Tuition {curr} {fee_val:,.0f} is below {country} on-campus international floor ({spec['min_tuition']:,.0f})."
+
+        intake_season = (getattr(preferences, "target_intake_season", "FALL") or "FALL").upper()
+        c_low = (getattr(course, "course_name", "") or "").lower()
+        if intake_season == "FALL" and re.search(r"\b(january|jan\s+start|february\s+entry|spring\s+only|21\s+months\s+january)\b", c_low, re.I):
+            return "Spring/January-only course is not available for Fall intake."
+        if intake_season == "SPRING" and re.search(r"\b(september\s+only|october\s+only|fall\s+only)\b", c_low, re.I):
+            return "Fall-only course is not available for Spring intake."
+        return None
+
     @classmethod
     def _effective_academic_cutoff(cls, course: Course, university: University) -> Tuple[float, int, float]:
         """
@@ -234,7 +276,15 @@ class EligibilityEngine:
 
         # Guard out noisy synthetic 55% placeholder courses attached to Top-100 universities
         c_lower = (course.course_name or "").lower().strip()
-        if (
+        integrity_err = EligibilityEngine._check_country_currency_domain_and_floor(course, university, track, preferences)
+        if integrity_err:
+            domain_passed, domain_score, domain_notes, domain_gaps = (
+                False, 0.0, integrity_err, [integrity_err]
+            )
+            academic_passed, academic_score, academic_notes, academic_gaps = (
+                False, 0.0, "Excluded by catalog integrity gate.", [integrity_err]
+            )
+        elif (
             (university.qs_ranking is not None and university.qs_ranking <= 100 or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS))
             and float(course.min_ug_percentage or 0.0) <= 55.0
             and c_lower in EligibilityEngine.BOGUS_TEMPLATE_COURSES
@@ -372,15 +422,18 @@ class EligibilityEngine:
                     or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS)
                 )
                 act_bl_val = getattr(academics, "active_backlogs", 0) or 0
-                if not is_ultra_50 and act_bl_val == 0 and margin >= 18.0 and total_score >= 82.0:
+                if not is_ultra_50 and act_bl_val == 0 and margin >= 18.0 and total_score >= 82.0 and not (student_pct >= 75.0 and qs_val is not None and qs_val <= 90):
                     category = "MODERATE"
                     total_score = min(max(total_score, 82.0), 89.0)
                 else:
                     category = "AMBITIOUS"
                     total_score = min(total_score, 78.0)
             elif is_mid_tier_ranked:
-                # QS 101-450 established universities: Moderate when comfortably above cutoff, Ambitious when tight
-                if margin >= 5.0 and total_score >= 76.0:
+                # Caliber-aware tiering: for strong >=75% profiles, QS 91-220 = MODERATE, QS 221-450 = SAFE
+                if student_pct >= 75.0 and qs_val is not None and qs_val >= 221 and margin >= 10.0 and total_score >= 76.0:
+                    category = "SAFE"
+                    academic_status = "EXCEEDS"
+                elif margin >= 5.0 and total_score >= 76.0:
                     category = "MODERATE"
                     total_score = min(total_score, 89.0)
                 else:
@@ -601,9 +654,11 @@ class EligibilityEngine:
             non_cs_applied_tokens = (
                 "bioscience", "in the biosciences", "for the environment", "environmental",
                 "healthcare", "medicine", "clinical", "nursing", "public health", "biomedical",
+                "no prior coding", "no prior technical", "avoids any mathematical",
+                "for business", "humanities", "digital health",
             )
-            if has_cs_it_bg and any(tok in c_name for tok in non_cs_applied_tokens) and not any(tok in target for tok in non_cs_applied_tokens):
-                gap = f"Applied Non-CS Track: '{course.course_name}' targets biology/health/environment graduates rather than pure CS/AI."
+            if has_cs_it_bg and any(tok in c_full for tok in non_cs_applied_tokens) and not any(tok in target for tok in non_cs_applied_tokens):
+                gap = f"Applied Non-CS Track: '{course.course_name}' targets biology/health/environment/non-math graduates rather than pure CS/AI."
                 return False, 14.0, gap, [gap]
 
         # Unified canonical domain classification & strict anti-distortion compatibility

@@ -551,6 +551,16 @@ class RecommendationService:
             if not domain_ok:
                 continue
 
+            # Strict preferred_countries guard (never leak outside explicit student country selection)
+            if pref_countries and (uni.country or "").lower().strip() not in pref_countries:
+                continue
+
+            # Caliber rank floor: prevent unranked/bottom-750 colleges from diluting >=75% profiles when ranked options exist
+            if student_pct >= 75.0 and track in {"POSTGRADUATE", "MBA"}:
+                qs_r = getattr(uni, "qs_ranking", None)
+                if qs_r is None or qs_r > 750:
+                    continue
+
             evaluation = EligibilityEngine.evaluate_course_match(
                 student=student,
                 course=course,
