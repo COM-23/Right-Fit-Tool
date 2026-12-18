@@ -28,6 +28,21 @@ DOMESTIC_FEE_MARKERS = (
     "eu fee", "eu/uk", "eea fee", "home:",
 )
 
+PLACEHOLDER_QUOTES = (
+    "verified from official page",
+    "verified",
+    "official page",
+    "see website",
+)
+
+NON_APP_FEE_MARKERS = (
+    "administration fee",
+    "registration fee",
+    "deposit",
+    "learner protection",
+    "enrolment fee",
+)
+
 
 def normalize_and_validate_fee(
     raw_fee_native: float,
@@ -43,6 +58,11 @@ def normalize_and_validate_fee(
     1-year and full-course totals and quarantines obvious domestic or outlier fees.
     """
     q_low = (quote_snippet or "").lower()
+    if q_low and q_low.strip(". ") in PLACEHOLDER_QUOTES:
+        return {
+            "status": "quarantined",
+            "reason": "Placeholder Quote_Evidence rejected (missing verbatim fee text)",
+        }
     if q_low and any(m in q_low for m in DOMESTIC_FEE_MARKERS):
         if not any(ok in q_low for ok in ("international", "overseas", "non-eu", "non eu")):
             return {
@@ -194,7 +214,7 @@ def normalize_deadline(raw: Optional[str], intake_year: int = 2027) -> Optional[
     if re.search(r"\d{4}\s*[-–]\s*\d{1,2}\s+[A-Za-z]+", s):
         return None
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
-        if s in ("2027-09-01", "2027-01-01", "2026-09-01"):
+        if s in ("2027-09-01", "2027-01-01", "2026-09-01") or s < "2027-01-15":
             return None
         return s
     months = {
@@ -208,7 +228,36 @@ def normalize_deadline(raw: Optional[str], intake_year: int = 2027) -> Optional[
         yr = int(m.group(3)) if m.group(3) else intake_year
         if mon:
             iso = f"{yr}-{mon}-{int(m.group(1)):02d}"
-            if iso in ("2027-09-01", "2027-01-01", "2026-09-01"):
+            if iso in ("2027-09-01", "2027-01-01", "2026-09-01") or iso < "2027-01-15":
                 return None
             return iso
     return None
+
+
+def validate_application_fee(
+    amount: Optional[float],
+    quote_snippet: str = "",
+    compact_source: str = "",
+) -> Dict[str, Any]:
+    """
+    Verifies extracted application_fee_amount appears verbatim in the quote/source
+    and rejects non-application charges (admin/registration/deposit/learner protection).
+    """
+    if amount is None or not isinstance(amount, (int, float)) or amount < 0:
+        return {"status": "skip", "reason": "Missing or negative application fee"}
+
+    amt = float(amount)
+    if amt == 0.0:
+        return {"status": "verified", "amount": 0.0}
+
+    q_low = (quote_snippet or "").lower()
+    if any(tok in q_low for tok in NON_APP_FEE_MARKERS) and "application fee" not in q_low:
+        return {"status": "quarantined", "reason": "Non-application fee (admin/registration/deposit) detected"}
+
+    digits = str(int(round(amt)))
+    fmt_digits = f"{int(round(amt)):,}"
+    haystack = f"{quote_snippet or ''} {compact_source or ''}"
+    if digits not in haystack and fmt_digits not in haystack:
+        return {"status": "quarantined", "reason": f"Unverified application fee ({digits} missing from source)"}
+
+    return {"status": "verified", "amount": amt}

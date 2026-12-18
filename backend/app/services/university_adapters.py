@@ -138,11 +138,18 @@ def parse_exeter_html(raw_html: str) -> Optional[Dict[str, Any]]:
 
 
 MANUAL_PARTNER_ONLY_DOMAINS = ("oncampus.global",)
+BLOCKED_URL_PATTERNS = ("/phd-opportunities/", "/short-courses/", "/cpd/")
 
 
 def is_manual_partner_domain(url: str) -> bool:
     u_low = (url or "").lower()
     return any(dom in u_low for dom in MANUAL_PARTNER_ONLY_DOMAINS)
+
+
+def is_blocked_scrape_url(url: str) -> bool:
+    """Blocks pathway tables, PhD vacancy ads, short courses, and CPD pages from tuition sync."""
+    u_low = (url or "").lower()
+    return is_manual_partner_domain(u_low) or any(pat in u_low for pat in BLOCKED_URL_PATTERNS)
 
 
 def extract_with_university_adapter(url: str, raw_html: str) -> Optional[Dict[str, Any]]:

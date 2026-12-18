@@ -654,6 +654,11 @@ async def trigger_n8n_sync(
                     if not url.startswith("http"):
                         continue
                     item_res = {"university": u_obj.name, "course": c_obj.course_name, "url": url, "status": "FETCHED"}
+                    from app.services.university_adapters import extract_with_university_adapter, is_blocked_scrape_url
+                    if is_blocked_scrape_url(url):
+                        item_res["status"] = "SKIPPED_BLOCKED_URL_PATTERN"
+                        res_list.append(item_res)
+                        continue
                     try:
                         page_resp = await client.get(url)
                         if page_resp.status_code >= 400:
@@ -663,12 +668,11 @@ async def trigger_n8n_sync(
                         if getattr(page_resp, "url", None):
                             url = str(page_resp.url).split("#")[0]
                             item_res["url"] = url
-                        clean_txt = _extract_fee_context(page_resp.text)
-                        from app.services.university_adapters import extract_with_university_adapter, is_manual_partner_domain
-                        if is_manual_partner_domain(url):
-                            item_res["status"] = "SKIPPED_MANUAL_PATHWAY_DOMAIN"
+                        if is_blocked_scrape_url(url):
+                            item_res["status"] = "SKIPPED_BLOCKED_URL_PATTERN"
                             res_list.append(item_res)
                             continue
+                        clean_txt = _extract_fee_context(page_resp.text)
                         adapter_out = extract_with_university_adapter(url, page_resp.text)
                         if adapter_out:
                             parsed = adapter_out
@@ -704,6 +708,12 @@ async def trigger_n8n_sync(
                         elif isinstance(tf, (int, float)) and tf > 0 and not sf:
                             tf_pat = rf"(?:{int(round(float(tf)))}|{int(round(float(tf))):,})"
                             if re.search(rf"January\s+202[678][^£$€\d]{{0,90}}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)?\s*{tf_pat}", clean_txt, re.I) and not re.search(rf"(?:September|Fall)\s+202[678][^£$€\d]{{0,90}}{tf_pat}", clean_txt, re.I):
+                                sf = float(tf)
+                                tf = None
+
+                        # URL / course-title January-only intake routing
+                        if isinstance(tf, (int, float)) and tf > 0 and not sf:
+                            if re.search(r"(january|courses-january|jan-start|february-entry)", f"{url} {c_obj.course_name}", re.I):
                                 sf = float(tf)
                                 tf = None
 
@@ -750,12 +760,16 @@ async def trigger_n8n_sync(
                             staged_fee = float(chk["yr1_tuition_native"])
                             has_valid_diff = True
 
+                        from app.services.fee_validator import normalize_deadline, validate_application_fee, PLACEHOLDER_QUOTES
+                        if quote.lower().strip(". ") in PLACEHOLDER_QUOTES:
+                            quote = ""
                         af = parsed.get("application_fee_amount")
-                        staged_af = float(af) if isinstance(af, (int, float)) and af >= 0 else float(c_obj.application_fee_amount or 0.0)
-                        if isinstance(af, (int, float)) and af >= 0:
+                        staged_af = float(c_obj.application_fee_amount or 0.0)
+                        af_chk = validate_application_fee(af, quote or clean_txt, compact_source)
+                        if af_chk["status"] == "verified":
+                            staged_af = float(af_chk["amount"])
                             has_valid_diff = True
                         staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
-                        from app.services.fee_validator import normalize_deadline
                         raw_dl_fall = normalize_deadline(parsed.get("application_deadline_fall")) or ""
                         staged_dl = raw_dl_fall if raw_dl_fall else c_obj.application_deadline_fall
                         raw_dl_spring = normalize_deadline(parsed.get("application_deadline_spring")) or ""
@@ -793,9 +807,9 @@ async def trigger_n8n_sync(
                                 res_list.append(item_res)
                                 continue
                             fees_unchanged = (
-                                abs(staged_fee - old_fee) < 1.0
-                                and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0
-                                and abs(staged_af - old_af) < 1.0
+                                abs(staged_fee - old_fee) <= 5.0
+                                and abs(float(staged_spring_fee or 0.0) - old_spring) <= 5.0
+                                and abs(staged_af - old_af) < 0.5
                             )
                             old_dl_empty = not c_obj.application_deadline_fall or str(c_obj.application_deadline_fall).strip().lower() in ("rolling", "rolling admissions", "asap", "tbd")
                             if fees_unchanged and (not raw_dl_fall or not old_dl_empty):
@@ -819,7 +833,7 @@ async def trigger_n8n_sync(
                                 existing_stg.application_fee_currency = staged_af_curr
                                 existing_stg.application_deadline_fall = staged_dl
                                 existing_stg.application_deadline_spring = staged_dl_spring
-                                existing_stg.specialisation = (quote or "Verified from official page")[:200]
+                                existing_stg.specialisation = (quote or "")[:200]
                                 existing_stg.source_url = url[:500]
                                 existing_stg.row_hash = r_hash
                             else:
@@ -833,7 +847,7 @@ async def trigger_n8n_sync(
                                     official_website=u_obj.official_website or url,
                                     course_name=c_obj.course_name,
                                     degree_level=c_obj.degree_level or "PG",
-                                    specialisation=(quote or "Verified from official page")[:200],
+                                    specialisation=(quote or "")[:200],
                                     duration_months=c_obj.duration_months or 12,
                                     tuition_fee_currency=curr,
                                     annual_tuition_fee=staged_fee,
