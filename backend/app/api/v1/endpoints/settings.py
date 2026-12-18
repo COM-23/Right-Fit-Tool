@@ -765,11 +765,11 @@ async def trigger_n8n_sync(
                             quote = ""
                         af = parsed.get("application_fee_amount")
                         staged_af = float(c_obj.application_fee_amount or 0.0)
-                        af_chk = validate_application_fee(af, quote or clean_txt, compact_source)
+                        staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
+                        af_chk = validate_application_fee(af, quote or clean_txt, compact_source, currency=staged_af_curr)
                         if af_chk["status"] == "verified":
                             staged_af = float(af_chk["amount"])
                             has_valid_diff = True
-                        staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
                         raw_dl_fall = normalize_deadline(parsed.get("application_deadline_fall")) or ""
                         if "liverpool.ac.uk" in url.lower() and raw_dl_fall == "2027-09-17":
                             raw_dl_fall = ""
