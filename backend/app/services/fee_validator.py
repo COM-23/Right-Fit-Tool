@@ -41,6 +41,9 @@ NON_APP_FEE_MARKERS = (
     "deposit",
     "learner protection",
     "enrolment fee",
+    "per 60 credits",
+    "per credit",
+    "distance learning",
 )
 
 
@@ -249,6 +252,8 @@ def validate_application_fee(
     amt = float(amount)
     if amt == 0.0:
         return {"status": "verified", "amount": 0.0}
+    if amt > 250.0:
+        return {"status": "quarantined", "reason": f"Application fee {amt:,.0f} exceeds max cap (250) — likely tuition/credit band"}
 
     q_low = (quote_snippet or "").lower()
     if any(tok in q_low for tok in NON_APP_FEE_MARKERS) and "application fee" not in q_low:

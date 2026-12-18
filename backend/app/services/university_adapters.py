@@ -137,7 +137,46 @@ def parse_exeter_html(raw_html: str) -> Optional[Dict[str, Any]]:
     }
 
 
-MANUAL_PARTNER_ONLY_DOMAINS = ("oncampus.global",)
+def parse_surrey_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Targets September/October 2027 overseas fee on Surrey pages, skipping Feb/Apr 2027 (2026/27) first-tab rates."""
+    txt = _strip_html(raw_html)
+    m_sep = re.search(r"(?:September|October)\s*2027.{0,220}?(?:Overseas|International)[^£\d]{0,60}(?:£|GBP)\s*([\d,]{4,})", txt, re.I | re.S)
+    if not m_sep:
+        return None
+    fee = float(m_sep.group(1).replace(",", ""))
+    if fee < 15000:
+        return None
+    # Skip 23 January 2027 ("not requiring a visa"); prefer July 2027 international deadline
+    dl_m = re.search(r"(?:visa\s+required|international\s+applicants)[^0-9]{0,50}(\d{1,2}\s+July\s+2027)", txt, re.I)
+    return {
+        "annual_tuition_fee": fee,
+        "spring_tuition_fee": None,
+        "tuition_fee_currency": "GBP",
+        "billing_unit": "per_year",
+        "application_deadline_fall": dl_m.group(1) if dl_m else None,
+        "quote_snippet": f"September/October 2027 Overseas fee: GBP {int(fee):,}",
+    }
+
+
+def parse_hw_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Targets September 2027 overseas fee on Heriot-Watt pages, skipping Jan 2027 first-tab rates."""
+    txt = _strip_html(raw_html)
+    m_sep = re.search(r"September\s*2027.{0,220}?(?:Overseas|International)[^£\d]{0,60}(?:£|GBP)\s*([\d,]{4,})", txt, re.I | re.S)
+    if not m_sep:
+        return None
+    fee = float(m_sep.group(1).replace(",", ""))
+    if fee < 15000:
+        return None
+    return {
+        "annual_tuition_fee": fee,
+        "spring_tuition_fee": None,
+        "tuition_fee_currency": "GBP",
+        "billing_unit": "per_year",
+        "quote_snippet": f"September 2027 Overseas fee: GBP {int(fee):,}",
+    }
+
+
+MANUAL_PARTNER_ONLY_DOMAINS = ("oncampus.global", "exeterisc.com", "on.abdn.ac.uk")
 BLOCKED_URL_PATTERNS = ("/phd-opportunities/", "/short-courses/", "/cpd/")
 
 
@@ -167,4 +206,8 @@ def extract_with_university_adapter(url: str, raw_html: str) -> Optional[Dict[st
         return parse_glasgow_html(raw_html)
     if "exeter.ac.uk" in u_low:
         return parse_exeter_html(raw_html)
+    if "surrey.ac.uk" in u_low:
+        return parse_surrey_html(raw_html)
+    if "hw.ac.uk" in u_low:
+        return parse_hw_html(raw_html)
     return None

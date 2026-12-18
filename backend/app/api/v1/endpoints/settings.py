@@ -771,6 +771,10 @@ async def trigger_n8n_sync(
                             has_valid_diff = True
                         staged_af_curr = str(parsed.get("application_fee_currency") or c_obj.application_fee_currency or curr).upper()[:10]
                         raw_dl_fall = normalize_deadline(parsed.get("application_deadline_fall")) or ""
+                        if "liverpool.ac.uk" in url.lower() and raw_dl_fall == "2027-09-17":
+                            raw_dl_fall = ""
+                        if "surrey.ac.uk" in url.lower() and raw_dl_fall == "2027-01-23":
+                            raw_dl_fall = ""
                         staged_dl = raw_dl_fall if raw_dl_fall else c_obj.application_deadline_fall
                         raw_dl_spring = normalize_deadline(parsed.get("application_deadline_spring")) or ""
                         staged_dl_spring = raw_dl_spring if raw_dl_spring else c_obj.application_deadline_spring
