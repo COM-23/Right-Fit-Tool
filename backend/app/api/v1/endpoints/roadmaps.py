@@ -212,9 +212,15 @@ async def export_roadmap_pdf(
                 continue
             cname_low = (c.course_name or "").lower()
             uname_low = (u.name or "").lower()
-            if any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate", "visiting", "non-degree")) or "extension" in uname_low:
+            if (
+                any(tok in cname_low for tok in ("online", "distance learning", "part-time", "pgcert", "certificate", "visiting", "non-degree", "pg diploma", "postgraduate diploma"))
+                or any(tok in uname_low for tok in ("extension", " pge", "pge ", "professional & global education"))
+                or ("pge" in uname_low.split())
+            ):
                 continue
-            if (u.country or "").lower() == "united kingdom" and float(c.annual_tuition_fee or 0) < 15000:
+            if (u.country or "").lower() == "united kingdom" and (float(c.annual_tuition_fee or 0) < 15000 or ("(2 years)" in cname_low and float(c.annual_tuition_fee or 0) < 18000)):
+                continue
+            if (u.country or "").lower() == "australia" and (c.tuition_fee_currency or "").upper() == "EUR":
                 continue
             ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(student, c, university_name=u.name or "")
             if not ok:

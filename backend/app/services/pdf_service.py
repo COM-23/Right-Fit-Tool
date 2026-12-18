@@ -485,10 +485,10 @@ class PDFService:
                 if gap > max_loan_gap:
                     max_loan_gap = gap
                     max_loan_uni = top_u.name or max_loan_uni
-            l_amt = max_loan_gap if max_loan_gap > 0 else max(budget_inr, 2000000.0)
+            l_amt = max_loan_gap if max_loan_gap >= 300000.0 else 0.0
             lp = dict(lp)
             lp.setdefault("university_name", max_loan_uni)
-        if fin and (l_amt > 0 and (loan_plan or loan_req)):
+        if fin and (l_amt >= 300000.0 or (loan_plan and l_amt > 0)):
             l_type_raw = str(lp.get("loan_type") or ("SECURED" if has_collat else "UNSECURED")).upper()
             l_type_label = (
                 "Property Collateral" if l_type_raw == "SECURED"
@@ -546,7 +546,14 @@ class PDFService:
             elements.append(Paragraph("1. Profile & Counsellor Assessment", section_heading))
             elements.append(Spacer(1, 5))
 
-            str_items = [re.sub(r"\ba\s+(8\d%|11%|18%)", r"an \1", str(x)) for x in (assessment.strengths_analysis if isinstance(assessment.strengths_analysis, list) else [])]
+            raw_str_items = assessment.strengths_analysis if isinstance(assessment.strengths_analysis, list) else []
+            str_items = []
+            for x in raw_str_items:
+                s_txt = re.sub(r"\ba\s+(8\d%|11%|18%)", r"an \1", str(x))
+                m_gmat = re.search(r"gmat[^\d]{0,20}(\d{3})", s_txt, re.I)
+                if m_gmat and int(m_gmat.group(1)) < 600:
+                    continue
+                str_items.append(s_txt)
             opp_items = list(assessment.opportunities_analysis) if isinstance(assessment.opportunities_analysis, list) else []
             risk_items = [
                 str(x) for x in (assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else [])
@@ -750,9 +757,6 @@ class PDFService:
                 owner_lbl = _OWNER_LABELS.get((t.owner_type or "").upper(), (t.owner_type or "Student").title())
                 eff_start = t.start_date
                 eff_due = t.due_date
-                if "australia" in shortlisted_countries and ("departure" in combo_low or "enrolment" in combo_low) and eff_due and eff_due >= date(2027, 7, 26):
-                    eff_start = date(2027, 7, 12)
-                    eff_due = date(2027, 7, 21)
                 eff_status = (t.status or "").upper()
                 if eff_status == "COMPLETED" and eff_start and eff_start > datetime.now().date():
                     eff_status = "IN_PROGRESS"
