@@ -411,7 +411,7 @@ class RecommendationService:
         sql_terms = DomainTaxonomy.sql_terms_for_domain(student_domain)
 
         # SQL-level filtering by track / degree_level / domain / percentage floor so we never waste 20k slots on wrong domains
-        verified_tiers = ["VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "ESTIMATED_PARTNER_FEE"]
+        verified_tiers = ["VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "ESTIMATED_PARTNER_FEE", "CATALOG_IMPORTED"]
         stmt = (
             select(Course)
             .join(University)
@@ -517,15 +517,49 @@ class RecommendationService:
             if DomainTaxonomy.is_noise_course(c_name):
                 continue
 
-            # Exclude Pre-Masters / Pathway / International College programs for direct-entry eligible students (>= 65%)
+            # Exclude Pre-Masters / Pathway / Extension / Offshore-Provider programs for direct-entry eligible students (>= 65%)
             u_name_low = (uni.name or "").lower()
             is_pathway_entry = (
                 bool(getattr(course, "is_pathway_program", False))
-                or any(pw in c_name for pw in ("pre-master", "pre master", "pre-sessional", "pathway", "international year one", "foundation"))
-                or any(pw in u_name_low for pw in ("oxford international education group", "oieg", "international college", "kaplan", "into ", "navitas", "study group"))
+                or any(pw in c_name for pw in ("pre-master", "pre master", "pre-sessional", "pathway", "international year one", "foundation", "pg diploma"))
+                or any(pw in u_name_low for pw in (
+                    "oxford international education group", "oieg", "international college",
+                    "international study centre", "international study center",
+                    "kaplan", "into ", "(into)", "navitas", "study group",
+                    "shorelight", "oncampus", "extension", "pge", "professional & global education",
+                    "unsw college", "uts college", "monash college", "eynesbury college", "uwa college",
+                    "(ibc)", "english language centre",
+                ))
             )
             if track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and is_pathway_entry:
                 continue
+
+            # Exclude research-only degrees (MPhil / by Research / by Dissertation / MRes) unless student asked for research
+            pref_low = f"{pref_course} {career_goal}".lower()
+            wants_research = any(k in pref_low for k in ("research", "mphil", "mres", "dissertation", "phd", "doctor"))
+            if track in {"POSTGRADUATE", "MBA"} and not wants_research:
+                if any(k in c_name for k in ("mphil", "mres", "by research", "msc (research)", "by dissertation", "(research)")):
+                    continue
+
+            # Strict MBA title lock: when student explicitly asks for MBA, skip generic "Master of Business"
+            if student_domain == "MBA_MANAGEMENT" and "mba" in pref_low and "master of business" not in pref_low.replace("master of business administration", ""):
+                if not any(k in c_name for k in ("mba", "master of business administration", "executive mba", "global mba")):
+                    continue
+
+            # Tighten CS/AI relevance: avoid off-track Health Data / Quantum / Electronic Communications unless requested
+            if student_domain == "CS_AI_DATA":
+                wants_cs_core = any(k in pref_low for k in ("computer", "machine intelligence", "machine learning", "artificial intelligence", "software"))
+                if wants_cs_core:
+                    for bad_tok, req_tok in (
+                        ("health data", "health"),
+                        ("quantum", "quantum"),
+                        ("electronic communications", "electronic"),
+                    ):
+                        if bad_tok in c_name and req_tok not in pref_low:
+                            c_name = ""
+                            break
+                    if not c_name:
+                        continue
 
             # Strict degree-level guard using title + DB metadata (zero M.Sc. in UG/12th, zero UG in PG/PhD)
             classified_level = EligibilityEngine.classify_course_level(course.course_name, course.degree_level)
@@ -757,11 +791,21 @@ class RecommendationService:
         await db.flush()
 
         selected_candidates = await RecommendationService._compute_ranked_candidates(student, db)
+        qs_best = min((x["university"].qs_ranking or 9999) for x in selected_candidates) if selected_candidates else 9999
+        s_pct_val = float(student.academics.undergraduate_percentage or 0.0) if (student.academics and student.academics.undergraduate_percentage) else 0.0
+        tier_cap_note = (
+            f"Profile note: Academically Top-100 competitive ({s_pct_val:.0f}%), but matched options are constrained by declared budget/catalog coverage (top matched QS #{qs_best})."
+            if (s_pct_val >= 85.0 and qs_best > 100)
+            else ""
+        )
 
         results = []
         for it in selected_candidates:
             course = it["course"]
             evaluation = it["evaluation"]
+            exp_text = str(evaluation.get("eligibility_explanation") or "").strip()
+            if tier_cap_note and tier_cap_note not in exp_text:
+                exp_text = f"{exp_text} | {tier_cap_note}".strip(" |")
 
             rec = Recommendation(
                 student_id=student.id,
@@ -771,7 +815,7 @@ class RecommendationService:
                 academic_match_status=evaluation["academic_match_status"],
                 exam_match_status=evaluation["exam_match_status"],
                 financial_match_status=evaluation["financial_match_status"],
-                eligibility_explanation=evaluation["eligibility_explanation"],
+                eligibility_explanation=exp_text,
                 missing_requirements=evaluation["missing_requirements"],
                 is_counsellor_approved=False,
             )
@@ -794,6 +838,7 @@ class RecommendationService:
 
             eval_copy = dict(evaluation)
             RecommendationService._attach_application_fee(eval_copy, course, it["university"])
+            eval_copy["eligibility_explanation"] = exp_text
             eval_copy["id"] = rec.id
             eval_copy["student_id"] = student.id
             eval_copy["is_counsellor_approved"] = False

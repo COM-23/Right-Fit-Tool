@@ -135,11 +135,17 @@ def test_live_catalog_domain_integrity(course, career, stream, must_include_any,
             for it in ranked[:10]:
                 cname = it["course"].course_name.lower()
                 conf = it["course"].confidence_level
-                assert conf in {"VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "ESTIMATED_PARTNER_FEE"}, f"Unverified fee leaked: {conf}"
+                assert conf in {"VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "ESTIMATED_PARTNER_FEE", "CATALOG_IMPORTED"}, f"Unverified fee leaked: {conf}"
                 assert any(k in cname for k in must_include_any), f"Unexpected course '{it['course'].course_name}' for '{course}'"
                 assert not any(k in cname for k in must_exclude_any), f"Excluded noise '{it['course'].course_name}' leaked into '{course}'"
 
     asyncio.run(_run())
+
+
+def test_computer_architecture_and_vision_stay_cs_domain():
+    assert DomainTaxonomy.classify_course_domain("Informatics: ICSA: Computer Architecture, Compilation and System Software") == "CS_AI_DATA"
+    assert DomainTaxonomy.classify_course_domain("Informatics: IPAB: Robotics, Computer Vision, Computer Graphics and Animation") == "CS_AI_DATA"
+    assert DomainTaxonomy.classify_course_domain("Master of Architecture (M.Arch)") == "ARCHITECTURE"
 
 
 # ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================

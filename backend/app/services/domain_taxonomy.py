@@ -178,9 +178,9 @@ class DomainTaxonomy:
             return "SPORTS_SCIENCE"
         if any(k in c_name for k in ["hospitality", "hotel management", "culinary", "tourism"]):
             return "HOSPITALITY_TOURISM"
-        if any(k in c_name for k in ["architecture", "b.arch", "m.arch", "urban design", "landscape architecture"]):
+        if any(k in c_name for k in ["architecture", "b.arch", "m.arch", "urban design", "landscape architecture"]) and not any(x in c_name for x in ["computer architecture", "software architecture", "system architecture", "systems architecture", "network architecture", "enterprise architecture", "cloud architecture", "informatics", "data architecture", "solution architecture"]):
             return "ARCHITECTURE"
-        if any(k in c_name for k in ["graphic design", "fashion", "ux ", "ui ", "interior design", "industrial design", "journalism", "film", "animation"]):
+        if any(k in c_name for k in ["graphic design", "fashion", "ux ", "ui ", "interior design", "industrial design", "journalism", "film", "animation"]) and not any(x in c_name for x in ["computer vision", "computer graphics", "informatics", "robotics", "artificial intelligence", "machine learning"]):
             return "DESIGN_MEDIA"
 
         if any(k in c_name for k in ["master of commerce", "mcom", "m.com", "actuarial", "accounting", "accountancy", "auditing", "taxation"]) or (

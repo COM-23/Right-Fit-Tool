@@ -49,4 +49,4 @@ class CourseBase(BaseModel):
     
     source_url: str
     last_verified_at: datetime
-    confidence_level: Literal["VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "AGGREGATED"]
+    confidence_level: Literal["VERIFIED_OFFICIAL", "VERIFIED_PARTNER", "CATALOG_IMPORTED", "ESTIMATED_PARTNER_FEE", "UNVERIFIED_FEE_CHECK_OFFICIAL", "AGGREGATED"]

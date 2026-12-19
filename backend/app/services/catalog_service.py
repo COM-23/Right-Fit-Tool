@@ -113,7 +113,7 @@ class CatalogService:
                         intake_availability=c_data.get("intake_availability", ["FALL"]),
                         source_url=c_data.get("source_url", university.official_website),
                         last_verified_at=verified_dt,
-                        confidence_level=c_data.get("confidence_level", "VERIFIED_OFFICIAL")
+                        confidence_level=c_data.get("confidence_level", "CATALOG_IMPORTED")
                     )
                     db.add(course)
                     existing_courses.add(key)
