@@ -1671,7 +1671,6 @@ async def sync_city_living_benchmarks(
             select(University.country, University.city, func.count(University.id).label("cnt"))
             .group_by(University.country, University.city)
             .order_by(func.count(University.id).desc())
-            .limit(limit)
         )
     ).all()
 
@@ -1685,6 +1684,7 @@ async def sync_city_living_benchmarks(
         "united arab emirates": "united-arab-emirates",
     }
     staged = 0
+    skipped_verified = 0
     results = []
     seen_city_slugs = set()
     headers = {
@@ -1694,6 +1694,8 @@ async def sync_city_living_benchmarks(
     }
     async with httpx.AsyncClient(timeout=10.0, follow_redirects=True, headers=headers) as client:
         for country, city, _ in rows:
+            if len(results) >= limit:
+                break
             if not country or not city:
                 continue
             c_slug = slug_country.get(country.strip().lower())
@@ -1702,22 +1704,21 @@ async def sync_city_living_benchmarks(
             if not c_slug or not city_slug or city_slug in ("central", "online", "remote") or (c_slug, city_slug) in seen_city_slugs:
                 continue
             seen_city_slugs.add((c_slug, city_slug))
+            bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=base_city)
+            if bench.get("living_source") == "Verified Place Override":
+                pre_dec, _ = should_stage_living_diff(
+                    existing_annual_local=float(bench.get("annual_accommodation_local") or 0.0),
+                    living_source=bench.get("living_source") or "",
+                    new_annual_local=max(float(bench.get("annual_accommodation_local") or 0.0), 1.0),
+                    source_type="LIVINGCOST",
+                    visa_floor_local=0.0,
+                )
+                if pre_dec == "SKIPPED_VERIFIED_OVERRIDE":
+                    skipped_verified += 1
+                    continue
             url = f"https://livingcost.org/cost/{c_slug}/{city_slug}"
             item_res = {"place": f"{base_city}, {country}", "url": url, "status": "FETCHED"}
             try:
-                bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=base_city)
-                if bench.get("living_source") == "Verified Place Override":
-                    pre_dec, _ = should_stage_living_diff(
-                        existing_annual_local=float(bench.get("annual_accommodation_local") or 0.0),
-                        living_source=bench.get("living_source") or "",
-                        new_annual_local=max(float(bench.get("annual_accommodation_local") or 0.0), 1.0),
-                        source_type="LIVINGCOST",
-                        visa_floor_local=0.0,
-                    )
-                    if pre_dec == "SKIPPED_VERIFIED_OVERRIDE":
-                        item_res["status"] = "SKIPPED_VERIFIED_OVERRIDE"
-                        results.append(item_res)
-                        continue
                 resp = await client.get(url)
                 if resp.status_code >= 400:
                     item_res["status"] = f"HTTP_{resp.status_code}"
@@ -1837,7 +1838,15 @@ async def sync_city_living_benchmarks(
                 item_res["status"] = f"SKIPPED ({str(ex)[:45]})"
             results.append(item_res)
     await db.commit()
-    return {"status": "success", "dispatched": len(results), "updated": staged, "message": f"Place Living Sync: checked {len(results)} cities, staged {staged} updates for review", "results": results}
+    skip_note = f" (bypassed {skipped_verified} verified overrides)" if skipped_verified else ""
+    return {
+        "status": "success",
+        "dispatched": len(results),
+        "updated": staged,
+        "skipped_verified": skipped_verified,
+        "message": f"Place Living Sync: checked {len(results)} cities{skip_note}, staged {staged} updates for review",
+        "results": results,
+    }
 
 
 class CityLivingIngestItem(BaseModel):

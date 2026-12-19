@@ -10,6 +10,7 @@ from app.api.v1.endpoints.settings import (
     CityLivingIngestItem,
     CityLivingIngestPayload,
     ingest_city_living_benchmarks,
+    sync_city_living_benchmarks,
 )
 from app.api.v1.endpoints.universities import (
     N8nAccommodationItem,
@@ -308,3 +309,68 @@ def test_city_pbsa_workflow_json_valid_and_has_no_visa_floors():
     assert "NON_RENT_MONTHLY" not in raw
     assert "VISA_FLOORS" not in raw
     assert "/api/v1/settings/city-living-benchmarks/ingest" in raw
+
+
+@pytest.mark.asyncio
+async def test_sync_city_living_skips_verified_before_limit():
+    rows = [
+        ("United Kingdom", "London", 65),
+        ("United Arab Emirates", "Dubai", 24),
+        ("United Kingdom", "Manchester", 12),
+    ]
+
+    class _SyncFakeResult:
+        def all(self):
+            return rows
+
+    class _SyncFakeDB:
+        async def execute(self, _stmt):
+            return _SyncFakeResult()
+
+        def add(self, _obj):
+            pass
+
+        async def commit(self):
+            pass
+
+    class _FakeResp:
+        status_code = 404
+        text = ""
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            self.requested = []
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def get(self, url):
+            self.requested.append(url)
+            return _FakeResp()
+
+    def _fake_bench(country, city):
+        if city == "London":
+            return {
+                "currency": "GBP",
+                "annual_accommodation_local": 15000.0,
+                "living_source": "Verified Place Override",
+            }
+        return {
+            "currency": "AED" if country == "United Arab Emirates" else "GBP",
+            "annual_accommodation_local": 10000.0,
+            "living_source": "City Tier Benchmark",
+        }
+
+    with (
+        patch.object(AccommodationService, "get_live_accommodation_benchmark", side_effect=_fake_bench),
+        patch("httpx.AsyncClient", _FakeClient),
+    ):
+        res = await sync_city_living_benchmarks(payload={"limit": 2}, db=_SyncFakeDB(), current_user=None)
+
+    assert res["skipped_verified"] == 1
+    assert res["dispatched"] == 2
+    assert [r["place"] for r in res["results"]] == ["Dubai, United Arab Emirates", "Manchester, United Kingdom"]
+    assert "bypassed 1 verified overrides" in res["message"]
