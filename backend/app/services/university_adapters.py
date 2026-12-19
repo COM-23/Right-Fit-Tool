@@ -137,15 +137,28 @@ def parse_exeter_html(raw_html: str) -> Optional[Dict[str, Any]]:
     }
 
 
+def _extract_intake_fee_from_chunks(raw_html: str, target_months: tuple) -> Optional[tuple]:
+    """Splits stripped text by intake-month headings and extracts the Overseas/International fee from the target month's block."""
+    txt = _strip_html(raw_html)
+    parts = re.split(r"(?=\b(?:January|February|March|April|September|October)\s+2027\b)", txt, flags=re.I)
+    for part in parts:
+        m_head = re.match(r"^(January|February|March|April|September|October)\s+2027\b", part.strip(), re.I)
+        if not m_head or m_head.group(1).lower() not in target_months:
+            continue
+        m_fee = re.search(r"(?:Overseas|International)[^£\d]{0,80}(?:£|GBP)\s*([\d,]{4,})", part[:350], re.I)
+        if m_fee:
+            fee = float(m_fee.group(1).replace(",", ""))
+            if fee >= 15000:
+                return m_head.group(0), fee, txt
+    return None
+
+
 def parse_surrey_html(raw_html: str) -> Optional[Dict[str, Any]]:
     """Targets September/October 2027 overseas fee on Surrey pages, skipping Feb/Apr 2027 (2026/27) first-tab rates."""
-    txt = _strip_html(raw_html)
-    m_sep = re.search(r"(?:September|October)\s*2027.{0,220}?(?:Overseas|International)[^£\d]{0,60}(?:£|GBP)\s*([\d,]{4,})", txt, re.I | re.S)
-    if not m_sep:
+    hit = _extract_intake_fee_from_chunks(raw_html, ("september", "october"))
+    if not hit:
         return None
-    fee = float(m_sep.group(1).replace(",", ""))
-    if fee < 15000:
-        return None
+    intake_label, fee, txt = hit
     # Skip 23 January 2027 ("not requiring a visa"); prefer July 2027 international deadline
     dl_m = re.search(r"(?:visa\s+required|international\s+applicants)[^0-9]{0,50}(\d{1,2}\s+July\s+2027)", txt, re.I)
     return {
@@ -154,25 +167,22 @@ def parse_surrey_html(raw_html: str) -> Optional[Dict[str, Any]]:
         "tuition_fee_currency": "GBP",
         "billing_unit": "per_year",
         "application_deadline_fall": dl_m.group(1) if dl_m else None,
-        "quote_snippet": f"September/October 2027 Overseas fee: GBP {int(fee):,}",
+        "quote_snippet": f"{intake_label} Overseas fee: GBP {int(fee):,}",
     }
 
 
 def parse_hw_html(raw_html: str) -> Optional[Dict[str, Any]]:
     """Targets September 2027 overseas fee on Heriot-Watt pages, skipping Jan 2027 first-tab rates."""
-    txt = _strip_html(raw_html)
-    m_sep = re.search(r"September\s*2027.{0,220}?(?:Overseas|International)[^£\d]{0,60}(?:£|GBP)\s*([\d,]{4,})", txt, re.I | re.S)
-    if not m_sep:
+    hit = _extract_intake_fee_from_chunks(raw_html, ("september",))
+    if not hit:
         return None
-    fee = float(m_sep.group(1).replace(",", ""))
-    if fee < 15000:
-        return None
+    intake_label, fee, _ = hit
     return {
         "annual_tuition_fee": fee,
         "spring_tuition_fee": None,
         "tuition_fee_currency": "GBP",
         "billing_unit": "per_year",
-        "quote_snippet": f"September 2027 Overseas fee: GBP {int(fee):,}",
+        "quote_snippet": f"{intake_label} Overseas fee: GBP {int(fee):,}",
     }
 
 
