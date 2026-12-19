@@ -9,6 +9,8 @@ from fastapi import HTTPException
 from app.api.v1.endpoints.settings import (
     CityLivingIngestItem,
     CityLivingIngestPayload,
+    _extract_livingcost_rent_usd,
+    _resolve_livingcost_url,
     ingest_city_living_benchmarks,
     sync_city_living_benchmarks,
 )
@@ -374,3 +376,48 @@ async def test_sync_city_living_skips_verified_before_limit():
     assert res["dispatched"] == 2
     assert [r["place"] for r in res["results"]] == ["Dubai, United Arab Emirates", "Manchester, United Kingdom"]
     assert "bypassed 1 verified overrides" in res["message"]
+
+
+def test_extract_livingcost_rent_usd_handles_live_format():
+    sample = (
+        "Cost of living rent, food, transport ... "
+        "Rent & Utilities "
+        "1 bedroom apartment in city Center, 40 m2 or 430 ft2 $2083 "
+        "Cheap 1 bedroom apartment, 40 m2 or 430 ft2 $1266"
+    )
+    rent, quote = _extract_livingcost_rent_usd(sample)
+    assert rent == 1266.0
+    assert "1266" in quote
+
+    ctr_only = "Rent & Utilities 1 bedroom apartment in city Center, 40 m2 or 430 ft2 $2083"
+    rent2, quote2 = _extract_livingcost_rent_usd(ctr_only)
+    assert rent2 == 2083.0
+    assert "2083" in quote2
+
+
+@pytest.mark.asyncio
+async def test_resolve_livingcost_url_supports_regional_paths():
+    class _IdxResp:
+        status_code = 200
+        text = (
+            '<a href="https://livingcost.org/cost/united-kingdom/eng/london">London</a>'
+            '<a href="https://livingcost.org/cost/united-kingdom/sct/edinburgh">Edinburgh</a>'
+        )
+
+    class _IdxClient:
+        def __init__(self):
+            self.calls = 0
+
+        async def get(self, _url):
+            self.calls += 1
+            return _IdxResp()
+
+    client = _IdxClient()
+    cache = {}
+    london = await _resolve_livingcost_url(client, "united-kingdom", "london", cache)
+    edinburgh = await _resolve_livingcost_url(client, "united-kingdom", "edinburgh", cache)
+    sydney = await _resolve_livingcost_url(client, "australia", "sydney", cache)
+    assert london == "https://livingcost.org/cost/united-kingdom/eng/london"
+    assert edinburgh == "https://livingcost.org/cost/united-kingdom/sct/edinburgh"
+    assert sydney == "https://livingcost.org/cost/australia/sydney"
+    assert client.calls == 1  # cached per country

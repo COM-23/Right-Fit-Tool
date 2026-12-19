@@ -1650,6 +1650,81 @@ async def save_city_living_benchmark(
     return {"status": "saved", "city_key": ov_key, "monthly_rent_local": round(monthly_rent, 2)}
 
 
+_LIVINGCOST_FLAT_COUNTRIES = frozenset({"australia", "ireland", "united-arab-emirates"})
+_LIVINGCOST_CITY_ALIASES = {
+    "new-york-city": "new-york",
+    "nyc": "new-york",
+    "washington-d-c": "washington-dc",
+    "st-andrews": "saint-andrews",
+    "muenchen": "munich",
+}
+
+
+def _extract_livingcost_rent_usd(full_clean: str):
+    """Extract USD monthly 1-bed apartment rent from livingcost.org cleaned text."""
+    if not full_clean:
+        return None, ""
+    m_idx = re.search(r"(?:1\s+bedroom\s+apartment|cheap\s+1\s+bedroom|rent\s*&\s*utilities)", full_clean, re.I)
+    window = full_clean[max(0, m_idx.start() - 120):m_idx.start() + 3500] if m_idx else full_clean[:4000]
+    patterns = (
+        r"Cheap\s+1\s+bedroom\s+apartment[^$]{0,80}\$\s*([\d,]+(?:\.\d+)?)",
+        r"1\s+bedroom\s+apartment\s+outside[^$]{0,80}\$\s*([\d,]+(?:\.\d+)?)",
+        r"1\s+bedroom\s+apartment\s+in\s+city\s+center[^$]{0,80}\$\s*([\d,]+(?:\.\d+)?)",
+    )
+    for pat in patterns:
+        m = re.search(pat, window, re.I)
+        if m:
+            try:
+                val = float(m.group(1).replace(",", ""))
+                if val > 0:
+                    return val, m.group(0).strip()
+            except ValueError:
+                continue
+    return None, ""
+
+
+async def _resolve_livingcost_url(client, c_slug: str, city_slug: str, index_cache: Dict[str, Dict[str, str]]) -> str:
+    """Resolve livingcost.org city URL, supporting regional paths (/cost/{country}/{region}/{city})."""
+    alias_slug = _LIVINGCOST_CITY_ALIASES.get(city_slug, city_slug)
+    if c_slug in _LIVINGCOST_FLAT_COUNTRIES:
+        return f"https://livingcost.org/cost/{c_slug}/{alias_slug}"
+
+    if c_slug not in index_cache:
+        city_map: Dict[str, str] = {}
+        try:
+            idx_resp = await client.get(f"https://livingcost.org/cost/{c_slug}")
+            if idx_resp.status_code < 400:
+                html = idx_resp.text or ""
+                # Match regional city URLs first: /cost/{c_slug}/{region}/{city}
+                for reg, city in re.findall(
+                    rf"https://livingcost\.org/cost/{re.escape(c_slug)}/([a-z0-9-]{{2,8}})/([a-z0-9-]+)",
+                    html,
+                    re.I,
+                ):
+                    key = city.lower()
+                    if key not in city_map:
+                        city_map[key] = f"https://livingcost.org/cost/{c_slug}/{reg.lower()}/{key}"
+                # Also match flat 2-segment URLs: /cost/{c_slug}/{city}
+                for seg in re.findall(
+                    rf"https://livingcost\.org/cost/{re.escape(c_slug)}/([a-z0-9-]+)(?=[\"'/\s])",
+                    html,
+                    re.I,
+                ):
+                    key = seg.lower()
+                    if key not in city_map and len(key) > 3:
+                        city_map[key] = f"https://livingcost.org/cost/{c_slug}/{key}"
+        except Exception:
+            city_map = {}
+        index_cache[c_slug] = city_map
+
+    c_map = index_cache[c_slug]
+    return (
+        c_map.get(city_slug)
+        or c_map.get(alias_slug)
+        or f"https://livingcost.org/cost/{c_slug}/{alias_slug}"
+    )
+
+
 @router.post("/city-living-benchmarks/sync", summary="Fetch & Stage Place Living Costs by City via LivingCost + Ollama")
 async def sync_city_living_benchmarks(
     payload: Optional[Dict[str, Any]] = Body(default=None),
@@ -1687,6 +1762,7 @@ async def sync_city_living_benchmarks(
     skipped_verified = 0
     results = []
     seen_city_slugs = set()
+    index_cache: Dict[str, Dict[str, str]] = {}
     headers = {
         "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -1716,7 +1792,7 @@ async def sync_city_living_benchmarks(
                 if pre_dec == "SKIPPED_VERIFIED_OVERRIDE":
                     skipped_verified += 1
                     continue
-            url = f"https://livingcost.org/cost/{c_slug}/{city_slug}"
+            url = await _resolve_livingcost_url(client, c_slug, city_slug, index_cache)
             item_res = {"place": f"{base_city}, {country}", "url": url, "status": "FETCHED"}
             try:
                 resp = await client.get(url)
@@ -1726,27 +1802,18 @@ async def sync_city_living_benchmarks(
                     continue
                 full_clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I)
                 full_clean = " ".join(re.sub(r"<[^>]+>", " ", full_clean).replace("&nbsp;", " ").split())
-                m_rent_idx = re.search(r"(?:1\s*bedroom\s*apartment|rent|outside\s+of\s+center|city\s+center)", full_clean, re.I)
+                m_rent_idx = re.search(r"(?:1\s+bedroom\s+apartment|cheap\s+1\s+bedroom|rent\s*&\s*utilities)", full_clean, re.I)
                 if m_rent_idx:
-                    start_i = max(0, m_rent_idx.start() - 200)
+                    start_i = max(0, m_rent_idx.start() - 120)
                     clean = full_clean[start_i:start_i + 3500]
                 else:
                     clean = full_clean[:3500]
 
                 curr = bench["currency"]
-                # Deterministic regex extraction (outside-center 1-bed / median apartment rent)
-                rent = None
+                # Deterministic regex extraction matching livingcost.org's live rent table
+                rent, quote_txt = _extract_livingcost_rent_usd(full_clean)
                 ex_curr = "USD"
-                quote_txt = ""
-                m_out = re.search(r"1\s*bedroom\s*apartment\s*outside[^$\d]{0,40}\$\s*([\d,]+(?:\.\d+)?)", clean, re.I)
-                m_ctr = re.search(r"1\s*bedroom\s*apartment\s*in\s*city\s*center[^$\d]{0,40}\$\s*([\d,]+(?:\.\d+)?)", clean, re.I)
-                if m_out:
-                    rent = float(m_out.group(1).replace(",", ""))
-                    quote_txt = m_out.group(0)
-                elif m_ctr:
-                    rent = float(m_ctr.group(1).replace(",", ""))
-                    quote_txt = m_ctr.group(0)
-                else:
+                if rent is None:
                     prompt = (
                         f"Extract ONLY the monthly rent for a shared student flat or room outside center (if shown, else 1-bedroom) in {base_city}, {country} from the text below. "
                         f"NOTE: '$' on livingcost.org is USD unless AUD/CAD/NZD/SGD is explicitly written. "
@@ -1760,7 +1827,7 @@ async def sync_city_living_benchmarks(
                     if not ex_curr or ("$" in quote_txt and not re.search(r"\b(AUD|CAD|NZD|SGD|A\$|C\$|S\$)\b", quote_txt, re.I)):
                         ex_curr = "USD"
 
-                if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
+                if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", full_clean):
                     if ex_curr != curr:
                         rent = CurrencyService.convert(float(rent), ex_curr, curr)
                     chk = normalize_and_validate_accommodation(float(rent), "per_month", curr, quote_txt)
