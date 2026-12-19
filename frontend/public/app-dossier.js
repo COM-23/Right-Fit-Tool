@@ -6026,6 +6026,22 @@ async function downloadAccommodationWorkflow() {
     showToast('Download Failed', err.message, 'error');
   }
 }
+async function downloadCityPbsaWorkflow() {
+  try {
+    const res = await fetch('/api/v1/settings/n8n/city-pbsa-workflow-template', { headers: getAuthHeaders() });
+    if (!res.ok) throw new Error('Could not fetch city PBSA workflow template');
+    const json = await res.json();
+    const blob = new Blob([JSON.stringify(json, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rightfit-city-pbsa-workflow.json';
+    a.click();
+    showToast('Workflow Downloaded', 'Import rightfit-city-pbsa-workflow.json into n8n.', 'success');
+  } catch (err) {
+    showToast('Download Failed', err.message, 'error');
+  }
+}
+window.downloadCityPbsaWorkflow = downloadCityPbsaWorkflow;
 window.downloadAccommodationWorkflow = downloadAccommodationWorkflow;
 window.downloadN8nWorkflow = downloadN8nWorkflow;
 

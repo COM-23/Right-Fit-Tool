@@ -1064,6 +1064,15 @@ async def download_n8n_accommodation_template():
     raise HTTPException(status_code=404, detail="n8n accommodation workflow template file not found")
 
 
+@router.get("/n8n/city-pbsa-workflow-template", summary="Download n8n City PBSA (University Living + AmberStudent) Workflow JSON")
+async def download_n8n_city_pbsa_template():
+    from pathlib import Path
+    workflow_path = Path(__file__).resolve().parents[5] / "n8n" / "rightfit-city-pbsa-workflow.json"
+    if workflow_path.exists():
+        return json.loads(workflow_path.read_text(encoding="utf-8"))
+    raise HTTPException(status_code=404, detail="n8n city PBSA workflow template file not found")
+
+
 @router.post("/n8n/accommodation-trigger", summary="Run University Accommodation Fees Sync Now (Built-in or External n8n)")
 async def trigger_accommodation_sync(
     payload: Optional[Dict[str, Any]] = Body(default=None),
