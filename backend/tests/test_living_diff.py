@@ -24,6 +24,13 @@ from app.services.accommodation_service import (
     AccommodationService,
     should_stage_living_diff,
 )
+from app.services.pbsa_parser import (
+    extract_area_from_address,
+    infer_billing_unit,
+    normalize_currency_code,
+    parse_university_living_html,
+    resolve_university_living_url,
+)
 
 
 def test_trusted_sources_constant():
@@ -306,11 +313,14 @@ async def test_uni_halls_ingest_applies_5pct_diff_guard():
 def test_city_pbsa_workflow_json_valid_and_has_no_visa_floors():
     wf_path = Path(__file__).resolve().parents[2] / "n8n" / "rightfit-city-pbsa-workflow.json"
     data = json.loads(wf_path.read_text(encoding="utf-8"))
-    assert data["name"] == "Right Fit - City PBSA Live Student Rent Sync"
+    assert "University Living" in data["name"]
+    assert "AmberStudent" in data["name"]
     raw = wf_path.read_text(encoding="utf-8")
     assert "NON_RENT_MONTHLY" not in raw
     assert "VISA_FLOORS" not in raw
     assert "/api/v1/settings/city-living-benchmarks/ingest" in raw
+    assert "universityliving.com" in raw
+    assert "rightfit-amberstudent-partner-feed" in raw
 
 
 @pytest.mark.asyncio
@@ -379,23 +389,159 @@ async def test_sync_city_living_skips_verified_before_limit():
 
 
 @pytest.mark.asyncio
-async def test_sync_city_living_blocks_livingcost_by_default():
-    class _MetaResult:
+async def test_sync_city_living_uses_university_living_by_default():
+    ul_html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        + json.dumps({
+            "props": {
+                "pageProps": {
+                    "_cityData": {"nearByArea": [{"name": "Wembley"}, {"name": "Tooting"}]},
+                    "_propertyInfo": {
+                        "total": 2,
+                        "properties": [
+                            {
+                                "_id": "p1",
+                                "name": "Cedar Hall",
+                                "baseCurrencyCode": "GBP",
+                                "minPrice": 220,
+                                "displayPrice": "£220/week",
+                                "tenancyUnit": "weeks",
+                                "isSoldOut": False,
+                                "address": "141 Welham Road, Tooting, London SW17",
+                            },
+                            {
+                                "_id": "p2",
+                                "name": "Sterling Court",
+                                "baseCurrencyCode": "GBP",
+                                "minPrice": 280,
+                                "displayPrice": "£280/week",
+                                "tenancyUnit": "weeks",
+                                "isSoldOut": False,
+                                "address": "6 Lakeside Way, Wembley, London HA9",
+                            },
+                            {
+                                "_id": "p3",
+                                "name": "Sold Out Hall",
+                                "baseCurrencyCode": "GBP",
+                                "minPrice": 999,
+                                "displayPrice": "£999/week",
+                                "tenancyUnit": "weeks",
+                                "isSoldOut": True,
+                                "address": "Central London",
+                            },
+                        ],
+                    },
+                }
+            }
+        })
+        + "</script>"
+    )
+
+    class _ULResult:
         def all(self):
             return [("United Kingdom", "London", 65)]
 
-    class _MetaDB:
+        def scalars(self):
+            return _FakeScalars(None)
+
+    class _ULDB:
+        def __init__(self):
+            self.added = []
+            self.committed = False
+
         async def execute(self, _stmt):
-            return _MetaResult()
+            return _ULResult()
 
-    with patch("app.api.v1.endpoints.settings.load_settings", return_value={"n8n_workflow": {}}):
-        res = await sync_city_living_benchmarks(payload={"limit": 5}, db=_MetaDB(), current_user=None)
+        def add(self, obj):
+            self.added.append(obj)
 
-    assert res["status"] == "disabled_crowdsourced"
-    assert res["dispatched"] == 0
-    assert res["updated"] == 0
-    assert res["source"] == "PBSA_REQUIRED"
-    assert "livingcost.org" in res["message"]
+        async def commit(self):
+            self.committed = True
+
+    class _ULResp:
+        def __init__(self, status_code, text):
+            self.status_code = status_code
+            self.text = text
+
+    class _ULClient:
+        def __init__(self, *args, **kwargs):
+            self.requested = []
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def get(self, url):
+            self.requested.append(url)
+            if url.rstrip("/") == "https://www.universityliving.com":
+                return _ULResp(200, '<a href="/united-kingdom/city/london">London</a>')
+            assert "livingcost.org" not in url
+            return _ULResp(200, ul_html)
+
+    fake_bench = {
+        "currency": "GBP",
+        "annual_accommodation_local": 15000.0,
+        "non_rent_annual_local": 4200.0,
+        "total_living_annual_local": 19200.0,
+        "visa_floor_local": 14130.0,
+        "living_source": "Verified Place Override",
+    }
+    db = _ULDB()
+    with (
+        patch("app.api.v1.endpoints.settings.load_settings", return_value={"n8n_workflow": {}}),
+        patch.object(AccommodationService, "get_live_accommodation_benchmark", return_value=fake_bench),
+        patch("app.services.currency_service.CurrencyService.convert", side_effect=lambda amt, _f, _t: round(amt * 118.0, 2)),
+        patch("httpx.AsyncClient", _ULClient),
+    ):
+        res = await sync_city_living_benchmarks(payload={"country": "United Kingdom", "limit": 5}, db=db, current_user=None)
+
+    assert res["source"] == "UNIVERSITY_LIVING"
+    assert res["dispatched"] == 1
+    assert res["updated"] == 1
+    assert db.committed is True
+    assert len(res["results"][0]["areas"]) == 2
+    assert {a["area"] for a in res["results"][0]["areas"]} == {"Tooting", "Wembley"}
+    assert "[UNIVERSITY_LIVING, n=2]" in db.added[0].specialisation
+
+
+def test_pbsa_parser_helpers():
+    assert normalize_currency_code("EURO") == "EUR"
+    assert normalize_currency_code("pound") == "GBP"
+    assert infer_billing_unit(display_price="€260/week", price_unit=None, tenancy_unit="weeks") == "per_week"
+    assert infer_billing_unit(display_price="2995AED/month", price_unit=None, tenancy_unit="months") == "per_month"
+    assert extract_area_from_address("141 Welham Road, Tooting, London SW17", city="London") == "Tooting"
+    assert extract_area_from_address("Nazarethkirchstraße 51, 13347 Berlin, Germany", city="Berlin") is None
+    assert extract_area_from_address("D01 W2R1, Dublin, Ireland", city="Dublin") is None
+    assert extract_area_from_address("Capitol Tower, Barsha Heights, Dubai UAE", city="Dubai") == "Barsha Heights"
+    assert resolve_university_living_url("Canada", "London") == "https://www.universityliving.com/canada/city/london-canada"
+    assert resolve_university_living_url("United Kingdom", "London") == "https://www.universityliving.com/united-kingdom/city/london"
+
+    de_html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        + json.dumps({
+            "props": {
+                "pageProps": {
+                    "_cityData": {},
+                    "_propertyInfo": {
+                        "total": 2,
+                        "properties": [
+                            {"_id": "d1", "baseCurrencyCode": "EURO", "minPrice": 700, "displayPrice": "€700/month", "address": "Wedding, Berlin, Germany"},
+                            {"_id": "d2", "baseCurrencyCode": "EURO", "minPrice": 900, "displayPrice": "€900/month", "address": "Mitte, Berlin, Germany"},
+                        ],
+                    },
+                }
+            }
+        })
+        + "</script>"
+    )
+    parsed = parse_university_living_html(de_html, "Germany", "Berlin", "https://www.universityliving.com/germany/city/berlin")
+    assert parsed is not None
+    assert parsed["currency"] == "EUR"
+    assert parsed["monthly_rent_local"] == 800.0
+    assert parsed["provider"] == "UNIVERSITY_LIVING"
+    assert {a["area"] for a in parsed["areas"]} == {"Wedding", "Mitte"}
 
 
 def test_extract_livingcost_rent_usd_handles_live_format():

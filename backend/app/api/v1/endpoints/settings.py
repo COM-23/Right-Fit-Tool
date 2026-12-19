@@ -1741,36 +1741,45 @@ async def sync_city_living_benchmarks(
 
     body = payload or {}
     limit = max(1, min(30, int(body.get("limit") or 10)))
+    country_filter = str(body.get("country") or "").strip()
     allow_livingcost = bool(body.get("allow_livingcost") or str(body.get("source") or "").strip().lower() == "livingcost")
+    use_webhook = bool(body.get("use_webhook"))
     pbsa_webhook_url = (load_settings().get("n8n_workflow", {}).get("pbsa_webhook_url") or "").strip()
 
-    # Block crowdsourced livingcost.org 1-bedroom private-apartment scraping by default
-    # so student housing budgets stay protected from solo-flat inflation.
+    # Default trusted source: University Living PBSA SSR JSON (country-wise + city/area-wise).
+    # Crowdsourced livingcost.org 1-bedroom private flats stay disabled unless explicitly opted in.
     if not allow_livingcost:
-        rows_meta = (
-            await db.execute(
-                select(University.country, University.city, func.count(University.id).label("cnt"))
-                .group_by(University.country, University.city)
-                .order_by(func.count(University.id).desc())
-                .limit(limit)
-            )
-        ).all()
+        from app.services.pbsa_parser import (
+            parse_university_living_city_index,
+            parse_university_living_html,
+            resolve_university_living_url,
+        )
+
+        q = (
+            select(University.country, University.city, func.count(University.id).label("cnt"))
+            .group_by(University.country, University.city)
+            .order_by(func.count(University.id).desc())
+        )
+        if country_filter:
+            q = q.where(func.lower(University.country) == country_filter.lower())
+        rows_meta = (await db.execute(q)).all()
+
         cities_payload = [
             {"city": (c or "").split(",")[0].strip(), "country": (co or "").strip(), "uni_count": int(cnt)}
             for co, c, cnt in rows_meta
             if co and c and (c or "").split(",")[0].strip().lower() not in ("central", "online", "remote")
         ]
-        if pbsa_webhook_url.startswith("http"):
+        if use_webhook and pbsa_webhook_url.startswith("http"):
             try:
                 async with httpx.AsyncClient(timeout=15.0) as client:
-                    wh_resp = await client.post(pbsa_webhook_url, json={"cities": cities_payload})
+                    wh_resp = await client.post(pbsa_webhook_url, json={"country": country_filter or None, "cities": cities_payload[:limit]})
                 return {
                     "status": "dispatched" if wh_resp.status_code < 400 else "error",
-                    "dispatched": len(cities_payload),
+                    "dispatched": len(cities_payload[:limit]),
                     "updated": 0,
                     "source": "PBSA_WEBHOOK",
-                    "message": f"Dispatched {len(cities_payload)} cities to PBSA webhook (HTTP {wh_resp.status_code}).",
-                    "results": [{"place": f"{x['city']}, {x['country']}", "status": f"DISPATCHED_PBSA ({wh_resp.status_code})"} for x in cities_payload],
+                    "message": f"Dispatched {len(cities_payload[:limit])} cities to PBSA webhook (HTTP {wh_resp.status_code}).",
+                    "results": [{"place": f"{x['city']}, {x['country']}", "status": f"DISPATCHED_PBSA ({wh_resp.status_code})"} for x in cities_payload[:limit]],
                 }
             except Exception as ex:
                 return {
@@ -1781,13 +1790,149 @@ async def sync_city_living_benchmarks(
                     "message": f"PBSA webhook dispatch failed: {str(ex)[:100]}",
                     "results": [],
                 }
+
+        ul_headers = {
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        staged_ul = 0
+        skipped_ul = 0
+        quarantined_ul = 0
+        seen_ul = set()
+        results_ul = []
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers=ul_headers) as client:
+            city_index = {}
+            try:
+                hp = await client.get("https://www.universityliving.com/")
+                if hp.status_code < 400:
+                    city_index = parse_university_living_city_index(hp.text)
+            except Exception:
+                city_index = {}
+
+            for item_meta in cities_payload:
+                if len(results_ul) >= limit:
+                    break
+                co = item_meta["country"]
+                bc = item_meta["city"]
+                dedup_key = (co.lower(), bc.lower())
+                if dedup_key in seen_ul:
+                    continue
+                ul_url = resolve_university_living_url(co, bc, city_index)
+                if not ul_url:
+                    continue
+                seen_ul.add(dedup_key)
+                item_res = {"place": f"{bc}, {co}", "url": ul_url, "provider": "UNIVERSITY_LIVING", "status": "FETCHED"}
+                try:
+                    resp = await client.get(ul_url)
+                    if resp.status_code >= 400:
+                        item_res["status"] = f"HTTP_{resp.status_code}"
+                        results_ul.append(item_res)
+                        continue
+                    parsed_ul = parse_university_living_html(resp.text, co, bc, ul_url)
+                    if not parsed_ul:
+                        item_res["status"] = "NO_PBSA_LISTINGS"
+                        results_ul.append(item_res)
+                        continue
+
+                    bench = AccommodationService.get_live_accommodation_benchmark(country=co, city=bc)
+                    target_curr = bench["currency"]
+                    src_curr = parsed_ul["currency"]
+                    mo_rent = float(parsed_ul["monthly_rent_local"])
+                    if src_curr != target_curr:
+                        mo_rent = float(CurrencyService.convert(mo_rent, src_curr, target_curr))
+
+                    chk = normalize_and_validate_accommodation(
+                        raw_amount=mo_rent,
+                        billing_unit="per_month",
+                        currency=target_curr,
+                        quote_snippet=parsed_ul["quote_snippet"],
+                    )
+                    if chk["status"] == "quarantined":
+                        quarantined_ul += 1
+                        item_res["status"] = f"QUARANTINED ({chk['reason'][:45]})"
+                        results_ul.append(item_res)
+                        continue
+
+                    annual_rent = float(chk["annual_accommodation_local"])
+                    old_annual = float(bench.get("annual_accommodation_local") or 0.0)
+                    decision, staged_rent = should_stage_living_diff(
+                        existing_annual_local=old_annual,
+                        living_source=bench.get("living_source") or "",
+                        new_annual_local=annual_rent,
+                        source_type="PBSA_API",
+                        visa_floor_local=0.0,
+                    )
+                    if decision != "PENDING_ACC_REVIEW":
+                        skipped_ul += 1
+                        item_res["status"] = f"{decision} ({target_curr} {round(annual_rent / 12):,}/mo)"
+                        item_res["areas"] = parsed_ul["areas"]
+                        results_ul.append(item_res)
+                        continue
+
+                    non_rent_annual = float(bench.get("non_rent_annual_local") if bench.get("non_rent_annual_local") is not None else max(0.0, float(bench["total_living_annual_local"]) - old_annual))
+                    visa_floor = float(bench.get("visa_floor_local") or 0.0)
+                    total_annual = round(max(staged_rent + non_rent_annual, visa_floor), 2)
+                    total_inr = CurrencyService.convert(total_annual, target_curr, "INR")
+                    ov_key = f"{co.lower()}::{bc.lower()}"
+                    quote_val = f"[UNIVERSITY_LIVING, n={parsed_ul['sample_size']}] {parsed_ul['quote_snippet']}"[:200]
+                    r_hash = hashlib.sha256(f"CITY:{ov_key}:UNIVERSITY_LIVING:{staged_rent}".encode()).hexdigest()
+
+                    existing_stg = (
+                        await db.execute(
+                            select(CourseStaging)
+                            .where(CourseStaging.program_id == ov_key[:120])
+                            .where(CourseStaging.source_file == "CITY_LIVING_DIFF")
+                            .where(CourseStaging.intake_status == "PENDING_ACC_REVIEW")
+                        )
+                    ).scalars().first()
+                    if existing_stg:
+                        existing_stg.annual_tuition_fee = staged_rent
+                        existing_stg.spring_tuition_fee = total_annual
+                        existing_stg.tuition_fee_currency = target_curr
+                        existing_stg.annual_tuition_fee_inr = total_inr
+                        existing_stg.specialisation = quote_val
+                        existing_stg.source_url = ul_url[:500]
+                        existing_stg.row_hash = r_hash
+                    else:
+                        db.add(CourseStaging(
+                            program_id=ov_key[:120],
+                            source_file="CITY_LIVING_DIFF",
+                            university_name=f"{bc}, {co}",
+                            country=co,
+                            city=bc,
+                            official_website=ul_url,
+                            course_name=f"Place Living Cost — {bc} (PBSA Median Rent)",
+                            degree_level="PLACE_LIVING",
+                            specialisation=quote_val,
+                            duration_months=12,
+                            tuition_fee_currency=target_curr,
+                            annual_tuition_fee=staged_rent,
+                            spring_tuition_fee=total_annual,
+                            annual_tuition_fee_inr=total_inr,
+                            intake_status="PENDING_ACC_REVIEW",
+                            source_url=ul_url[:500],
+                            row_hash=r_hash,
+                        ))
+                    staged_ul += 1
+                    item_res["status"] = f"STAGED ({target_curr} {round(staged_rent / 12):,}/mo | n={parsed_ul['sample_size']})"
+                    item_res["areas"] = parsed_ul["areas"]
+                except Exception as ex:
+                    item_res["status"] = f"SKIPPED ({str(ex)[:45]})"
+                results_ul.append(item_res)
+
+        await db.commit()
+        scope_note = f" in {country_filter}" if country_filter else ""
         return {
-            "status": "disabled_crowdsourced",
-            "dispatched": 0,
-            "updated": 0,
-            "source": "PBSA_REQUIRED",
-            "message": "livingcost.org (1-bedroom private flats) is disabled by default to protect student budgets. Push shared student rents via n8n/rightfit-city-pbsa-workflow.json -> POST /api/v1/settings/city-living-benchmarks/ingest (or pass allow_livingcost=true to inspect unverified cities only).",
-            "results": [],
+            "status": "success",
+            "source": "UNIVERSITY_LIVING",
+            "amberstudent_status": "PARTNER_API_REQUIRED (HTTP 202 bot gate — push via POST /api/v1/settings/city-living-benchmarks/ingest)",
+            "dispatched": len(results_ul),
+            "updated": staged_ul,
+            "skipped": skipped_ul,
+            "quarantined": quarantined_ul,
+            "message": f"University Living PBSA Sync{scope_note}: checked {len(results_ul)} cities, staged {staged_ul} updates for review (skipped {skipped_ul})",
+            "results": results_ul,
         }
 
     rows = (
@@ -1974,9 +2119,11 @@ class CityLivingIngestItem(BaseModel):
     raw_rent: Optional[float] = None
     billing_unit: Optional[str] = None
     source_type: str = "PBSA_API"
+    provider: Optional[str] = None
     source_url: Optional[str] = None
     quote_snippet: Optional[str] = None
     sample_size: Optional[int] = None
+    areas: Optional[List[Dict[str, Any]]] = None
 
 
 class CityLivingIngestPayload(BaseModel):
@@ -2081,10 +2228,22 @@ async def ingest_city_living_benchmarks(
 
         ov_key = f"{country.lower()}::{base_city.lower()}"
         src_url = (item.source_url or "").strip()[:500]
+        prov_label = (item.provider or source_type).strip().upper()
         n_tag = f", n={item.sample_size}" if item.sample_size else ""
-        base_quote = (item.quote_snippet or f"Median student rent ({source_type})").strip()
-        quote_val = f"[{source_type}{n_tag}] {base_quote}"[:200]
-        r_hash = hashlib.sha256(f"CITY:{ov_key}:{source_type}:{staged_rent}".encode()).hexdigest()
+        area_preview = ""
+        if item.areas:
+            top_a = [
+                f"{a.get('area')} ({target_curr} {round(float(a.get('monthly_rent_local') or 0)):,}/mo)"
+                for a in item.areas[:3]
+                if isinstance(a, dict) and a.get("area") and float(a.get("monthly_rent_local") or 0) > 0
+            ]
+            if top_a:
+                area_preview = " | Areas: " + ", ".join(top_a)
+        base_quote = (item.quote_snippet or f"Median student rent ({prov_label})").strip()
+        if area_preview and "Areas:" not in base_quote:
+            base_quote = base_quote + area_preview
+        quote_val = f"[{prov_label}{n_tag}] {base_quote}"[:200]
+        r_hash = hashlib.sha256(f"CITY:{ov_key}:{prov_label}:{staged_rent}".encode()).hexdigest()
 
         existing_stg = (
             await db.execute(
@@ -2128,9 +2287,11 @@ async def ingest_city_living_benchmarks(
             "place": f"{base_city}, {country}",
             "status": "PENDING_ACC_REVIEW",
             "source_type": source_type,
+            "provider": prov_label,
             "monthly_rent_local": round(staged_rent / 12.0, 2),
             "annual_living_local": total_annual,
             "currency": target_curr,
+            "areas": item.areas or [],
         })
 
     await db.commit()
