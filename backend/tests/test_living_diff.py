@@ -370,12 +370,32 @@ async def test_sync_city_living_skips_verified_before_limit():
         patch.object(AccommodationService, "get_live_accommodation_benchmark", side_effect=_fake_bench),
         patch("httpx.AsyncClient", _FakeClient),
     ):
-        res = await sync_city_living_benchmarks(payload={"limit": 2}, db=_SyncFakeDB(), current_user=None)
+        res = await sync_city_living_benchmarks(payload={"limit": 2, "allow_livingcost": True}, db=_SyncFakeDB(), current_user=None)
 
     assert res["skipped_verified"] == 1
     assert res["dispatched"] == 2
     assert [r["place"] for r in res["results"]] == ["Dubai, United Arab Emirates", "Manchester, United Kingdom"]
     assert "bypassed 1 verified overrides" in res["message"]
+
+
+@pytest.mark.asyncio
+async def test_sync_city_living_blocks_livingcost_by_default():
+    class _MetaResult:
+        def all(self):
+            return [("United Kingdom", "London", 65)]
+
+    class _MetaDB:
+        async def execute(self, _stmt):
+            return _MetaResult()
+
+    with patch("app.api.v1.endpoints.settings.load_settings", return_value={"n8n_workflow": {}}):
+        res = await sync_city_living_benchmarks(payload={"limit": 5}, db=_MetaDB(), current_user=None)
+
+    assert res["status"] == "disabled_crowdsourced"
+    assert res["dispatched"] == 0
+    assert res["updated"] == 0
+    assert res["source"] == "PBSA_REQUIRED"
+    assert "livingcost.org" in res["message"]
 
 
 def test_extract_livingcost_rent_usd_handles_live_format():

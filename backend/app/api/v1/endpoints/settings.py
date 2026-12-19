@@ -1741,6 +1741,55 @@ async def sync_city_living_benchmarks(
 
     body = payload or {}
     limit = max(1, min(30, int(body.get("limit") or 10)))
+    allow_livingcost = bool(body.get("allow_livingcost") or str(body.get("source") or "").strip().lower() == "livingcost")
+    pbsa_webhook_url = (load_settings().get("n8n_workflow", {}).get("pbsa_webhook_url") or "").strip()
+
+    # Block crowdsourced livingcost.org 1-bedroom private-apartment scraping by default
+    # so student housing budgets stay protected from solo-flat inflation.
+    if not allow_livingcost:
+        rows_meta = (
+            await db.execute(
+                select(University.country, University.city, func.count(University.id).label("cnt"))
+                .group_by(University.country, University.city)
+                .order_by(func.count(University.id).desc())
+                .limit(limit)
+            )
+        ).all()
+        cities_payload = [
+            {"city": (c or "").split(",")[0].strip(), "country": (co or "").strip(), "uni_count": int(cnt)}
+            for co, c, cnt in rows_meta
+            if co and c and (c or "").split(",")[0].strip().lower() not in ("central", "online", "remote")
+        ]
+        if pbsa_webhook_url.startswith("http"):
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    wh_resp = await client.post(pbsa_webhook_url, json={"cities": cities_payload})
+                return {
+                    "status": "dispatched" if wh_resp.status_code < 400 else "error",
+                    "dispatched": len(cities_payload),
+                    "updated": 0,
+                    "source": "PBSA_WEBHOOK",
+                    "message": f"Dispatched {len(cities_payload)} cities to PBSA webhook (HTTP {wh_resp.status_code}).",
+                    "results": [{"place": f"{x['city']}, {x['country']}", "status": f"DISPATCHED_PBSA ({wh_resp.status_code})"} for x in cities_payload],
+                }
+            except Exception as ex:
+                return {
+                    "status": "error",
+                    "dispatched": 0,
+                    "updated": 0,
+                    "source": "PBSA_WEBHOOK",
+                    "message": f"PBSA webhook dispatch failed: {str(ex)[:100]}",
+                    "results": [],
+                }
+        return {
+            "status": "disabled_crowdsourced",
+            "dispatched": 0,
+            "updated": 0,
+            "source": "PBSA_REQUIRED",
+            "message": "livingcost.org (1-bedroom private flats) is disabled by default to protect student budgets. Push shared student rents via n8n/rightfit-city-pbsa-workflow.json -> POST /api/v1/settings/city-living-benchmarks/ingest (or pass allow_livingcost=true to inspect unverified cities only).",
+            "results": [],
+        }
+
     rows = (
         await db.execute(
             select(University.country, University.city, func.count(University.id).label("cnt"))
