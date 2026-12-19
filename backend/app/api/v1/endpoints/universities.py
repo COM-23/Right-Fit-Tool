@@ -438,6 +438,7 @@ class N8nAccommodationItem(BaseModel):
     raw_rent: Optional[float] = None
     billing_unit: Optional[str] = "per_year"
     currency: Optional[str] = None
+    source_type: Optional[str] = "UNI_HALLS"
     source_url: Optional[str] = None
     quote_snippet: Optional[str] = None
 
@@ -492,6 +493,7 @@ async def ingest_accommodation_from_n8n(
     import hashlib
     from app.api.v1.endpoints.settings import load_settings
     from app.models.university import CourseStaging, QuarantineLog
+    from app.services.accommodation_service import should_stage_living_diff
     from app.services.currency_service import CurrencyService
     from app.services.fee_validator import normalize_and_validate_accommodation
 
@@ -501,6 +503,7 @@ async def ingest_accommodation_from_n8n(
         raise HTTPException(status_code=401, detail="Invalid X-N8N-Secret header")
 
     updated = 0
+    skipped = 0
     quarantined = 0
     for item in payload.items:
         uni = None
@@ -532,7 +535,16 @@ async def ingest_accommodation_from_n8n(
 
         staged_acc = float(chk["annual_accommodation_local"])
         old_acc = float(getattr(uni, "annual_accommodation_local", None) or 0.0)
-        if old_acc > 0 and abs(staged_acc - old_acc) < 1.0:
+        living_source = "Verified Place Override" if (getattr(uni, "accommodation_verified_at", None) and old_acc > 0) else "University Benchmark"
+        decision, staged_acc = should_stage_living_diff(
+            existing_annual_local=old_acc,
+            living_source=living_source,
+            new_annual_local=staged_acc,
+            source_type=item.source_type or "UNI_HALLS",
+            visa_floor_local=0.0,
+        )
+        if decision != "PENDING_ACC_REVIEW":
+            skipped += 1
             continue
 
         quote = (item.quote_snippet or "Verified from official housing page").strip()[:200]
@@ -575,4 +587,4 @@ async def ingest_accommodation_from_n8n(
         updated += 1
 
     await db.commit()
-    return {"status": "SUCCESS", "updated": updated, "quarantined": quarantined}
+    return {"status": "SUCCESS", "updated": updated, "skipped": skipped, "quarantined": quarantined}

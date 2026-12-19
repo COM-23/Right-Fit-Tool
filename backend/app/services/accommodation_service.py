@@ -1,9 +1,56 @@
 import os
 import re
 import json
-from typing import Dict, Any, Optional
+import math
+from typing import Dict, Any, Optional, Tuple
 from datetime import datetime, timezone
 from app.services.currency_service import CurrencyService
+
+TRUSTED_ACCOM_SOURCES = frozenset({"PBSA_API", "UNI_HALLS", "PARTNER_SHEET"})
+
+
+def should_stage_living_diff(
+    existing_annual_local: float,
+    living_source: str,
+    new_annual_local: float,
+    source_type: str,
+    visa_floor_local: float = 0.0,
+) -> Tuple[str, float]:
+    """
+    Trust-based accommodation / living diff guard.
+
+    Compares like-for-like annual figures (rent vs. rent when visa_floor_local=0,
+    or total living vs. total living when visa_floor_local>0):
+    - Untrusted sources (e.g. LIVINGCOST) cannot overwrite Verified Place Override rows.
+    - Trusted sources (PBSA_API, UNI_HALLS, PARTNER_SHEET) can propose updates when
+      the change exceeds +-5%.
+    - Non-finite or non-positive values are quarantined.
+    """
+    try:
+        raw_new = float(new_annual_local)
+        old_val = float(existing_annual_local or 0.0)
+        floor_val = float(visa_floor_local or 0.0)
+    except (TypeError, ValueError):
+        return "QUARANTINED", float(existing_annual_local or 0.0)
+
+    if not math.isfinite(raw_new) or raw_new <= 0:
+        return "QUARANTINED", old_val
+    if not math.isfinite(old_val) or old_val < 0:
+        old_val = 0.0
+    if not math.isfinite(floor_val) or floor_val < 0:
+        floor_val = 0.0
+
+    clamped = max(raw_new, floor_val)
+    src_norm = (source_type or "").strip().upper()
+    is_override = (living_source or "").strip() == "Verified Place Override"
+
+    if is_override and src_norm not in TRUSTED_ACCOM_SOURCES:
+        return "SKIPPED_VERIFIED_OVERRIDE", old_val
+
+    if old_val > 0 and abs(clamped - old_val) / old_val <= 0.05:
+        return "SKIPPED_NO_SIGNIFICANT_CHANGE", old_val
+
+    return "PENDING_ACC_REVIEW", round(clamped, 2)
 
 
 class AccommodationService:
@@ -315,6 +362,7 @@ class AccommodationService:
                 "monthly_accommodation_inr": 0.0,
                 "annual_accommodation_local": 0.0,
                 "annual_accommodation_inr": 0.0,
+                "non_rent_annual_local": 0.0,
                 "total_living_annual_local": 0.0,
                 "total_living_annual_inr": 0.0,
                 "visa_floor_local": 0.0,
@@ -392,8 +440,9 @@ class AccommodationService:
         food_annual_local = bench.get("food_monthly_local", 200.0) * 12.0
         util_annual_local = bench.get("utilities_monthly_local", 80.0) * 12.0
         trans_annual_local = bench.get("transport_monthly_local", 100.0) * 12.0
+        non_rent_annual_local = round(food_annual_local + util_annual_local + trans_annual_local, 2)
 
-        total_living_annual_local = annual_local + food_annual_local + util_annual_local + trans_annual_local
+        total_living_annual_local = annual_local + non_rent_annual_local
         visa_floors = {
             "Australia": 29710.0,
             "Canada": 23448.0,
@@ -421,6 +470,7 @@ class AccommodationService:
             "monthly_accommodation_inr": monthly_inr,
             "annual_accommodation_local": annual_local,
             "annual_accommodation_inr": annual_inr,
+            "non_rent_annual_local": non_rent_annual_local,
             "total_living_annual_local": total_living_annual_local,
             "total_living_annual_inr": total_living_annual_inr,
             "visa_floor_local": floor_local or 0.0,

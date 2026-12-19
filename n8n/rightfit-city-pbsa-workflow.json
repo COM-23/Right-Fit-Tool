@@ -1,0 +1,96 @@
+{
+  "name": "Right Fit - City PBSA Live Student Rent Sync",
+  "nodes": [
+    {
+      "id": "pbsa-schedule-trigger",
+      "name": "Monthly Schedule (1st of Month)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 220],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "monthsInterval": 1,
+              "triggerAtDayOfMonth": 1,
+              "triggerAtHour": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "pbsa-webhook-trigger",
+      "name": "PBSA Listings Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 420],
+      "parameters": {
+        "path": "rightfit-city-pbsa-rents",
+        "httpMethod": "POST",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "pbsa-median-normalize",
+      "name": "Compute Median Student Rent (No Visa Floors)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 320],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Accepts either { listings: [...] } from Webhook or raw listing items from Apify / Partner API.\n// Expected per listing: { city, country, currency, price, billing_unit, source_url?, source_type? }\n// NOTE: Non-rent allowances and statutory visa floors live ONLY in FastAPI AccommodationService.\nconst rawRows = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (Array.isArray(j.listings)) {\n    rawRows.push(...j.listings);\n  } else if (Array.isArray(j.body?.listings)) {\n    rawRows.push(...j.body.listings);\n  } else if (Array.isArray(j.items)) {\n    rawRows.push(...j.items);\n  } else {\n    rawRows.push(j);\n  }\n}\n\nconst toAnnual = (price, unit) => {\n  const p = Number(price);\n  if (!Number.isFinite(p) || p <= 0) return null;\n  const u = String(unit || 'week').toLowerCase();\n  if (u.includes('week') || u === 'pw' || u === 'p/w') return p * 44;\n  if (u.includes('month') || u === 'pm' || u === 'p/m') return p * 12;\n  if (u.includes('sem')) return p * 2;\n  if (u.includes('year') || u.includes('annual') || u === 'pa') return p;\n  return null;\n};\n\nconst median = (nums) => {\n  const sorted = nums.slice().sort((a, b) => a - b);\n  const mid = Math.floor(sorted.length / 2);\n  return sorted.length % 2 === 0\n    ? (sorted[mid - 1] + sorted[mid]) / 2\n    : sorted[mid];\n};\n\nconst groups = new Map();\nfor (const r of rawRows) {\n  const city = String(r.city || '').split(',')[0].trim();\n  const country = String(r.country || '').trim();\n  const currency = String(r.currency || '').trim().toUpperCase();\n  const annual = toAnnual(r.price ?? r.raw_rent, r.billing_unit);\n  if (!city || !country || !currency || annual === null) continue;\n\n  const key = `${country.toLowerCase()}::${city.toLowerCase()}::${currency}`;\n  if (!groups.has(key)) {\n    groups.set(key, {\n      city,\n      country,\n      currency,\n      source_type: String(r.source_type || 'PBSA_API').trim().toUpperCase(),\n      source_url: r.source_url || '',\n      annuals: []\n    });\n  }\n  groups.get(key).annuals.push(annual);\n}\n\nconst outItems = [];\nfor (const g of groups.values()) {\n  if (g.annuals.length === 0) continue;\n  const medAnnual = median(g.annuals);\n  const monthlyRent = Math.round((medAnnual / 12) * 100) / 100;\n  outItems.push({\n    city: g.city,\n    country: g.country,\n    currency: g.currency,\n    monthly_rent_local: monthlyRent,\n    source_type: g.source_type,\n    source_url: g.source_url || null,\n    quote_snippet: `Median of ${g.annuals.length} student listings (${g.currency} ${monthlyRent}/mo)`,\n    sample_size: g.annuals.length\n  });\n}\n\nif (outItems.length === 0) return [];\nreturn [{ json: { items: outItems } }];"
+      }
+    },
+    {
+      "id": "pbsa-ingest-fastapi",
+      "name": "POST City Median Rents to RightFit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [840, 320],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/v1/settings/city-living-benchmarks/ingest",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Secret",
+              "value": "REPLACE_WITH_N8N_AUTH_SECRET"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Monthly Schedule (1st of Month)": {
+      "main": [[{ "node": "Compute Median Student Rent (No Visa Floors)", "type": "main", "index": 0 }]]
+    },
+    "PBSA Listings Webhook": {
+      "main": [[{ "node": "Compute Median Student Rent (No Visa Floors)", "type": "main", "index": 0 }]]
+    },
+    "Compute Median Student Rent (No Visa Floors)": {
+      "main": [[{ "node": "POST City Median Rents to RightFit", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

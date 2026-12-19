@@ -4,7 +4,7 @@ import json
 import time
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
-from fastapi import APIRouter, Body, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -1659,7 +1659,7 @@ async def sync_city_living_benchmarks(
     import hashlib
     import httpx
     from app.models.university import University, CourseStaging
-    from app.services.accommodation_service import AccommodationService
+    from app.services.accommodation_service import AccommodationService, should_stage_living_diff
     from app.services.currency_service import CurrencyService
     from app.services.fee_validator import normalize_and_validate_accommodation
     from app.services.ollama_service import OllamaService
@@ -1707,9 +1707,17 @@ async def sync_city_living_benchmarks(
             try:
                 bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=base_city)
                 if bench.get("living_source") == "Verified Place Override":
-                    item_res["status"] = "SKIPPED_VERIFIED_OVERRIDE"
-                    results.append(item_res)
-                    continue
+                    pre_dec, _ = should_stage_living_diff(
+                        existing_annual_local=float(bench.get("annual_accommodation_local") or 0.0),
+                        living_source=bench.get("living_source") or "",
+                        new_annual_local=max(float(bench.get("annual_accommodation_local") or 0.0), 1.0),
+                        source_type="LIVINGCOST",
+                        visa_floor_local=0.0,
+                    )
+                    if pre_dec == "SKIPPED_VERIFIED_OVERRIDE":
+                        item_res["status"] = "SKIPPED_VERIFIED_OVERRIDE"
+                        results.append(item_res)
+                        continue
                 resp = await client.get(url)
                 if resp.status_code >= 400:
                     item_res["status"] = f"HTTP_{resp.status_code}"
@@ -1758,36 +1766,69 @@ async def sync_city_living_benchmarks(
                     if chk["status"] == "verified":
                         annual_rent = float(chk["annual_accommodation_local"])
                         old_annual = float(bench.get("annual_accommodation_local") or 0.0)
-                        if old_annual > 0 and abs(annual_rent - old_annual) / old_annual <= 0.05:
+                        decision, staged_rent = should_stage_living_diff(
+                            existing_annual_local=old_annual,
+                            living_source=bench.get("living_source") or "",
+                            new_annual_local=annual_rent,
+                            source_type="LIVINGCOST",
+                            visa_floor_local=0.0,
+                        )
+                        if decision == "SKIPPED_VERIFIED_OVERRIDE":
+                            item_res["status"] = "SKIPPED_VERIFIED_OVERRIDE"
+                            results.append(item_res)
+                            continue
+                        if decision == "SKIPPED_NO_SIGNIFICANT_CHANGE":
                             item_res["status"] = f"NO_CHANGE_SKIPPED ({curr} {round(annual_rent/12):,}/mo)"
                             results.append(item_res)
                             continue
-                        non_rent_annual = max(0.0, float(bench["total_living_annual_local"]) - float(bench["annual_accommodation_local"]))
+                        if decision != "PENDING_ACC_REVIEW":
+                            item_res["status"] = "QUARANTINED (Invalid annual rent)"
+                            results.append(item_res)
+                            continue
+                        non_rent_annual = float(bench.get("non_rent_annual_local") if bench.get("non_rent_annual_local") is not None else max(0.0, float(bench["total_living_annual_local"]) - float(bench["annual_accommodation_local"])))
                         visa_floor = float(bench.get("visa_floor_local") or 0.0)
-                        total_annual = max(annual_rent + non_rent_annual, visa_floor)
+                        total_annual = max(staged_rent + non_rent_annual, visa_floor)
                         ov_key = f"{country.strip().lower()}::{base_city.lower()}"
-                        r_hash = hashlib.sha256(f"CITY:{ov_key}:{annual_rent}".encode()).hexdigest()
-                        db.add(CourseStaging(
-                            program_id=ov_key[:120],
-                            source_file="CITY_LIVING_DIFF",
-                            university_name=f"{base_city}, {country}",
-                            country=country,
-                            city=base_city,
-                            official_website=url,
-                            course_name=f"Place Living Cost — {base_city} (Annual Rent)",
-                            degree_level="PLACE_LIVING",
-                            specialisation=str(quote_txt or f"{base_city} monthly rent")[:200],
-                            duration_months=12,
-                            tuition_fee_currency=curr,
-                            annual_tuition_fee=annual_rent,
-                            spring_tuition_fee=total_annual,
-                            annual_tuition_fee_inr=CurrencyService.convert(total_annual, curr, "INR"),
-                            intake_status="PENDING_ACC_REVIEW",
-                            source_url=url[:500],
-                            row_hash=r_hash,
-                        ))
+                        r_hash = hashlib.sha256(f"CITY:{ov_key}:{staged_rent}".encode()).hexdigest()
+                        existing_stg = (
+                            await db.execute(
+                                select(CourseStaging)
+                                .where(CourseStaging.program_id == ov_key[:120])
+                                .where(CourseStaging.source_file == "CITY_LIVING_DIFF")
+                                .where(CourseStaging.intake_status == "PENDING_ACC_REVIEW")
+                            )
+                        ).scalars().first()
+                        quote_val = str(quote_txt or f"{base_city} monthly rent")[:200]
+                        if existing_stg:
+                            existing_stg.annual_tuition_fee = staged_rent
+                            existing_stg.spring_tuition_fee = total_annual
+                            existing_stg.tuition_fee_currency = curr
+                            existing_stg.annual_tuition_fee_inr = CurrencyService.convert(total_annual, curr, "INR")
+                            existing_stg.specialisation = quote_val
+                            existing_stg.source_url = url[:500]
+                            existing_stg.row_hash = r_hash
+                        else:
+                            db.add(CourseStaging(
+                                program_id=ov_key[:120],
+                                source_file="CITY_LIVING_DIFF",
+                                university_name=f"{base_city}, {country}",
+                                country=country,
+                                city=base_city,
+                                official_website=url,
+                                course_name=f"Place Living Cost — {base_city} (Annual Rent)",
+                                degree_level="PLACE_LIVING",
+                                specialisation=quote_val,
+                                duration_months=12,
+                                tuition_fee_currency=curr,
+                                annual_tuition_fee=staged_rent,
+                                spring_tuition_fee=total_annual,
+                                annual_tuition_fee_inr=CurrencyService.convert(total_annual, curr, "INR"),
+                                intake_status="PENDING_ACC_REVIEW",
+                                source_url=url[:500],
+                                row_hash=r_hash,
+                            ))
                         staged += 1
-                        item_res["status"] = f"STAGED ({curr} {round(annual_rent/12):,}/mo | {curr} {round(total_annual):,}/yr)"
+                        item_res["status"] = f"STAGED ({curr} {round(staged_rent/12):,}/mo | {curr} {round(total_annual):,}/yr)"
                     else:
                         item_res["status"] = f"QUARANTINED ({chk['reason'][:45]})"
                 else:
@@ -1797,6 +1838,185 @@ async def sync_city_living_benchmarks(
             results.append(item_res)
     await db.commit()
     return {"status": "success", "dispatched": len(results), "updated": staged, "message": f"Place Living Sync: checked {len(results)} cities, staged {staged} updates for review", "results": results}
+
+
+class CityLivingIngestItem(BaseModel):
+    city: str
+    country: str
+    currency: Optional[str] = None
+    monthly_rent_local: Optional[float] = None
+    annual_rent_local: Optional[float] = None
+    raw_rent: Optional[float] = None
+    billing_unit: Optional[str] = None
+    source_type: str = "PBSA_API"
+    source_url: Optional[str] = None
+    quote_snippet: Optional[str] = None
+    sample_size: Optional[int] = None
+
+
+class CityLivingIngestPayload(BaseModel):
+    items: List[CityLivingIngestItem]
+
+
+@router.post("/city-living-benchmarks/ingest", summary="Ingest Trusted City PBSA / Partner Rent Feeds from n8n")
+async def ingest_city_living_benchmarks(
+    payload: CityLivingIngestPayload,
+    x_n8n_secret: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db),
+):
+    import hashlib
+    from app.models.university import CourseStaging, QuarantineLog
+    from app.services.accommodation_service import AccommodationService, should_stage_living_diff
+    from app.services.currency_service import CurrencyService
+    from app.services.fee_validator import normalize_and_validate_accommodation
+
+    cfg = load_settings()
+    expected_secret = (cfg.get("n8n_workflow", {}).get("auth_secret") or "").strip()
+    if expected_secret and (x_n8n_secret or "").strip() != expected_secret:
+        raise HTTPException(status_code=401, detail="Invalid X-N8N-Secret header")
+
+    staged = 0
+    skipped = 0
+    quarantined = 0
+    results = []
+
+    for item in payload.items:
+        country = (item.country or "").strip()
+        base_city = (item.city or "").split(",")[0].strip()
+        source_type = (item.source_type or "PBSA_API").strip().upper()
+        if not country or not base_city or base_city.lower() in ("central", "online", "remote"):
+            skipped += 1
+            results.append({"place": f"{base_city}, {country}", "status": "SKIPPED_INVALID_PLACE"})
+            continue
+
+        bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=base_city)
+        target_curr = bench["currency"]
+        input_curr = (item.currency or target_curr).strip().upper()[:10]
+
+        if item.annual_rent_local is not None:
+            raw_amt = item.annual_rent_local
+            unit = "per_year"
+        elif item.monthly_rent_local is not None:
+            raw_amt = item.monthly_rent_local
+            unit = "per_month"
+        else:
+            raw_amt = item.raw_rent
+            unit = item.billing_unit or "per_month"
+
+        if raw_amt is None:
+            quarantined += 1
+            results.append({"place": f"{base_city}, {country}", "status": "QUARANTINED (Missing rent amount)"})
+            continue
+
+        converted_amt = float(raw_amt)
+        if input_curr != target_curr and converted_amt > 0:
+            try:
+                converted_amt = float(CurrencyService.convert(converted_amt, input_curr, target_curr))
+            except Exception as ex:
+                quarantined += 1
+                results.append({"place": f"{base_city}, {country}", "status": f"QUARANTINED (FX failed: {str(ex)[:40]})"})
+                continue
+
+        chk = normalize_and_validate_accommodation(
+            raw_amount=converted_amt,
+            billing_unit=unit,
+            currency=target_curr,
+            quote_snippet=item.quote_snippet or "",
+        )
+        if chk["status"] == "quarantined":
+            db.add(QuarantineLog(
+                source_file=f"CITY_INGEST_{source_type}"[:100],
+                row_number=0,
+                program_id=f"{country.lower()}::{base_city.lower()}"[:120],
+                error_reason=f"ERR_CITY_LIVING: {chk['reason']}",
+                raw_payload=item.model_dump(),
+            ))
+            quarantined += 1
+            results.append({"place": f"{base_city}, {country}", "status": f"QUARANTINED ({chk['reason'][:60]})"})
+            continue
+
+        annual_rent = float(chk["annual_accommodation_local"])
+        old_annual = float(bench.get("annual_accommodation_local") or 0.0)
+        decision, staged_rent = should_stage_living_diff(
+            existing_annual_local=old_annual,
+            living_source=bench.get("living_source") or "",
+            new_annual_local=annual_rent,
+            source_type=source_type,
+            visa_floor_local=0.0,
+        )
+        if decision != "PENDING_ACC_REVIEW":
+            skipped += 1
+            results.append({"place": f"{base_city}, {country}", "status": decision, "source_type": source_type})
+            continue
+
+        non_rent_annual = float(bench.get("non_rent_annual_local") if bench.get("non_rent_annual_local") is not None else max(0.0, float(bench["total_living_annual_local"]) - old_annual))
+        visa_floor = float(bench.get("visa_floor_local") or 0.0)
+        total_annual = round(max(staged_rent + non_rent_annual, visa_floor), 2)
+        total_inr = CurrencyService.convert(total_annual, target_curr, "INR")
+
+        ov_key = f"{country.lower()}::{base_city.lower()}"
+        src_url = (item.source_url or "").strip()[:500]
+        n_tag = f", n={item.sample_size}" if item.sample_size else ""
+        base_quote = (item.quote_snippet or f"Median student rent ({source_type})").strip()
+        quote_val = f"[{source_type}{n_tag}] {base_quote}"[:200]
+        r_hash = hashlib.sha256(f"CITY:{ov_key}:{source_type}:{staged_rent}".encode()).hexdigest()
+
+        existing_stg = (
+            await db.execute(
+                select(CourseStaging)
+                .where(CourseStaging.program_id == ov_key[:120])
+                .where(CourseStaging.source_file == "CITY_LIVING_DIFF")
+                .where(CourseStaging.intake_status == "PENDING_ACC_REVIEW")
+            )
+        ).scalars().first()
+        if existing_stg:
+            existing_stg.annual_tuition_fee = staged_rent
+            existing_stg.spring_tuition_fee = total_annual
+            existing_stg.tuition_fee_currency = target_curr
+            existing_stg.annual_tuition_fee_inr = total_inr
+            existing_stg.specialisation = quote_val
+            if src_url:
+                existing_stg.source_url = src_url
+            existing_stg.row_hash = r_hash
+        else:
+            db.add(CourseStaging(
+                program_id=ov_key[:120],
+                source_file="CITY_LIVING_DIFF",
+                university_name=f"{base_city}, {country}",
+                country=country,
+                city=base_city,
+                official_website=src_url or f"https://pbsa-feed/{ov_key}",
+                course_name=f"Place Living Cost — {base_city} (Annual Rent)",
+                degree_level="PLACE_LIVING",
+                specialisation=quote_val,
+                duration_months=12,
+                tuition_fee_currency=target_curr,
+                annual_tuition_fee=staged_rent,
+                spring_tuition_fee=total_annual,
+                annual_tuition_fee_inr=total_inr,
+                intake_status="PENDING_ACC_REVIEW",
+                source_url=src_url or None,
+                row_hash=r_hash,
+            ))
+        staged += 1
+        results.append({
+            "place": f"{base_city}, {country}",
+            "status": "PENDING_ACC_REVIEW",
+            "source_type": source_type,
+            "monthly_rent_local": round(staged_rent / 12.0, 2),
+            "annual_living_local": total_annual,
+            "currency": target_curr,
+        })
+
+    await db.commit()
+    return {
+        "status": "success",
+        "received": len(payload.items),
+        "staged": staged,
+        "skipped": skipped,
+        "quarantined": quarantined,
+        "results": results,
+    }
 
 
 @router.get("/staging-fees/export-csv", summary="Download CSV of Tuition & Application Fee Staging / Catalog")
