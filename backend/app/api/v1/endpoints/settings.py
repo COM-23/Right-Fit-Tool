@@ -1617,12 +1617,22 @@ async def list_city_living_benchmarks(
         gk = (country.strip(), clean_city)
         grouped[gk] = grouped.get(gk, 0) + int(uni_count or 0)
 
+    _REGION_ONLY_LABELS = frozenset({
+        "île-de-france", "ile-de-france", "new south wales", "victoria",
+        "queensland", "western australia", "australian capital territory",
+        "south australia", "leinster", "munster", "lombardy", "surrey",
+        "brandenburg", "selangor", "malta", "uusimaa",
+        "auvergne-rhône-alpes", "bavaria", "bremen", "johor",
+        "bedfordshire", "essex",
+    })
     items = []
     for (country, city), uni_count in sorted(grouped.items(), key=lambda x: x[1], reverse=True):
         b = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
+        is_region = city.lower() in _REGION_ONLY_LABELS and not (city.lower() == "victoria" and country.lower() == "canada")
         items.append({
             "country": b["country"],
             "city": city,
+            "granularity": "region" if is_region else "city",
             "uni_count": uni_count,
             "currency": b["currency"],
             "monthly_rent_local": b["monthly_accommodation_local"],
@@ -1873,7 +1883,10 @@ async def sync_city_living_benchmarks(
                         visa_floor_local=0.0,
                     )
                     if decision != "PENDING_ACC_REVIEW":
-                        skipped_ul += 1
+                        if decision.startswith("QUARANTINED"):
+                            quarantined_ul += 1
+                        else:
+                            skipped_ul += 1
                         item_res["status"] = f"{decision} ({target_curr} {round(annual_rent / 12):,}/mo)"
                         item_res["areas"] = parsed_ul["areas"]
                         results_ul.append(item_res)
@@ -2226,7 +2239,10 @@ async def ingest_city_living_benchmarks(
             visa_floor_local=0.0,
         )
         if decision != "PENDING_ACC_REVIEW":
-            skipped += 1
+            if decision.startswith("QUARANTINED"):
+                quarantined += 1
+            else:
+                skipped += 1
             results.append({"place": f"{base_city}, {country}", "status": decision, "source_type": source_type})
             continue
 

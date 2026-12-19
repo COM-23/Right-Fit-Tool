@@ -47,6 +47,9 @@ def should_stage_living_diff(
     if is_override and src_norm not in TRUSTED_ACCOM_SOURCES:
         return "SKIPPED_VERIFIED_OVERRIDE", old_val
 
+    if old_val > 0 and clamped < old_val * 0.80:
+        return "QUARANTINED_DROP_GT_20PCT", old_val
+
     if old_val > 0 and abs(clamped - old_val) / old_val <= 0.05:
         return "SKIPPED_NO_SIGNIFICANT_CHANGE", old_val
 

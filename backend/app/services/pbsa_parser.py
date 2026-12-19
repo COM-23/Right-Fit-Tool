@@ -99,13 +99,15 @@ def extract_area_from_address(address: Optional[str], city: str = "", known_area
         city_low,
         "united kingdom", "uk", "england", "scotland", "wales", "ireland",
         "australia", "nsw", "vic", "qld", "canada", "germany", "france",
-        "united states", "usa", "uae", "dubai uae", "n/a", "na",
+        "spain", "italy", "netherlands", "switzerland", "austria", "portugal",
+        "united states", "usa", "uae", "united arab emirates", "dubai uae",
+        "new zealand", "singapore", "malaysia", "n/a", "na",
     }
     for part in reversed(parts):
         low = part.lower()
         if low in skip_tokens:
             continue
-        if re.search(r"\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|way|place|pl|square|sq|row|boulevard|blvd)\b|straße|strasse", low):
+        if re.search(r"\b(?:street|st|road|rd|avenue|ave|lane|ln|drive|dr|way|place|pl|square|sq|row|boulevard|blvd|carrer|calle|avenida|rue|via)\b|straße|strasse", low):
             continue
         if re.match(r"^\d", part) or re.match(r"^[A-Z]\d{2}\s?[A-Z0-9]{4}$", part.strip(), re.I):
             continue

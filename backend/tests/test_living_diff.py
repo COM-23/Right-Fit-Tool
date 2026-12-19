@@ -97,6 +97,41 @@ def test_invalid_values_quarantined(bad_val):
     assert dec == "QUARANTINED"
 
 
+def test_downward_drop_gt_20pct_quarantined():
+    # London (-27%): £1,250 -> £913
+    dec_lon, val_lon = should_stage_living_diff(
+        existing_annual_local=1250.0 * 12,
+        living_source="Verified Place Override",
+        new_annual_local=913.0 * 12,
+        source_type="PBSA_API",
+    )
+    assert dec_lon == "QUARANTINED_DROP_GT_20PCT"
+    assert val_lon == 1250.0 * 12
+
+    # Melbourne (-43.7%): A$2,380 -> A$1,340.17
+    dec_mel, _ = should_stage_living_diff(
+        existing_annual_local=2380.0 * 12,
+        living_source="Verified Place Override",
+        new_annual_local=1340.17 * 12,
+        source_type="PBSA_API",
+    )
+    assert dec_mel == "QUARANTINED_DROP_GT_20PCT"
+
+    # Mild drop (-10.6%): Dubai AED 3,350 -> AED 2,995 is NOT quarantined by >20% rule
+    dec_dxb, _ = should_stage_living_diff(
+        existing_annual_local=3350.0 * 12,
+        living_source="Verified Place Override",
+        new_annual_local=2995.0 * 12,
+        source_type="PBSA_API",
+    )
+    assert dec_dxb == "PENDING_ACC_REVIEW"
+
+
+def test_area_filter_skips_country_names():
+    assert extract_area_from_address("Carrer de la Diputacio, Barcelona, Spain", city="Barcelona") is None
+    assert extract_area_from_address("Gracia, Barcelona, Spain", city="Barcelona") == "Gracia"
+
+
 def test_benchmark_exposes_unclamped_non_rent_annual():
     bench = AccommodationService.get_live_accommodation_benchmark(country="United Kingdom", city="London")
     assert "non_rent_annual_local" in bench
@@ -194,7 +229,7 @@ async def test_city_living_ingest_trust_and_quarantine_and_visa_floor():
         ),
     ])
 
-    fake_bench = {
+    fake_bench_default = {
         "currency": "GBP",
         "annual_accommodation_local": 10000.0,
         "non_rent_annual_local": 4200.0,
@@ -202,10 +237,22 @@ async def test_city_living_ingest_trust_and_quarantine_and_visa_floor():
         "visa_floor_local": 10827.0,
         "living_source": "Verified Place Override",
     }
+    fake_bench_leeds = {
+        "currency": "GBP",
+        "annual_accommodation_local": 5600.0,
+        "non_rent_annual_local": 4200.0,
+        "total_living_annual_local": 10827.0,
+        "visa_floor_local": 10827.0,
+        "living_source": "City Tier Benchmark",
+    }
 
     with (
         patch("app.api.v1.endpoints.settings.load_settings", return_value={"n8n_workflow": {"auth_secret": "s"}}),
-        patch.object(AccommodationService, "get_live_accommodation_benchmark", return_value=fake_bench),
+        patch.object(
+            AccommodationService,
+            "get_live_accommodation_benchmark",
+            side_effect=lambda country, city: fake_bench_leeds if city == "Leeds" else fake_bench_default,
+        ),
         patch("app.services.currency_service.CurrencyService.convert", side_effect=lambda amt, _f, _t: round(amt * 118.0, 2)),
     ):
         res = await ingest_city_living_benchmarks(payload=payload, x_n8n_secret="s", db=db)
@@ -482,9 +529,9 @@ async def test_sync_city_living_uses_university_living_by_default():
 
     fake_bench = {
         "currency": "GBP",
-        "annual_accommodation_local": 15000.0,
+        "annual_accommodation_local": 10000.0,  # +10% shift to £11,000/yr passes >20%-drop guardrail
         "non_rent_annual_local": 4200.0,
-        "total_living_annual_local": 19200.0,
+        "total_living_annual_local": 14200.0,
         "visa_floor_local": 14130.0,
         "living_source": "Verified Place Override",
     }
