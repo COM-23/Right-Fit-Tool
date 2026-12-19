@@ -1540,7 +1540,7 @@ async def approve_staging_fee(
         course.tuition_tbd = False
     if getattr(stg, "spring_tuition_fee", None) and float(stg.spring_tuition_fee) > 0:
         course.spring_tuition_fee = float(stg.spring_tuition_fee)
-    if stg.application_fee_amount is not None and float(stg.application_fee_amount) >= 0:
+    if stg.application_fee_amount is not None and float(stg.application_fee_amount) > 0:
         course.application_fee_amount = float(stg.application_fee_amount)
         if stg.application_fee_currency:
             course.application_fee_currency = stg.application_fee_currency
