@@ -1686,60 +1686,97 @@ async def sync_city_living_benchmarks(
     }
     staged = 0
     results = []
-    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
-    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers=headers) as client:
+    seen_city_slugs = set()
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    async with httpx.AsyncClient(timeout=10.0, follow_redirects=True, headers=headers) as client:
         for country, city, _ in rows:
             if not country or not city:
                 continue
             c_slug = slug_country.get(country.strip().lower())
-            city_slug = re.sub(r"[^a-z0-9]+", "-", city.strip().lower()).strip("-")
-            if not c_slug or not city_slug or city_slug in ("central", "online", "remote"):
+            base_city = city.split(",")[0].strip()
+            city_slug = re.sub(r"[^a-z0-9]+", "-", base_city.lower()).strip("-")
+            if not c_slug or not city_slug or city_slug in ("central", "online", "remote") or (c_slug, city_slug) in seen_city_slugs:
                 continue
+            seen_city_slugs.add((c_slug, city_slug))
             url = f"https://livingcost.org/cost/{c_slug}/{city_slug}"
-            item_res = {"place": f"{city}, {country}", "url": url, "status": "FETCHED"}
+            item_res = {"place": f"{base_city}, {country}", "url": url, "status": "FETCHED"}
             try:
+                bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=base_city)
+                if bench.get("living_source") == "Verified Place Override":
+                    item_res["status"] = "SKIPPED_VERIFIED_OVERRIDE"
+                    results.append(item_res)
+                    continue
                 resp = await client.get(url)
                 if resp.status_code >= 400:
                     item_res["status"] = f"HTTP_{resp.status_code}"
                     results.append(item_res)
                     continue
-                clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I)
-                clean = " ".join(re.sub(r"<[^>]+>", " ", clean).replace("&nbsp;", " ").split())[:3500]
-                bench = AccommodationService.get_live_accommodation_benchmark(country=country, city=city)
+                full_clean = re.sub(r"<(script|style|noscript|svg|nav|header|footer|aside)[^>]*>.*?</\1>", " ", resp.text, flags=re.S | re.I)
+                full_clean = " ".join(re.sub(r"<[^>]+>", " ", full_clean).replace("&nbsp;", " ").split())
+                m_rent_idx = re.search(r"(?:1\s*bedroom\s*apartment|rent|outside\s+of\s+center|city\s+center)", full_clean, re.I)
+                if m_rent_idx:
+                    start_i = max(0, m_rent_idx.start() - 200)
+                    clean = full_clean[start_i:start_i + 3500]
+                else:
+                    clean = full_clean[:3500]
+
                 curr = bench["currency"]
-                prompt = (
-                    f"Extract ONLY the monthly rent for a shared student flat or room outside center (if shown, else 1-bedroom) in {city}, {country} from the text below. "
-                    f"NOTE: '$' on livingcost.org is USD unless AUD/CAD/NZD/SGD is explicitly written. "
-                    f"Keys: monthly_rent (number or null), currency (3-letter code e.g. 'USD' for '$', or null), quote_snippet (verbatim sentence).\nText: {clean}"
-                )
-                ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=160, num_ctx=2048, timeout=30.0)
-                parsed = OllamaService._parse_json_safe(ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}")
-                rent = parsed.get("monthly_rent")
-                quote_txt = str(parsed.get("quote_snippet") or "")
-                if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
+                # Deterministic regex extraction (outside-center 1-bed / median apartment rent)
+                rent = None
+                ex_curr = "USD"
+                quote_txt = ""
+                m_out = re.search(r"1\s*bedroom\s*apartment\s*outside[^$\d]{0,40}\$\s*([\d,]+(?:\.\d+)?)", clean, re.I)
+                m_ctr = re.search(r"1\s*bedroom\s*apartment\s*in\s*city\s*center[^$\d]{0,40}\$\s*([\d,]+(?:\.\d+)?)", clean, re.I)
+                if m_out:
+                    rent = float(m_out.group(1).replace(",", ""))
+                    quote_txt = m_out.group(0)
+                elif m_ctr:
+                    rent = float(m_ctr.group(1).replace(",", ""))
+                    quote_txt = m_ctr.group(0)
+                else:
+                    prompt = (
+                        f"Extract ONLY the monthly rent for a shared student flat or room outside center (if shown, else 1-bedroom) in {base_city}, {country} from the text below. "
+                        f"NOTE: '$' on livingcost.org is USD unless AUD/CAD/NZD/SGD is explicitly written. "
+                        f"Keys: monthly_rent (number or null), currency (3-letter code e.g. 'USD' for '$', or null), quote_snippet (verbatim sentence).\nText: {clean}"
+                    )
+                    ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=160, num_ctx=2048, timeout=30.0)
+                    parsed = OllamaService._parse_json_safe(ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}")
+                    rent = parsed.get("monthly_rent")
+                    quote_txt = str(parsed.get("quote_snippet") or "")
                     ex_curr = str(parsed.get("currency") or "").upper()[:10]
                     if not ex_curr or ("$" in quote_txt and not re.search(r"\b(AUD|CAD|NZD|SGD|A\$|C\$|S\$)\b", quote_txt, re.I)):
                         ex_curr = "USD"
+
+                if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
                     if ex_curr != curr:
                         rent = CurrencyService.convert(float(rent), ex_curr, curr)
                     chk = normalize_and_validate_accommodation(float(rent), "per_month", curr, quote_txt)
                     if chk["status"] == "verified":
                         annual_rent = float(chk["annual_accommodation_local"])
+                        old_annual = float(bench.get("annual_accommodation_local") or 0.0)
+                        if old_annual > 0 and abs(annual_rent - old_annual) / old_annual <= 0.05:
+                            item_res["status"] = f"NO_CHANGE_SKIPPED ({curr} {round(annual_rent/12):,}/mo)"
+                            results.append(item_res)
+                            continue
                         non_rent_annual = max(0.0, float(bench["total_living_annual_local"]) - float(bench["annual_accommodation_local"]))
                         visa_floor = float(bench.get("visa_floor_local") or 0.0)
                         total_annual = max(annual_rent + non_rent_annual, visa_floor)
-                        ov_key = f"{country.strip().lower()}::{city.strip().lower()}"
+                        ov_key = f"{country.strip().lower()}::{base_city.lower()}"
                         r_hash = hashlib.sha256(f"CITY:{ov_key}:{annual_rent}".encode()).hexdigest()
                         db.add(CourseStaging(
                             program_id=ov_key[:120],
                             source_file="CITY_LIVING_DIFF",
-                            university_name=f"{city}, {country}",
+                            university_name=f"{base_city}, {country}",
                             country=country,
-                            city=city,
+                            city=base_city,
                             official_website=url,
-                            course_name=f"Place Living Cost — {city} (Annual Rent)",
+                            course_name=f"Place Living Cost — {base_city} (Annual Rent)",
                             degree_level="PLACE_LIVING",
-                            specialisation=str(parsed.get("quote_snippet") or f"{city} monthly rent")[:200],
+                            specialisation=str(quote_txt or f"{base_city} monthly rent")[:200],
                             duration_months=12,
                             tuition_fee_currency=curr,
                             annual_tuition_fee=annual_rent,
