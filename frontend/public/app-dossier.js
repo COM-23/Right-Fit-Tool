@@ -3468,23 +3468,61 @@ function renderCards() {
     }
   });
 
+  // Update Top Diagnostic Pods Dynamically (always reflects full student pool)
   const dSafe = deduplicated.filter(r => r.calculatedCat === 'SAFE').length;
   const dMod = deduplicated.filter(r => r.calculatedCat === 'MODERATE').length;
   const dReach = deduplicated.filter(r => r.calculatedCat === 'REACH').length;
   const dAmbitious = deduplicated.filter(r => r.calculatedCat === 'AMBITIOUS').length;
   const dBoost = deduplicated.filter(r => r.calculatedCat === 'BOOST').length;
 
-  // Update Counts
-  document.getElementById('count-all').innerText = deduplicated.length;
-  document.getElementById('count-safe').innerText = dSafe;
-  document.getElementById('count-mod').innerText = dMod;
-  const cReachEl = document.getElementById('count-reach');
-  if (cReachEl) cReachEl.innerText = dReach;
-  const cAmbEl = document.getElementById('count-ambitious');
-  if (cAmbEl) cAmbEl.innerText = dAmbitious;
-  document.getElementById('count-boost').innerText = dBoost;
+  // Save latest deduplicated pool so filter click handlers can auto-relax dead-end combos
+  window._lastDeduplicatedRecs = deduplicated;
 
-  // Update Country Pill Counts (sum of all country pills === All Countries)
+  const knownCountrySet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
+  const getRankNum = (r) => {
+    const n = Number(r.qs_ranking);
+    return (n > 0 && n < 999999) ? n : 999999;
+  };
+  const matchesCountryFn = (r, countryFilter) => {
+    if (countryFilter === 'All') return true;
+    const rCountry = r.country || (r.university && r.university.country) || 'Global';
+    return countryFilter === 'OTHER'
+      ? !knownCountrySet.has(rCountry.toLowerCase())
+      : rCountry.toLowerCase() === countryFilter.toLowerCase();
+  };
+  const matchesTierFn = (r, tierFilter) => {
+    if (tierFilter === 'ALL') return true;
+    if (tierFilter === 'AMBITIOUS') return r.calculatedCat === 'AMBITIOUS' || r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE';
+    return r.calculatedCat === tierFilter;
+  };
+  const matchesSearchAndRank = (r) => {
+    const rCountry = r.country || (r.university && r.university.country) || 'Global';
+    const matchesSearch = !searchQuery ||
+      (r.university_name && r.university_name.toLowerCase().includes(searchQuery)) ||
+      (r.course_name && r.course_name.toLowerCase().includes(searchQuery)) ||
+      (r.city && r.city.toLowerCase().includes(searchQuery)) ||
+      rCountry.toLowerCase().includes(searchQuery);
+    const rNum = getRankNum(r);
+    const matchesRank = activeRankingFilter === 'ALL' || activeRankingFilter === 'BEST_FIRST' ||
+      (activeRankingFilter === 'TOP_50' && rNum <= 50) ||
+      (activeRankingFilter === 'TOP_100' && rNum <= 100) ||
+      (activeRankingFilter === 'TOP_250' && rNum <= 250) ||
+      (activeRankingFilter === 'TOP_500' && rNum <= 500);
+    return matchesSearch && matchesRank;
+  };
+
+  // Cross-linked Tier Pill Counts (filtered by active Country, Search, and Rank)
+  const tierPool = deduplicated.filter(r => matchesCountryFn(r, activeCountryFilter) && matchesSearchAndRank(r));
+  document.getElementById('count-all').innerText = tierPool.length;
+  document.getElementById('count-safe').innerText = tierPool.filter(r => r.calculatedCat === 'SAFE').length;
+  document.getElementById('count-mod').innerText = tierPool.filter(r => r.calculatedCat === 'MODERATE').length;
+  const cReachEl = document.getElementById('count-reach');
+  if (cReachEl) cReachEl.innerText = tierPool.filter(r => r.calculatedCat === 'REACH').length;
+  const cAmbEl = document.getElementById('count-ambitious');
+  if (cAmbEl) cAmbEl.innerText = tierPool.filter(r => matchesTierFn(r, 'AMBITIOUS')).length;
+  document.getElementById('count-boost').innerText = tierPool.filter(r => r.calculatedCat === 'BOOST').length;
+
+  // Cross-linked Country Pill Counts (filtered by active Tier, Search, and Rank)
   const countryIdMap = {
     'United Kingdom': 'uk',
     'Germany': 'de',
@@ -3494,21 +3532,32 @@ function renderCards() {
     'Australia': 'au',
     'United Arab Emirates': 'ae',
   };
-  const countryCounts = { uk: 0, de: 0, ie: 0, ca: 0, us: 0, au: 0, ae: 0, other: 0 };
+  const totalCountryCounts = { uk: 0, de: 0, ie: 0, ca: 0, us: 0, au: 0, ae: 0, other: 0 };
   deduplicated.forEach(r => {
+    const cName = r.country || (r.university && r.university.country) || '';
+    const code = countryIdMap[cName];
+    if (code) totalCountryCounts[code]++;
+    else totalCountryCounts.other++;
+  });
+  const countryPool = deduplicated.filter(r => matchesTierFn(r, activeTierFilter) && matchesSearchAndRank(r));
+  const countryCounts = { uk: 0, de: 0, ie: 0, ca: 0, us: 0, au: 0, ae: 0, other: 0 };
+  countryPool.forEach(r => {
     const cName = r.country || (r.university && r.university.country) || '';
     const code = countryIdMap[cName];
     if (code) countryCounts[code]++;
     else countryCounts.other++;
   });
   const allCountryCountEl = document.getElementById('country-count-All');
-  if (allCountryCountEl) allCountryCountEl.innerText = deduplicated.length;
+  if (allCountryCountEl) allCountryCountEl.innerText = countryPool.length;
   Object.entries(countryCounts).forEach(([code, cnt]) => {
     const el = document.getElementById('country-count-' + code);
     if (el) el.innerText = cnt;
-    if (code === 'ae' || code === 'other') {
-      const pill = document.getElementById('country-pill-' + code);
-      if (pill) pill.classList.toggle('hidden', cnt === 0);
+    const pill = document.getElementById('country-pill-' + code);
+    if (pill) {
+      if (code === 'ae' || code === 'other') {
+        pill.classList.toggle('hidden', totalCountryCounts[code] === 0);
+      }
+      pill.classList.toggle('opacity-50', cnt === 0 && totalCountryCounts[code] > 0);
     }
   });
   const aiSuffix = window._hasAiAssessment
@@ -3593,30 +3642,12 @@ function renderCards() {
     }
   }
 
-  // Filter deduplicated institutions
-  const getRankNum = (r) => {
-    const n = Number(r.qs_ranking);
-    return (n > 0 && n < 999999) ? n : 999999;
-  };
-  const filtered = deduplicated.filter(r => {
-    const matchesTier = activeTierFilter === 'ALL' || r.calculatedCat === activeTierFilter;
-    const rCountry = r.country || (r.university && r.university.country) || 'Global';
-    const knownCountrySet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
-    const matchesCountry = activeCountryFilter === 'All'
-      || (activeCountryFilter === 'OTHER' ? !knownCountrySet.has(rCountry.toLowerCase()) : rCountry.toLowerCase() === activeCountryFilter.toLowerCase());
-    const matchesSearch = !searchQuery ||
-      (r.university_name && r.university_name.toLowerCase().includes(searchQuery)) ||
-      (r.course_name && r.course_name.toLowerCase().includes(searchQuery)) ||
-      (r.city && r.city.toLowerCase().includes(searchQuery)) ||
-      rCountry.toLowerCase().includes(searchQuery);
-    const rNum = getRankNum(r);
-    const matchesRank = activeRankingFilter === 'ALL' || activeRankingFilter === 'BEST_FIRST' ||
-      (activeRankingFilter === 'TOP_50' && rNum <= 50) ||
-      (activeRankingFilter === 'TOP_100' && rNum <= 100) ||
-      (activeRankingFilter === 'TOP_250' && rNum <= 250) ||
-      (activeRankingFilter === 'TOP_500' && rNum <= 500);
-    return matchesTier && matchesCountry && matchesSearch && matchesRank;
-  });
+  // Filter deduplicated institutions (reuses shared cross-filter predicates)
+  const filtered = deduplicated.filter(r =>
+    matchesTierFn(r, activeTierFilter) &&
+    matchesCountryFn(r, activeCountryFilter) &&
+    matchesSearchAndRank(r)
+  );
   if (activeRankingFilter === 'BEST_FIRST') {
     filtered.sort((a, b) => (getRankNum(a) - getRankNum(b)) || ((b.chance || 0) - (a.chance || 0)));
   } else {
@@ -5138,11 +5169,8 @@ window.toggleShowAllUniversities = toggleShowAllUniversities;
 window.loadMoreCards = function () { toggleShowAllUniversities(true); };
 window.viewMoreUniversities = function () { toggleShowAllUniversities(true); };
 
-// Filters
-function setTierFilter(tier) {
-  showAllUniversities = false;
-  visibleCardLimit = 5;
-  activeTierFilter = tier;
+// Filters (cross-linked: auto-relaxes the opposing filter when a selection has 0 overlap)
+function _syncTierPillActive(tier) {
   document.querySelectorAll('.tier-pill').forEach(b => b.classList.remove('active'));
   const idMap = {
     'ALL': 'filter-all', 'SAFE': 'filter-safe', 'MODERATE': 'filter-mod',
@@ -5151,6 +5179,52 @@ function setTierFilter(tier) {
   };
   const filterEl = idMap[tier] ? document.getElementById(idMap[tier]) : null;
   if (filterEl) filterEl.classList.add('active');
+}
+
+function _syncCountryPillActive(c) {
+  const sel = document.getElementById('country-filter-select');
+  if (sel && sel.value !== c) sel.value = c;
+  const pillMap = {
+    'All': 'All',
+    'United Kingdom': 'uk',
+    'Germany': 'de',
+    'Ireland': 'ie',
+    'Canada': 'ca',
+    'United States': 'us',
+    'Australia': 'au',
+    'United Arab Emirates': 'ae',
+    'OTHER': 'other'
+  };
+  document.querySelectorAll('.country-pill').forEach(b => b.classList.remove('active'));
+  const activeCode = pillMap[c] || 'All';
+  const pillBtn = document.getElementById('country-pill-' + activeCode);
+  if (pillBtn) pillBtn.classList.add('active');
+}
+
+function _poolCountForCombo(tier, country) {
+  const pool = window._lastDeduplicatedRecs || [];
+  const knownSet = new Set(['united kingdom', 'germany', 'ireland', 'canada', 'united states', 'australia', 'united arab emirates']);
+  return pool.filter(r => {
+    const rCountry = (r.country || (r.university && r.university.country) || 'Global').toLowerCase();
+    const okCountry = country === 'All' || (country === 'OTHER' ? !knownSet.has(rCountry) : rCountry === country.toLowerCase());
+    const okTier = tier === 'ALL'
+      || (tier === 'AMBITIOUS' ? (r.calculatedCat === 'AMBITIOUS' || r.calculatedCat === 'REACH' || r.calculatedCat === 'COMPETITIVE') : r.calculatedCat === tier);
+    return okCountry && okTier;
+  }).length;
+}
+
+function setTierFilter(tier) {
+  showAllUniversities = false;
+  visibleCardLimit = 5;
+  activeTierFilter = tier;
+  if (tier !== 'ALL' && activeCountryFilter !== 'All') {
+    if (_poolCountForCombo(tier, activeCountryFilter) === 0 && _poolCountForCombo(tier, 'All') > 0) {
+      activeCountryFilter = 'All';
+      _syncCountryPillActive('All');
+      showToast('Filter Updated', `Showing ${tier} matches across all countries.`, 'info');
+    }
+  }
+  _syncTierPillActive(activeTierFilter);
   renderCards();
 }
 
@@ -5166,26 +5240,14 @@ function onCountrySelect(c) {
   showAllUniversities = false;
   visibleCardLimit = 5;
   activeCountryFilter = c;
-
-  // Sync select dropdown
-  const sel = document.getElementById('country-filter-select');
-  if (sel && sel.value !== c) sel.value = c;
-
-  // Sync country selection pill strip
-  const pillMap = {
-    'All': 'All',
-    'United Kingdom': 'uk',
-    'Germany': 'de',
-    'Ireland': 'ie',
-    'Canada': 'ca',
-    'United States': 'us',
-    'Australia': 'au'
-  };
-  document.querySelectorAll('.country-pill').forEach(b => b.classList.remove('active'));
-  const activeCode = pillMap[c] || 'All';
-  const pillBtn = document.getElementById('country-pill-' + activeCode);
-  if (pillBtn) pillBtn.classList.add('active');
-
+  if (c !== 'All' && activeTierFilter !== 'ALL') {
+    if (_poolCountForCombo(activeTierFilter, c) === 0 && _poolCountForCombo('ALL', c) > 0) {
+      activeTierFilter = 'ALL';
+      _syncTierPillActive('ALL');
+      showToast('Filter Updated', `Showing all tiers for ${c === 'OTHER' ? 'Other countries' : c}.`, 'info');
+    }
+  }
+  _syncCountryPillActive(activeCountryFilter);
   renderCards();
   renderRemediationCards();
 }
