@@ -634,3 +634,31 @@ async def test_resolve_livingcost_url_supports_regional_paths():
     assert edinburgh == "https://livingcost.org/cost/united-kingdom/sct/edinburgh"
     assert sydney == "https://livingcost.org/cost/australia/sydney"
     assert client.calls == 1  # cached per country
+
+
+def test_fx_baselines_and_unknown_currency_guard():
+    from app.services.currency_service import CurrencyService
+
+    with patch.object(CurrencyService, "_cached_rates", None):
+        # Ensure non-USD benchmark currencies never silently fall back to USD (~92.47)
+        assert 0.1 < CurrencyService.get_rate_to_inr("HUF") < 1.0
+        assert 1.0 < CurrencyService.get_rate_to_inr("THB") < 5.0
+        assert 0.5 < CurrencyService.get_rate_to_inr("TRY") < 5.0
+        assert 40.0 < CurrencyService.get_rate_to_inr("NZD") < 55.0
+        assert CurrencyService.convert(1000.0, "HUF", "INR") < 1000.0
+
+        with pytest.raises(ValueError):
+            CurrencyService.get_rate_to_inr("ZZZ")
+        with pytest.raises(ValueError):
+            CurrencyService.convert(100.0, "ZZZ", "INR")
+        with pytest.raises(ValueError):
+            CurrencyService.convert(100.0, "USD", "ZZZ")
+
+
+def test_ireland_maynooth_and_leinster_not_mapped_to_dublin():
+    maynooth = resolve_university_living_url("Ireland", "Maynooth")
+    leinster = resolve_university_living_url("Ireland", "Leinster")
+    dublin = resolve_university_living_url("Ireland", "Dublin")
+    assert "dublin" not in (maynooth or "").lower()
+    assert "dublin" not in (leinster or "").lower()
+    assert "dublin" in (dublin or "").lower()

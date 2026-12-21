@@ -24,7 +24,7 @@ class CurrencyService:
         "AUD": 1.5477,
         "AED": 3.6725,
         "SGD": 1.2950,
-        "NZD": 1.6480,
+        "NZD": 1.8654,
         "CHF": 0.8570,
         "SEK": 10.450,
         "MYR": 4.4100,
@@ -34,7 +34,18 @@ class CurrencyService:
         "DKK": 7.0500,
         "NOK": 11.050,
         "RUB": 90.000,
-        "HKD": 7.8000
+        "HKD": 7.8000,
+        "HUF": 341.85,
+        "THB": 34.17,
+        "TRY": 51.48,
+        "PLN": 4.02,
+        "CZK": 23.60,
+        "GEL": 2.75,
+        "ZAR": 18.20,
+        "TWD": 32.50,
+        "PHP": 58.20,
+        "IDR": 15900.0,
+        "VND": 25400.0,
     }
 
     _cached_rates: Optional[Dict[str, float]] = None
@@ -65,7 +76,13 @@ class CurrencyService:
             "DKK": "kr. ",
             "NOK": "kr ",
             "RUB": "₽",
-            "HKD": "HK$ "
+            "HKD": "HK$ ",
+            "HUF": "Ft ",
+            "THB": "฿",
+            "TRY": "₺",
+            "PLN": "zł ",
+            "CZK": "Kč ",
+            "GEL": "₾",
         }
         return symbols.get(curr, f"{curr} ")
 
@@ -124,8 +141,9 @@ class CurrencyService:
         curr_per_usd = rates.get(curr)
 
         if not curr_per_usd or curr_per_usd <= 0:
-            # Fallback for unlisted currencies
-            curr_per_usd = cls.BASELINE_USD_RATES.get(curr, 1.0)
+            if curr not in cls.BASELINE_USD_RATES:
+                raise ValueError(f"Unsupported currency code for FX conversion: {curr}")
+            curr_per_usd = cls.BASELINE_USD_RATES[curr]
 
         rate = round(inr_per_usd / curr_per_usd, 4)
         return rate
@@ -145,8 +163,12 @@ class CurrencyService:
             return float(amount)
 
         rates = cls.get_rates_sync()
-        src_per_usd = rates.get(src, cls.BASELINE_USD_RATES.get(src, 1.0))
-        dest_per_usd = rates.get(dest, cls.BASELINE_USD_RATES.get(dest, 93.00 if dest == "INR" else 1.0))
+        src_per_usd = rates.get(src) or cls.BASELINE_USD_RATES.get(src)
+        dest_per_usd = rates.get(dest) or cls.BASELINE_USD_RATES.get(dest)
+        if not src_per_usd or src_per_usd <= 0:
+            raise ValueError(f"Unsupported source currency code for FX conversion: {src}")
+        if not dest_per_usd or dest_per_usd <= 0:
+            raise ValueError(f"Unsupported target currency code for FX conversion: {dest}")
 
         # Convert to USD first, then to target
         amount_usd = amount / src_per_usd

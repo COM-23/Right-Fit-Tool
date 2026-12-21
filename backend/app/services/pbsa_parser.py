@@ -72,11 +72,9 @@ UL_CITY_SLUG_OVERRIDES: Dict[Tuple[str, str], str] = {
     ("australia", "bentley"): "perth",
     ("australia", "western-australia"): "perth",
     ("australia", "bedford-park"): "adelaide",
-    # Ireland suburbs / region labels
-    ("ireland", "leinster"): "dublin",
+    # Ireland suburbs (keep Maynooth & Leinster separate from central Dublin rent)
     ("ireland", "blackrock"): "dublin",
     ("ireland", "glasnevin"): "dublin",
-    ("ireland", "maynooth"): "dublin",
     # UAE free-zone education hubs
     ("united-arab-emirates", "dubai-knowledge-park"): "dubai",
     ("united-arab-emirates", "dubai-international-academic-city"): "dubai",
