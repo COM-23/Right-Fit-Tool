@@ -492,3 +492,24 @@ def test_ollama_extract_facts_prefers_top_qs_for_strong_clean_profiles_and_catch
     assert OllamaService._mentions_completed_exam_prep("prepare for visa interview and sop", ["IELTS"]) is False
 
 
+def test_mba_work_experience_gate_blocks_post_exp_and_global_mbas_for_freshers():
+    from app.services.eligibility_engine import EligibilityEngine
+
+    # Raw CSV rows often store 0 months work exp; inference must protect freshers
+    assert EligibilityEngine.effective_mba_min_work_months("MBA (Global)", 0, "University of Manchester") == 36
+    assert EligibilityEngine.effective_mba_min_work_months("(MBA) Business Administration", 0, "Cardiff University") == 36
+    assert EligibilityEngine.effective_mba_min_work_months("Master of Business Administration Advanced", 0, "University of Wollongong") == 36
+    assert EligibilityEngine.effective_mba_min_work_months("Master of Business Administration", 0, "University of Melbourne") == 36
+    assert EligibilityEngine.effective_mba_min_work_months("Master of Business Administration", 0, "University of Queensland") == 36
+
+    # Genuine fresher-eligible MBAs remain 0 months
+    assert EligibilityEngine.effective_mba_min_work_months("Master of Business Administration (Finance)", 0, "Flinders University") == 0
+    assert EligibilityEngine.effective_mba_min_work_months("International Master of Business Administration", 0, "Adelaide University") == 0
+    assert EligibilityEngine.effective_mba_min_work_months("Master of Business Administration", 0, "Abu Dhabi University") == 0
+
+    # Management track badge agrees with inferred experience requirement
+    assert EligibilityEngine.classify_management_track("MBA (Global)", "PG", 0, "University of Manchester") == "Traditional MBA"
+    assert EligibilityEngine.classify_management_track("Master of Business Administration (Finance)", "PG", 0, "Flinders University") == "Direct-Entry MBA"
+
+
+

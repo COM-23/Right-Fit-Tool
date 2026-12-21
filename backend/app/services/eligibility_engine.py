@@ -518,6 +518,9 @@ class EligibilityEngine:
         }
 
         eff_tuition_local = EligibilityEngine._resolve_intake_tuition(course, preferences)
+        eff_min_work = EligibilityEngine.effective_mba_min_work_months(
+            course.course_name, course.work_experience_min_months or 0, university.name if university else ""
+        )
         return {
             "course_id": course.id,
             "course_name": course.course_name,
@@ -569,9 +572,9 @@ class EligibilityEngine:
             "gre_required": course.gre_required or False,
             "min_gre_quant": course.min_gre_quant,
             "max_backlogs_allowed": course.max_backlogs_allowed,
-            "work_experience_min_months": course.work_experience_min_months or 0,
+            "work_experience_min_months": eff_min_work,
             "management_track": EligibilityEngine.classify_management_track(
-                course.course_name, course.degree_level, course.work_experience_min_months or 0
+                course.course_name, course.degree_level, eff_min_work, university.name if university else ""
             ),
             "accreditations": university.accreditations or [],
             "campus_setting": university.campus_setting or "URBAN",
@@ -789,7 +792,11 @@ class EligibilityEngine:
                 notes.append(f"Mature Applicant Track: {work_exp} months work exp covers gap")
 
         # Work Experience & B.Tech -> MBA Transition
-        min_work = course.work_experience_min_months or 0
+        min_work = EligibilityEngine.effective_mba_min_work_months(
+            course.course_name,
+            course.work_experience_min_months or 0,
+            university.name if university else "",
+        )
         if work_exp < min_work:
             needed = min_work - work_exp
             if track == "MBA" and work_exp < 12:
@@ -806,8 +813,40 @@ class EligibilityEngine:
         passed = len(gaps) == 0
         return passed, score, "; ".join(notes), gaps
 
+    POST_EXP_MBA_UNIS = (
+        "university of manchester", "university of melbourne", "university of queensland",
+        "cardiff university", "queen's university belfast", "queen`s university belfast",
+        "university of wollongong", "university of edinburgh", "university of birmingham",
+        "university of bristol", "university of leeds", "university of glasgow",
+        "durham university", "university of bath", "cranfield", "university of nottingham",
+        "university of warwick", "imperial college", "london business school",
+        "university of oxford", "university of cambridge", "trinity college dublin",
+        "university college dublin", "university of sydney", "unsw", "monash university",
+        "australian national university", "western australia", "mcgill", "university of toronto",
+        "university of british columbia", "york university", "western university",
+    )
+
     @staticmethod
-    def classify_management_track(course_name: str, degree_level: str = "", min_work_months: int = 0) -> Optional[str]:
+    def effective_mba_min_work_months(course_name: str, db_min_work_months: int = 0, university_name: str = "") -> int:
+        """Guard against raw CSV rows defaulting traditional/executive MBAs to 0 months work experience."""
+        raw_min = int(db_min_work_months or 0)
+        if raw_min > 0:
+            return raw_min
+        cname = (course_name or "").lower().strip()
+        is_mba = bool(re.search(r"\bmba\b", cname)) or "master of business administration" in cname
+        if not is_mba:
+            return 0
+        if any(k in cname for k in ("international mba", "imba", "early career", "early-career", "international master of business administration")):
+            return 0
+        if any(k in cname for k in ("executive mba", "emba", "mba (global)", "mba advanced", "part-time mba")):
+            return 36
+        uname = (university_name or "").lower().replace("’", "'")
+        if any(u in uname for u in EligibilityEngine.POST_EXP_MBA_UNIS):
+            return 36
+        return 0
+
+    @staticmethod
+    def classify_management_track(course_name: str, degree_level: str = "", min_work_months: int = 0, university_name: str = "") -> Optional[str]:
         """Classify management programs into the 4 counselor pathways."""
         cname = (course_name or "").lower()
         dlev = (degree_level or "").upper()
@@ -816,7 +855,8 @@ class EligibilityEngine:
         if any(k in cname for k in ("engineering management", "technology management", "tech management")) or re.search(r"\bmem\b", cname):
             return "MEM"
         if re.search(r"\bmba\b", cname) or "master of business administration" in cname:
-            return "Traditional MBA" if (min_work_months or 0) >= 24 else "Direct-Entry MBA"
+            eff_min = EligibilityEngine.effective_mba_min_work_months(course_name, min_work_months, university_name)
+            return "Traditional MBA" if eff_min >= 24 else "Direct-Entry MBA"
         if any(k in cname for k in ("master in management", "master of management", "msc management", "international management", "cems", "business management")) or re.search(r"\bmim\b", cname):
             return "MiM"
         return None

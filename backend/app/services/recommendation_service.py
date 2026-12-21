@@ -595,11 +595,36 @@ class RecommendationService:
                 if any(k in c_name for k in ("mphil", "mres", "by research", "msc (research)", "by dissertation", "(research)")):
                     continue
 
-            # Strict MBA title lock: when student explicitly asks for MBA / Master of Business Administration, skip generic MSc/MIM
+            # MBA work-experience gate & fresher routing:
+            # - Freshers (<24 mo exp) are blocked from part-time/blended MBA (Global) & Executive MBA, and
+            #   from post-experience Traditional MBAs (effective_min_work >= 24).
+            # - They keep fresher-eligible MBAs (e.g. Flinders MBA Finance, Adelaide IMBA, Abu Dhabi MBA)
+            #   AND can receive aligned MSc Finance / MiM / Master in Management programs instead of ineligible MBAs.
+            raw_work_exp_m = int(getattr(student.academics, "work_experience_months", 0) or 0) if student.academics else 0
             wants_mba_title = ("mba" in pref_low) or ("master of business administration" in pref_low)
-            if student_domain == "MBA_MANAGEMENT" and wants_mba_title and "master of business" not in pref_low.replace("master of business administration", ""):
-                if not any(k in c_name for k in ("mba", "master of business administration", "executive mba", "global mba")):
+            wants_exec_mba = any(k in pref_low for k in ("executive mba", "emba"))
+            is_course_mba = ("mba" in c_name) or ("master of business administration" in c_name)
+            eff_min_work = EligibilityEngine.effective_mba_min_work_months(
+                course.course_name, course.work_experience_min_months or 0, uni.name or ""
+            )
+            if is_course_mba and not wants_exec_mba and raw_work_exp_m < 24:
+                if any(k in c_name for k in ("executive mba", "emba", "mba (global)", "mba advanced")):
                     continue
+                if eff_min_work >= 24:
+                    continue
+            if student_domain == "MBA_MANAGEMENT" and wants_mba_title and "master of business" not in pref_low.replace("master of business administration", ""):
+                if raw_work_exp_m >= 24:
+                    if not is_course_mba:
+                        continue
+                else:
+                    # Freshers: allow fresher-eligible MBAs + aligned MSc Finance / MiM / Management alternatives
+                    is_fresher_alt = any(k in c_name for k in (
+                        "master in management", "master of management", "mim", "msc finance",
+                        "master of finance", "applied finance", "financial management",
+                        "international management", "msc management", "economics, finance",
+                    ))
+                    if not (is_course_mba or is_fresher_alt):
+                        continue
 
             # Tighten CS/AI relevance: avoid off-track Health Data / Quantum / Electronic Communications unless requested
             if student_domain == "CS_AI_DATA":
@@ -710,6 +735,8 @@ class RecommendationService:
 
             def _base_uni_key(u_name: str) -> str:
                 clean = (u_name or "").lower().strip().replace("`", "'").replace("’", "'")
+                if clean.startswith("the "):
+                    clean = clean[4:].strip()
                 for sep in (",", " - ", " – "):
                     if sep in clean:
                         clean = clean.split(sep)[0].strip()
