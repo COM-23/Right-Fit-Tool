@@ -1,6 +1,6 @@
 import re
 from types import SimpleNamespace
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import List, Dict, Any, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_
@@ -32,6 +32,22 @@ class RecommendationService:
         "Massachusetts Institute of Technology (MIT)", "Harvard University", "Northeastern University",
         "Global Banking School Dubai"
     }
+
+    @staticmethod
+    def _effective_gap_years(academics: Any) -> float:
+        """Returns the larger of declared academic_gap_years and inferred unaccounted gap since completion_year."""
+        if not academics:
+            return 0.0
+        declared = float(getattr(academics, "academic_gap_years", 0.0) or 0.0)
+        comp_year = getattr(academics, "completion_year", None)
+        work_exp = float(getattr(academics, "work_experience_months", 0) or 0)
+        cur_year = date.today().year
+        inferred = 0.0
+        if comp_year and 1990 <= int(comp_year) < cur_year:
+            net_unaccounted = (cur_year - int(comp_year)) - (work_exp / 12.0)
+            if net_unaccounted >= 2.0:
+                inferred = round(net_unaccounted, 1)
+        return max(declared, inferred)
 
     @classmethod
     def _calculate_semantic_rank(
@@ -135,8 +151,10 @@ class RecommendationService:
                 semantic_score += 28.0
             elif wants_cs and any(k in c_name for k in ["computer science", "computer engineering", "computing"]):
                 semantic_score += 27.0
-            elif any(k in c_name for k in ["computer science", "computer engineering", "computing", "artificial intelligence", "data science", "cyber"]):
+            elif any(k in c_name for k in ["computer science", "computer engineering", "computing", "artificial intelligence", "data science"]):
                 semantic_score += 21.0
+            elif "cyber" in c_name:
+                semantic_score += (21.0 if wants_cyber else 15.0)
             elif any(k in c_name for k in ["software engineering", "software development", "machine learning", "informatics", "information technology"]):
                 semantic_score += 17.0
             elif any(k in c_name for k in ["data analytics", "information systems", "cloud"]):
@@ -508,6 +526,16 @@ class RecommendationService:
             all_courses = fb_res.scalars().all()
 
         candidate_pool = []
+        raw_act_bl = int(getattr(student.academics, "active_backlogs", 0) or 0) if student.academics else 0
+        raw_gap_yrs = RecommendationService._effective_gap_years(student.academics)
+        is_clean_strong = (raw_act_bl == 0 and raw_gap_yrs < 2.0)
+        pref_low = f"{pref_course} {career_goal}".lower()
+        wants_cert_or_dip = any(k in pref_low for k in ("certificate", "pgcert", "diploma", "pgdip"))
+        wants_ug_degree = (
+            track == "PU_12"
+            and not wants_cert_or_dip
+            and any(k in pref_low for k in ("bachelor", "bsc", "b.sc", "b.a", "ba ", "beng", "b.eng", "b.tech", "bba", "bcom", "b.com", "undergraduate", "honours"))
+        )
         for course in all_courses:
             uni = course.university
             c_name = course.course_name.lower().strip()
@@ -517,9 +545,27 @@ class RecommendationService:
             if DomainTaxonomy.is_noise_course(c_name):
                 continue
 
-            # Exclude Pre-Masters / Pathway / Foundation / Accelerator / Extension / Offshore-Provider programs for direct-entry eligible students
             u_name_low = (uni.name or "").lower()
+            u_country_low = (uni.country or "").lower()
             s_url_low = (getattr(course, "source_url", None) or "").lower()
+            if "search and selection" in u_country_low or "online" in u_name_low or "distance" in u_name_low:
+                continue
+            if any(b in c_name for b in ("(online)", "global access", "summer school", "exchange program", "day-1 cpt")):
+                continue
+
+            # Exclude certificates / PG certificates / diplomas when student targets a full Bachelor's or Master's degree
+            if not wants_cert_or_dip:
+                if track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and any(
+                    k in c_name for k in ("post-graduate certificate", "postgraduate certificate", "pg certificate", "graduate certificate", "pgcert", "pgdip", "graduate diploma")
+                ):
+                    continue
+                if wants_ug_degree and student_pct >= 65.0 and (
+                    (course.degree_level or "").upper() == "DIPLOMA"
+                    or any(k in c_name for k in ("certificate in ", "diploma in ", "advanced diploma"))
+                ):
+                    continue
+
+            # Exclude Pre-Masters / Pathway / Foundation / Accelerator / Extension / Offshore-Provider programs for direct-entry eligible students
             is_pathway_entry = (
                 bool(getattr(course, "is_pathway_program", False))
                 or "/foundation/" in s_url_low
@@ -534,7 +580,7 @@ class RecommendationService:
                     "kaplan", "into ", "(into)", "navitas", "study group",
                     "shorelight", "oncampus", "extension", "pge", "professional & global education",
                     "unsw college", "uts college", "monash college", "eynesbury college", "uwa college",
-                    "(ibc)", "english language centre",
+                    "(ibc)", "english language centre", "macromedia",
                 ))
             )
             if (track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and is_pathway_entry) or (
@@ -543,7 +589,6 @@ class RecommendationService:
                 continue
 
             # Exclude research-only degrees (MPhil / by Research / by Dissertation / MRes) unless student asked for research
-            pref_low = f"{pref_course} {career_goal}".lower()
             wants_research = any(k in pref_low for k in ("research", "mphil", "mres", "dissertation", "phd", "doctor"))
             if track in {"POSTGRADUATE", "MBA"} and not wants_research:
                 if any(k in c_name for k in ("mphil", "mres", "by research", "msc (research)", "by dissertation", "(research)")):
@@ -597,12 +642,6 @@ class RecommendationService:
             if pref_countries and (uni.country or "").lower().strip() not in pref_countries:
                 continue
 
-            # Caliber rank floor: prevent unranked/bottom-450 colleges from diluting >=75% profiles
-            if student_pct >= 75.0 and track in {"POSTGRADUATE", "MBA"}:
-                qs_r = getattr(uni, "qs_ranking", None)
-                if qs_r is None or qs_r > 450:
-                    continue
-
             evaluation = EligibilityEngine.evaluate_course_match(
                 student=student,
                 course=course,
@@ -630,6 +669,21 @@ class RecommendationService:
                 "category": evaluation["category"],
                 "country": uni.country,
             })
+
+        # Caliber rank floor across ALL degree tracks (PG, MBA, 12th/UG, PhD) with graceful niche fallback
+        if is_clean_strong and student_pct >= 75.0 and track in {"POSTGRADUATE", "MBA", "PU_12", "DOCTORATE"}:
+            strict_cap = 350 if student_pct >= 88.0 else 450
+            strict_pool = [it for it in candidate_pool if it["university"].qs_ranking is not None and it["university"].qs_ranking <= strict_cap]
+            if len(strict_pool) >= 8:
+                candidate_pool = strict_pool
+            else:
+                mid_pool = [it for it in candidate_pool if it["university"].qs_ranking is not None and it["university"].qs_ranking <= 650]
+                if len(mid_pool) >= 6:
+                    candidate_pool = mid_pool
+                else:
+                    ranked_pool = [it for it in candidate_pool if it["university"].qs_ranking is not None]
+                    if len(ranked_pool) >= 4:
+                        candidate_pool = ranked_pool
 
         # Step 2: Country-balanced Top-K selection with ZERO university duplication
         candidates_by_country = {}
@@ -667,18 +721,18 @@ class RecommendationService:
                 return 0 if s >= 92.0 else (1 if s >= 86.0 else (2 if s >= 80.0 else 3))
 
             for cat_items in by_cat.values():
-                if student_pct >= 70.0:
+                if student_pct >= 75.0 and is_clean_strong:
                     cat_items.sort(key=lambda x: (
+                        0 if (x["university"].qs_ranking or 9999) <= 100 else (1 if (x["university"].qs_ranking or 9999) <= 250 else (2 if (x["university"].qs_ranking or 9999) <= 450 else 3)),
                         _rel_band(x),
-                        0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
                         x["university"].qs_ranking or 9999,
                         -x["ai_rank_score"],
                         -x["evaluation"]["matching_score"],
                     ))
                 else:
                     cat_items.sort(key=lambda x: (
+                        0 if (x["university"].qs_ranking is not None) else 1,
                         _rel_band(x),
-                        0 if x["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1,
                         -x["ai_rank_score"],
                         x["university"].qs_ranking or 9999,
                         -x["evaluation"]["matching_score"],
@@ -724,12 +778,17 @@ class RecommendationService:
             cat = item["category"]
             # Group direct tiers (SAFE/MODERATE/AMBITIOUS) together above BOOST so QS rank & relevance drive Top-5 diversity
             tier_group = 0 if cat in {"SAFE", "MODERATE", "AMBITIOUS", "REACH", "COMPETITIVE"} else 1
-            conf_prio = 0 if item["course"].confidence_level in ("VERIFIED_OFFICIAL", "VERIFIED_PARTNER") else 1
             qs_rank = item["university"].qs_ranking or 9999
+            has_qs = 0 if qs_rank < 9999 else 1
             ai_val = float(item["ai_rank_score"])
-            rel_band = (0 if ai_val >= 92.0 else (1 if ai_val >= 86.0 else (2 if ai_val >= 80.0 else 3))) if has_specific_pref else 0
+            rel_band = (0 if ai_val >= 90.0 else (1 if ai_val >= 82.0 else (2 if ai_val >= 74.0 else 3))) if has_specific_pref else 0
             ai_score = -ai_val
-            return (country_prio, tier_group, rel_band, conf_prio, qs_rank if student_pct >= 70.0 else ai_score, ai_score, qs_rank)
+            if student_pct >= 75.0 and is_clean_strong:
+                # Top students: QS caliber leads (Melbourne #19 / Sydney #25 / Edinburgh #34 never buried behind verified QS #388)
+                qs_band = 0 if qs_rank <= 100 else (1 if qs_rank <= 250 else (2 if qs_rank <= 450 else 3))
+                return (country_prio, tier_group, qs_band, rel_band, qs_rank, ai_score)
+            # Average / weaker profiles: accredited QS-ranked schools still precede unranked private colleges
+            return (country_prio, tier_group, has_qs, rel_band, ai_score, qs_rank)
 
         selected_candidates.sort(key=global_sort_key)
 
@@ -801,9 +860,11 @@ class RecommendationService:
         selected_candidates = await RecommendationService._compute_ranked_candidates(student, db)
         qs_best = min((x["university"].qs_ranking or 9999) for x in selected_candidates) if selected_candidates else 9999
         s_pct_val = float(student.academics.undergraduate_percentage or 0.0) if (student.academics and student.academics.undergraduate_percentage) else 0.0
+        s_act_bl = int(getattr(student.academics, "active_backlogs", 0) or 0) if student.academics else 0
+        s_gap_yrs = RecommendationService._effective_gap_years(student.academics)
         tier_cap_note = (
             f"Profile note: Academically Top-100 competitive ({s_pct_val:.0f}%), but matched options are constrained by declared budget/catalog coverage (top matched QS #{qs_best})."
-            if (s_pct_val >= 85.0 and qs_best > 100)
+            if (s_pct_val >= 85.0 and s_act_bl == 0 and s_gap_yrs < 2.0 and qs_best > 100)
             else ""
         )
 

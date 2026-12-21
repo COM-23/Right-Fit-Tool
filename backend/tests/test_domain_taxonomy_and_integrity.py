@@ -404,3 +404,50 @@ def test_ollama_guards_block_pandemic_online_and_completed_prep():
         assert "preparation" not in s_txt and "preparation" not in r_txt
 
     asyncio.run(_run())
+
+
+def test_qualifier_stopwords_and_career_not_hijacking_eligibility_domain():
+    from types import SimpleNamespace
+    from app.services.eligibility_engine import EligibilityEngine
+
+    # Sanvi S regression: "specialising" must NOT reject valid Finance MBAs
+    ok_fin_mba, _, _ = DomainTaxonomy.check_domain_compatibility(
+        "MBA_MANAGEMENT",
+        "Master of Business Administration (International)",
+        "",
+        "international master of business administration specialising in finance",
+        "btech",
+    )
+    assert ok_fin_mba is True
+
+    # Core CS/AI must reject applied social/politics/weather/climate tracks unless asked
+    for bad in (
+        "MSc Applied Social Data Science",
+        "MSc Politics & Data Science",
+        "MSc in Artificial Intelligence for Weather & Climate Change",
+    ):
+        ok_bad, _, _ = DomainTaxonomy.check_domain_compatibility(
+            "CS_AI_DATA", bad, "", "Artificial Intelligence and Computer Science MSc", "btech"
+        )
+        assert ok_bad is False, f"Off-track CS degree leaked: {bad}"
+
+    # Explicit preferred_course="MBA" must NOT be hijacked by career_objectives="Product management"
+    st = SimpleNamespace(
+        academics=SimpleNamespace(highest_qualification="BBA", stream_specialisation="Business Administration"),
+        preferences=SimpleNamespace(preferred_course="MBA", career_objectives="Product management"),
+    )
+    c = SimpleNamespace(course_name="Master of Business Administration (MBA)", specialisation="", degree_level="PG")
+    ok_mba, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(st, c, track="MBA", university_name="University of Leeds")
+    assert ok_mba is True
+
+
+def test_recommendation_effective_gap_years_inferred():
+    from types import SimpleNamespace
+    from app.services.recommendation_service import RecommendationService
+
+    acad_stale = SimpleNamespace(academic_gap_years=0.0, completion_year=2016, work_experience_months=0)
+    assert RecommendationService._effective_gap_years(acad_stale) >= 9.0
+
+    acad_exp = SimpleNamespace(academic_gap_years=0.0, completion_year=2016, work_experience_months=108)
+    assert RecommendationService._effective_gap_years(acad_exp) < 2.0
+

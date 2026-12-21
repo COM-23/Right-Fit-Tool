@@ -97,8 +97,13 @@ _BROAD_TARGET_TOKENS: Set[str] = {
     "high", "entry", "level", "senior", "manager", "analyst", "engineer", "specialist",
     "consultant", "developer", "scientist", "designer", "officer", "director", "expert",
     "leader", "jobs", "opportunities", "placement", "visa", "prefer", "preferred", "target",
-    "stream", "major", "after", "before", "only", "also", "more", "like", "such", "very",
+    "stream", "major", "majoring", "after", "before", "only", "also", "more", "like", "such", "very",
     "well", "open", "month", "months", "school", "college", "university",
+    "specialising", "specializing", "specialisation", "specialization", "concentration", "track",
+    "coursework", "extended", "emphasis", "honors", "option", "product", "growth",
+    "cloud", "cyber", "cybersecurity", "security", "network", "networks", "mobile",
+    "backend", "frontend", "fullstack", "devops", "research", "researcher",
+    "entrepreneur", "startup", "startups", "fintech", "consulting",
 }
 
 _NOISE_COURSE_TERMS: Tuple[str, ...] = (
@@ -456,6 +461,16 @@ class DomainTaxonomy:
             if student_domain == "AUTOMOTIVE_MECH" and any(k in t_low for k in ["automot", "vehicle", "motorsport", "powertrain"]):
                 if any(k in c_low for k in ["aerospace", "aeronautic", "astronau", "space"]) and not any(k in c_low for k in ["automot", "vehicle", "motorsport"]):
                     return False, 20.0, f"Course ({course_name}) is pure aerospace rather than automotive/mechanical."
+            if student_domain == "CS_AI_DATA":
+                for off_tok, allow_toks in (
+                    ("social data science", ("social", "sociolog")),
+                    ("politics & data", ("politic", "government", "policy")),
+                    ("politics and data", ("politic", "government", "policy")),
+                    ("for weather", ("weather", "meteorolog", "climate")),
+                    ("climate change", ("climate", "weather", "environment")),
+                ):
+                    if off_tok in c_low and not any(a in t_low for a in allow_toks):
+                        return False, 20.0, f"Domain Mismatch: '{course_name}' is an applied {off_tok} track rather than core CS/AI."
             return True, 100.0, f"Domain Alignment: Directly matches target specialization ({student_domain})."
 
         # Strict domain families — what adjacent domains are legitimately acceptable

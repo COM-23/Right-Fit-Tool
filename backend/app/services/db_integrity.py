@@ -49,7 +49,11 @@ async def run_startup_catalog_integrity_cleanup(db: AsyncSession) -> Dict[str, i
         text(
             "UPDATE universities SET qs_ranking = NULL "
             "WHERE qs_ranking IS NOT NULL AND ("
-            "  LOWER(name) LIKE '%extension%' "
+            "  LOWER(name) LIKE '%online%' "
+            "  OR LOWER(name) LIKE '%distance%' "
+            "  OR LOWER(name) LIKE '%macromedia%' "
+            "  OR LOWER(name) LIKE '%ho chi minh city university of economics and finance%' "
+            "  OR LOWER(name) LIKE '%extension%' "
             "  OR LOWER(name) LIKE '%shorelight%' "
             "  OR LOWER(name) LIKE '%kaplan%' "
             "  OR LOWER(name) LIKE '%(into)%' "
@@ -161,15 +165,33 @@ async def run_startup_catalog_integrity_cleanup(db: AsyncSession) -> Dict[str, i
         )
         stats["closed_currency"] += res.rowcount or 0
 
-    # 4. Close online subdomain / online URL courses
+    # 4. Close online subdomain / online URL / online-university / non-degree courses & bogus country rows
     res_on = await db.execute(
         text(
             "UPDATE courses SET intake_status = 'CLOSED' "
             "WHERE (intake_status IS NULL OR intake_status != 'CLOSED') "
-            "AND (LOWER(source_url) LIKE '%://online.%' OR LOWER(source_url) LIKE '%/online/%' OR LOWER(source_url) LIKE '%/distance-learning/%')"
+            "AND ("
+            "  LOWER(source_url) LIKE '%://online.%' "
+            "  OR LOWER(source_url) LIKE '%/online/%' "
+            "  OR LOWER(source_url) LIKE '%/distance-learning/%' "
+            "  OR LOWER(course_name) LIKE '%(online)%' "
+            "  OR LOWER(course_name) LIKE '%global access%' "
+            "  OR LOWER(course_name) LIKE '%summer school%' "
+            "  OR LOWER(course_name) LIKE '%exchange program%' "
+            "  OR university_id IN ("
+            "    SELECT id FROM universities "
+            "    WHERE LOWER(name) LIKE '%online%' "
+            "       OR LOWER(name) LIKE '%distance%' "
+            "       OR LOWER(country) LIKE '%search and selection%'"
+            "  )"
+            ")"
         )
     )
     stats["closed_online"] = res_on.rowcount or 0
+
+    # 4b. Normalize stray degree_level enum strings
+    await db.execute(text("UPDATE courses SET degree_level = 'PG' WHERE UPPER(degree_level) = 'POSTGRADUATE'"))
+    await db.execute(text("UPDATE courses SET degree_level = 'UG' WHERE UPPER(degree_level) = 'UNDERGRADUATE'"))
 
     # 5. Close UK < £15,000 domestic/part-time/per-module traps (unless pgcert/certificate/diploma)
     res_uk = await db.execute(

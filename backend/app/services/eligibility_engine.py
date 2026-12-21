@@ -591,9 +591,9 @@ class EligibilityEngine:
         including explicit support for 10th pathways, 12th/PU UG entry, and cross-stream MBA/MEM transitions.
         """
         stream = (student.academics.stream_specialisation or "").lower() if student.academics else ""
-        pref_course = (student.preferences.preferred_course or "").lower() if student.preferences else ""
-        career = (student.preferences.career_objectives or "").lower() if student.preferences else ""
-        target = f"{pref_course} {career}".strip()
+        pref_course = (student.preferences.preferred_course or "").lower().strip() if student.preferences else ""
+        career = (student.preferences.career_objectives or "").lower().strip() if student.preferences else ""
+        target = pref_course if (pref_course and pref_course not in {"auto", "best fit"}) else career
 
         c_name = course.course_name.lower()
         c_spec = (course.specialisation or "").lower()
