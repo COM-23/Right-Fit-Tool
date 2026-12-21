@@ -437,6 +437,56 @@ class PDFService:
                 Paragraph(f"<font color='#78716c'>Shortlisted Programs</font><br/><b>{len(approved_recommendations)} Universities</b>", body_text),
             ],
         ]
+
+        # Derive honest profile risk facts (study gap, work exp, backlogs, exam scores)
+        cur_year = datetime.now().year
+        comp_yr = getattr(acad, "completion_year", None) if acad else None
+        work_mo = int(getattr(acad, "work_experience_months", 0) or 0) if acad else 0
+        declared_gap = float(getattr(acad, "academic_gap_years", 0.0) or 0.0) if acad else 0.0
+        inferred_gap = 0.0
+        if comp_yr and 1990 <= int(comp_yr) < cur_year:
+            net_unacc = (cur_year - int(comp_yr)) - (work_mo / 12.0)
+            if net_unacc >= 2.0:
+                inferred_gap = round(net_unacc, 1)
+        eff_gap_yrs = max(declared_gap, inferred_gap)
+        gap_note_txt = (getattr(acad, "gap_explanation", None) or "").strip() if acad else ""
+        active_bl = int(getattr(acad, "active_backlogs", 0) or 0) if acad else 0
+        total_bl = int(getattr(acad, "total_backlogs_history", 0) or 0) if acad else 0
+        eff_pct = (
+            float(acad.undergraduate_percentage)
+            if (acad and acad.undergraduate_percentage is not None)
+            else (float(acad.twelfth_percentage) if (acad and getattr(acad, "twelfth_percentage", None) is not None) else 0.0)
+        )
+
+        if comp_yr:
+            gap_suffix = f" ({eff_gap_yrs:.1f} Yrs Gap{' - Documented' if gap_note_txt else (' - Unexplained' if eff_gap_yrs >= 1.0 and work_mo < 12 else '')})" if eff_gap_yrs >= 0.5 else " (No Major Gap)"
+            grad_gap_str = f"{int(comp_yr)}{gap_suffix}"
+        elif eff_gap_yrs >= 0.5:
+            grad_gap_str = f"{eff_gap_yrs:.1f} Yrs Gap{' (Documented)' if gap_note_txt else ' (Unexplained)'}"
+        else:
+            grad_gap_str = "Not Recorded"
+
+        exp_bl_str = f"{work_mo} Mo Exp | {active_bl} Active / {total_bl} Cleared"
+        exam_bits = []
+        has_completed_eng = False
+        for ex in (getattr(student, "examinations", None) or []):
+            ex_st = (getattr(ex, "status", None) or "").upper()
+            ex_sc = getattr(ex, "overall_score", None)
+            ex_tp = (getattr(ex, "exam_type", None) or "").upper()
+            if ex_st == "COMPLETED" and ex_sc is not None:
+                exam_bits.append(f"{ex_tp} {float(ex_sc):g}")
+                if any(k in ex_tp for k in ("IELTS", "PTE", "TOEFL", "DUOLINGO", "DET")):
+                    has_completed_eng = True
+            elif ex_st in {"PLANNED", "BOOKED"} and ex_tp:
+                exam_bits.append(f"{ex_tp} (Pending)")
+        exams_str = " | ".join(exam_bits[:3]) if exam_bits else "No Test Recorded"
+
+        student_data.append([
+            Paragraph(f"<font color='#78716c'>Graduation &amp; Gap</font><br/><b>{_clean_text(grad_gap_str)}</b>", body_text),
+            Paragraph(f"<font color='#78716c'>Experience &amp; Backlogs</font><br/><b>{_clean_text(exp_bl_str)}</b>", body_text),
+            Paragraph(f"<font color='#78716c'>Test Scores</font><br/><b>{_clean_text(exams_str)}</b>", body_text),
+        ])
+
         student_table = Table(student_data, colWidths=[180, 180, 180])
         student_table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FAF6F2")),
@@ -449,7 +499,66 @@ class PDFService:
             ("RIGHTPADDING", (0, 0), (-1, -1), 8),
         ]))
         elements.append(student_table)
-        elements.append(Spacer(1, 13))
+        elements.append(Spacer(1, 10))
+
+        # --- Critical Profile & Visa Risk Alerts (What-If / Edge-Case Guardrails) ---
+        critical_alerts = []
+        if acad and eff_gap_yrs >= 5.0 and work_mo < 12 and not gap_note_txt:
+            critical_alerts.append(
+                f"<b>Critical Study Gap ({eff_gap_yrs:.1f} Years Unexplained, 0–11 Mo Exp):</b> "
+                "High visa refusal / credibility risk across UK (UKVI), Australia (GS/Subclass 500), Canada (IRCC), Ireland, and US. "
+                "No employment, medical, or documentary record is on file. Admission Head review is mandatory before applying; "
+                "verify only authentic records (work, self-employment/GST, family business, competitive exam prep, or hospital/medical proof) — never fabricate gap certificates."
+            )
+        elif acad and eff_gap_yrs >= 1.5 and work_mo < 12 and not gap_note_txt:
+            critical_alerts.append(
+                f"<b>Study Gap Alert ({eff_gap_yrs:.1f} Years Unexplained):</b> "
+                "Universities and embassies require written justification and authentic supporting proof (employment, freelance, exam prep, or medical records)."
+            )
+        elif acad and eff_gap_yrs > 10.0:
+            critical_alerts.append(
+                f"<b>Extended Gap ({eff_gap_yrs:.1f} Years Since Graduation):</b> "
+                "Exceeds standard 10-year admission tolerance; attach full employment chronology and confirm mature-applicant acceptance with each university."
+            )
+        if active_bl > 0:
+            critical_alerts.append(
+                f"<b>Active Backlogs ({active_bl} Pending):</b> Must be cleared prior to unconditional offer and visa filing (conditional applications only)."
+            )
+        elif total_bl >= 5:
+            critical_alerts.append(
+                f"<b>High Backlog History ({total_bl} Cleared):</b> Attach Consolidated Transcript, all attempt marksheets, and Backlog Summary Certificate; Top-100 cutoffs may reject."
+            )
+        if acad and 0.0 < eff_pct < 55.0:
+            critical_alerts.append(
+                f"<b>Low Academic Score ({eff_pct:.1f}%):</b> Below standard direct-entry cutoffs; route to Pathway / Foundation / Pre-Master's or Postgraduate Diploma options."
+            )
+        if not has_completed_eng:
+            critical_alerts.append(
+                "<b>English Proficiency Missing:</b> No completed IELTS / PTE / TOEFL / Duolingo score on file; offers remain conditional until test results are submitted."
+            )
+        if p_stat in {"NOT_AVAILABLE", "EXPIRED_RENEWING"} or p_val == "UNDER_6M":
+            critical_alerts.append(
+                f"<b>Passport Readiness ({passport_human}):</b> Valid passport with 6+ months remaining validity is required before CAS/CoE/LOA/I-20 issuance and visa filing."
+            )
+
+        if critical_alerts:
+            alert_html = (
+                "<font color='#9A3412'><b>PROFILE &amp; VISA RISK ALERTS (ACTION REQUIRED)</b></font><br/>"
+                + "<br/>".join(f"• {a}" for a in critical_alerts)
+            )
+            alert_box = Table([[Paragraph(alert_html, body_text)]], colWidths=[540])
+            alert_box.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFF7ED")),
+                ("BOX", (0, 0), (-1, -1), 0.9, colors.HexColor("#EA580C")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 9),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 9),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ]))
+            elements.append(alert_box)
+            elements.append(Spacer(1, 11))
+        else:
+            elements.append(Spacer(1, 3))
 
         # --- Saved or Estimated Education Loan Plan (Loan Vidya) ---
         from app.services.currency_service import CurrencyService
@@ -592,7 +701,7 @@ class PDFService:
                     Paragraph(bullets, body_text),
                 ])
             if risk_items:
-                bullets = "<br/>".join([f"• {_clean_text(r)}" for r in risk_items[:2]])
+                bullets = "<br/>".join([f"• {_clean_text(r)}" for r in risk_items[:4]])
                 swot_rows.append([
                     Paragraph("<font color='#C2410C'><b>Risks &amp; Action</b></font>", body_text),
                     Paragraph(bullets, body_text),

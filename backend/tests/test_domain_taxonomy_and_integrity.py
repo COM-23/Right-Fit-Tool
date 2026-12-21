@@ -225,6 +225,47 @@ def test_stream_gate_and_management_vs_engineering_lock():
     assert ok_cs_hi is True
 
 
+def test_auto_inferred_10yr_unexplained_gap_triggers_critical_risk():
+    from types import SimpleNamespace
+    from app.services.eligibility_engine import EligibilityEngine
+
+    acad = SimpleNamespace(
+        highest_qualification="Bachelor of Technology (B.Tech)",
+        completion_year=2016,
+        stream_specialisation="Computer Science",
+        tenth_percentage=78.0,
+        twelfth_percentage=74.0,
+        undergraduate_percentage=68.0,
+        postgraduate_percentage=None,
+        active_backlogs=0,
+        total_backlogs_history=2,
+        academic_gap_years=0.0,
+        gap_explanation=None,
+        work_experience_months=0,
+    )
+    course = SimpleNamespace(
+        course_name="MSc Computer Science",
+        degree_level="PG",
+        min_ug_percentage=60.0,
+        min_10th_pct=None,
+        min_12th_pct=None,
+        max_backlogs_allowed=5,
+        max_academic_gap_years=5.0,
+        work_experience_min_months=0,
+    )
+    uni = SimpleNamespace(name="University of Leeds", country="United Kingdom", city="Leeds", qs_ranking=86)
+    passed, score, _, gaps = EligibilityEngine._evaluate_academics(acad, course, uni, "POSTGRADUATE", 60.0, 5)
+    assert passed is False
+    assert score < 60.0
+    assert any("CRITICAL_GAP_RISK" in g and "10.0-year" in g for g in gaps)
+
+    # Fresh 2025 grad with 0 exp must NOT be penalized as a stale multi-year gap
+    fresh = SimpleNamespace(**{**acad.__dict__, "completion_year": 2025})
+    passed_f, _, _, gaps_f = EligibilityEngine._evaluate_academics(fresh, course, uni, "POSTGRADUATE", 60.0, 5)
+    assert passed_f is True
+    assert not gaps_f
+
+
 # ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================
 
 def test_exam_validity_windows():

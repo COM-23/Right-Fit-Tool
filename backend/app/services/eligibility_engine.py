@@ -752,11 +752,24 @@ class EligibilityEngine:
         else:
             notes.append("Direct school/PU entry assessment")
 
-        # Study Gap Rules (<= 6 mo unexplained pass; > 6 mo requires justification; <= 10 yrs w/ work exp)
-        gaps_years = academics.academic_gap_years or 0.0
+        # Study Gap Rules (<= 6 mo unexplained pass; > 6 mo requires justification; >= 5 yrs unexplained = critical visa risk)
+        declared_gap = float(academics.academic_gap_years or 0.0)
+        comp_year = getattr(academics, "completion_year", None)
+        cur_year = date.today().year
+        inferred_gap = 0.0
+        if comp_year and 1990 <= int(comp_year) < cur_year:
+            net_unaccounted = (cur_year - int(comp_year)) - (float(work_exp or 0) / 12.0)
+            if net_unaccounted >= 2.0:
+                inferred_gap = round(net_unaccounted, 1)
+        gaps_years = max(declared_gap, inferred_gap)
         gap_months = round(gaps_years * 12)
         if work_exp <= 0:
-            if gap_months > 6:
+            if gap_months >= 60 and not academics.gap_explanation:
+                gaps.append(
+                    f"CRITICAL_GAP_RISK: {gaps_years:.1f}-year ({gap_months} mo) unexplained gap with 0 work experience and no documented/medical proof — high visa refusal risk; Admission Head review required"
+                )
+                score -= 30.0
+            elif gap_months > 6:
                 if not academics.gap_explanation:
                     gaps.append(
                         f"GAP_JUSTIFICATION_REQ: {gap_months} months unexplained gap (> 6 months without work experience) — provide exam/medical/certification proof"
