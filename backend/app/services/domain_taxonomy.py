@@ -22,6 +22,68 @@ _GENERIC_DEGREE_TOKENS: Set[str] = {
     "auto", "best", "fit", "aiming", "phd", "doctor", "philosophy", "doctorate", "dphil",
 }
 
+_NICHE_SYNONYM_GROUPS: Dict[str, Tuple[str, ...]] = {
+    "aviation": ("aviation", "airline", "airport", "air transport", "avionics", "aeronautic", "aerospace", "flight", "pilot", "aircraft"),
+    "maritime": ("maritime", "marine", "shipping", "nautical", "naval", "port "),
+    "equine": ("equine", "horse", "equestrian"),
+    "forensic": ("forensic", "criminolog", "digital forensic"),
+    "luxury": ("luxury", "fashion", "brand management"),
+    "fashion": ("fashion", "apparel", "textile", "merchandising"),
+    "culinary": ("culinary", "gastronomy", "baking", "pastry", "hospitality", "food "),
+    "hospitality": ("hospitality", "hotel", "tourism", "resort"),
+    "tourism": ("tourism", "hospitality", "travel", "hotel"),
+    "event": ("event", "festival", "conference", "hospitality"),
+    "music": ("music", "audio", "sound", "recording", "sonic"),
+    "film": ("film", "cinema", "screen", "broadcast", "media production"),
+    "gaming": ("game", "gaming", "esports", "interactive media"),
+    "drone": ("drone", "uav", "unmanned", "robotics", "aerospace"),
+    "real estate": ("real estate", "property", "valuation", "surveying"),
+    "construction": ("construction", "quantity survey", "building", "civil"),
+    "supply chain": ("supply chain", "logistics", "procurement", "operations"),
+    "logistics": ("logistics", "supply chain", "transport", "shipping"),
+    "renewable": ("renewable", "clean energy", "sustainable energy", "energy", "solar", "wind"),
+    "petroleum": ("petroleum", "oil and gas", "reservoir", "subsurface"),
+    "mining": ("mining", "mineral", "geotech", "metallurg"),
+    "nuclear": ("nuclear", "radiation"),
+    "veterinary": ("veterinary", "animal science"),
+    "dentistry": ("dentist", "dental", "orthodont"),
+    "optometry": ("optometr", "vision science"),
+    "textile": ("textile", "apparel", "fashion"),
+    "archaeology": ("archaeolog", "heritage", "anthropolog"),
+    "theology": ("theolog", "divinity", "religion"),
+    "criminology": ("criminolog", "criminal justice", "forensic"),
+    "journalism": ("journal", "media", "broadcast", "communication"),
+    "animation": ("animat", "vfx", "visual effects", "illustration", "game"),
+}
+
+_BROAD_TARGET_TOKENS: Set[str] = {
+    "mba", "mim", "bba", "bcom", "mcom", "business", "administration", "management",
+    "commerce", "finance", "financial", "accounting", "accountancy", "marketing",
+    "economics", "analytics", "strategy", "entrepreneurship", "leadership", "operations",
+    "project", "human", "resource", "resources", "international", "global", "general",
+    "technology", "engineering", "consulting", "executive", "digital", "innovation",
+    "risk", "banking", "investment", "corporate", "strategic", "sustainable", "sustainability",
+    "data", "science", "computer", "computing", "software", "artificial", "intelligence",
+    "machine", "learning", "information", "systems", "cloud", "mechanical", "electrical",
+    "electronic", "electronics", "civil", "chemical", "industrial", "structural",
+    "environmental", "public", "policy", "health", "healthcare", "education", "teaching",
+    "law", "legal", "llm", "llb", "psychology", "biology", "biotech", "biotechnology",
+    "physics", "chemistry", "mathematics", "statistics", "economics", "arts", "media",
+    "design", "communications", "communication", "media", "studies", "applied", "advanced",
+    "honours", "hons", "bachelor", "bachelors", "master", "masters", "msc", "bsc", "meng",
+    "beng", "mtech", "btech", "phd", "doctor", "doctorate", "degree", "program", "programme",
+    "diploma", "certificate", "foundation", "pathway", "year", "years", "full", "time",
+    "auto", "best", "fit", "any", "and", "the", "for", "with", "from", "into", "about",
+    "want", "career", "become", "work", "role", "industry", "sector", "field", "company",
+    "abroad", "india", "strong", "growth", "salary", "future", "dream", "goal", "skills",
+    "leading", "focus", "seeking", "looking", "interest", "interested", "top", "good",
+    "high", "entry", "level", "senior", "manager", "analyst", "engineer", "specialist",
+    "consultant", "developer", "scientist", "designer", "officer", "director", "expert",
+    "leader", "jobs", "opportunities", "placement", "visa", "prefer", "preferred", "target",
+    "stream", "major", "after", "before", "only", "also", "more", "like", "such", "very",
+    "well", "open", "month", "months", "school", "college", "university",
+}
+
 _NOISE_COURSE_TERMS: Tuple[str, ...] = (
     "institutional profile", "academic programs", "semesters)",
     "summer school", "online", "distance education", "distance learning",
@@ -181,7 +243,7 @@ class DomainTaxonomy:
             return "PSYCHOLOGY"
         if any(k in c_name for k in ["sport", "kinesiology", "exercise science", "physiotherap"]):
             return "SPORTS_SCIENCE"
-        if any(k in c_name for k in ["hospitality", "hotel management", "culinary", "tourism"]):
+        if any(k in c_name for k in ["hospitality", "hotel management", "culinary", "tourism", "event management", "events management"]):
             return "HOSPITALITY_TOURISM"
         if any(k in c_name for k in ["architecture", "b.arch", "m.arch", "urban design", "landscape architecture"]) and not any(x in c_name for x in ["computer architecture", "software architecture", "system architecture", "systems architecture", "network architecture", "enterprise architecture", "cloud architecture", "informatics", "data architecture", "solution architecture"]):
             return "ARCHITECTURE"
@@ -265,7 +327,29 @@ class DomainTaxonomy:
 
         c_domain = cls.classify_course_domain(course_name, specialisation)
         c_low = (course_name or "").lower()
+        c_full = f"{c_low} {(specialisation or '').lower()}".strip()
         t_low = (target_signal or "").lower()
+
+        # Universal Niche-Domain Lock (runs before broad MBA_MANAGEMENT / GENERAL catch-alls):
+        # Prevents "<Niche Noun> Management/Business/Science" from ever collapsing into generic Management/Finance.
+        for anchor, accepted_terms in _NICHE_SYNONYM_GROUPS.items():
+            if re.search(rf"\b{re.escape(anchor)}\b", t_low):
+                if not any(term in c_full for term in accepted_terms):
+                    return False, 20.0, f"Domain Mismatch: '{course_name}' lacks target specialization '{anchor}'."
+
+        # Unknown niche-noun fallback for short degree titles in broad buckets
+        # (protects even domains not listed in _NICHE_SYNONYM_GROUPS, e.g. "Viticulture Management").
+        if student_domain in {"MBA_MANAGEMENT", "GENERAL", "ENGINEERING_GENERAL"}:
+            t_words = re.findall(r"[a-z]{4,}", t_low)
+            if 0 < len(t_words) <= 10:
+                unknown_niche = [
+                    w for w in t_words
+                    if w not in _BROAD_TARGET_TOKENS and w not in _NICHE_SYNONYM_GROUPS
+                ]
+                if unknown_niche:
+                    if not any(w[:5] in c_full for w in unknown_niche):
+                        return False, 20.0, f"Domain Mismatch: '{course_name}' lacks niche target term ({', '.join(unknown_niche[:2])})."
+                    return True, 95.0, f"Niche Domain Alignment: Matched target specialization ({', '.join(unknown_niche[:2])})."
 
         if student_domain != "MEDICINE_CLINICAL":
             if any(k in c_low for k in ["healthcare", "health care", "health policy", "health management", "hospital management", "public health", "clinical", "medical", "medicine", "nursing"]) and not any(k in t_low for k in ["health", "hospital", "pharma", "clinical", "medical", "medicine", "nursing", "biomed"]):

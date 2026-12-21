@@ -163,6 +163,32 @@ def test_aviation_management_blocks_generic_business_degrees():
         assert ok_bad is False, f"Generic business degree leaked into Aviation: {bad_title}"
 
 
+@pytest.mark.parametrize(
+    "target,good_course,bad_courses",
+    [
+        ("Bachelor of Maritime Management", "MSc Maritime Operations and Management", ("Management", "Business and Management", "Economics and Finance")),
+        ("MSc Luxury Brand Management", "MSc Luxury Brand Management", ("Management", "Accounting and Finance")),
+        ("BSc Equine Science", "BSc Equine Science and Welfare", ("General Science", "Business Management")),
+        ("MSc Forensic Accounting", "MSc Forensic Accounting", ("Accounting and Finance", "Management")),
+        ("BSc Drone Engineering", "BEng UAV and Autonomous Robotics", ("Mechanical Engineering", "Business and Management")),
+        ("MSc Music Management", "MA Music Business and Management", ("Management", "International Business")),
+        ("MSc Real Estate Management", "MSc Real Estate and Property Investment", ("Management", "Economics and Finance")),
+        ("MSc Event Management", "MSc International Event Management", ("Business and Management", "Finance")),
+        ("MSc Fashion Management", "MSc Fashion Marketing and Merchandising", ("Management", "Accounting")),
+        ("MSc Supply Chain Management", "MSc Logistics and Supply Chain Management", ("Business Management", "Economics and Finance")),
+        ("MSc Viticulture Management", "MSc Viticulture and Oenology", ("Management", "Business and Management")),
+        ("BSc Horology Studies", "BA Horology", ("General Management", "Business Studies")),
+    ],
+)
+def test_universal_niche_lock_blocks_generic_business_leaks(target, good_course, bad_courses):
+    dom = DomainTaxonomy.classify_student_target(target, "", "", "POSTGRADUATE")
+    ok_good, _, _ = DomainTaxonomy.check_domain_compatibility(dom, good_course, "", target)
+    assert ok_good is True, f"Valid niche match wrongly blocked: {target} -> {good_course}"
+    for bad in bad_courses:
+        ok_bad, _, _ = DomainTaxonomy.check_domain_compatibility(dom, bad, "", target)
+        assert ok_bad is False, f"Generic degree leaked into niche target: {target} -> {bad}"
+
+
 # ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================
 
 def test_exam_validity_windows():
