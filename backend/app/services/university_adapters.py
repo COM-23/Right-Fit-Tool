@@ -186,6 +186,39 @@ def parse_hw_html(raw_html: str) -> Optional[Dict[str, Any]]:
     }
 
 
+def parse_kcl_html(raw_html: str) -> Optional[Dict[str, Any]]:
+    """Extracts 2027/28 full-time International tuition from King's College London pages, skipping Home/part-time fees."""
+    txt = _strip_html(raw_html)
+    m = re.search(
+        r"International\s+Tuition\s+Fees\s*(202[78]/\d{2})?.{0,120}?Full[\s-]+time\s+tuition\s+fees?\s*:\s*(?:£|GBP\s*)([\d,]{4,})",
+        txt,
+        flags=re.I | re.S,
+    )
+    if not m:
+        m = re.search(
+            r"Overseas.{0,120}?Full[\s-]+time\s+tuition\s+fees?\s*:\s*(?:£|GBP\s*)([\d,]{4,})",
+            txt,
+            flags=re.I | re.S,
+        )
+        yr_lbl = "2027/28" if "2027/28" in txt else ""
+    else:
+        yr_lbl = m.group(1) or ""
+    if not m:
+        return None
+    fee_str = m.group(2) if m.lastindex and m.lastindex >= 2 else m.group(1)
+    fee = float(fee_str.replace(",", ""))
+    if fee < 15000:
+        return None
+    yr_part = f" {yr_lbl}" if yr_lbl else ""
+    return {
+        "annual_tuition_fee": fee,
+        "spring_tuition_fee": None,
+        "tuition_fee_currency": "GBP",
+        "billing_unit": "per_year",
+        "quote_snippet": f"International Tuition Fees{yr_part} Full time tuition fees: GBP {int(fee):,} for the first year",
+    }
+
+
 MANUAL_PARTNER_ONLY_DOMAINS = ("oncampus.global", "exeterisc.com", "on.abdn.ac.uk", "henley.ac.uk/study/corporate")
 BLOCKED_URL_PATTERNS = ("/phd-opportunities/", "/short-courses/", "/cpd/", "/online-courses/", "international-foundation-pathways")
 
@@ -220,4 +253,6 @@ def extract_with_university_adapter(url: str, raw_html: str) -> Optional[Dict[st
         return parse_surrey_html(raw_html)
     if "hw.ac.uk" in u_low:
         return parse_hw_html(raw_html)
+    if "kcl.ac.uk" in u_low:
+        return parse_kcl_html(raw_html)
     return None

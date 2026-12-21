@@ -540,33 +540,54 @@ async def trigger_n8n_sync(
         .join(University, Course.university_id == University.id)
         .where(Course.confidence_level != "VERIFIED_PARTNER")
         .where(Course.confidence_level != "VERIFIED_OFFICIAL")
+        .where(Course.source_url.isnot(None))
+        .where(Course.source_url.ilike("http%"))
+        .where(~Course.source_url.ilike("%learnoverseas.com%"))
         .where(~University.official_website.ilike("%learnoverseas.com%"))
         .where(~University.official_website.ilike("%oncampus.global%"))
         .where(~University.country.ilike("%search and selection%"))
         .order_by(University.qs_ranking.asc().nullslast())
-        .limit(min(25000, max(limit * 3, 500)))
     )
     if country_filter:
         q_cand = q_cand.where(func.lower(University.country) == country_filter.lower())
     candidate_rows = (await db.execute(q_cand)).all()
 
-    deep_rows = []
-    root_rows = []
+    # Deduplicate by URL and interleave round-robin across (country, university)
+    # so US/FR/UAE/DE/AU/CA/IE/CH/NZ are never starved by one high-volume UK university.
+    from collections import defaultdict, deque
     seen_urls = set()
-    seen_root_unis = set()
+    by_uni: Dict[tuple, deque] = defaultdict(deque)
     for c, u in candidate_rows:
-        url = ((c.source_url if c.source_url and "learnoverseas.com" not in c.source_url else u.official_website) or "").split("#")[0].strip()
+        url = (c.source_url or "").split("#")[0].strip()
         if not url.startswith("http") or url in seen_urls:
             continue
-        has_deep_path = len(urlparse(url).path.strip("/")) > 0
-        if has_deep_path:
-            seen_urls.add(url)
-            deep_rows.append((c, u))
-        elif u.id not in seen_root_unis:
-            seen_urls.add(url)
-            seen_root_unis.add(u.id)
-            root_rows.append((c, u))
-    rows = (deep_rows + root_rows)[:limit]
+        if len(urlparse(url).path.strip("/")) == 0:
+            continue
+        seen_urls.add(url)
+        by_uni[(u.country or "Global", u.id)].append((c, u))
+
+    # Group university queues by country and interleave fairly across countries
+    by_country: Dict[str, deque] = defaultdict(deque)
+    for (co, uid), uq in by_uni.items():
+        by_country[co].append(uq)
+    country_order = sorted(by_country.keys(), key=lambda co: sum(len(q) for q in by_country[co]), reverse=True)
+    rows = []
+    while len(rows) < limit:
+        added_round = False
+        for co in country_order:
+            c_queues = by_country[co]
+            if not c_queues:
+                continue
+            uq = c_queues.popleft()
+            if uq:
+                rows.append(uq.popleft())
+                added_round = True
+                if uq:
+                    c_queues.append(uq)
+                if len(rows) >= limit:
+                    break
+        if not added_round:
+            break
 
     if mode == "webhook":
         if not webhook_url:
@@ -689,6 +710,11 @@ async def trigger_n8n_sync(
                             adapter_out = extract_with_university_adapter(url, page_resp.text)
                             if adapter_out:
                                 parsed = adapter_out
+                            elif not re.search(r"(?:£|\$|€|GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD|AED|MYR|SEK|DKK|JPY|KRW|CNY|PLN|THB|INR)\s*[\d,]{3,}|[\d,]{3,}\s*(?:GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD|AED|MYR)", clean_txt, re.I):
+                                # Skip expensive Ollama calls on JS-empty / no-fee pages
+                                item_res["status"] = "NO_FEE_FOUND_ON_PAGE"
+                                res_list.append(item_res)
+                                continue
                             else:
                                 prompt = (
                                     f"Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees as JSON for '{c_obj.course_name}' at '{u_obj.name}'. "
@@ -745,8 +771,11 @@ async def trigger_n8n_sync(
                             raw_idx = clean_txt.find(fmt_digits)
                             if raw_idx == -1:
                                 raw_idx = clean_txt.find(digits)
-                            ctx_win = clean_txt[max(0, raw_idx - 160):raw_idx + 220] if raw_idx != -1 else clean_txt[:400]
+                            ctx_win = clean_txt[max(0, raw_idx - 100):raw_idx + 140] if raw_idx != -1 else clean_txt[:260]
+                            # Prefer tight quote around the matched fee rather than clipping unrelated Home/part-time text
                             if digits not in quote and fmt_digits not in quote:
+                                quote = ctx_win
+                            elif re.search(r"\b(uk tuition fees|home applicants|part[\s-]+time tuition fees)\b", quote, re.I) and not re.search(r"\b(international|overseas|non[- ]eu)\b", quote, re.I):
                                 quote = ctx_win
                             combined_quote = f"{quote} || {ctx_win}"
                             if "select a country" in clean_txt.lower() and not re.search(rf"(?:international|overseas|non[- ]eu).{{0,120}}(?:{digits}|{int(round(float(tf))):,})", clean_txt, re.I):
