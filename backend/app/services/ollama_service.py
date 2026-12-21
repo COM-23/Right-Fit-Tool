@@ -27,6 +27,25 @@ class OllamaService:
     _cached_endpoint: Optional[str] = None
     _cached_model: Optional[str] = None
     _last_check_time: float = 0.0
+    _interactive_active: int = 0
+
+    @staticmethod
+    def is_heavy_model(model: Optional[str]) -> bool:
+        m = (model or "").lower()
+        return any(k in m for k in ("phi4", "14b", "27b", "32b", "70b", "mixtral"))
+
+    @classmethod
+    def adaptive_timeout(cls, model: Optional[str], base_timeout: float) -> float:
+        if cls.is_heavy_model(model):
+            return max(float(base_timeout), 120.0)
+        return float(base_timeout)
+
+    @classmethod
+    async def wait_if_interactive_busy(cls, max_wait: float = 120.0) -> None:
+        waited = 0.0
+        while cls._interactive_active > 0 and waited < max_wait:
+            await asyncio.sleep(1.0)
+            waited += 1.0
 
     @classmethod
     def get_headers(cls, url: str) -> Dict[str, str]:
@@ -160,7 +179,7 @@ class OllamaService:
             if not ep or "127.0.0.1" in ep or "localhost" in ep:
                 continue
             try:
-                async with httpx.AsyncClient(timeout=1.5, trust_env=False) as client:
+                async with httpx.AsyncClient(timeout=4.0, trust_env=False) as client:
                     res = await client.get(f"{ep.rstrip('/')}/api/tags")
                     if res.status_code == 200:
                         return ep.rstrip("/")
@@ -169,7 +188,7 @@ class OllamaService:
         return "http://192.168.0.66:11434"
 
     @classmethod
-    async def check_health(cls) -> Dict[str, Any]:
+    async def check_health(cls, allow_local_fallback: bool = False) -> Dict[str, Any]:
         configured_ep, target_model = cls.get_config(force_refresh=True)
         clean_cfg = configured_ep.rstrip("/")
         is_local = "127.0.0.1" in clean_cfg or "localhost" in clean_cfg
@@ -177,15 +196,16 @@ class OllamaService:
         endpoints = (
             [clean_cfg, "http://127.0.0.1:11434", "http://localhost:11434"]
             if is_local
-            else [clean_cfg, "http://127.0.0.1:11434"]
+            else ([clean_cfg, "http://127.0.0.1:11434"] if allow_local_fallback else [clean_cfg])
         )
         seen = set()
         ordered = [ep.rstrip("/") for ep in endpoints if not (ep.rstrip("/") in seen or seen.add(ep.rstrip("/")))]
 
         for ep in ordered:
+            ep_is_local = "127.0.0.1" in ep or "localhost" in ep
             start = time.perf_counter()
             try:
-                async with httpx.AsyncClient(timeout=1.5, trust_env=False) as client:
+                async with httpx.AsyncClient(timeout=(1.5 if ep_is_local else 4.0), trust_env=False) as client:
                     res = await client.get(f"{ep}/api/tags")
                     latency_ms = int((time.perf_counter() - start) * 1000)
                     if res.status_code == 200:
@@ -227,17 +247,23 @@ class OllamaService:
         timeout: float = 35.0,
         num_ctx: int = 2048,
     ) -> Dict[str, Any]:
-        health = await cls.check_health()
-        if health.get("status") != "online":
-            raise ConnectionError(health.get("error") or "Ollama offline")
+        now = time.time()
+        if cls._cached_endpoint and cls._cached_model and (now - cls._last_check_time) < 30.0:
+            base_url = cls._cached_endpoint
+            model = cls._cached_model
+        else:
+            health = await cls.check_health()
+            if health.get("status") != "online":
+                raise ConnectionError(health.get("error") or "Ollama offline")
+            base_url = health["endpoint"]
+            model = health["model"]
 
-        base_url = health["endpoint"]
-        model = health["model"]
+        eff_timeout = cls.adaptive_timeout(model, timeout)
         payload: Dict[str, Any] = {
             "model": model,
             "prompt": prompt,
             "stream": False,
-            "keep_alive": "10m",
+            "keep_alive": "15m",
             "options": {
                 "temperature": temperature,
                 "num_predict": max_tokens,
@@ -249,10 +275,13 @@ class OllamaService:
         if format_json:
             payload["format"] = "json"
 
-        async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-            res = await client.post(f"{base_url}/api/generate", json=payload)
-            res.raise_for_status()
-            return res.json()
+        try:
+            async with httpx.AsyncClient(timeout=eff_timeout, trust_env=False) as client:
+                res = await client.post(f"{base_url}/api/generate", json=payload)
+                res.raise_for_status()
+                return res.json()
+        except httpx.TimeoutException:
+            raise TimeoutError(f"Ollama timeout after {eff_timeout:.0f}s on {base_url} ({model})")
 
     @staticmethod
     def _parse_json_safe(raw_str: str) -> Dict[str, Any]:
@@ -883,7 +912,10 @@ class OllamaService:
         sys_p, usr_p, max_tok = cls._build_split_prompt(pillar_clean, student, f)
 
         try:
-            raw = await cls.generate(prompt=usr_p, system=sys_p, temperature=0.15, max_tokens=max_tok, format_json=True, timeout=35.0)
+            _, cfg_m = cls.get_config()
+            eff_model = cls._cached_model or cfg_m
+            pillar_timeout = 180.0 if cls.is_heavy_model(eff_model) else 35.0
+            raw = await cls.generate(prompt=usr_p, system=sys_p, temperature=0.15, max_tokens=max_tok, format_json=True, timeout=pillar_timeout)
             parsed = cls._parse_json_safe(raw.get("response", ""))
             model_used = raw.get("model") or cls.get_config()[1]
             latency_ms = int(raw.get("total_duration", 0) / 1_000_000)
@@ -1073,28 +1105,44 @@ class OllamaService:
         t_start = time.perf_counter()
         yield {"event": "step", "step": "ingest", "state": "active", "endpoint": health.get("endpoint"), "model": health.get("model")}
 
-        # Launch all 4 split micro-tasks concurrently so Ollama queues & runs them without HTTP wait gaps
-        pillar_step = {"matches": "ingest", "swot": "matrix", "finances": "neural", "roadmap": "roadmap"}
-        next_map = {"matches": "matrix", "swot": "neural", "finances": "roadmap", "roadmap": None}
+        # Yield background fee sync while interactive student analysis runs on Ollama
+        cls._interactive_active += 1
+        try:
+            # Heavy 14B models (e.g. phi4:latest) run sequentially to avoid serial queue timeouts
+            pillar_step = {"matches": "ingest", "swot": "matrix", "finances": "neural", "roadmap": "roadmap"}
+            next_map = {"matches": "matrix", "swot": "neural", "finances": "roadmap", "roadmap": None}
+            heavy = cls.is_heavy_model(health.get("model"))
+            results: Dict[str, Any] = {}
+            model_used = health.get("model") or DEFAULT_AI_MODEL
+            used_ai = False
 
-        async def _run_tagged(p: str):
-            r = await cls.analyze_single_pillar(student, recommendations, p)
-            return p, r
+            if heavy:
+                for p in ("matches", "swot", "finances", "roadmap"):
+                    res = await cls.analyze_single_pillar(student, recommendations, p)
+                    results[p] = res["data"]
+                    if res.get("source_mode") == "ai":
+                        used_ai = True
+                        model_used = res.get("ai_model") or model_used
+                    yield {"event": "step", "step": pillar_step[p], "state": "done"}
+                    if next_map[p]:
+                        yield {"event": "step", "step": next_map[p], "state": "active"}
+            else:
+                async def _run_tagged(p: str):
+                    r = await cls.analyze_single_pillar(student, recommendations, p)
+                    return p, r
 
-        tasks = [asyncio.create_task(_run_tagged(p)) for p in ("matches", "swot", "finances", "roadmap")]
-        results: Dict[str, Any] = {}
-        model_used = health.get("model") or DEFAULT_AI_MODEL
-        used_ai = False
-
-        for fut in asyncio.as_completed(tasks):
-            p, res = await fut
-            results[p] = res["data"]
-            if res.get("source_mode") == "ai":
-                used_ai = True
-                model_used = res.get("ai_model") or model_used
-            yield {"event": "step", "step": pillar_step[p], "state": "done"}
-            if next_map[p] and next_map[p] not in [pillar_step[k] for k in results]:
-                yield {"event": "step", "step": next_map[p], "state": "active"}
+                tasks = [asyncio.create_task(_run_tagged(p)) for p in ("matches", "swot", "finances", "roadmap")]
+                for fut in asyncio.as_completed(tasks):
+                    p, res = await fut
+                    results[p] = res["data"]
+                    if res.get("source_mode") == "ai":
+                        used_ai = True
+                        model_used = res.get("ai_model") or model_used
+                    yield {"event": "step", "step": pillar_step[p], "state": "done"}
+                    if next_map[p] and next_map[p] not in [pillar_step[k] for k in results]:
+                        yield {"event": "step", "step": next_map[p], "state": "active"}
+        finally:
+            cls._interactive_active = max(0, cls._interactive_active - 1)
 
         total_ms = int((time.perf_counter() - t_start) * 1000)
         yield {
@@ -1117,12 +1165,23 @@ class OllamaService:
     ) -> Dict[str, Any]:
         """Split-task compatibility wrapper for /assessment/generate-live endpoint."""
         t_start = time.perf_counter()
-        m_res, s_res, f_res, r_res = await asyncio.gather(
-            cls.analyze_single_pillar(student, recommendations, "matches"),
-            cls.analyze_single_pillar(student, recommendations, "swot"),
-            cls.analyze_single_pillar(student, recommendations, "finances"),
-            cls.analyze_single_pillar(student, recommendations, "roadmap"),
-        )
+        cls._interactive_active += 1
+        try:
+            health = await cls.check_health()
+            if cls.is_heavy_model(health.get("model")):
+                m_res = await cls.analyze_single_pillar(student, recommendations, "matches")
+                s_res = await cls.analyze_single_pillar(student, recommendations, "swot")
+                f_res = await cls.analyze_single_pillar(student, recommendations, "finances")
+                r_res = await cls.analyze_single_pillar(student, recommendations, "roadmap")
+            else:
+                m_res, s_res, f_res, r_res = await asyncio.gather(
+                    cls.analyze_single_pillar(student, recommendations, "matches"),
+                    cls.analyze_single_pillar(student, recommendations, "swot"),
+                    cls.analyze_single_pillar(student, recommendations, "finances"),
+                    cls.analyze_single_pillar(student, recommendations, "roadmap"),
+                )
+        finally:
+            cls._interactive_active = max(0, cls._interactive_active - 1)
         swot = s_res["data"]
         used_ai = any(r.get("source_mode") == "ai" for r in (m_res, s_res, f_res, r_res))
         return {

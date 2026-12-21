@@ -271,16 +271,28 @@ async def switch_ai_engine(
     settings["ai_engine"]["mode"] = mode
     settings["ai_engine"]["last_updated"] = datetime.now(timezone.utc).isoformat()
     settings["ai_engine"]["updated_by"] = current_user.full_name
-    save_settings(settings)
     OllamaService.save_config(endpoint, model)
 
     health = await OllamaService.check_health()
+    effective_model = health.get("model") or model
+    if effective_model != model:
+        settings["ai_engine"]["model"] = effective_model
+        OllamaService.save_config(endpoint, effective_model)
+    save_settings(settings)
+
+    warning = None
+    if mode == "linux" and OllamaService.is_heavy_model(effective_model):
+        warning = (
+            f"Linux server is using heavy model '{effective_model}' (slow ~40s/call). "
+            "Run 'ollama pull qwen2.5:3b' on the Linux server for ~10x faster fee syncs and student analyses."
+        )
     return {
         "status": "success",
         "mode": mode,
         "endpoint": endpoint,
-        "model": model,
+        "model": effective_model,
         "label": label,
+        "warning": warning,
         "health": health
     }
 
@@ -661,6 +673,7 @@ async def trigger_n8n_sync(
         import hashlib
 
         updated_cnt = 0
+        consecutive_ai_timeouts = 0
         res_list = []
         url_cache: Dict[str, tuple] = {}
         staged_urls_seen = set()
@@ -724,7 +737,11 @@ async def trigger_n8n_sync(
                                     f"application_fee_currency (3-letter code or null), app_fee_waiver_available (boolean), "
                                     f"application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence from text).\nText: {clean_txt}"
                                 )
+                                await OllamaService.wait_if_interactive_busy()
+                                if run_token and globals().get("_ACTIVE_SYNC_TOKEN") != run_token:
+                                    break
                                 ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=240, num_ctx=2048, timeout=45.0)
+                                consecutive_ai_timeouts = 0
                                 raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
                                 parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
                             compact_source = re.sub(r"[,\s]", "", clean_txt)
@@ -928,7 +945,12 @@ async def trigger_n8n_sync(
                         else:
                             item_res["status"] = "NO_FEE_FOUND_ON_PAGE"
                     except Exception as ex:
-                        item_res["status"] = f"SKIPPED ({str(ex)[:60]})"
+                        ex_msg = str(ex).strip() or type(ex).__name__
+                        if "timeout" in ex_msg.lower() or "readtimeout" in type(ex).__name__.lower():
+                            consecutive_ai_timeouts += 1
+                            if consecutive_ai_timeouts >= 3 and progress_cb:
+                                progress_cb(idx_item, len(batch_pairs), updated_cnt, note="Ollama slow/timeout — retrying next page")
+                        item_res["status"] = f"SKIPPED ({ex_msg[:80]})"
                     res_list.append(item_res)
                 finally:
                     if idx_item % 5 == 0:
@@ -990,16 +1012,17 @@ async def trigger_n8n_sync(
 
     async def _bg_worker(pairs, total_n, token, offset_n=0, base_staged=0):
         prog_file = "/tmp/rightfit_sync_progress.json"
-        def _upd(done_n, tot_n, stg_n):
+        def _upd(done_n, tot_n, stg_n, note: str = ""):
             abs_done = offset_n + done_n
             abs_stg = base_staged + stg_n
+            suffix = f" [{note}]" if note else ""
             try:
                 with open(prog_file, "w", encoding="utf-8") as pf:
                     json.dump({
                         "done": abs_done,
                         "total": total_n,
                         "staged": abs_stg,
-                        "summary": f"Running: checked {abs_done} / {total_n} official pages, staged {abs_stg} for review..."
+                        "summary": f"Running: checked {abs_done} / {total_n} official pages, staged {abs_stg} for review...{suffix}"
                     }, pf)
             except Exception:
                 pass
@@ -1258,6 +1281,7 @@ async def trigger_accommodation_sync(
                             f"Keys: raw_rent (number or null), billing_unit ('per_week'|'per_month'|'per_semester'|'per_year'|null), "
                             f"currency (3-letter code or null), quote_snippet (verbatim rent sentence).\nText: {clean}"
                         )
+                        await OllamaService.wait_if_interactive_busy()
                         ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=200, num_ctx=2048, timeout=35.0)
                         raw_json = ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}"
                         parsed = OllamaService._parse_json_safe(raw_json) if isinstance(raw_json, str) else (raw_json or {})
@@ -2088,6 +2112,7 @@ async def sync_city_living_benchmarks(
                         f"NOTE: '$' on livingcost.org is USD unless AUD/CAD/NZD/SGD is explicitly written. "
                         f"Keys: monthly_rent (number or null), currency (3-letter code e.g. 'USD' for '$', or null), quote_snippet (verbatim sentence).\nText: {clean}"
                     )
+                    await OllamaService.wait_if_interactive_busy()
                     ai_out = await OllamaService.generate(prompt=prompt, format_json=True, temperature=0.0, max_tokens=160, num_ctx=2048, timeout=30.0)
                     parsed = OllamaService._parse_json_safe(ai_out.get("response", "{}") if isinstance(ai_out, dict) else "{}")
                     rent = parsed.get("monthly_rent")
