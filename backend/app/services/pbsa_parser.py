@@ -29,13 +29,64 @@ CURRENCY_ALIASES: Dict[str, str] = {
     "DIRHAMS": "AED",
 }
 
-# Disambiguate cities whose University Living slugs include a country suffix or numeric suffix
+# Disambiguate cities whose University Living slugs include a country suffix, numeric suffix,
+# or campus suburb / region names mapped to their parent PBSA metro hub.
+# Keys MUST use hyphenated slugs matching (c_slug, raw_slug).
 UL_CITY_SLUG_OVERRIDES: Dict[Tuple[str, str], str] = {
     ("canada", "london"): "london-canada",
     ("canada", "kingston"): "kingston-canada",
     ("canada", "halifax"): "halifax-2",
     ("canada", "hamilton"): "hamilton-2",
     ("australia", "newcastle"): "newcastle-2",
+    # UK campus towns / suburbs
+    ("united-kingdom", "falmer"): "brighton",
+    ("united-kingdom", "salford"): "manchester",
+    ("united-kingdom", "egham"): "london",
+    ("united-kingdom", "uxbridge"): "london",
+    ("united-kingdom", "kingston-upon-thames"): "london",
+    ("united-kingdom", "twickenham"): "london",
+    ("united-kingdom", "greenwich"): "london",
+    ("united-kingdom", "heslington"): "york",
+    ("united-kingdom", "bailrigg"): "lancaster",
+    ("united-kingdom", "surrey"): "guildford",
+    ("united-kingdom", "brighton-and-hove"): "brighton",
+    # Australia campus suburbs / state labels
+    ("australia", "camperdown"): "sydney",
+    ("australia", "kensington"): "sydney",
+    ("australia", "macquarie-park"): "sydney",
+    ("australia", "north-ryde"): "sydney",
+    ("australia", "parramatta"): "sydney",
+    ("australia", "ultimo"): "sydney",
+    ("australia", "new-south-wales"): "sydney",
+    ("australia", "clayton"): "melbourne",
+    ("australia", "burwood"): "melbourne",
+    ("australia", "parkville"): "melbourne",
+    ("australia", "carlton"): "melbourne",
+    ("australia", "hawthorn"): "melbourne",
+    ("australia", "victoria"): "melbourne",
+    ("australia", "st-lucia"): "brisbane",
+    ("australia", "kelvin-grove"): "brisbane",
+    ("australia", "nathan"): "brisbane",
+    ("australia", "queensland"): "brisbane",
+    ("australia", "crawley"): "perth",
+    ("australia", "bentley"): "perth",
+    ("australia", "western-australia"): "perth",
+    ("australia", "bedford-park"): "adelaide",
+    # Ireland suburbs / region labels
+    ("ireland", "leinster"): "dublin",
+    ("ireland", "blackrock"): "dublin",
+    ("ireland", "glasnevin"): "dublin",
+    ("ireland", "maynooth"): "dublin",
+    # UAE free-zone education hubs
+    ("united-arab-emirates", "dubai-knowledge-park"): "dubai",
+    ("united-arab-emirates", "dubai-international-academic-city"): "dubai",
+    ("united-arab-emirates", "knowledge-village"): "dubai",
+    ("united-arab-emirates", "academic-city"): "dubai",
+    # France metro labels
+    ("france", "le-de-france"): "paris",
+    ("france", "ile-de-france"): "paris",
+    ("france", "saint-denis"): "paris",
+    ("france", "nanterre"): "paris",
 }
 
 

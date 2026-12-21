@@ -1235,36 +1235,86 @@ async def trigger_accommodation_sync(
                         [u.official_website]
                         if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls"))
                         else [
+                            f"{origin}/accommodation/fees",
+                            f"{origin}/accommodation/prices",
+                            f"{origin}/study/accommodation",
                             f"{origin}/accommodation",
+                            f"{origin}/housing/rates",
                             f"{origin}/housing",
                             f"{origin}/student-accommodation",
-                            f"{origin}/living",
                             f"{origin}/student-life/housing",
                             f"{origin}/student-life/accommodation",
                             f"{origin}/residences",
-                            f"{origin}/residence-life",
                         ]
+                    )
+                    rent_hint_re = re.compile(
+                        r"(?:£|\$|€|GBP|USD|EUR|AUD|CAD|CHF|NZD|SGD|AED)\s*[\d,]{2,5}(?:\.\d+)?\s*(?:per\s*week|pw|p/w|/\s*week|a\s*week|per\s*month|pm|p/m|/\s*month|per\s*year|p\.a\.|annual|/\s*year|per\s*semester)",
+                        re.I,
                     )
                     target_url = candidates[0]
                     item_res = {"university": u.name, "url": target_url, "status": "FETCHED"}
                     try:
                         resp = None
+                        best_overview = None
+                        best_overview_url = None
                         for cand_url in candidates:
-                            resp = await client.get(cand_url)
-                            target_url = cand_url
-                            if resp.status_code < 400:
-                                break
+                            try:
+                                r_try = await client.get(cand_url)
+                            except Exception:
+                                continue
+                            if r_try.status_code < 400:
+                                if best_overview is None:
+                                    best_overview = r_try
+                                    best_overview_url = cand_url
+                                if rent_hint_re.search(re.sub(r"<[^>]+>", " ", r_try.text)):
+                                    resp = r_try
+                                    target_url = cand_url
+                                    break
+                        # If landing pages lacked actual rent figures, follow up to 4 internal fees/prices/rooms sub-links
+                        if resp is None and best_overview is not None:
+                            base_netloc = urlparse(best_overview_url).netloc.lower()
+                            seen_sub = set()
+                            sub_links = []
+                            for m_href in re.finditer(r'href=["\']([^"\']+)["\']', best_overview.text, re.I):
+                                hv = m_href.group(1).strip()
+                                hvl = hv.lower()
+                                if any(k in hvl for k in ("fee", "price", "cost", "rate", "room", "hall", "tariff", "option")) and any(
+                                    k in hvl for k in ("accomm", "hous", "resid", "hall", "room", "fee", "price", "cost", "rate", "tariff")
+                                ):
+                                    du = urljoin(best_overview_url, hv).split("#")[0]
+                                    if du.startswith("http") and du not in seen_sub and urlparse(du).netloc.lower() == base_netloc:
+                                        if not any(du.lower().endswith(ext) for ext in (".pdf", ".jpg", ".png", ".zip", ".docx")):
+                                            seen_sub.add(du)
+                                            sub_links.append(du)
+                            for du in sub_links[:4]:
+                                try:
+                                    d_resp = await client.get(du)
+                                except Exception:
+                                    continue
+                                if d_resp.status_code < 400 and rent_hint_re.search(re.sub(r"<[^>]+>", " ", d_resp.text)):
+                                    resp = d_resp
+                                    target_url = du
+                                    break
+                            if resp is None:
+                                resp = best_overview
+                                target_url = best_overview_url
                         if (resp is None or resp.status_code >= 400) and u.official_website != target_url:
-                            home_resp = await client.get(u.official_website)
-                            if home_resp.status_code < 400:
+                            try:
+                                home_resp = await client.get(u.official_website)
+                            except Exception:
+                                home_resp = None
+                            if home_resp is not None and home_resp.status_code < 400:
                                 resp = home_resp
                                 target_url = u.official_website
                                 for m_href in re.finditer(r'href=["\']([^"\']+)["\']', home_resp.text, re.I):
                                     href_val = m_href.group(1).strip()
                                     if any(k in href_val.lower() for k in ("accommodation", "housing", "hostel", "residence", "halls")):
-                                        disc_url = urljoin(u.official_website, href_val)
+                                        disc_url = urljoin(u.official_website, href_val).split("#")[0]
                                         if disc_url.startswith("http"):
-                                            d_resp = await client.get(disc_url)
+                                            try:
+                                                d_resp = await client.get(disc_url)
+                                            except Exception:
+                                                continue
                                             if d_resp.status_code < 400:
                                                 resp = d_resp
                                                 target_url = disc_url
@@ -1275,6 +1325,10 @@ async def trigger_accommodation_sync(
                             res_list.append(item_res)
                             continue
                         clean = _extract_housing_context(resp.text)
+                        if not rent_hint_re.search(clean):
+                            item_res["status"] = "NO_RENT_PRICES_ON_PAGE"
+                            res_list.append(item_res)
+                            continue
                         prompt = (
                             f"Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for '{u.name}'. "
                             f"NEVER extract tuition fees, application fees, or booking deposits. "
@@ -1836,7 +1890,7 @@ async def sync_city_living_benchmarks(
     from app.services.ollama_service import OllamaService
 
     body = payload or {}
-    limit = max(1, min(30, int(body.get("limit") or 10)))
+    limit = max(1, min(150, int(body.get("limit") or 10)))
     country_filter = str(body.get("country") or "").strip()
     allow_livingcost = bool(body.get("allow_livingcost") or str(body.get("source") or "").strip().lower() == "livingcost")
     use_webhook = bool(body.get("use_webhook"))
@@ -1863,8 +1917,21 @@ async def sync_city_living_benchmarks(
         cities_payload = [
             {"city": (c or "").split(",")[0].strip(), "country": (co or "").strip(), "uni_count": int(cnt)}
             for co, c, cnt in rows_meta
-            if co and c and (c or "").split(",")[0].strip().lower() not in ("central", "online", "remote")
+            if co and c
+            and (c or "").split(",")[0].strip().lower() not in ("central", "online", "remote")
+            and (
+                (c or "").split(",")[0].strip().lower() != (co or "").strip().lower()
+                or (co or "").strip().lower() in ("singapore", "monaco", "hong kong", "luxembourg")
+            )
         ]
+        # Prioritize cities that do NOT already have a live University Living override so every sync covers fresh cities
+        saved_ov = load_settings().get("city_living_benchmarks", {})
+        cities_payload.sort(
+            key=lambda x: (
+                1 if "universityliving.com" in str((saved_ov.get(f"{x['country'].lower()}::{x['city'].lower()}") or {}).get("source_url") or "") else 0,
+                -x["uni_count"],
+            )
+        )
         if use_webhook and pbsa_webhook_url.startswith("http"):
             try:
                 async with httpx.AsyncClient(timeout=15.0) as client:
