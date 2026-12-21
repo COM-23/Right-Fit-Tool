@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.models.university import University, Course
 from app.services.catalog_service import CatalogService
 from app.services.eligibility_engine import EligibilityEngine
+from app.services.domain_taxonomy import DomainTaxonomy
 
 router = APIRouter()
 
@@ -109,6 +110,7 @@ async def list_courses(
     country: Optional[str] = Query(None),
     degree_level: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    domain: Optional[str] = Query(None),
     unique_names: bool = Query(False),
     limit: Optional[int] = Query(None, ge=1, le=100000),
     offset: int = Query(0, ge=0),
@@ -142,6 +144,21 @@ async def list_courses(
             base_query = base_query.where(func.upper(Course.degree_level).in_(["UNDERGRADUATE", "UG", "DIPLOMA"]))
         else:
             base_query = base_query.where(func.upper(Course.degree_level) == dl)
+
+    if domain and domain.strip():
+        dom_keys = [d.strip().upper() for d in domain.split(",") if d.strip()]
+        sql_pats = []
+        seen_pats = set()
+        for dk in dom_keys:
+            for pat in DomainTaxonomy.sql_terms_for_domain(dk):
+                if pat not in seen_pats:
+                    seen_pats.add(pat)
+                    sql_pats.append(pat)
+        if sql_pats:
+            dom_cond = Course.course_name.ilike(sql_pats[0]) | Course.specialisation.ilike(sql_pats[0])
+            for pat in sql_pats[1:]:
+                dom_cond = dom_cond | Course.course_name.ilike(pat) | Course.specialisation.ilike(pat)
+            base_query = base_query.where(dom_cond)
 
     query = base_query
     or_fallback_cond = None
@@ -244,8 +261,11 @@ async def list_courses(
             continue
         if dl_filter == "DOCTORATE" and classified != "DOCTORATE":
             continue
-        if dl_filter == "FOUNDATION" and classified != "FOUNDATION":
-            continue
+        if dl_filter in {"FOUNDATION", "DIPLOMA"}:
+            raw_dl = (c.degree_level or "").upper()
+            cname_l = (c.course_name or "").lower()
+            if classified != "FOUNDATION" and raw_dl not in {"DIPLOMA", "FOUNDATION"} and not any(k in cname_l for k in ("diploma", "foundation", "pathway", "certificate")):
+                continue
         if unique_names:
             key = (c.course_name or "").strip().lower()
             if not key or key in seen_titles:
