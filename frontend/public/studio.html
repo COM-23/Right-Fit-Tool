@@ -985,7 +985,7 @@
                   Who is the student?
                 </h2>
                 <p id="wizard-step-subtitle" class="text-xs text-stone-500 mt-1">
-                  Enter basic details to begin.
+                  Enter the basics — takes under 30 seconds.
                 </p>
               </div>
               <div class="flex items-center space-x-2">
@@ -1030,38 +1030,75 @@
               <input type="hidden" id="inp_loan_req" value="YES">
 
               <!-- ==================== WIZARD STEP 1: STUDENT NAME & PASSPORT ==================== -->
-              <div id="wizard-step-1" class="space-y-5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div id="wizard-step-1" class="space-y-4">
+                <!-- Row 1: Name & Email -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <div class="flex items-center justify-between mb-1.5">
                       <label class="block text-xs font-bold text-stone-700">First Name *</label>
                       <button type="button" id="btn-show-middle-name"
                         onclick="document.getElementById('middle-name-wrap').classList.remove('hidden'); this.classList.add('hidden');"
-                        class="text-[11px] font-semibold text-[#FC7133] hover:underline cursor-pointer">+ Middle
-                        name</button>
+                        class="text-[11px] font-semibold text-[#FC7133] hover:underline cursor-pointer">+ Middle</button>
                     </div>
-                    <input type="text" id="inp_first_name" required placeholder="e.g. Rahul" value=""
-                      class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+                    <input type="text" id="inp_first_name" required placeholder="Rahul" value=""
+                      class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-stone-700 mb-1.5">Last Name *</label>
-                    <input type="text" id="inp_last_name" required placeholder="e.g. Sharma" value=""
-                      class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+                    <input type="text" id="inp_last_name" required placeholder="Sharma" value=""
+                      class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                   </div>
-                  <div id="middle-name-wrap" class="hidden sm:col-span-2">
+                  <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Email *</label>
+                    <input type="email" id="inp_email" required placeholder="rahul@gmail.com" value=""
+                      class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold">
+                  </div>
+                  <div id="middle-name-wrap" class="hidden sm:col-span-3">
                     <label class="block text-xs font-bold text-stone-700 mb-1.5">Middle Name (optional)</label>
                     <input type="text" id="inp_middle_name" placeholder="Leave blank if none" value=""
-                      class="lo-input w-full p-3 rounded-xl text-xs font-bold">
+                      class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Email Address *</label>
-                    <input type="email" id="inp_email" required placeholder="e.g. rahul@gmail.com" value=""
-                      class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold">
+                <!-- Row 2: Birthday & Marital Status -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                  <div class="sm:col-span-7">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <label class="block text-xs font-bold text-stone-700">Birthday *</label>
+                      <span id="inp_age_display"
+                        class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#FAF6F2] text-stone-500 border border-[#E5DCD4]">
+                        Age auto-calculated
+                      </span>
+                    </div>
+                    <input type="hidden" id="inp_dob" value="">
+                    <div class="grid grid-cols-3 gap-2">
+                      <select id="inp_dob_day" required onchange="setSelectSelectedStyle(this); onDobPartsChange();"
+                        class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
+                        <option value="" selected disabled>Day</option>
+                      </select>
+                      <select id="inp_dob_month" required onchange="setSelectSelectedStyle(this); onDobPartsChange();"
+                        class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
+                        <option value="" selected disabled>Month</option>
+                        <option value="01" class="text-stone-900 font-bold">Jan</option>
+                        <option value="02" class="text-stone-900 font-bold">Feb</option>
+                        <option value="03" class="text-stone-900 font-bold">Mar</option>
+                        <option value="04" class="text-stone-900 font-bold">Apr</option>
+                        <option value="05" class="text-stone-900 font-bold">May</option>
+                        <option value="06" class="text-stone-900 font-bold">Jun</option>
+                        <option value="07" class="text-stone-900 font-bold">Jul</option>
+                        <option value="08" class="text-stone-900 font-bold">Aug</option>
+                        <option value="09" class="text-stone-900 font-bold">Sep</option>
+                        <option value="10" class="text-stone-900 font-bold">Oct</option>
+                        <option value="11" class="text-stone-900 font-bold">Nov</option>
+                        <option value="12" class="text-stone-900 font-bold">Dec</option>
+                      </select>
+                      <select id="inp_dob_year" required onchange="setSelectSelectedStyle(this); onDobPartsChange();"
+                        class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
+                        <option value="" selected disabled>Year</option>
+                      </select>
+                    </div>
                   </div>
-                  <div class="sm:col-span-2">
+                  <div class="sm:col-span-5">
                     <label class="block text-xs font-bold text-stone-700 mb-1.5">Marital Status *</label>
                     <select id="inp_marital_status" required
                       onchange="setSelectSelectedStyle(this); pickMaritalStatusCard(this.value);" class="hidden">
@@ -1072,92 +1109,54 @@
                     </select>
                     <div class="grid grid-cols-3 gap-2">
                       <button type="button" id="chip-marital-SINGLE" onclick="pickMaritalStatusCard('SINGLE')"
-                        class="chip-btn marital-chip h-[42px] px-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        class="chip-btn marital-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
                         Single
                       </button>
                       <button type="button" id="chip-marital-MARRIED" onclick="pickMaritalStatusCard('MARRIED')"
-                        class="chip-btn marital-chip h-[42px] px-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        class="chip-btn marital-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
                         Married
                       </button>
                       <button type="button" id="chip-marital-OTHER" onclick="pickMaritalStatusCard('OTHER')"
-                        class="chip-btn marital-chip h-[42px] px-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                        Divorced / Widowed
+                        title="Divorced / Widowed"
+                        class="chip-btn marital-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        Other
                       </button>
                     </div>
                   </div>
                 </div>
 
-                <div>
-                  <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                    <label class="block text-xs font-bold text-stone-700">Birthday (Date of Birth) *</label>
-                    <span id="inp_age_display"
-                      class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#FAF6F2] text-stone-500 border border-[#E5DCD4]">
-                      Age shows automatically
-                    </span>
-                  </div>
-                  <input type="hidden" id="inp_dob" value="">
-                  <div class="grid grid-cols-3 gap-2">
-                    <select id="inp_dob_day" required onchange="setSelectSelectedStyle(this); onDobPartsChange();"
-                      class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                      <option value="" selected disabled>Day</option>
-                    </select>
-                    <select id="inp_dob_month" required onchange="setSelectSelectedStyle(this); onDobPartsChange();"
-                      class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                      <option value="" selected disabled>Month</option>
-                      <option value="01" class="text-stone-900 font-bold">Jan</option>
-                      <option value="02" class="text-stone-900 font-bold">Feb</option>
-                      <option value="03" class="text-stone-900 font-bold">Mar</option>
-                      <option value="04" class="text-stone-900 font-bold">Apr</option>
-                      <option value="05" class="text-stone-900 font-bold">May</option>
-                      <option value="06" class="text-stone-900 font-bold">Jun</option>
-                      <option value="07" class="text-stone-900 font-bold">Jul</option>
-                      <option value="08" class="text-stone-900 font-bold">Aug</option>
-                      <option value="09" class="text-stone-900 font-bold">Sep</option>
-                      <option value="10" class="text-stone-900 font-bold">Oct</option>
-                      <option value="11" class="text-stone-900 font-bold">Nov</option>
-                      <option value="12" class="text-stone-900 font-bold">Dec</option>
-                    </select>
-                    <select id="inp_dob_year" required onchange="setSelectSelectedStyle(this); onDobPartsChange();"
-                      class="lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                      <option value="" selected disabled>Year</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div id="passport-status-wrap" class="space-y-2.5">
-                  <label class="block text-xs font-bold text-stone-700">Do you have a passport? *</label>
-                  <select id="inp_passport_status" required onchange="onPassportStatusChange(this.value)"
-                    class="hidden">
-                    <option value="" selected disabled>Choose Yes or No...</option>
-                    <option value="VALID">Yes — Has a Valid Passport</option>
-                    <option value="NOT_AVAILABLE">No — Does Not Have a Passport</option>
-                    <option value="EXPIRED_RENEWING">Applied / Renewing Now</option>
-                  </select>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <button type="button" id="chip-passport-VALID" onclick="pickPassportStatusCard('VALID')"
-                      class="chip-btn passport-chip p-3.5 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                      Yes, I have one
-                    </button>
-                    <button type="button" id="chip-passport-NOT_AVAILABLE"
-                      onclick="pickPassportStatusCard('NOT_AVAILABLE')"
-                      class="chip-btn passport-chip p-3.5 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                      No, not yet
-                    </button>
-                    <button type="button" id="chip-passport-EXPIRED_RENEWING"
-                      onclick="pickPassportStatusCard('EXPIRED_RENEWING')"
-                      class="chip-btn passport-chip p-3.5 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
-                      Applied / Renewing
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Passport Follow-Up -->
+                <!-- Row 3: Passport & Inline Follow-Up -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                  <div id="passport-status-wrap" class="sm:col-span-12">
+                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Passport? *</label>
+                    <select id="inp_passport_status" required onchange="onPassportStatusChange(this.value)"
+                      class="hidden">
+                      <option value="" selected disabled>Choose Yes or No...</option>
+                      <option value="VALID">Yes — Has a Valid Passport</option>
+                      <option value="NOT_AVAILABLE">No — Does Not Have a Passport</option>
+                      <option value="EXPIRED_RENEWING">Applied / Renewing Now</option>
+                    </select>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button type="button" id="chip-passport-VALID" onclick="pickPassportStatusCard('VALID')"
+                        class="chip-btn passport-chip h-[42px] px-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        Yes
+                      </button>
+                      <button type="button" id="chip-passport-NOT_AVAILABLE"
+                        onclick="pickPassportStatusCard('NOT_AVAILABLE')"
+                        class="chip-btn passport-chip h-[42px] px-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        No
+                      </button>
+                      <button type="button" id="chip-passport-EXPIRED_RENEWING"
+                        onclick="pickPassportStatusCard('EXPIRED_RENEWING')"
+                        class="chip-btn passport-chip h-[42px] px-3 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 text-center transition cursor-pointer">
+                        Renewing
+                      </button>
+                    </div>
+                  </div>
                   <div id="passport-validity-wrap" class="sm:col-span-6 hidden">
                     <div class="flex items-center justify-between gap-1 mb-1.5 h-[18px]">
                       <label id="lbl-passport-validity"
-                        class="block text-xs font-bold text-stone-700 whitespace-nowrap">Years left on passport?
-                        *</label>
+                        class="block text-xs font-bold text-stone-700 whitespace-nowrap">Years left? *</label>
                       <span id="passport-validity-pill"
                         class="text-[10px] font-semibold text-stone-400 whitespace-nowrap shrink-0">Choose</span>
                     </div>
@@ -1175,10 +1174,8 @@
                   </div>
                   <div id="passport-no-status-wrap" class="sm:col-span-6 hidden">
                     <div class="flex items-center justify-between gap-1 mb-1.5 h-[18px]">
-                      <label class="block text-xs font-bold text-stone-700 whitespace-nowrap">When will you apply for a
-                        passport?</label>
-                      <span class="text-[10px] font-semibold text-[#FC7133] whitespace-nowrap shrink-0">Needed for
-                        visa</span>
+                      <label class="block text-xs font-bold text-stone-700 whitespace-nowrap">When applying?</label>
+                      <span class="text-[10px] font-semibold text-[#FC7133] whitespace-nowrap shrink-0">For visa</span>
                     </div>
                     <select id="inp_passport_plan" onchange="setSelectSelectedStyle(this)"
                       class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
@@ -1191,31 +1188,31 @@
                   </div>
                 </div>
 
-                <!-- Highest Qualification & Degree Objective (Step 1) -->
-                <div id="current-edu-wrap" class="space-y-1.5">
+                <!-- Row 4: Current Education & Target Goal -->
+                <div id="current-edu-wrap">
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Highest Qualification *</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Current Education *</label>
                       <select id="inp_edu_stage" required onchange="onCurrentEduStageChange(this.value)"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Choose Highest Qualification...</option>
-                        <option value="CLASS_12" class="text-stone-900 font-bold">12th Class / Inter / PUC</option>
+                        <option value="" selected disabled>Choose...</option>
+                        <option value="CLASS_12" class="text-stone-900 font-bold">12th / Inter / PUC</option>
                         <option value="DIPLOMA" class="text-stone-900 font-bold">Diploma (3-Year)</option>
-                        <option value="UG" class="text-stone-900 font-bold">Bachelor's Degree (UG)</option>
-                        <option value="PG" class="text-stone-900 font-bold">Master's Degree (PG)</option>
+                        <option value="UG" class="text-stone-900 font-bold">Bachelor's (UG)</option>
+                        <option value="PG" class="text-stone-900 font-bold">Master's (PG)</option>
                       </select>
                     </div>
                     <div id="target-level-wrap">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Degree Objective *</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Want to Study *</label>
                       <select id="inp_target_level" required onchange="onCollegeLevelSelect(this.value)"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
-                        <option value="" selected disabled>Choose Degree Objective...</option>
+                        <option value="" selected disabled>Choose...</option>
                         <option value="DIPLOMA" class="text-stone-900 font-bold">Diploma</option>
-                        <option value="UG" class="text-stone-900 font-bold">Undergraduate</option>
-                        <option value="PG" class="text-stone-900 font-bold">Post Graduate / Masters</option>
+                        <option value="UG" class="text-stone-900 font-bold">Bachelor's (UG)</option>
+                        <option value="PG" class="text-stone-900 font-bold">Master's (PG)</option>
                         <option value="PHD" class="text-stone-900 font-bold">PhD / Doctorate</option>
                         <option value="NOT_DECIDED" class="text-stone-900 font-bold">Not Decided</option>
-                        <option value="OTHER" class="text-stone-900 font-bold">Others</option>
+                        <option value="OTHER" class="text-stone-900 font-bold">Other</option>
                       </select>
                     </div>
                   </div>
@@ -5896,7 +5893,7 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-18-simple-ui-v182"></script>
+  <script src="/static/app.js?v=2026-12-21-simple-step1-v187"></script>
   <script src="/static/app-dossier.js?v=2026-12-21-honest-risk-v186"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->
