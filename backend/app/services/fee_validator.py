@@ -5,6 +5,51 @@ import re
 from datetime import date
 from typing import Dict, Any, Optional
 
+# Default ISO currency by country (single source of truth across sync, ingest & accommodation)
+COUNTRY_DEFAULT_CURRENCY: Dict[str, str] = {
+    "United Kingdom": "GBP",
+    "United States": "USD",
+    "Australia": "AUD",
+    "Canada": "CAD",
+    "Ireland": "EUR",
+    "Germany": "EUR",
+    "France": "EUR",
+    "Italy": "EUR",
+    "Spain": "EUR",
+    "Netherlands": "EUR",
+    "Austria": "EUR",
+    "Finland": "EUR",
+    "Belgium": "EUR",
+    "Cyprus": "EUR",
+    "Malta": "EUR",
+    "Greece": "EUR",
+    "Latvia": "EUR",
+    "Lithuania": "EUR",
+    "Estonia": "EUR",
+    "Luxembourg": "EUR",
+    "Slovenia": "EUR",
+    "Croatia": "EUR",
+    "Portugal": "EUR",
+    "Monaco": "EUR",
+    "United Arab Emirates": "AED",
+    "New Zealand": "NZD",
+    "Singapore": "SGD",
+    "Switzerland": "CHF",
+    "Malaysia": "MYR",
+    "India": "INR",
+    "Sweden": "SEK",
+    "Denmark": "DKK",
+    "Hungary": "HUF",
+    "Turkey": "TRY",
+    "Japan": "JPY",
+    "South Korea": "KRW",
+    "China": "CNY",
+    "Poland": "PLN",
+    "Thailand": "THB",
+    "Romania": "EUR",
+    "Czech Republic": "EUR",
+}
+
 # Sanity bounds for ANNUAL international tuition in native currency
 MAX_ANNUAL_TUITION: Dict[str, float] = {
     "AUD": 72000.0,
@@ -15,6 +60,18 @@ MAX_ANNUAL_TUITION: Dict[str, float] = {
     "NZD": 65000.0,
     "AED": 180000.0,
     "SGD": 75000.0,
+    "CHF": 55000.0,
+    "MYR": 90000.0,
+    "INR": 2500000.0,
+    "SEK": 350000.0,
+    "DKK": 220000.0,
+    "HUF": 8000000.0,
+    "TRY": 1200000.0,
+    "JPY": 4500000.0,
+    "KRW": 30000000.0,
+    "CNY": 220000.0,
+    "PLN": 120000.0,
+    "THB": 900000.0,
 }
 
 # Clinical / executive exceptions (Medicine, Dentistry, Veterinary, Executive MBA)
@@ -59,6 +116,18 @@ APP_FEE_CAPS: Dict[str, float] = {
     "AED": 600.0,
     "NZD": 250.0,
     "SGD": 250.0,
+    "CHF": 300.0,
+    "MYR": 1500.0,
+    "INR": 15000.0,
+    "SEK": 1500.0,
+    "DKK": 1200.0,
+    "HUF": 80000.0,
+    "TRY": 8000.0,
+    "JPY": 50000.0,
+    "KRW": 300000.0,
+    "CNY": 1500.0,
+    "PLN": 600.0,
+    "THB": 8000.0,
 }
 
 _CLAUSE_SPLIT_RE = re.compile(r"(?<!\d)[;\n!?]+|(?<!\d)(?<!approx)(?<!etc)(?<!e\.g)(?<!i\.e)\.(?!\d)")
@@ -246,6 +315,18 @@ MAX_ANNUAL_ACCOMMODATION: Dict[str, float] = {
     "NZD": 34000.0,
     "AED": 120000.0,
     "SGD": 36000.0,
+    "CHF": 30000.0,
+    "MYR": 60000.0,
+    "INR": 600000.0,
+    "SEK": 180000.0,
+    "DKK": 150000.0,
+    "HUF": 6000000.0,
+    "TRY": 600000.0,
+    "JPY": 3000000.0,
+    "KRW": 24000000.0,
+    "CNY": 150000.0,
+    "PLN": 60000.0,
+    "THB": 480000.0,
 }
 
 MIN_ANNUAL_ACCOMMODATION: Dict[str, float] = {
@@ -257,6 +338,18 @@ MIN_ANNUAL_ACCOMMODATION: Dict[str, float] = {
     "NZD": 5000.0,
     "AED": 12000.0,
     "SGD": 4800.0,
+    "CHF": 6000.0,
+    "MYR": 6000.0,
+    "INR": 60000.0,
+    "SEK": 36000.0,
+    "DKK": 30000.0,
+    "HUF": 1200000.0,
+    "TRY": 80000.0,
+    "JPY": 400000.0,
+    "KRW": 3600000.0,
+    "CNY": 18000.0,
+    "PLN": 12000.0,
+    "THB": 72000.0,
 }
 
 

@@ -26,15 +26,26 @@
       }
     },
     {
+      "id": "resolve-course-url",
+      "name": "Pick Verified Official Course URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const row = $json;\nconst badDomains = ['learnoverseas.com', 'oncampus.global', 'exeterisc.com', 'on.abdn.ac.uk', 'henley.ac.uk/study/corporate'];\nconst blockedPaths = ['/phd-opportunities/', '/short-courses/', '/cpd/', '/online-courses/', 'international-foundation-pathways'];\nconst srcUrl = String(row.source_url || '').trim();\nconst uniUrl = String(row.official_website || '').trim();\nconst candidate = (srcUrl && !badDomains.some(d => srcUrl.toLowerCase().includes(d))) ? srcUrl : uniUrl;\nconst low = candidate.toLowerCase();\nconst skip = !candidate.startsWith('http') || badDomains.some(d => low.includes(d)) || blockedPaths.some(p => low.includes(p));\nreturn { json: { ...row, target_url: candidate, skip_url: skip } };"
+      }
+    },
+    {
       "id": "fetch-official-page",
       "name": "Fetch Official University Webpage",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [640, 300],
+      "position": [820, 300],
       "onError": "continueRegularOutput",
       "parameters": {
         "method": "GET",
-        "url": "={{ $json.official_website }}",
+        "url": "={{ $json.target_url }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -79,10 +90,10 @@
       "name": "Clean HTML & Extract Fee Sections",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [880, 300],
+      "position": [1040, 300],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const src = $('Split Courses').item.json;\nconst rawHtml = typeof $json.data === 'string' ? $json.data : (typeof $json.body === 'string' ? $json.body : '');\n\nif (!rawHtml || $json.error) {\n  return { json: { ...src, skip: true, reason: $json.error?.message || 'Empty or blocked HTTP response', feeContext: '' } };\n}\n\nlet text = rawHtml\n  .replace(/<(script|style|noscript|svg|nav|header|footer|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/gi, ' ')\n  .replace(/&amp;/gi, '&')\n  .replace(/&ast;/gi, '*')\n  .replace(/&#163;|&pound;/gi, 'GBP ')\n  .replace(/&#8364;|&euro;/gi, 'EUR ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\n// Pass 1: Prioritize currency+number and explicit fee/deadline matches; Pass 2: general fee/living keywords\nconst patterns = [\n  /((?:£|\\$|€|GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD)\\s*[\\d,]{2,}|[\\d,]{3,}\\s*(?:GBP|USD|EUR|AUD|CAD|per year|p\\.a\\.)|application fee|no fee|closing date|application deadline)/gi,\n  /(tuition|international fee|annual fee|per year|deadline|accommodation|living cost)/gi\n];\nconst windows = [];\nconst seenStarts = [];\nlet totalLen = 0;\nfor (const pat of patterns) {\n  let match;\n  while ((match = pat.exec(text)) !== null && totalLen < 5500) {\n    const start = Math.max(0, match.index - 220);\n    if (seenStarts.some(s => Math.abs(s - start) < 280)) continue;\n    const end = Math.min(text.length, match.index + 420);\n    const chunk = text.slice(start, end);\n    seenStarts.push(start);\n    windows.push(chunk);\n    totalLen += chunk.length + 5;\n  }\n}\n\nconst feeContext = (windows.length > 0 ? windows.join(' ... ') : text).slice(0, 5500);\nreturn {\n  json: {\n    ...src,\n    skip: feeContext.length < 80,\n    feeContext\n  }\n};"
+        "jsCode": "const src = $('Pick Verified Official Course URL').item.json;\nconst rawHtml = typeof $json.data === 'string' ? $json.data : (typeof $json.body === 'string' ? $json.body : '');\n\nif (src.skip_url || !rawHtml || $json.error) {\n  return { json: { ...src, skip: true, reason: src.skip_url ? 'Blocked or partner-only domain' : ($json.error?.message || 'Empty or blocked HTTP response'), feeContext: '' } };\n}\n\nlet text = rawHtml\n  .replace(/<(script|style|noscript|svg|nav|header|footer|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/gi, ' ')\n  .replace(/&amp;/gi, '&')\n  .replace(/&ast;/gi, '*')\n  .replace(/&#163;|&pound;/gi, 'GBP ')\n  .replace(/&#8364;|&euro;/gi, 'EUR ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst patterns = [\n  /((?:£|\\$|€|GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD|AED|MYR|SEK|DKK|JPY|KRW|CNY)\\s*[\\d,]{2,}|[\\d,]{3,}\\s*(?:GBP|USD|EUR|AUD|CAD|CHF|SGD|NZD|AED|per year|p\\.a\\.)|application fee|no fee|closing date|application deadline)/gi,\n  /(tuition|international fee|annual fee|per year|deadline|accommodation|living cost)/gi\n];\nconst windows = [];\nconst seenStarts = [];\nlet totalLen = 0;\nfor (const pat of patterns) {\n  let match;\n  while ((match = pat.exec(text)) !== null && totalLen < 5500) {\n    const start = Math.max(0, match.index - 220);\n    if (seenStarts.some(s => Math.abs(s - start) < 280)) continue;\n    const end = Math.min(text.length, match.index + 420);\n    const chunk = text.slice(start, end);\n    seenStarts.push(start);\n    windows.push(chunk);\n    totalLen += chunk.length + 5;\n  }\n}\n\nconst feeContext = (windows.length > 0 ? windows.join(' ... ') : text).slice(0, 5500);\nreturn {\n  json: {\n    ...src,\n    skip: feeContext.length < 80,\n    feeContext\n  }\n};"
       }
     },
     {
@@ -90,7 +101,7 @@
       "name": "Filter Valid Pages",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [1100, 300],
+      "position": [1260, 300],
       "parameters": {
         "conditions": {
           "options": {
@@ -116,18 +127,18 @@
     },
     {
       "id": "ollama-extract",
-      "name": "Extract Fees via Phi-4 / Ollama",
+      "name": "Extract Fees via Ollama",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1340, 240],
+      "position": [1480, 240],
       "onError": "continueRegularOutput",
-      "notes": "If n8n runs on Mac and Ollama runs on your Linux OptiPlex via Tailscale, replace 127.0.0.1:11434 with your Linux Tailscale IP/host.",
+      "notes": "Set OLLAMA_BASE_URL env var in n8n if Ollama runs on another host (defaults to http://127.0.0.1:11434).",
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:11434/api/generate",
+        "url": "={{ ($env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434') + '/api/generate' }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 260, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student fees and deadlines as JSON for \"' + $json.course_name + '\" at \"' + $json.university_name + '\". NEVER extract UK/Home/Domestic fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear; if only one appears, put it in annual_tuition_fee and set spring_tuition_fee to null. If fees are behind a \"select a country\" dropdown, a range (e.g. 25,900 to 58,100), or lab vs non-lab split, return null for tuition fees. Return keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), tuition_fee_currency (3-letter ISO code or null), application_fee_amount (number or null), application_fee_currency (3-letter ISO code or null), app_fee_waiver_available (boolean), application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (verbatim fee sentence).\\n\\nOfficial Page Text:\\n' + $json.feeContext }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: $env.OLLAMA_MODEL || 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 260, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student 2027/28 fees and deadlines as JSON for \"' + $json.course_name + '\" at \"' + $json.university_name + '\". NEVER extract UK/Home/EU/Domestic fees, NEVER extract 2025/26 or 2026/27 stale fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear. Return keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit (\"per_year\"|\"total_program\"|\"per_semester\"), tuition_fee_currency (3-letter ISO code or null), application_fee_amount (number or null), application_fee_currency (3-letter ISO code or null), app_fee_waiver_available (boolean), application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence with year and amount).\\n\\nOfficial Page Text:\\n' + $json.feeContext }) }}",
         "options": {
           "timeout": 45000
         }
@@ -138,10 +149,10 @@
       "name": "Parse & Validate Fee JSON",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1560, 240],
+      "position": [1700, 240],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const src = $('Clean HTML & Extract Fee Sections').item.json;\nlet raw = ($json.response || '').trim();\nraw = raw.replace(/```(?:json)?/gi, '').trim();\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) {\n    try { parsed = JSON.parse(m[0]); } catch (_) { parsed = {}; }\n  }\n}\n\nlet tuition = typeof parsed.annual_tuition_fee === 'number' && parsed.annual_tuition_fee > 0 ? parsed.annual_tuition_fee : null;\nlet springTuition = typeof parsed.spring_tuition_fee === 'number' && parsed.spring_tuition_fee > 0 ? parsed.spring_tuition_fee : null;\nconst ctxText = String(src.feeContext || '');\nconst mJan = ctxText.match(/January\\s+202[678][^£$€\\d]{0,90}(?:£|\\$|€|GBP|USD|EUR|AUD|CAD)\\s*([\\d,]{4,})/i);\nconst mSep = ctxText.match(/(?:September|Fall)\\s+202[678][^£$€\\d]{0,90}(?:£|\\$|€|GBP|USD|EUR|AUD|CAD)\\s*([\\d,]{4,})/i);\nif (mJan && mSep) {\n  const janV = Number(mJan[1].replace(/,/g, ''));\n  const sepV = Number(mSep[1].replace(/,/g, ''));\n  if (janV > 0 && sepV > 0) { tuition = sepV; springTuition = janV; }\n}\nconst curr = String(parsed.tuition_fee_currency || '').toUpperCase();\nconst rawQuote = String(parsed.quote_snippet || '').replace(/&ast;/g, '*').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\nconst quote = rawQuote.toLowerCase();\nconst cname = String(src.course_name || '').toLowerCase();\nconst isDomesticLeak = /\\b(eu fee|uk undergraduate|uk\\/ireland|home:\\s*£|home fee)\\b/i.test(quote) && !/\\b(non[- ]?eu|overseas|international)\\b/i.test(quote);\nconst isRangeOrLab = /(?:£|gbp|\\$|usd|€|eur)\\s*[\\d,]{4,}\\s*(?:to|–|-|—)\\s*(?:£|gbp|\\$|usd|€|eur)?\\s*[\\d,]{4,}/i.test(quote) || (quote.includes('non-lab') && quote.includes('lab')) || /\\byear\\s*2\\b/i.test(quote);\nconst guardFee = (val) => {\n  if (val === null) return null;\n  const isUkTrap = curr === 'GBP' && val < 15000 && !/(online|distance|pgcert|pgdip|certificate|diploma)/.test(cname);\n  if (isDomesticLeak || isUkTrap || isRangeOrLab || (quote.includes('select a country') && !/(international|overseas|non-eu)/i.test(quote))) return null;\n  if (rawQuote && ctxText) {\n    const rawDigits = String(Math.round(val));\n    const fmtDigits = Math.round(val).toLocaleString('en-US');\n    if (!rawQuote.includes(rawDigits) && !rawQuote.includes(fmtDigits) && !ctxText.includes(rawDigits) && !ctxText.includes(fmtDigits)) return null;\n  }\n  return val;\n};\ntuition = guardFee(tuition);\nspringTuition = guardFee(springTuition);\nconst appFee = typeof parsed.application_fee_amount === 'number' && parsed.application_fee_amount >= 0 ? parsed.application_fee_amount : null;\nlet deadline = typeof parsed.application_deadline_fall === 'string' && parsed.application_deadline_fall.trim() ? parsed.application_deadline_fall.trim() : null;\nif (deadline && /^(2027-09-01|2027-01-01|2026-09-01|September 2027|January 2027)$/i.test(deadline)) deadline = null;\nconst deadlineSpring = typeof parsed.application_deadline_spring === 'string' && parsed.application_deadline_spring.trim() ? parsed.application_deadline_spring.trim() : null;\n\nconst hasAnyData = tuition !== null || springTuition !== null || appFee !== null || deadline !== null || deadlineSpring !== null;\nreturn {\n  json: {\n    hasAnyData,\n    payload: {\n      items: [\n        {\n          program_id: src.program_id,\n          university_name: src.university_name,\n          course_name: src.course_name,\n          source_url: src.official_website,\n          annual_tuition_fee: tuition,\n          spring_tuition_fee: springTuition,\n          tuition_fee_currency: parsed.tuition_fee_currency || null,\n          application_fee_amount: appFee,\n          application_fee_currency: parsed.application_fee_currency || null,\n          app_fee_waiver_available: Boolean(parsed.app_fee_waiver_available),\n          application_deadline_fall: deadline,\n          application_deadline_spring: deadlineSpring\n        }\n      ]\n    }\n  }\n};"
+        "jsCode": "const src = $('Clean HTML & Extract Fee Sections').item.json;\nlet raw = ($json.response || '').trim().replace(/```(?:json)?/gi, '').trim();\n\nlet parsed = {};\ntry {\n  parsed = JSON.parse(raw);\n} catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (_) { parsed = {}; } }\n}\n\nlet tuition = typeof parsed.annual_tuition_fee === 'number' && parsed.annual_tuition_fee > 0 ? parsed.annual_tuition_fee : null;\nlet springTuition = typeof parsed.spring_tuition_fee === 'number' && parsed.spring_tuition_fee > 0 ? parsed.spring_tuition_fee : null;\nconst ctxText = String(src.feeContext || '');\n// Lock intake routing strictly to 2027/28 (never match stale 2026 fees)\nconst mJan = ctxText.match(/January\\s+202[78][^£$€\\d]{0,90}(?:£|\\$|€|GBP|USD|EUR|AUD|CAD)\\s*([\\d,]{4,})/i);\nconst mSep = ctxText.match(/(?:September|Fall)\\s+202[78][^£$€\\d]{0,90}(?:£|\\$|€|GBP|USD|EUR|AUD|CAD)\\s*([\\d,]{4,})/i);\nif (mJan && mSep) {\n  const janV = Number(mJan[1].replace(/,/g, ''));\n  const sepV = Number(mSep[1].replace(/,/g, ''));\n  if (janV > 0 && sepV > 0) { tuition = sepV; springTuition = janV; }\n}\nconst curr = String(parsed.tuition_fee_currency || '').toUpperCase();\nconst rawQuote = String(parsed.quote_snippet || '').replace(/&ast;/g, '*').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\nconst quote = rawQuote.toLowerCase();\nconst cname = String(src.course_name || '').toLowerCase();\nconst isStaleYear = /\\b(?:2024|2025|2026)\\s*[-–/]\\s*(?:20)?(?:25|26|27)\\b/.test(quote) && !/\\b2027\\s*[-–/]\\s*(?:20)?28\\b/.test(quote);\nconst isDomesticLeak = /\\b(eu fee|uk undergraduate|uk\\/ireland|home:\\s*£|home fee)\\b/i.test(quote) && !/\\b(non[- ]?eu|overseas|international)\\b/i.test(quote);\nconst isRangeOrLab = /(?:£|gbp|\\$|usd|€|eur)\\s*[\\d,]{4,}\\s*(?:to|–|-|—)\\s*(?:£|gbp|\\$|usd|€|eur)?\\s*[\\d,]{4,}/i.test(quote) || (quote.includes('non-lab') && quote.includes('lab')) || /\\byear\\s*2\\b/i.test(quote);\nconst guardFee = (val) => {\n  if (val === null) return null;\n  const isUkTrap = curr === 'GBP' && val < 15000 && !/(online|distance|pgcert|pgdip|certificate|diploma)/.test(cname);\n  if (isStaleYear || isDomesticLeak || isUkTrap || isRangeOrLab || (quote.includes('select a country') && !/(international|overseas|non-eu)/i.test(quote))) return null;\n  if (rawQuote && ctxText) {\n    const rawDigits = String(Math.round(val));\n    const fmtDigits = Math.round(val).toLocaleString('en-US');\n    if (!rawQuote.includes(rawDigits) && !rawQuote.includes(fmtDigits) && !ctxText.includes(rawDigits) && !ctxText.includes(fmtDigits)) return null;\n  }\n  return val;\n};\ntuition = guardFee(tuition);\nspringTuition = guardFee(springTuition);\nlet appFee = typeof parsed.application_fee_amount === 'number' && parsed.application_fee_amount >= 0 ? parsed.application_fee_amount : null;\nif (appFee === 0 && !/(no application fee|free to apply|application is free|(?:£|gbp|\\$|usd|€|eur)\\s*0(?:\\.00)?)/i.test(quote)) {\n  appFee = null;\n}\nlet deadline = typeof parsed.application_deadline_fall === 'string' && parsed.application_deadline_fall.trim() ? parsed.application_deadline_fall.trim() : null;\nif (deadline && /^(2027-09-01|2027-01-01|2026-09-01|September 2027|January 2027)$/i.test(deadline)) deadline = null;\nconst deadlineSpring = typeof parsed.application_deadline_spring === 'string' && parsed.application_deadline_spring.trim() ? parsed.application_deadline_spring.trim() : null;\n\nconst hasAnyData = tuition !== null || springTuition !== null || appFee !== null || deadline !== null || deadlineSpring !== null;\nreturn {\n  json: {\n    hasAnyData,\n    payload: {\n      items: [\n        {\n          program_id: src.program_id,\n          university_name: src.university_name,\n          course_name: src.course_name,\n          source_url: src.target_url,\n          billing_unit: parsed.billing_unit || 'per_year',\n          quote_snippet: rawQuote.slice(0, 300),\n          annual_tuition_fee: tuition,\n          spring_tuition_fee: springTuition,\n          tuition_fee_currency: parsed.tuition_fee_currency || null,\n          application_fee_amount: appFee,\n          application_fee_currency: parsed.application_fee_currency || null,\n          app_fee_waiver_available: Boolean(parsed.app_fee_waiver_available),\n          application_deadline_fall: deadline,\n          application_deadline_spring: deadlineSpring\n        }\n      ]\n    }\n  }\n};"
       }
     },
     {
@@ -149,7 +160,7 @@
       "name": "Only Push If Data Found",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [1780, 240],
+      "position": [1920, 240],
       "parameters": {
         "conditions": {
           "options": {
@@ -178,14 +189,27 @@
       "name": "Update Right Fit Database",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2000, 200],
+      "position": [2140, 200],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000,
-      "notes": "If Right Fit backend runs on another machine, replace 127.0.0.1:8000 with your Right Fit server URL.",
+      "notes": "Set RIGHTFIT_API_BASE (default http://127.0.0.1:8000) and RIGHTFIT_N8N_SECRET env vars in n8n.",
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:8000/api/v1/universities/n8n-ingest",
+        "url": "={{ ($env.RIGHTFIT_API_BASE || 'http://127.0.0.1:8000') + '/api/v1/universities/n8n-ingest' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Secret",
+              "value": "={{ $env.RIGHTFIT_N8N_SECRET || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.payload) }}",
@@ -200,6 +224,9 @@
       "main": [[{ "node": "Split Courses", "type": "main", "index": 0 }]]
     },
     "Split Courses": {
+      "main": [[{ "node": "Pick Verified Official Course URL", "type": "main", "index": 0 }]]
+    },
+    "Pick Verified Official Course URL": {
       "main": [[{ "node": "Fetch Official University Webpage", "type": "main", "index": 0 }]]
     },
     "Fetch Official University Webpage": {
@@ -209,9 +236,9 @@
       "main": [[{ "node": "Filter Valid Pages", "type": "main", "index": 0 }]]
     },
     "Filter Valid Pages": {
-      "main": [[{ "node": "Extract Fees via Phi-4 / Ollama", "type": "main", "index": 0 }], []]
+      "main": [[{ "node": "Extract Fees via Ollama", "type": "main", "index": 0 }], []]
     },
-    "Extract Fees via Phi-4 / Ollama": {
+    "Extract Fees via Ollama": {
       "main": [[{ "node": "Parse & Validate Fee JSON", "type": "main", "index": 0 }]]
     },
     "Parse & Validate Fee JSON": {

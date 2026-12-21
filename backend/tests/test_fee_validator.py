@@ -54,7 +54,10 @@ def test_nan_and_inf_rejected():
 
 def test_unknown_or_blank_currency_quarantined():
     assert status(fee(20000, "per_year", 1, "")) == "quarantined"
-    assert status(fee(20000, "per_year", 1, "JPY")) == "quarantined"
+    assert status(fee(20000, "per_year", 1, "ZZZ")) == "quarantined"
+    assert status(fee(1500000, "per_year", 1, "JPY")) == "verified"
+    assert status(fee(22000, "per_year", 1, "CHF")) == "verified"
+    assert status(fee(45000, "per_year", 1, "MYR")) == "verified"
 
 
 def test_tbd_for_zero():
@@ -257,7 +260,8 @@ def test_non_application_charge():
 def test_app_fee_cap_and_currency():
     assert status(app_fee(500, "Application fee £500", currency="GBP")) == "quarantined"
     assert status(app_fee(500, "Application fee AED 500", currency="AED")) == "verified"
-    assert status(app_fee(50, "Application fee JPY 50", currency="JPY")) == "quarantined"
+    assert status(app_fee(50, "Application fee ZZZ 50", currency="ZZZ")) == "quarantined"
+    assert status(app_fee(30000, "Application fee JPY 30,000", currency="JPY")) == "verified"
 
 
 def test_app_fee_nan_and_bad_input():

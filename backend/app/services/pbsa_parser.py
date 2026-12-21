@@ -64,11 +64,16 @@ def infer_billing_unit(
     return None
 
 
-def _to_annual_rent(amount: float, billing_unit: str) -> Optional[float]:
+_FULL_YEAR_WEEKLY_COUNTRIES = frozenset({"australia", "new zealand", "united states", "canada"})
+
+
+def _to_annual_rent(amount: float, billing_unit: str, country_name: str = "") -> Optional[float]:
     if not amount or amount <= 0:
         return None
     if billing_unit == "per_week":
-        return amount * 44.0
+        # AU/NZ/US/CA student leases are typically 52-week contracts; UK/IE academic-year PBSA is ~44 weeks
+        weeks = 52.0 if (country_name or "").strip().lower() in _FULL_YEAR_WEEKLY_COUNTRIES else 44.0
+        return amount * weeks
     if billing_unit == "per_month":
         return amount * 12.0
     if billing_unit == "per_semester":
@@ -210,7 +215,7 @@ def parse_university_living_html(
         unit = infer_billing_unit(p.get("displayPrice"), p.get("priceUnit"), p.get("tenancyUnit"))
         if not unit:
             continue
-        annual = _to_annual_rent(price_val, unit)
+        annual = _to_annual_rent(price_val, unit, country_name=country_name)
         if not annual:
             continue
 

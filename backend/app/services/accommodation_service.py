@@ -228,7 +228,117 @@ class AccommodationService:
             "utilities_monthly_local": 2500.0,
             "food_monthly_local": 6000.0,
             "transport_monthly_local": 2000.0
-        }
+        },
+        "Spain": {
+            "currency": "EUR",
+            "base_monthly_rent_outer": 550.0,
+            "base_monthly_rent_metro": 850.0,
+            "housing_model": "Student Residences & Shared Flats",
+            "visa_housing_requirement": "Spanish IPREM Student Visa Proof: ~€600/month (€7,200/year) minimum living funds.",
+            "utilities_monthly_local": 80.0,
+            "food_monthly_local": 220.0,
+            "transport_monthly_local": 45.0
+        },
+        "Italy": {
+            "currency": "EUR",
+            "base_monthly_rent_outer": 500.0,
+            "base_monthly_rent_metro": 800.0,
+            "housing_model": "University Dorms & Shared Apartments",
+            "visa_housing_requirement": "Italian Student Visa Proof: ~€6,080–€8,000/year living means.",
+            "utilities_monthly_local": 80.0,
+            "food_monthly_local": 220.0,
+            "transport_monthly_local": 40.0
+        },
+        "Sweden": {
+            "currency": "SEK",
+            "base_monthly_rent_outer": 5000.0,
+            "base_monthly_rent_metro": 7500.0,
+            "housing_model": "Student Corridor Rooms & Shared Flats",
+            "visa_housing_requirement": "Swedish Migration Agency Requirement: SEK 10,584/month living funds.",
+            "utilities_monthly_local": 500.0,
+            "food_monthly_local": 2800.0,
+            "transport_monthly_local": 700.0
+        },
+        "Denmark": {
+            "currency": "DKK",
+            "base_monthly_rent_outer": 4500.0,
+            "base_monthly_rent_metro": 6500.0,
+            "housing_model": "Kollegier Student Housing & Shared Flats",
+            "visa_housing_requirement": "Danish Student Residence living benchmark (~DKK 6,820/month).",
+            "utilities_monthly_local": 500.0,
+            "food_monthly_local": 2200.0,
+            "transport_monthly_local": 400.0
+        },
+        "Japan": {
+            "currency": "JPY",
+            "base_monthly_rent_outer": 55000.0,
+            "base_monthly_rent_metro": 85000.0,
+            "housing_model": "University Dorms & Share Houses",
+            "visa_housing_requirement": "Japan COE Financial Proof: ~JPY 1,200,000–1,800,000/year living expenses.",
+            "utilities_monthly_local": 10000.0,
+            "food_monthly_local": 35000.0,
+            "transport_monthly_local": 10000.0
+        },
+        "South Korea": {
+            "currency": "KRW",
+            "base_monthly_rent_outer": 450000.0,
+            "base_monthly_rent_metro": 700000.0,
+            "housing_model": "University Dorms, Officetels & Goshiwons",
+            "visa_housing_requirement": "South Korea D-2 Visa living proof (~USD 10,000–15,000/year equivalent).",
+            "utilities_monthly_local": 80000.0,
+            "food_monthly_local": 350000.0,
+            "transport_monthly_local": 60000.0
+        },
+        "China": {
+            "currency": "CNY",
+            "base_monthly_rent_outer": 1800.0,
+            "base_monthly_rent_metro": 3500.0,
+            "housing_model": "On-campus International Student Dorms",
+            "visa_housing_requirement": "China X1 Visa living cost benchmark (~CNY 3,000–5,000/month).",
+            "utilities_monthly_local": 300.0,
+            "food_monthly_local": 1500.0,
+            "transport_monthly_local": 200.0
+        },
+        "Hungary": {
+            "currency": "HUF",
+            "base_monthly_rent_outer": 110000.0,
+            "base_monthly_rent_metro": 180000.0,
+            "housing_model": "Student Hostels & Shared Flats",
+            "visa_housing_requirement": "Hungary Student Residence living benchmark (~HUF 250,000–350,000/month).",
+            "utilities_monthly_local": 30000.0,
+            "food_monthly_local": 90000.0,
+            "transport_monthly_local": 10000.0
+        },
+        "Turkey": {
+            "currency": "TRY",
+            "base_monthly_rent_outer": 10000.0,
+            "base_monthly_rent_metro": 18000.0,
+            "housing_model": "Private Student Dorms & Shared Flats",
+            "visa_housing_requirement": "Turkey Student Residence living benchmark.",
+            "utilities_monthly_local": 2000.0,
+            "food_monthly_local": 6000.0,
+            "transport_monthly_local": 1000.0
+        },
+        "Poland": {
+            "currency": "PLN",
+            "base_monthly_rent_outer": 1400.0,
+            "base_monthly_rent_metro": 2200.0,
+            "housing_model": "University Dorms & Shared Flats",
+            "visa_housing_requirement": "Poland National Visa Proof: PLN 776/mo + actual housing cost.",
+            "utilities_monthly_local": 300.0,
+            "food_monthly_local": 900.0,
+            "transport_monthly_local": 120.0
+        },
+        "Thailand": {
+            "currency": "THB",
+            "base_monthly_rent_outer": 8000.0,
+            "base_monthly_rent_metro": 14000.0,
+            "housing_model": "Campus Condos & Student Apartments",
+            "visa_housing_requirement": "Thailand ED Visa living cost benchmark.",
+            "utilities_monthly_local": 1500.0,
+            "food_monthly_local": 6000.0,
+            "transport_monthly_local": 1000.0
+        },
     }
 
     COUNTRY_CITY_TIERS: Dict[str, Dict[str, tuple]] = {
@@ -481,6 +591,7 @@ class AccommodationService:
             "annual_living_range_inr": f"₹{round(total_living_annual_inr):,.0f}",
             "housing_model": bench["housing_model"],
             "living_source": living_source,
+            "source_url": (city_override.get("source_url") if isinstance(city_override, dict) else None),
             "visa_housing_requirement": bench["visa_housing_requirement"],
             "is_live": True,
             "timestamp": datetime.now(timezone.utc).isoformat()

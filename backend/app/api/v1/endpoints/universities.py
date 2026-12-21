@@ -299,6 +299,8 @@ class N8nIngestItem(BaseModel):
     application_deadline_fall: Optional[str] = None
     application_deadline_spring: Optional[str] = None
     source_url: Optional[str] = None
+    billing_unit: Optional[str] = "per_year"
+    quote_snippet: Optional[str] = None
 
 
 class N8nIngestPayload(BaseModel):
@@ -339,18 +341,28 @@ async def ingest_from_n8n(
             continue
 
         from app.models.university import CourseStaging, QuarantineLog
-        from app.services.fee_validator import normalize_and_validate_fee
+        from app.services.fee_validator import (
+            COUNTRY_DEFAULT_CURRENCY,
+            normalize_and_validate_fee,
+            normalize_deadline,
+            validate_application_fee,
+        )
         import hashlib
 
-        curr = (item.tuition_fee_currency or course.tuition_fee_currency or "GBP").strip().upper()
+        uni_row = (await db.execute(select(University).where(University.id == course.university_id))).scalars().first()
+        default_curr = COUNTRY_DEFAULT_CURRENCY.get(uni_row.country if uni_row else "", "USD")
+        curr = (item.tuition_fee_currency or course.tuition_fee_currency or default_curr).strip().upper()
+        quote_str = (item.quote_snippet or "").strip()
+        b_unit = (item.billing_unit or "per_year").strip().lower()
         staged_fee = float(course.annual_tuition_fee or 0.0)
         if item.annual_tuition_fee is not None and item.annual_tuition_fee > 0:
             chk = normalize_and_validate_fee(
                 raw_fee_native=float(item.annual_tuition_fee),
-                billing_unit="per_year",
+                billing_unit=b_unit,
                 duration_years=max(0.5, (course.duration_months or 12) / 12.0),
                 currency=curr,
                 course_name=course.course_name,
+                quote_snippet=quote_str,
             )
             if chk["status"] == "quarantined":
                 db.add(QuarantineLog(
@@ -378,49 +390,84 @@ async def ingest_from_n8n(
         if item.spring_tuition_fee is not None and item.spring_tuition_fee > 0:
             sf_chk = normalize_and_validate_fee(
                 raw_fee_native=float(item.spring_tuition_fee),
-                billing_unit="per_year",
+                billing_unit=b_unit,
                 duration_years=max(0.5, (course.duration_months or 12) / 12.0),
                 currency=curr,
                 course_name=course.course_name,
+                quote_snippet=quote_str,
             )
             if sf_chk["status"] == "verified":
                 staged_spring_fee = float(sf_chk["yr1_tuition_native"])
 
-        staged_af = float(item.application_fee_amount) if item.application_fee_amount is not None else float(course.application_fee_amount or 0.0)
-        staged_dl = item.application_deadline_fall.strip()[:50] if item.application_deadline_fall else course.application_deadline_fall
-        staged_dl_spring = item.application_deadline_spring.strip()[:50] if item.application_deadline_spring else course.application_deadline_spring
+        old_af = float(course.application_fee_amount or 0.0)
+        staged_af = old_af
+        staged_af_curr = (item.application_fee_currency or course.application_fee_currency or curr).strip().upper()[:10]
+        if item.application_fee_amount is not None:
+            af_chk = validate_application_fee(
+                amount=float(item.application_fee_amount),
+                quote_snippet=quote_str,
+                compact_source=quote_str,
+                currency=staged_af_curr,
+            )
+            if af_chk["status"] == "verified" and (float(af_chk["amount"]) > 0 or old_af <= 0):
+                staged_af = float(af_chk["amount"])
+
+        norm_dl_fall = normalize_deadline(item.application_deadline_fall) if item.application_deadline_fall else None
+        norm_dl_spring = normalize_deadline(item.application_deadline_spring) if item.application_deadline_spring else None
+        staged_dl = norm_dl_fall[:50] if norm_dl_fall else course.application_deadline_fall
+        staged_dl_spring = norm_dl_spring[:50] if norm_dl_spring else course.application_deadline_spring
         old_spring = float(getattr(course, "spring_tuition_fee", None) or 0.0)
-        if abs(staged_fee - old_fee) < 1.0 and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0 and abs(staged_af - float(course.application_fee_amount or 0.0)) < 1.0 and staged_dl == course.application_deadline_fall and staged_dl_spring == course.application_deadline_spring:
+        if abs(staged_fee - old_fee) < 1.0 and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0 and abs(staged_af - old_af) < 1.0 and staged_dl == course.application_deadline_fall and staged_dl_spring == course.application_deadline_spring:
             continue
 
-        uni_row = (await db.execute(select(University).where(University.id == course.university_id))).scalars().first()
         u_name = uni_row.name if uni_row else (item.university_name or "University")
-        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_spring_fee}:{staged_af}".encode()).hexdigest()
-        db.add(CourseStaging(
-            program_id=course.id,
-            source_file="N8N_SCRAPE_DIFF",
-            university_name=u_name,
-            country=uni_row.country if uni_row else "Global",
-            city=(uni_row.city if uni_row else None) or "Central",
-            qs_ranking=uni_row.qs_ranking if uni_row else None,
-            official_website=(uni_row.official_website if uni_row else None) or (item.source_url or "https://official.edu"),
-            course_name=course.course_name,
-            degree_level=course.degree_level or "PG",
-            specialisation="Submitted via n8n official page sync",
-            duration_months=course.duration_months or 12,
-            tuition_fee_currency=curr,
-            annual_tuition_fee=staged_fee,
-            spring_tuition_fee=staged_spring_fee,
-            annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR") if staged_fee > 0 else 0.0,
-            application_fee_amount=staged_af,
-            application_fee_currency=(item.application_fee_currency or course.application_fee_currency or curr).strip().upper()[:10],
-            app_fee_waiver_available=bool(item.app_fee_waiver_available) if item.app_fee_waiver_available is not None else bool(course.app_fee_waiver_available),
-            application_deadline_fall=staged_dl,
-            application_deadline_spring=staged_dl_spring,
-            intake_status="PENDING_REVIEW",
-            source_url=(item.source_url or course.source_url or "https://official.edu").strip()[:500],
-            row_hash=r_hash,
-        ))
+        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_spring_fee}:{staged_af}:{quote_str}".encode()).hexdigest()
+        existing_stg = (
+            await db.execute(
+                select(CourseStaging)
+                .where(CourseStaging.program_id == course.id)
+                .where(CourseStaging.intake_status == "PENDING_REVIEW")
+            )
+        ).scalars().first()
+        stg_spec = (quote_str or "Submitted via n8n official page sync")[:200]
+        if existing_stg:
+            existing_stg.annual_tuition_fee = staged_fee
+            existing_stg.spring_tuition_fee = staged_spring_fee
+            existing_stg.tuition_fee_currency = curr
+            existing_stg.annual_tuition_fee_inr = CurrencyService.convert(staged_fee, curr, "INR") if staged_fee > 0 else 0.0
+            existing_stg.application_fee_amount = staged_af
+            existing_stg.application_fee_currency = staged_af_curr
+            existing_stg.application_deadline_fall = staged_dl
+            existing_stg.application_deadline_spring = staged_dl_spring
+            existing_stg.specialisation = stg_spec
+            existing_stg.source_url = (item.source_url or course.source_url or existing_stg.source_url or "https://official.edu").strip()[:500]
+            existing_stg.row_hash = r_hash
+        else:
+            db.add(CourseStaging(
+                program_id=course.id,
+                source_file="N8N_SCRAPE_DIFF",
+                university_name=u_name,
+                country=uni_row.country if uni_row else "Global",
+                city=(uni_row.city if uni_row else None) or "Central",
+                qs_ranking=uni_row.qs_ranking if uni_row else None,
+                official_website=(uni_row.official_website if uni_row else None) or (item.source_url or "https://official.edu"),
+                course_name=course.course_name,
+                degree_level=course.degree_level or "PG",
+                specialisation=stg_spec,
+                duration_months=course.duration_months or 12,
+                tuition_fee_currency=curr,
+                annual_tuition_fee=staged_fee,
+                spring_tuition_fee=staged_spring_fee,
+                annual_tuition_fee_inr=CurrencyService.convert(staged_fee, curr, "INR") if staged_fee > 0 else 0.0,
+                application_fee_amount=staged_af,
+                application_fee_currency=staged_af_curr,
+                app_fee_waiver_available=bool(item.app_fee_waiver_available) if item.app_fee_waiver_available is not None else bool(course.app_fee_waiver_available),
+                application_deadline_fall=staged_dl,
+                application_deadline_spring=staged_dl_spring,
+                intake_status="PENDING_REVIEW",
+                source_url=(item.source_url or course.source_url or "https://official.edu").strip()[:500],
+                row_hash=r_hash,
+            ))
         updated += 1
 
     await db.commit()
@@ -450,24 +497,33 @@ class N8nAccommodationPayload(BaseModel):
 @router.get("/n8n-accommodation-batch", summary="List Universities for n8n Accommodation Sync")
 async def get_n8n_accommodation_batch(
     limit: int = 100,
+    country: Optional[str] = None,
     x_n8n_secret: Optional[str] = Header(None),
     db: AsyncSession = Depends(get_db),
 ):
     from app.api.v1.endpoints.settings import load_settings
+    from app.services.university_adapters import is_manual_partner_domain
     settings = load_settings()
     expected_secret = (settings.get("n8n_workflow", {}).get("auth_secret") or "").strip()
     if expected_secret and (x_n8n_secret or "").strip() != expected_secret:
         raise HTTPException(status_code=401, detail="Invalid X-N8N-Secret header")
 
     safe_limit = max(1, min(2000, int(limit or 100)))
-    unis = (
-        await db.execute(
-            select(University)
-            .where(~University.official_website.ilike("%learnoverseas.com%"))
-            .order_by(University.qs_ranking.asc().nullslast())
-            .limit(safe_limit)
-        )
-    ).scalars().all()
+    q = (
+        select(University)
+        .where(~University.official_website.ilike("%learnoverseas.com%"))
+        .where(~University.official_website.ilike("%oncampus.global%"))
+        .where(~University.country.ilike("%search and selection%"))
+        .order_by(University.qs_ranking.asc().nullslast())
+        .limit(safe_limit * 2)
+    )
+    if country and country.strip():
+        q = q.where(func.lower(University.country) == country.strip().lower())
+    unis = (await db.execute(q)).scalars().all()
+    clean_unis = [
+        u for u in unis
+        if u.official_website and u.official_website.startswith("http") and not is_manual_partner_domain(u.official_website)
+    ][:safe_limit]
     return {
         "universities": [
             {
@@ -477,8 +533,7 @@ async def get_n8n_accommodation_batch(
                 "city": u.city,
                 "official_website": u.official_website,
             }
-            for u in unis
-            if u.official_website and u.official_website.startswith("http")
+            for u in clean_unis
         ]
     }
 
@@ -514,7 +569,8 @@ async def ingest_accommodation_from_n8n(
         if not uni or item.raw_rent is None or item.raw_rent <= 0:
             continue
 
-        default_curr = {"United Kingdom": "GBP", "United States": "USD", "Germany": "EUR", "Ireland": "EUR", "Canada": "CAD", "Australia": "AUD", "United Arab Emirates": "AED"}.get(uni.country, "GBP")
+        from app.services.fee_validator import COUNTRY_DEFAULT_CURRENCY
+        default_curr = COUNTRY_DEFAULT_CURRENCY.get(uni.country, "USD")
         curr = (item.currency or default_curr).strip().upper()[:10]
         chk = normalize_and_validate_accommodation(
             raw_amount=float(item.raw_rent),

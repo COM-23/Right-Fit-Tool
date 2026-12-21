@@ -33,7 +33,7 @@
       "position": [640, 300],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const u = $json;\nlet targetUrl = (u.accommodation_url || '').trim();\nif (!targetUrl && u.official_website) {\n  try {\n    const parsed = new URL(u.official_website);\n    const pathLow = parsed.pathname.toLowerCase();\n    if (/accommodation|housing|residence|halls|living/.test(pathLow)) {\n      targetUrl = u.official_website;\n    } else {\n      targetUrl = `${parsed.origin}/accommodation`;\n    }\n  } catch (_) {\n    targetUrl = u.official_website;\n  }\n}\nreturn { json: { ...u, targetUrl } };"
+        "jsCode": "const u = $json;\nconst badDomains = ['learnoverseas.com', 'oncampus.global', 'exeterisc.com'];\nconst country = String(u.country || '').toLowerCase();\nlet targetUrl = String(u.accommodation_url || '').trim();\nconst rawWeb = String(u.official_website || '').trim();\nconst skipBad = badDomains.some(d => (targetUrl || rawWeb).toLowerCase().includes(d));\nif (!targetUrl && rawWeb && !skipBad) {\n  try {\n    const parsed = new URL(rawWeb);\n    const pathLow = parsed.pathname.toLowerCase();\n    if (/accommodation|housing|residence|halls|living/.test(pathLow)) {\n      targetUrl = rawWeb;\n    } else if (country.includes('united states') || country.includes('canada')) {\n      targetUrl = `${parsed.origin}/housing`;\n    } else if (country.includes('germany')) {\n      targetUrl = `${parsed.origin}/en/living`;\n    } else {\n      targetUrl = `${parsed.origin}/accommodation`;\n    }\n  } catch (_) {\n    targetUrl = rawWeb;\n  }\n}\nreturn { json: { ...u, targetUrl, skipBad } };"
       }
     },
     {
@@ -89,7 +89,7 @@
       "position": [1080, 300],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const src = $('Build Housing URL').item.json;\nconst rawHtml = typeof $json.data === 'string' ? $json.data : (typeof $json.body === 'string' ? $json.body : '');\nif (!rawHtml || $json.error) {\n  return { json: { ...src, skip: true, reason: $json.error?.message || 'Empty or blocked HTTP response', housingContext: '' } };\n}\nlet text = rawHtml\n  .replace(/<(script|style|noscript|svg|nav|header|footer|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/gi, ' ')\n  .replace(/&amp;/gi, '&')\n  .replace(/&ast;/gi, '*')\n  .replace(/&#163;|&pound;/gi, 'GBP ')\n  .replace(/&#8364;|&euro;/gi, 'EUR ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst patterns = [\n  /((?:£|\\$|€|GBP|USD|EUR|AUD|CAD|AED)\\s*[\\d,]{2,}\\s*(?:per\\s*week|pw|p\\/w|per\\s*month|pm|per\\s*year|p\\.a\\.|annual|semester))/gi,\n  /(accommodation|student hall|residence|dormitory|room rate|weekly rent|housing cost|catered|self-catered)/gi\n];\nconst windows = [];\nconst seenStarts = [];\nlet totalLen = 0;\nfor (const pat of patterns) {\n  let match;\n  while ((match = pat.exec(text)) !== null && totalLen < 4000) {\n    const start = Math.max(0, match.index - 200);\n    if (seenStarts.some(s => Math.abs(s - start) < 250)) continue;\n    const end = Math.min(text.length, match.index + 380);\n    const chunk = text.slice(start, end);\n    seenStarts.push(start);\n    windows.push(chunk);\n    totalLen += chunk.length + 5;\n  }\n}\nconst housingContext = (windows.length > 0 ? windows.join(' ... ') : text).slice(0, 4000);\nreturn { json: { ...src, skip: housingContext.length < 80, housingContext } };"
+        "jsCode": "const src = $('Build Housing URL').item.json;\nconst rawHtml = typeof $json.data === 'string' ? $json.data : (typeof $json.body === 'string' ? $json.body : '');\nif (src.skipBad || !rawHtml || $json.error) {\n  return { json: { ...src, skip: true, reason: src.skipBad ? 'Blocked/partner-only domain' : ($json.error?.message || 'Empty or blocked HTTP response'), housingContext: '' } };\n}\nlet text = rawHtml\n  .replace(/<(script|style|noscript|svg|nav|header|footer|aside)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;/gi, ' ')\n  .replace(/&amp;/gi, '&')\n  .replace(/&ast;/gi, '*')\n  .replace(/&#163;|&pound;/gi, 'GBP ')\n  .replace(/&#8364;|&euro;/gi, 'EUR ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nconst patterns = [\n  /((?:£|\\$|€|GBP|USD|EUR|AUD|CAD|AED|NZD|SGD|CHF|MYR|SEK|DKK|JPY|KRW|CNY)\\s*[\\d,]{2,}\\s*(?:per\\s*week|pw|p\\/w|per\\s*month|pm|per\\s*year|p\\.a\\.|annual|semester))/gi,\n  /(accommodation|student hall|residence|dormitory|room rate|weekly rent|housing cost|catered|self-catered)/gi\n];\nconst windows = [];\nconst seenStarts = [];\nlet totalLen = 0;\nfor (const pat of patterns) {\n  let match;\n  while ((match = pat.exec(text)) !== null && totalLen < 4000) {\n    const start = Math.max(0, match.index - 200);\n    if (seenStarts.some(s => Math.abs(s - start) < 250)) continue;\n    const end = Math.min(text.length, match.index + 380);\n    const chunk = text.slice(start, end);\n    seenStarts.push(start);\n    windows.push(chunk);\n    totalLen += chunk.length + 5;\n  }\n}\nconst housingContext = (windows.length > 0 ? windows.join(' ... ') : text).slice(0, 4000);\nreturn { json: { ...src, skip: housingContext.length < 80, housingContext } };"
       }
     },
     {
@@ -123,10 +123,10 @@
       "onError": "continueRegularOutput",
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:11434/api/generate",
+        "url": "={{ ($env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434') + '/api/generate' }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 220, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for \"' + $json.university_name + '\". NEVER extract tuition fees, application fees, or booking deposits. Return keys: raw_rent (number or null), billing_unit (\"per_week\"|\"per_month\"|\"per_semester\"|\"per_year\" or null), currency (3-letter ISO code or null), quote_snippet (verbatim rent sentence).\\n\\nPage Text:\\n' + $json.housingContext }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: $env.OLLAMA_MODEL || 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 220, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for \"' + $json.university_name + '\". NEVER extract tuition fees, application fees, or booking deposits. Return keys: raw_rent (number or null), billing_unit (\"per_week\"|\"per_month\"|\"per_semester\"|\"per_year\" or null), currency (3-letter ISO code or null), quote_snippet (verbatim rent sentence).\\n\\nPage Text:\\n' + $json.housingContext }) }}",
         "options": { "timeout": 45000 }
       }
     },
@@ -138,7 +138,7 @@
       "position": [1740, 240],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const src = $('Clean HTML & Extract Housing Sections').item.json;\nlet raw = ($json.response || '').trim().replace(/```(?:json)?/gi, '').trim();\nlet parsed = {};\ntry { parsed = JSON.parse(raw); } catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (_) {} }\n}\nlet rent = typeof parsed.raw_rent === 'number' && parsed.raw_rent > 0 ? parsed.raw_rent : null;\nconst unit = String(parsed.billing_unit || 'per_year').toLowerCase();\nconst quote = String(parsed.quote_snippet || '').replace(/&ast;/g, '*').trim();\nconst qLow = quote.toLowerCase();\nconst isDeposit = /(booking fee|retainer|deposit)/i.test(qLow) && !/(rent|week|month|year|hall|dorm)/i.test(qLow);\nif (isDeposit || !rent) rent = null;\nif (rent !== null && quote) {\n  const rawD = String(Math.round(rent));\n  const fmtD = Math.round(rent).toLocaleString('en-US');\n  if (!quote.includes(rawD) && !quote.includes(fmtD)) rent = null;\n}\nconst mult = unit.includes('week') ? 44 : (unit.includes('month') ? 12 : (unit.includes('semester') ? 2 : 1));\nconst annualEst = rent !== null ? rent * mult : 0;\nconst hasData = rent !== null && annualEst >= 3200 && annualEst <= 45000;\nreturn {\n  json: {\n    hasData,\n    payload: {\n      items: [\n        {\n          university_id: src.university_id || null,\n          university_name: src.university_name,\n          raw_rent: rent,\n          billing_unit: unit,\n          currency: parsed.currency || null,\n          source_url: src.targetUrl,\n          quote_snippet: quote\n        }\n      ]\n    }\n  }\n};"
+        "jsCode": "const src = $('Clean HTML & Extract Housing Sections').item.json;\nlet raw = ($json.response || '').trim().replace(/```(?:json)?/gi, '').trim();\nlet parsed = {};\ntry { parsed = JSON.parse(raw); } catch (e) {\n  const m = raw.match(/\\{[\\s\\S]*\\}/);\n  if (m) { try { parsed = JSON.parse(m[0]); } catch (_) {} }\n}\nconst MIN_ANN = { GBP: 3600, USD: 5000, EUR: 3200, AUD: 6000, CAD: 5000, NZD: 5000, AED: 12000, SGD: 4800, CHF: 6000, MYR: 6000, INR: 60000, SEK: 36000, DKK: 30000, HUF: 1200000, TRY: 80000, JPY: 400000, KRW: 3600000, CNY: 18000, PLN: 12000, THB: 72000 };\nconst MAX_ANN = { GBP: 28000, USD: 36000, EUR: 24000, AUD: 42000, CAD: 36000, NZD: 34000, AED: 120000, SGD: 36000, CHF: 30000, MYR: 60000, INR: 600000, SEK: 180000, DKK: 150000, HUF: 6000000, TRY: 600000, JPY: 3000000, KRW: 24000000, CNY: 150000, PLN: 60000, THB: 480000 };\nconst FULL_YR_WEEKLY = new Set(['australia', 'new zealand', 'united states', 'canada']);\nlet rent = typeof parsed.raw_rent === 'number' && parsed.raw_rent > 0 ? parsed.raw_rent : null;\nconst unit = String(parsed.billing_unit || 'per_year').toLowerCase();\nconst curr = String(parsed.currency || '').trim().toUpperCase().replace(/^EURO$/, 'EUR');\nconst quote = String(parsed.quote_snippet || '').replace(/&ast;/g, '*').trim();\nconst qLow = quote.toLowerCase();\nconst isDeposit = /(booking fee|retainer|deposit|application fee)/i.test(qLow) && !/(rent|week|weekly|month|year|hall|dorm)/i.test(qLow);\nif (isDeposit || !rent || !MAX_ANN[curr]) rent = null;\nif (rent !== null && quote) {\n  const rawD = String(Math.round(rent));\n  const fmtD = Math.round(rent).toLocaleString('en-US');\n  if (!quote.includes(rawD) && !quote.includes(fmtD)) rent = null;\n}\nconst weeks = FULL_YR_WEEKLY.has(String(src.country || '').trim().toLowerCase()) ? 52 : 44;\nconst mult = unit.includes('week') ? weeks : (unit.includes('month') ? 12 : (unit.includes('semester') ? 2 : 1));\nconst annualEst = rent !== null ? rent * mult : 0;\nconst hasData = rent !== null && annualEst >= MIN_ANN[curr] && annualEst <= MAX_ANN[curr];\nreturn {\n  json: {\n    hasData,\n    payload: {\n      items: [\n        {\n          university_id: src.university_id || null,\n          university_name: src.university_name,\n          raw_rent: rent,\n          billing_unit: unit,\n          currency: curr || null,\n          source_type: 'UNI_HALLS',\n          source_url: src.targetUrl,\n          quote_snippet: quote\n        }\n      ]\n    }\n  }\n};"
       }
     },
     {
@@ -174,7 +174,20 @@
       "waitBetweenTries": 5000,
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:8000/api/v1/universities/n8n-accommodation-ingest",
+        "url": "={{ ($env.RIGHTFIT_API_BASE || 'http://127.0.0.1:8000') + '/api/v1/universities/n8n-accommodation-ingest' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-Secret",
+              "value": "={{ $env.RIGHTFIT_N8N_SECRET || '' }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.payload) }}",

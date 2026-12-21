@@ -534,17 +534,21 @@ async def trigger_n8n_sync(
     import asyncio
     from app.core.database import AsyncSessionLocal
 
-    candidate_rows = (
-        await db.execute(
-            select(Course, University)
-            .join(University, Course.university_id == University.id)
-            .where(Course.confidence_level != "VERIFIED_PARTNER")
-            .where((Course.tuition_tbd == True) | (Course.application_fee_amount == 0) | (Course.application_fee_amount.is_(None)))
-            .where(~University.official_website.ilike("%learnoverseas.com%"))
-            .order_by(University.qs_ranking.asc().nullslast())
-            .limit(min(25000, max(limit * 3, 500)))
-        )
-    ).all()
+    country_filter = str((payload or {}).get("country") or "").strip()
+    q_cand = (
+        select(Course, University)
+        .join(University, Course.university_id == University.id)
+        .where(Course.confidence_level != "VERIFIED_PARTNER")
+        .where(Course.confidence_level != "VERIFIED_OFFICIAL")
+        .where(~University.official_website.ilike("%learnoverseas.com%"))
+        .where(~University.official_website.ilike("%oncampus.global%"))
+        .where(~University.country.ilike("%search and selection%"))
+        .order_by(University.qs_ranking.asc().nullslast())
+        .limit(min(25000, max(limit * 3, 500)))
+    )
+    if country_filter:
+        q_cand = q_cand.where(func.lower(University.country) == country_filter.lower())
+    candidate_rows = (await db.execute(q_cand)).all()
 
     deep_rows = []
     root_rows = []
@@ -574,7 +578,8 @@ async def trigger_n8n_sync(
                 "university_name": u.name,
                 "country": u.country,
                 "course_name": c.course_name,
-                "official_website": c.source_url or u.official_website,
+                "source_url": c.source_url if (c.source_url and "learnoverseas.com" not in c.source_url) else None,
+                "official_website": (c.source_url if (c.source_url and "learnoverseas.com" not in c.source_url) else u.official_website),
             }
             for c, u in rows
         ]
@@ -699,15 +704,16 @@ async def trigger_n8n_sync(
                             compact_source = re.sub(r"[,\s]", "", clean_txt)
                             url_cache[orig_url] = (url, clean_txt, compact_source, parsed)
                             url_cache[url] = (url, clean_txt, compact_source, parsed)
+                        from app.services.fee_validator import COUNTRY_DEFAULT_CURRENCY
                         tf = parsed.get("annual_tuition_fee")
                         sf = parsed.get("spring_tuition_fee")
-                        curr = str(parsed.get("tuition_fee_currency") or c_obj.tuition_fee_currency or "GBP").upper()[:10]
+                        curr = str(parsed.get("tuition_fee_currency") or c_obj.tuition_fee_currency or COUNTRY_DEFAULT_CURRENCY.get(u_obj.country, "USD")).upper()[:10]
                         b_unit = str(parsed.get("billing_unit") or "per_year").strip().lower()
                         quote = str(parsed.get("quote_snippet") or "").strip()
 
-                        # Deterministic January vs September intake guard (prevents Jan 2027 from overwriting Fall/Sep 2027)
-                        m_jan = re.search(r"January\s+202[678][^£$€\d]{0,90}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)\s*([\d,]{4,})", clean_txt, re.I)
-                        m_sep = re.search(r"(?:September|Fall)\s+202[678][^£$€\d]{0,90}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)\s*([\d,]{4,})", clean_txt, re.I)
+                        # Deterministic January vs September 2027/28 intake guard (blocks stale 2026 & prevents Jan from overwriting Fall/Sep)
+                        m_jan = re.search(r"January\s+202[78][^£$€\d]{0,90}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)\s*([\d,]{4,})", clean_txt, re.I)
+                        m_sep = re.search(r"(?:September|Fall)\s+202[78][^£$€\d]{0,90}(?:£|\$|€|GBP|USD|EUR|AUD|CAD)\s*([\d,]{4,})", clean_txt, re.I)
                         if m_jan and m_sep:
                             jan_val = float(m_jan.group(1).replace(",", ""))
                             sep_val = float(m_sep.group(1).replace(",", ""))
@@ -1095,16 +1101,21 @@ async def trigger_accommodation_sync(
     mode = (body.get("mode") or n8n.get("mode") or "builtin").strip().lower()
     webhook_url = (body.get("webhook_url") or "").strip()
     limit = max(1, min(2000, int(body.get("limit") or 10)))
+    country_filter = str(body.get("country") or "").strip()
 
-    unis = (
-        await db.execute(
-            select(University)
-            .where(~University.official_website.ilike("%learnoverseas.com%"))
-            .order_by(University.qs_ranking.asc().nullslast())
-            .limit(limit * 2)
-        )
-    ).scalars().all()
-    unis = [u for u in unis if u.official_website and u.official_website.startswith("http")][:limit]
+    from app.services.university_adapters import is_manual_partner_domain
+    q_unis = (
+        select(University)
+        .where(~University.official_website.ilike("%learnoverseas.com%"))
+        .where(~University.official_website.ilike("%oncampus.global%"))
+        .where(~University.country.ilike("%search and selection%"))
+        .order_by(University.qs_ranking.asc().nullslast())
+        .limit(limit * 2)
+    )
+    if country_filter:
+        q_unis = q_unis.where(func.lower(University.country) == country_filter.lower())
+    unis = (await db.execute(q_unis)).scalars().all()
+    unis = [u for u in unis if u.official_website and u.official_website.startswith("http") and not is_manual_partner_domain(u.official_website)][:limit]
 
     if mode == "webhook":
         if not webhook_url:
@@ -1171,7 +1182,16 @@ async def trigger_accommodation_sync(
                     candidates = (
                         [u.official_website]
                         if any(k in parsed_url.path.lower() for k in ("accommodation", "housing", "residence", "halls"))
-                        else [f"{origin}/accommodation", f"{origin}/housing", f"{origin}/student-accommodation"]
+                        else [
+                            f"{origin}/accommodation",
+                            f"{origin}/housing",
+                            f"{origin}/student-accommodation",
+                            f"{origin}/living",
+                            f"{origin}/student-life/housing",
+                            f"{origin}/student-life/accommodation",
+                            f"{origin}/residences",
+                            f"{origin}/residence-life",
+                        ]
                     )
                     target_url = candidates[0]
                     item_res = {"university": u.name, "url": target_url, "status": "FETCHED"}
@@ -1215,7 +1235,8 @@ async def trigger_accommodation_sync(
                         rent = parsed.get("raw_rent")
                         quote = str(parsed.get("quote_snippet") or "").strip()
                         if isinstance(rent, (int, float)) and rent > 0 and str(int(round(float(rent)))) in re.sub(r"[,\s]", "", clean):
-                            default_curr = {"United Kingdom": "GBP", "United States": "USD", "Germany": "EUR", "Ireland": "EUR", "Canada": "CAD", "Australia": "AUD", "United Arab Emirates": "AED"}.get(u.country, "GBP")
+                            from app.services.fee_validator import COUNTRY_DEFAULT_CURRENCY
+                            default_curr = COUNTRY_DEFAULT_CURRENCY.get(u.country, "USD")
                             curr = str(parsed.get("currency") or default_curr).upper()[:10]
                             chk = normalize_and_validate_accommodation(float(rent), str(parsed.get("billing_unit") or "per_year"), curr, quote)
                             if chk["status"] == "verified":
@@ -1413,6 +1434,7 @@ async def approve_staging_accommodation(
             "city": stg.city,
             "monthly_rent_local": round(float(stg.annual_tuition_fee or 0.0) / 12.0, 2),
             "currency": (stg.tuition_fee_currency or "GBP").strip().upper(),
+            "source": "UNIVERSITY_LIVING" if "UNIVERSITY_LIVING" in str(stg.specialisation or "").upper() else "LIVE_PBSA",
             "source_url": stg.source_url,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
@@ -1599,9 +1621,10 @@ async def list_city_living_benchmarks(
     rows = (
         await db.execute(
             select(University.country, University.city, func.count(University.id).label("uni_count"))
+            .where(~University.country.ilike("%search and selection%"))
             .group_by(University.country, University.city)
             .order_by(func.count(University.id).desc())
-            .limit(80)
+            .limit(500)
         )
     ).all()
     grouped: Dict[tuple, int] = {}
@@ -1639,6 +1662,7 @@ async def list_city_living_benchmarks(
             "annual_living_local": b["total_living_annual_local"],
             "annual_living_inr": b["total_living_annual_inr"],
             "living_source": b.get("living_source", "City Tier Benchmark"),
+            "source_url": b.get("source_url"),
             "visa_floor_note": b.get("visa_housing_requirement", ""),
         })
     return {"status": "success", "count": len(items), "items": items}
