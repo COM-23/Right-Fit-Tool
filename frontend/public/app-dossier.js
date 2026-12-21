@@ -2201,8 +2201,22 @@ function renderAssessment(data) {
   );
   const pStatusReady = String(currentStudent?.passport_status || '').toUpperCase();
   const pValReady = String(currentStudent?.passport_validity || '').toUpperCase();
+  const compYrReady = Number(acadForReady.completion_year || 0);
+  const declaredGapReady = Number(acadForReady.academic_gap_years || 0);
+  const gapExpReady = String(acadForReady.gap_explanation || '').trim();
+  const curYrReady = new Date().getFullYear();
+  let inferredGapReady = 0;
+  if (compYrReady >= 1990 && compYrReady < curYrReady) {
+    const netUnacc = (curYrReady - compYrReady) - (workMoReady / 12.0);
+    if (netUnacc >= 2.0) inferredGapReady = Math.round(netUnacc * 10) / 10;
+  }
+  const effGapReady = Math.max(declaredGapReady, inferredGapReady);
+  const hasCriticalGapReady = effGapReady >= 5.0 && workMoReady < 12 && !gapExpReady;
+  const hasUnexpGapReady = effGapReady >= 2.0 && workMoReady < 12 && !gapExpReady;
 
   let baseReady = ugForReady >= 85 ? 86 : (ugForReady >= 75 ? 80 : (ugForReady >= 65 ? 73 : 64));
+  if (hasCriticalGapReady) baseReady -= 18;
+  else if (hasUnexpGapReady) baseReady -= 8;
   if (actBlReady > 0) baseReady -= 12;
   else if (clrBlReady >= 5) baseReady -= 6;
   else if (clrBlReady >= 3) baseReady -= 3;
@@ -2210,20 +2224,21 @@ function renderAssessment(data) {
   if (pStatusReady === 'NOT_AVAILABLE' || pValReady === 'UNDER_6M') baseReady -= 4;
   if (isMbaTargetReady && (effectiveFtMoReady === 0 || isInternshipOnlyReady)) baseReady -= 4;
   else if (isMbaTargetReady && effectiveFtMoReady < 12) baseReady -= 2;
-  const swotPct = Math.min(96, Math.max(48, baseReady + (Math.min(3, sCount) * 2) - (wCount * 3)));
+  const swotPct = Math.min(96, Math.max(25, baseReady + (Math.min(3, sCount) * 2) - (wCount * 3)));
+  const ringColor = swotPct >= 75 ? '#246b5c' : (swotPct >= 50 ? '#FC7133' : '#DC2626');
   const swotRing = document.getElementById('swot-ring-circle');
   const swotRingPct = document.getElementById('swot-ring-pct');
   if (swotRing) {
     const circ = 163.36;
     swotRing.style.strokeDashoffset = String((circ * (1 - swotPct / 100)).toFixed(2));
-    swotRing.setAttribute('stroke', swotPct >= 75 ? '#246b5c' : '#FC7133');
+    swotRing.setAttribute('stroke', ringColor);
   }
   if (swotRingPct) swotRingPct.innerText = `${swotPct}%`;
   const hdrRing = document.getElementById('res-readiness-ring-circle');
   const hdrRingPct = document.getElementById('res-readiness-ring-pct');
   if (hdrRing) {
     hdrRing.style.strokeDashoffset = String((163.36 * (1 - swotPct / 100)).toFixed(2));
-    hdrRing.setAttribute('stroke', swotPct >= 75 ? '#246b5c' : '#FC7133');
+    hdrRing.setAttribute('stroke', ringColor);
   }
   if (hdrRingPct) hdrRingPct.innerText = `${swotPct}%`;
 
@@ -3578,13 +3593,50 @@ function renderCards() {
   // Update Top Diagnostic Pods Dynamically
   const metricConf = document.getElementById('metric-confidence');
   const metricConfDetail = document.getElementById('metric-confidence-detail');
+  const hdrAcad = currentStudent?.academics || {};
+  const hdrWorkMo = Number(hdrAcad.work_experience_months || 0);
+  const hdrGapExp = String(hdrAcad.gap_explanation || '').trim();
+  const hdrCompYr = Number(hdrAcad.completion_year || 0);
+  const hdrCurYr = new Date().getFullYear();
+  let hdrInferredGap = 0;
+  if (hdrCompYr >= 1990 && hdrCompYr < hdrCurYr) {
+    const hdrNet = (hdrCurYr - hdrCompYr) - (hdrWorkMo / 12.0);
+    if (hdrNet >= 2.0) hdrInferredGap = Math.round(hdrNet * 10) / 10;
+  }
+  const hdrEffGap = Math.max(Number(hdrAcad.academic_gap_years || 0), hdrInferredGap);
+  const hdrCriticalGap = hdrEffGap >= 5.0 && hdrWorkMo < 12 && !hdrGapExp;
+  const hdrExams = Array.isArray(currentStudent?.examinations) ? currentStudent.examinations : [];
+  const hdrEngDone = hdrExams.some(ex =>
+    ['IELTS', 'TOEFL', 'PTE', 'DUOLINGO'].includes(String(ex.exam_type || '').toUpperCase())
+    && String(ex.status || '').toUpperCase() === 'COMPLETED'
+    && ex.overall_score != null
+  );
   if (metricConf) {
-    const topFit = deduplicated.reduce((max, cur) => Math.max(max, cur.chance || 0), 0) || 78;
-    metricConf.innerText = dSafe > 0 ? 'Strong Matches' : (dMod > 0 ? 'Good Fit Pool' : 'Stretch Options');
+    if (hdrCriticalGap) {
+      metricConf.innerText = 'High Visa Risk';
+      metricConf.classList.remove('text-[#246b5c]', 'text-amber-700');
+      metricConf.classList.add('text-red-700');
+    } else if (userBacklogs > 0) {
+      metricConf.innerText = 'Conditional Only';
+      metricConf.classList.remove('text-[#246b5c]', 'text-red-700');
+      metricConf.classList.add('text-amber-700');
+    } else if (!hdrEngDone && dSafe === 0 && dMod === 0) {
+      metricConf.innerText = 'Action Required';
+      metricConf.classList.remove('text-[#246b5c]', 'text-red-700');
+      metricConf.classList.add('text-amber-700');
+    } else {
+      metricConf.innerText = dSafe > 0 ? 'Strong Matches' : (dMod > 0 ? 'Good Fit Pool' : 'Stretch Options');
+      metricConf.classList.remove('text-red-700', 'text-amber-700');
+      metricConf.classList.add('text-[#246b5c]');
+    }
   }
   if (metricConfDetail) {
-    if (userBacklogs > 0) {
+    if (hdrCriticalGap) {
+      metricConfDetail.innerText = `${dSafe} Safe • ${dMod} Moderate (${hdrEffGap.toFixed(1)}-Yr Unexplained Gap)`;
+    } else if (userBacklogs > 0) {
       metricConfDetail.innerText = `0 Safe • 0 Moderate (${userBacklogs} Active Backlog Pending Clearance)`;
+    } else if (!hdrEngDone && dSafe === 0 && dMod === 0) {
+      metricConfDetail.innerText = '0 Safe • 0 Moderate (English Test Not Taken)';
     } else {
       metricConfDetail.innerText = `${dSafe} Safe • ${dMod} Moderate`;
     }

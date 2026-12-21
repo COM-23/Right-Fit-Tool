@@ -295,6 +295,64 @@ def test_explicit_preferred_course_beats_career_objectives_and_stream():
     assert dom_ag == "AGRICULTURE_ENV"
 
 
+def test_background_mismatch_and_ollama_contradiction_guards():
+    # Accounting -> MSc Biotechnology must flag prerequisite mismatch
+    mm, msg = DomainTaxonomy.check_background_mismatch("Accounting", "Master of Science (Biotechnology) - Coursework", "POSTGRADUATE")
+    assert mm is True and "Accounting" in msg and "life-science" in msg
+    mm_ok, _ = DomainTaxonomy.check_background_mismatch("Biology / Biotechnology", "MSc Biotechnology", "POSTGRADUATE")
+    assert mm_ok is False
+    mm_mba, _ = DomainTaxonomy.check_background_mismatch("Accounting", "MBA Finance", "MBA")
+    assert mm_mba is False
+
+    # Ollama SWOT sanitizer must strip hallucinated English proficiency & relevant coursework and force gap + mismatch risks
+    st = SimpleNamespace(
+        id="s-agni-guard", first_name="Agni", last_name="Sharma", passport_status="VALID", passport_validity="VALID_2_4Y",
+        academics=SimpleNamespace(
+            highest_qualification="Bachelor of Technology (B.Tech)", stream_specialisation="Accounting",
+            undergraduate_percentage=70.0, undergraduate_gpa=7.0, undergraduate_scale=10.0,
+            active_backlogs=0, total_backlogs_history=4, academic_gap_years=6.0, gap_explanation=None,
+            work_experience_months=0, completion_year=2020, tenth_percentage=78.0, twelfth_percentage=75.0,
+            postgraduate_percentage=None,
+        ),
+        preferences=SimpleNamespace(
+            preferred_course="Master of Science (Biotechnology) - Coursework", preferred_specialisation="Biotechnology",
+            preferred_countries=["AUTO"], target_intake_season="FALL", target_intake_year=2027,
+        ),
+        financials=SimpleNamespace(total_family_budget_inr=3500000.0, loan_required=True, has_property_collateral=False),
+        examinations=[SimpleNamespace(exam_type="IELTS", status="NOT_ATTEMPTED", overall_score=None, exam_date=None, score_sub_quant=None)],
+    )
+    recs = [SimpleNamespace(category="POTENTIALLY_ELIGIBLE", matching_score=61.0, course=SimpleNamespace(course_name="MSc Biotechnology", annual_tuition_fee_inr=3900000.0, university=SimpleNamespace(name="Queen Mary University of London", country="United Kingdom")))]
+
+    async def _run():
+        bad_swot = {
+            "overview": "Strong candidate.",
+            "strengths": [
+                "Strong academic background in Accounting with a 70% UG.",
+                "Passionate about Biotechnology, with relevant coursework and interest in the field.",
+                "Valid passport and English proficiency, no language barriers.",
+            ],
+            "weaknesses": ["Cleared backlogs need documentation."],
+            "opportunities": [
+                "Many programs available, with 45 matches needing only one step to be accepted.",
+                "Valid passport and English proficiency open up opportunities in international programs.",
+            ],
+            "risks": ["Cleared backlogs could be seen as a risk."],
+            "next_steps": ["Apply soon."],
+        }
+        with patch.object(OllamaService, "generate", new=AsyncMock(return_value={"response": json.dumps(bad_swot), "model": "qwen2.5:3b", "total_duration": 50000000})):
+            res = await OllamaService.analyze_single_pillar(st, recs, "swot")
+        d = res["data"]
+        s_txt = " ".join(d["strengths"]).lower()
+        o_txt = " ".join(d["opportunities"]).lower()
+        r_txt = " ".join(d["risks"]).lower()
+        assert "english proficiency" not in s_txt and "no language barrier" not in s_txt
+        assert "relevant coursework" not in s_txt and "passionate about" not in s_txt
+        assert "english proficiency" not in o_txt and "only one step" not in o_txt
+        assert "study gap" in r_txt and "background mismatch" in r_txt
+
+    asyncio.run(_run())
+
+
 # ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================
 
 def test_exam_validity_windows():

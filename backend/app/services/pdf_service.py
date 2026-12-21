@@ -49,6 +49,20 @@ _TIER_BADGES = {
     "SAFE": ("#246b5c", "#EDF7F4"),
     "MODERATE": ("#B45309", "#FEF3C7"),
     "AMBITIOUS": ("#C2410C", "#FFEDD5"),
+    "REACH": ("#C2410C", "#FFEDD5"),
+    "COMPETITIVE": ("#C2410C", "#FFEDD5"),
+    "POTENTIALLY_ELIGIBLE": ("#B45309", "#FEF3C7"),
+    "BOOST": ("#B45309", "#FEF3C7"),
+}
+
+_TIER_LABELS = {
+    "SAFE": "Safe",
+    "MODERATE": "Moderate",
+    "AMBITIOUS": "Ambitious",
+    "REACH": "Reach",
+    "COMPETITIVE": "Competitive",
+    "POTENTIALLY_ELIGIBLE": "Conditional",
+    "BOOST": "Conditional",
 }
 
 _STATUS_LABELS = {
@@ -502,15 +516,26 @@ class PDFService:
         elements.append(Spacer(1, 10))
 
         # --- Critical Profile & Visa Risk Alerts (What-If / Edge-Case Guardrails) ---
+        from app.services.domain_taxonomy import DomainTaxonomy
+        qual_raw_stream = (getattr(acad, "stream_specialisation", None) or "").strip() if acad else ""
+        qual_raw_deg = (getattr(acad, "highest_qualification", None) or "").lower() if acad else ""
+        pdf_track = (
+            "CLASS_10" if "10th" in qual_raw_deg
+            else ("PU_12" if ("12th" in qual_raw_deg or "puc" in qual_raw_deg) else ("MBA" if re.search(r"\bmba\b", (course_str or "").lower()) else "POSTGRADUATE"))
+        )
+        bg_mismatch, bg_mismatch_msg = DomainTaxonomy.check_background_mismatch(qual_raw_stream, course_str, pdf_track)
+        has_critical_gap = bool(acad and eff_gap_yrs >= 5.0 and work_mo < 12 and not gap_note_txt)
+        has_unexp_gap = bool(acad and eff_gap_yrs >= 1.5 and work_mo < 12 and not gap_note_txt)
+
         critical_alerts = []
-        if acad and eff_gap_yrs >= 5.0 and work_mo < 12 and not gap_note_txt:
+        if has_critical_gap:
             critical_alerts.append(
                 f"<b>Critical Study Gap ({eff_gap_yrs:.1f} Years Unexplained, 0–11 Mo Exp):</b> "
                 "High visa refusal / credibility risk across UK (UKVI), Australia (GS/Subclass 500), Canada (IRCC), Ireland, and US. "
                 "No employment, medical, or documentary record is on file. Admission Head review is mandatory before applying; "
                 "verify only authentic records (work, self-employment/GST, family business, competitive exam prep, or hospital/medical proof) — never fabricate gap certificates."
             )
-        elif acad and eff_gap_yrs >= 1.5 and work_mo < 12 and not gap_note_txt:
+        elif has_unexp_gap:
             critical_alerts.append(
                 f"<b>Study Gap Alert ({eff_gap_yrs:.1f} Years Unexplained):</b> "
                 "Universities and embassies require written justification and authentic supporting proof (employment, freelance, exam prep, or medical records)."
@@ -519,6 +544,10 @@ class PDFService:
             critical_alerts.append(
                 f"<b>Extended Gap ({eff_gap_yrs:.1f} Years Since Graduation):</b> "
                 "Exceeds standard 10-year admission tolerance; attach full employment chronology and confirm mature-applicant acceptance with each university."
+            )
+        if bg_mismatch and bg_mismatch_msg:
+            critical_alerts.append(
+                f"<b>Prerequisite / Stream Mismatch:</b> {_clean_text(bg_mismatch_msg)}"
             )
         if active_bl > 0:
             critical_alerts.append(
@@ -665,15 +694,64 @@ class PDFService:
             str_items = []
             for x in raw_str_items:
                 s_txt = re.sub(r"\ba\s+(8\d%|11%|18%)", r"an \1", str(x))
+                sl = s_txt.lower()
                 m_gmat = re.search(r"gmat[^\d]{0,20}(\d{3})", s_txt, re.I)
                 if m_gmat and int(m_gmat.group(1)) < 600:
                     continue
+                if not has_completed_eng and any(k in sl for k in ("english proficiency", "no language barrier", "language barriers", "strong english", "valid ielts", "valid english")):
+                    continue
+                if bg_mismatch and any(k in sl for k in ("relevant coursework", "relevant background", "relevant degree", "strong background in", "passionate about")):
+                    continue
                 str_items.append(s_txt)
-            opp_items = list(assessment.opportunities_analysis) if isinstance(assessment.opportunities_analysis, list) else []
-            risk_items = [
-                str(x) for x in (assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else [])
-                if "lower admission in less competitive" not in str(x).lower()
-            ]
+            raw_opp_items = list(assessment.opportunities_analysis) if isinstance(assessment.opportunities_analysis, list) else []
+            opp_items = []
+            for o in raw_opp_items:
+                ol = str(o).lower()
+                if not has_completed_eng and any(k in ol for k in ("english proficiency", "no language barrier", "language barriers", "strong english", "valid ielts")):
+                    continue
+                if has_critical_gap and any(k in ol for k in ("only one step", "needing only one step", "one step to be accepted", "strong direct")):
+                    continue
+                opp_items.append(str(o))
+            if not str_items:
+                if eff_pct > 0:
+                    str_items.append(f"Academic score of {eff_pct:.1f}% meets baseline percentage cutoffs across matched universities.")
+                if budget_inr > 0:
+                    str_items.append(f"Declared budget of INR {budget_inr/100000.0:.1f}L supports tuition and living planning.")
+                if p_stat == "VALID":
+                    str_items.append(f"Passport status ({passport_human}) is valid for admissions and visa filing.")
+            if not opp_items:
+                if has_critical_gap:
+                    opp_items.append("Conditional pathways remain viable once Admission Head verifies authentic gap documentation and English test scores.")
+                else:
+                    opp_items.append("Priority Round-1 applications with tailored SOP improve scholarship and seat confirmation odds.")
+            risk_items = []
+            seen_risk_topics = set()
+            if has_critical_gap:
+                risk_items.append(f"Critical study gap ({eff_gap_yrs:.1f} yrs unexplained, {work_mo} mo exp): high visa refusal risk; Admission Head review mandatory before applying.")
+                seen_risk_topics.add("gap")
+            elif has_unexp_gap:
+                risk_items.append(f"Unexplained study gap ({eff_gap_yrs:.1f} yrs): prepare written chronology and authentic supporting proof.")
+                seen_risk_topics.add("gap")
+            if bg_mismatch and bg_mismatch_msg:
+                risk_items.append(bg_mismatch_msg)
+                seen_risk_topics.add("mismatch")
+            if not has_completed_eng:
+                risk_items.append("English proficiency test missing: complete IELTS / PTE / TOEFL / Duolingo before unconditional offer.")
+                seen_risk_topics.add("english")
+            for x in (assessment.risks_analysis if isinstance(assessment.risks_analysis, list) else []):
+                rx = str(x).strip()
+                rl = rx.lower()
+                if not rx or "lower admission in less competitive" in rl:
+                    continue
+                if "gap" in seen_risk_topics and "study gap" in rl:
+                    continue
+                if "mismatch" in seen_risk_topics and ("mismatch" in rl or "prerequisite" in rl):
+                    continue
+                if "english" in seen_risk_topics and ("english exam" in rl or "english proficiency" in rl):
+                    continue
+                if "cleared backlog" in rl and any("cleared backlog" in prev.lower() for prev in risk_items):
+                    continue
+                risk_items.append(rx)
             risk_joined = " ".join(risk_items).lower()
             if loan_req and l_amt > 0 and "funding" not in risk_joined and "loan" not in risk_joined:
                 risk_items.append(f"Funding plan: benchmark program requires up to INR {l_amt/100000.0:.1f}L via {funding_mode_str}; initiate bank valuation early.")
@@ -701,7 +779,7 @@ class PDFService:
                     Paragraph(bullets, body_text),
                 ])
             if risk_items:
-                bullets = "<br/>".join([f"• {_clean_text(r)}" for r in risk_items[:4]])
+                bullets = "<br/>".join([f"• {_clean_text(r)}" for r in risk_items[:5]])
                 swot_rows.append([
                     Paragraph("<font color='#C2410C'><b>Risks &amp; Action</b></font>", body_text),
                     Paragraph(bullets, body_text),
@@ -746,6 +824,11 @@ class PDFService:
                 uni = course.university
                 tier_raw = (rec.category or "MATCH").upper()
                 tier_fg, _ = _TIER_BADGES.get(tier_raw, ("#44403c", "#f5f5f4"))
+                tier_label = (
+                    "Action Req."
+                    if (has_critical_gap and tier_raw in {"POTENTIALLY_ELIGIBLE", "BOOST"})
+                    else _TIER_LABELS.get(tier_raw, tier_raw.replace("_", " ").title())
+                )
                 live_inr = (
                     CurrencyService.convert(float(course.annual_tuition_fee), course.tuition_fee_currency, "INR")
                     if (getattr(course, "annual_tuition_fee", None) and float(course.annual_tuition_fee) > 0 and getattr(course, "tuition_fee_currency", None))
@@ -782,7 +865,7 @@ class PDFService:
                     budget_flag = f"<br/><font color='#b45309'>{dur_years:.1f}-Yr Total ~INR {full_coa_inr/100000.0:.1f}L (Multi-Yr Funding)</font>"
 
                 uni_rows.append([
-                    Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_raw)}</b></font>", body_text),
+                    Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_label)}</b></font>", body_text),
                     Paragraph(f"<b>{_clean_text(uni.name)}</b><br/><font color='#78716c'>{_clean_text(uni.country)}</font>", body_text),
                     Paragraph(_clean_text(course.course_name), body_text),
                     Paragraph(f"<b>{_clean_text(inr_str)}</b>{local_note}{budget_flag}", body_text),
@@ -867,6 +950,8 @@ class PDFService:
                     continue
                 clean_stage = re.sub(r"^\d+[A-Za-z]?\.\s*", "", raw_stage)
                 clean_stage = re.sub(r"\bCAS\s*/\s*(?:LOA\s*/\s*CoE|[I1]-20)\b", visa_doc_label, clean_stage, flags=re.IGNORECASE)
+                clean_stage = re.sub(r"\s*\(Offer Confirmation\s*/\s*Visa Letter\)", "", clean_stage, flags=re.IGNORECASE)
+                clean_stage = clean_stage.replace("Visa Letter (Visa Letter)", "Visa Letter").strip()
                 clean_title = re.sub(r"\bCAS\s*/\s*(?:LOA\s*/\s*CoE|[I1]-20)\b", visa_doc_label, raw_title, flags=re.IGNORECASE)
 
                 owner_lbl = _OWNER_LABELS.get((t.owner_type or "").upper(), (t.owner_type or "Student").title())

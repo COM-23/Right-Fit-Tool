@@ -270,6 +270,46 @@ class DomainTaxonomy:
         return _classify_text(stream, use_track_mba=True)
 
     @classmethod
+    def check_background_mismatch(
+        cls,
+        student_stream: str,
+        target_course: str,
+        track: str,
+    ) -> Tuple[bool, str]:
+        """Detects major prerequisite mismatches (e.g., Accounting/Commerce degree targeting MSc Biotechnology)."""
+        t_up = (track or "").upper()
+        if t_up in {"CLASS_10", "PU_12", "MBA"}:
+            return False, ""
+        s_norm = cls.normalize_stream(student_stream)
+        if s_norm not in {"commerce", "arts"}:
+            return False, ""
+        t_dom = cls.classify_student_target(
+            preferred_course=target_course,
+            career_objectives="",
+            stream_specialisation="",
+            track=t_up or "POSTGRADUATE",
+        )
+        stem_strict_domains = {
+            "BIOTECH_HEALTH": "life-science / biology",
+            "PHYSICAL_SCIENCES": "physics / chemistry / quantitative science",
+            "CHEMICAL_MATERIALS": "chemical / materials engineering",
+            "AUTOMOTIVE_MECH": "mechanical / aerospace engineering",
+            "CIVIL_STRUCTURAL": "civil / structural engineering",
+            "ECE_EMBEDDED": "electrical / electronics engineering",
+            "ENGINEERING_GENERAL": "engineering",
+            "MEDICINE_CLINICAL": "clinical / healthcare",
+            "ARCHITECTURE": "architecture / design portfolio",
+        }
+        if t_dom in stem_strict_domains and "health informatics" not in (target_course or "").lower():
+            req_lbl = stem_strict_domains[t_dom]
+            raw_s = (student_stream or s_norm.title()).strip()
+            return (
+                True,
+                f"Background mismatch: {raw_s} qualification does not typically meet {req_lbl} prerequisites for {target_course}; confirm relevant subject transcripts or bridge options before applying.",
+            )
+        return False, ""
+
+    @classmethod
     def classify_course_domain(cls, course_name: str, specialisation: str = "") -> str:
         """Classifies a catalog course cleanly with CS/Clinical checked before Business catch-alls."""
         c_name = (course_name or "").lower().strip()

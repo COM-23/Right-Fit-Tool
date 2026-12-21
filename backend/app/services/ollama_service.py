@@ -5,9 +5,11 @@ import time
 import json
 import os
 import re
+from datetime import datetime
 from app.models.student import Student
 from app.models.recommendation import Recommendation
 from app.services.eligibility_engine import EligibilityEngine
+from app.services.domain_taxonomy import DomainTaxonomy
 
 
 DEFAULT_AI_MODEL = "qwen2.5:3b"
@@ -311,6 +313,18 @@ class OllamaService:
         is_internship_only = (work_exp > 0 and fulltime_months == 0 and internship_months > 0)
         qual_name = acad.highest_qualification if acad else "Qualification"
         qual_stream = acad.stream_specialisation if acad else "General"
+        cur_year = datetime.now().year
+        comp_year = getattr(acad, "completion_year", None) if acad else None
+        declared_gap = float(getattr(acad, "academic_gap_years", 0.0) or 0.0) if acad else 0.0
+        inferred_gap = 0.0
+        if comp_year and 1990 <= int(comp_year) < cur_year:
+            net_unacc = (cur_year - int(comp_year)) - (work_exp / 12.0)
+            if net_unacc >= 2.0:
+                inferred_gap = round(net_unacc, 1)
+        eff_gap_years = max(declared_gap, inferred_gap)
+        gap_explanation = (getattr(acad, "gap_explanation", None) or "").strip() if acad else ""
+        has_critical_gap = bool(eff_gap_years >= 5.0 and work_exp < 12 and not gap_explanation)
+        has_unexplained_gap = bool(eff_gap_years >= 2.0 and work_exp < 12 and not gap_explanation)
 
         active_exams = [e for e in exams if e.status != "NOT_ATTEMPTED" and e.overall_score is not None]
         completed_exam_names = set()
@@ -340,6 +354,10 @@ class OllamaService:
         max_capacity = budget_inr + (loan_cap if loan_needed else 0.0)
 
         target_course = prefs.preferred_course if prefs else "Degree Program"
+        bg_mismatch, bg_mismatch_msg = DomainTaxonomy.check_background_mismatch(qual_stream, target_course, track)
+        eng_done = bool(any(x in completed_exam_names for x in ("IELTS", "TOEFL", "PTE", "DUOLINGO"))) or (
+            "Pending" not in ielts_str and "Not Taken" not in ielts_str and "[EXPIRED]" not in ielts_str
+        )
         raw_countries = [c for c in (prefs.preferred_countries if prefs and prefs.preferred_countries else []) if c and c.upper() not in {"AUTO", "ALL", "GLOBAL"}]
         intake_str = f"{(prefs.target_intake_season if prefs else 'FALL').title()} {prefs.target_intake_year if prefs else 2027}"
 
@@ -440,7 +458,15 @@ class OllamaService:
             "is_internship_only": is_internship_only,
             "qual_name": qual_name,
             "qual_stream": qual_stream,
+            "completion_year": int(comp_year) if comp_year else None,
+            "eff_gap_years": eff_gap_years,
+            "gap_explanation": gap_explanation,
+            "has_critical_gap": has_critical_gap,
+            "has_unexplained_gap": has_unexplained_gap,
+            "bg_mismatch": bg_mismatch,
+            "bg_mismatch_msg": bg_mismatch_msg,
             "ielts_str": ielts_str,
+            "eng_done": eng_done,
             "completed_exam_names": sorted(completed_exam_names),
             "expired_exams": expired_exams,
             "passport_status": p_status,
@@ -478,7 +504,12 @@ class OllamaService:
 
         if pillar == "matches":
             top_first = f["top_unis_str"].split(";")[0]
-            if act_bl > 0:
+            has_crit_gap = bool(f.get("has_critical_gap"))
+            eff_gap = float(f.get("eff_gap_years") or 0.0)
+            if has_crit_gap:
+                verdict = f"High-risk profile: {eff_gap:.1f}-year unexplained study gap with {f['work_exp']} mo work experience triggers visa credibility risk across {f['eligible_count']} conditional options; Admission Head review required."
+                remediation = f"Collect authentic gap chronology (work/GST/exam prep/medical records) and complete English testing before submitting applications."
+            elif act_bl > 0:
                 verdict = f"Student has {act_bl} active backlog(s) pending clearance; target conditional offers while completing supplementary exams."
                 remediation = f"Clear all {act_bl} active backlog(s) before CAS/I-20 issuance and upload final passing transcripts."
             elif track == "CLASS_10":
@@ -516,6 +547,17 @@ class OllamaService:
             eff_ft = f.get("fulltime_months", f["work_exp"])
             is_intern_only = bool(f.get("is_internship_only", False))
             weaknesses = []
+            has_crit_gap = bool(f.get("has_critical_gap"))
+            has_unexp_gap = bool(f.get("has_unexplained_gap"))
+            eff_gap = float(f.get("eff_gap_years") or 0.0)
+            bg_mismatch = bool(f.get("bg_mismatch"))
+            bg_mismatch_msg = f.get("bg_mismatch_msg") or ""
+            if has_crit_gap:
+                weaknesses.append(f"Critical {eff_gap:.1f}-year unexplained study gap ({int(round(eff_gap * 12))} mo) with 0–11 mo work experience and no documented proof creates severe visa refusal risk.")
+            elif has_unexp_gap:
+                weaknesses.append(f"{eff_gap:.1f}-year unexplained study gap requires written chronology and authentic supporting records.")
+            if bg_mismatch and bg_mismatch_msg:
+                weaknesses.append(bg_mismatch_msg)
             if act_bl > 0:
                 weaknesses.append(f"{act_bl} active backlog(s) prevent unconditional offers until cleared.")
             if clr_bl >= 5:
@@ -539,11 +581,15 @@ class OllamaService:
                 weaknesses.append(f"Selective cohorts require a tailored SOP demonstrating alignment with {f['target_course']}.")
 
             strengths = [
-                f"{pct_lbl} of {pct:.1f}% comfortably clears direct academic cutoffs across the shortlist.",
-                f"{f['safe_cnt'] + f['mod_cnt']} Safe/Moderate direct matches ({f['eligible_count']} total eligible across {f['dest_countries']}) align with {f['target_course']}.",
+                f"{pct_lbl} of {pct:.1f}% meets baseline academic percentage cutoffs across matched universities."
+                if (has_crit_gap or bg_mismatch or not f.get("eng_done"))
+                else f"{pct_lbl} of {pct:.1f}% comfortably clears direct academic cutoffs across the shortlist.",
                 f"Declared family budget of ₹{f['budget_inr']/100000.0:.1f} Lakhs supports Year-1 tuition and living planning."
                 if f["shortfall_inr"] <= 0
                 else f"Declared budget of ₹{f['budget_inr']/100000.0:.1f} Lakhs paired with Loan Vidya financing covers multi-country study options.",
+                f"Passport status ({f.get('passport_str', 'Not Specified')}) is ready for admissions and visa filing."
+                if "Valid" in f.get("passport_str", "")
+                else f"{f['eligible_count']} matched programs identified across {f['dest_countries']} for {f['target_course']}.",
             ]
             if eff_ft >= 12:
                 strengths[1] = f"{eff_ft} months of full-time professional work experience strengthens SOP and employability."
@@ -554,6 +600,12 @@ class OllamaService:
                 strengths[1] = f"{f['internship_months']} months of internship/research exposure adds practical context for Early-Career MBA / MiM / MEM applications."
 
             risks = []
+            if has_crit_gap:
+                risks.append(f"Critical study gap ({eff_gap:.1f} yrs unexplained, {f['work_exp']} mo exp): high visa refusal / credibility risk across UKVI, GS, IRCC, Ireland, and US. Admission Head review required before filing.")
+            elif has_unexp_gap:
+                risks.append(f"Unexplained study gap ({eff_gap:.1f} yrs) can trigger embassy credibility questioning without authentic supporting proof.")
+            if bg_mismatch and bg_mismatch_msg:
+                risks.append(bg_mismatch_msg)
             if act_bl > 0:
                 risks.append(f"Conditional offer conversion and CAS/I-20 issuance will block if {act_bl} active backlog(s) remain uncleared.")
             elif clr_bl >= 3:
@@ -565,24 +617,41 @@ class OllamaService:
             if not risks:
                 risks.append("Delaying document consolidation risks missing Round-1 deadlines and visa appointment slots.")
 
-            next_steps = [
-                f"Consolidate all {clr_bl} re-attempt marksheets and a Backlog/Attempt Certificate with official transcripts into one chronological PDF."
-                if clr_bl >= 3
-                else "Prepare official semester marksheets, 2 recommendation letters (LORs), and an updated resume.",
-                "Book and complete an accepted English test (IELTS / PTE / TOEFL) and upload official scores."
-                if ("Pending" in ielts_str or "Not Taken" in ielts_str)
-                else f"Finalize 3-4 target programs across Early-Career MBA, MiM, or MEM tiers for {f['intake_str']}.",
-                "Initiate Loan Vidya pre-sanction assessment and draft a tailored SOP explaining academic progression and target outcomes.",
-            ]
-            return {
-                "overview": f"{student.first_name} {student.last_name} ({f['qual_name']}, {pct:.1f}%) targets {f['target_course']} for {f['intake_str']} with ₹{f['budget_inr']/100000.0:.1f} Lakhs budget and {f['eligible_count']} matched programs.",
-                "strengths": strengths[:3],
-                "weaknesses": weaknesses[:3],
-                "opportunities": [
+            next_steps = []
+            if has_crit_gap or has_unexp_gap:
+                next_steps.append("Verify authentic gap documentation (employment, GST/self-employment, family business, exam prep, or medical records) and escalate for Admission Head sign-off — never fabricate gap certificates.")
+            if bg_mismatch:
+                next_steps.append(f"Verify prerequisite lab/biology transcripts or consider conversion/bridge programs matching {f['qual_stream']}.")
+            if clr_bl >= 3:
+                next_steps.append(f"Consolidate all {clr_bl} re-attempt marksheets and a Backlog/Attempt Certificate with official transcripts into one chronological PDF.")
+            else:
+                next_steps.append("Prepare official semester marksheets, 2 recommendation letters (LORs), and an updated resume.")
+            if "Pending" in ielts_str or "Not Taken" in ielts_str:
+                next_steps.append("Book and complete an accepted English test (IELTS / PTE / TOEFL) and upload official scores.")
+            else:
+                next_steps.append(f"Finalize 3-4 target programs aligned with {f['target_course']} for {f['intake_str']}.")
+            if len(next_steps) < 3:
+                next_steps.append("Initiate Loan Vidya pre-sanction assessment and draft a tailored SOP explaining academic progression and target outcomes.")
+            opportunities = (
+                [
+                    f"Conditional pathways exist across {f['dest_countries']} once Admission Head clears gap documentation and English testing is complete.",
+                    "Valid passport status removes one major pre-application bottleneck."
+                    if "Valid" in f.get("passport_str", "")
+                    else "Early document preparation keeps Fall 2027 intake timelines viable once risk checks clear.",
+                ]
+                if has_crit_gap
+                else [
                     f"{f['safe_cnt'] + f['mod_cnt']} Safe and Moderate direct matches available ({f['eligible_count']} total eligible across {f['dest_countries']}).",
                     "Priority Round-1 applications with tailored SOP improve scholarship and early seat confirmation.",
-                ],
-                "risks": risks[:2],
+                ]
+            )
+            return {
+                "overview": f"{student.first_name} {student.last_name} ({f['qual_name']}, {pct:.1f}%) targets {f['target_course']} for {f['intake_str']} with ₹{f['budget_inr']/100000.0:.1f} Lakhs budget and {f['eligible_count']} matched programs."
+                + (f" WARNING: {eff_gap:.1f}-year unexplained study gap requires Admission Head review." if has_crit_gap else ""),
+                "strengths": strengths[:3],
+                "weaknesses": weaknesses[:3],
+                "opportunities": opportunities,
+                "risks": risks[:4],
                 "next_steps": next_steps[:3],
             }
 
@@ -680,9 +749,13 @@ class OllamaService:
         completed_str = ", ".join(completed_list)
         eng_done = bool(any(x in completed_list for x in ("IELTS", "TOEFL", "PTE", "DUOLINGO"))) or ("Pending" not in f["ielts_str"] and "Not Taken" not in f["ielts_str"] and "[EXPIRED]" not in f["ielts_str"])
         total_eligible = f["safe_cnt"] + f["mod_cnt"] + f.get("ambitious_cnt", 0) + f.get("boost_cnt", 0)
+        gap_clause = (
+            f"Graduation Year: {f['completion_year'] or 'Unknown'}, Study Gap: {f['eff_gap_years']:.1f} yrs ({'DOCUMENTED' if f.get('gap_explanation') else ('CRITICAL UNEXPLAINED' if f.get('has_critical_gap') else ('UNEXPLAINED' if f.get('has_unexplained_gap') else 'Minor'))}), "
+        )
+        bg_clause = f"Background Fit: MISMATCH ({f['bg_mismatch_msg']}), " if f.get("bg_mismatch") else ""
         facts = (
             f"Student: {student.first_name} {student.last_name}, Track: {track}, Qual: {f['qual_name']} ({f['qual_stream']}), "
-            f"{f['pct_lbl']}: {f['pct']:.1f}%, {backlog_clause}"
+            f"{f['pct_lbl']}: {f['pct']:.1f}%, {gap_clause}{bg_clause}{backlog_clause}"
             f"{work_clause}, English & Tests: {f['ielts_str']}, Passport: {f.get('passport_str', 'Not Specified')}, Budget: ₹{f['budget_inr']/100000.0:.1f} Lakhs, "
             f"Target: {f['target_course']} ({f['intake_str']}), Matches: {f['safe_cnt']} Safe, {f['mod_cnt']} Moderate, {f.get('ambitious_cnt', 0)} Ambitious, {f.get('boost_cnt', 0)} Needs 1 Step (Total Eligible: {total_eligible})."
         )
@@ -716,6 +789,12 @@ class OllamaService:
                 guard_clauses.append(f"Student has {f['cleared_backlogs']} cleared backlogs: include backlog documentation/Attempt Certificate or strict-university restriction in weaknesses and next_steps.")
             if f["shortfall_inr"] <= 0:
                 guard_clauses.append("Family budget covers Year-1 cost (0 shortfall): NEVER mention budget constraints or insufficient funds.")
+            if not eng_done:
+                guard_clauses.append("NO English test is completed yet: NEVER claim 'English proficiency', 'no language barriers', or 'language readiness' in strengths, opportunities, or overview.")
+            if f.get("has_critical_gap"):
+                guard_clauses.append(f"CRITICAL STUDY GAP: {f['eff_gap_years']:.1f}-year unexplained gap with {f['work_exp']} mo exp is a HIGH visa refusal risk — MUST be stated in weaknesses, risks, and next_steps; NEVER call the profile 'strong' or say matches 'need only one step'.")
+            if f.get("bg_mismatch"):
+                guard_clauses.append(f"BACKGROUND MISMATCH: student's stream ({f['qual_stream']}) does not match {f['target_course']} prerequisites — NEVER claim 'relevant coursework' or 'relevant background' in strengths.")
             if total_eligible > 0:
                 guard_clauses.append(f"Student has {total_eligible} matched programs ({f['safe_cnt']} Safe, {f['mod_cnt']} Moderate, {f.get('ambitious_cnt', 0)} Ambitious, {f.get('boost_cnt', 0)} Needs 1 Step): NEVER claim 'no matches' or 'matches are not available'.")
             extra_rule = " ".join(guard_clauses)
@@ -840,6 +919,18 @@ class OllamaService:
                             pw in il for pw in ("relevant work experience", "professional work experience", "professional experience", "extensive work experience", "industry experience")
                         ):
                             continue
+                        if k in {"strengths", "opportunities"} and not eng_done and any(
+                            ep in il for ep in ("english proficiency", "no language barrier", "language barriers", "strong english", "valid english", "valid ielts", "ielts score", "language proficiency")
+                        ):
+                            continue
+                        if k == "strengths" and f.get("bg_mismatch") and any(
+                            bp in il for bp in ("relevant coursework", "relevant background", "relevant degree", "strong background in", "passionate about")
+                        ):
+                            continue
+                        if k == "opportunities" and f.get("has_critical_gap") and any(
+                            op in il for op in ("only one step", "needing only one step", "one step to be accepted", "strong direct")
+                        ):
+                            continue
                         if k == "strengths" and any(
                             nw in il for nw in ("pending test", "pending exam", "proficiency pending", "test pending", "not taken", "expired", "backlog", "shortfall", "deficit", "no full-time", "limited ")
                         ):
@@ -868,6 +959,19 @@ class OllamaService:
                         filtered.append(item)
                     if pillar_clean == "swot" and isinstance(default_val, list):
                         target_len = len(default_val)
+                        # Always force-include critical gap and background mismatch into weaknesses/risks
+                        if k in {"weaknesses", "risks"}:
+                            must_items = []
+                            if f.get("has_critical_gap"):
+                                gap_fb = next((x for x in default_val if "study gap" in x.lower()), None)
+                                if gap_fb and not any("gap" in x.lower() for x in filtered):
+                                    must_items.append(gap_fb)
+                            if f.get("bg_mismatch"):
+                                bg_fb = next((x for x in default_val if "background mismatch" in x.lower()), None)
+                                if bg_fb and not any("mismatch" in x.lower() or "prerequisite" in x.lower() for x in filtered):
+                                    must_items.append(bg_fb)
+                            if must_items:
+                                filtered = must_items + filtered
                         # Deduplicate similar topics before topping up from deterministic fallback
                         if k in {"weaknesses", "next_steps", "strengths", "risks"} and len(filtered) < target_len:
                             joined_existing = " | ".join(x.lower() for x in filtered)
