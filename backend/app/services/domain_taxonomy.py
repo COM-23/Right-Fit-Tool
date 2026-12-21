@@ -22,6 +22,23 @@ _GENERIC_DEGREE_TOKENS: Set[str] = {
     "auto", "best", "fit", "aiming", "phd", "doctor", "philosophy", "doctorate", "dphil",
 }
 
+_ENGINEERING_DEGREE_RX = re.compile(
+    r"\b(b\.?eng|m\.?eng|b\.?tech|m\.?tech|bachelor of engineering|master of engineering|"
+    r"aeronautical engineering|aerospace engineering|mechanical engineering|civil engineering|"
+    r"electrical engineering|electronic engineering|mechatronics engineering|chemical engineering|"
+    r"structural engineering|robotics engineering|automotive engineering|aeronautics and astronautics|"
+    r"aeronautical|aerospace)\b",
+    re.I,
+)
+_CLINICAL_LICENSURE_RX = re.compile(
+    r"\b(mbbs|bds|dds|md\b|nursing|midwifery|dentistry|dental surgery|veterinary|"
+    r"physiotherapy|optometry|radiography|occupational therapy|clinical medicine|"
+    r"bachelor of medicine|bachelor of pharmacy|b\.?pharm|m\.?pharm)\b",
+    re.I,
+)
+_NON_STEM_STREAMS = frozenset({"commerce", "arts"})
+_NON_HEALTH_CLINICAL_STREAMS = frozenset({"commerce", "arts", "pcm"})
+
 _NICHE_SYNONYM_GROUPS: Dict[str, Tuple[str, ...]] = {
     "aviation": ("aviation", "airline", "airport", "air transport", "avionics", "aeronautic", "aerospace", "flight", "pilot", "aircraft"),
     "maritime": ("maritime", "marine", "shipping", "nautical", "naval", "port "),
@@ -128,6 +145,24 @@ _ECE_ACRONYM_RX = re.compile(r"\b(ece|eee|iot|vlsi)\b", re.I)
 
 class DomainTaxonomy:
     """Deterministic multi-domain matcher preventing cross-field distortion."""
+
+    @staticmethod
+    def normalize_stream(raw: str) -> str:
+        """Normalize student academic stream safely (Commerce/Accounting checked BEFORE Science)."""
+        s = (raw or "").strip().lower()
+        if not s:
+            return "unknown"
+        if "pcmb" in s:
+            return "pcmb"
+        if any(k in s for k in ("commerce", "b.com", "bcom", "bba", "account", "finance", "business", "economics")):
+            return "commerce"
+        if any(k in s for k in ("arts", "humanities", "b.a ", "literature", "history", "sociology", "political science")):
+            return "arts"
+        if any(k in s for k in ("pcb", "biology", "biomed", "mbbs", "nursing", "pharm", "medical", "dental", "veterinary", "physio")):
+            return "healthcare"
+        if any(k in s for k in ("pcm", "pcmcs", "b.tech", "btech", "b.e.", "engineering", "computer", "physics", "maths", "mathematics", "science")):
+            return "pcm"
+        return "unknown"
 
     @staticmethod
     def is_noise_course(course_name: str) -> bool:
@@ -266,7 +301,7 @@ class DomainTaxonomy:
         ]) or (
             any(k in c_name for k in ["computer", "computing", "data analytics", "information systems"])
             and not any(k in c_name for k in ["business", "finance", "commerce", "accounting", "mba"])
-        )) and not any(ed in c_name for ed in ["bachelor of education", "master of education", "secondary education", "elementary education", "teaching "]):
+        )) and not any(ed in c_name for ed in ["bachelor of education", "master of education", "secondary education", "elementary education", "teaching ", "health informatics"]):
             return "CS_AI_DATA"
 
         if any(k in c_name for k in ["agricult", "agronom", "horticult", "forestry", "fisheries", "aquaculture", "food science", "food technology", "environmental science", "sustainability", "wildlife conservation", "crop science", "soil science", "rural development"]):
@@ -329,6 +364,20 @@ class DomainTaxonomy:
         c_low = (course_name or "").lower()
         c_full = f"{c_low} {(specialisation or '').lower()}".strip()
         t_low = (target_signal or "").lower()
+        norm_stream = cls.normalize_stream(student_stream)
+
+        # Management-vs-Engineering lock (applies even to PCM students, e.g. Aviation Management -> BEng Aero):
+        if _ENGINEERING_DEGREE_RX.search(c_low):
+            target_wants_eng = bool(_ENGINEERING_DEGREE_RX.search(t_low)) or ("engineer" in t_low)
+            if not target_wants_eng and "management" in t_low:
+                return False, 20.0, f"Domain Mismatch: '{course_name}' is an Engineering degree rather than a Management program."
+            if norm_stream in _NON_STEM_STREAMS:
+                return False, 20.0, f"Stream Mismatch: Engineering degree '{course_name}' is ineligible for '{norm_stream}' background."
+
+        # Clinical licensure prerequisite gate (leaves Health Informatics / Healthcare Management open):
+        if _CLINICAL_LICENSURE_RX.search(c_low) and norm_stream in _NON_HEALTH_CLINICAL_STREAMS:
+            if not any(k in c_low for k in ("informatics", "management", "policy", "analytics", "economics", "administration")):
+                return False, 20.0, f"Stream Mismatch: Clinical licensure degree '{course_name}' is ineligible for '{norm_stream}' background."
 
         # Universal Niche-Domain Lock (runs before broad MBA_MANAGEMENT / GENERAL catch-alls):
         # Prevents "<Niche Noun> Management/Business/Science" from ever collapsing into generic Management/Finance.

@@ -189,6 +189,42 @@ def test_universal_niche_lock_blocks_generic_business_leaks(target, good_course,
         assert ok_bad is False, f"Generic degree leaked into niche target: {target} -> {bad}"
 
 
+def test_stream_gate_and_management_vs_engineering_lock():
+    # Stream classifier checks Commerce/Accounting BEFORE Science
+    assert DomainTaxonomy.normalize_stream("Bachelor of Science in Accounting") == "commerce"
+    assert DomainTaxonomy.normalize_stream("Science [ PCMCS ]") == "pcm"
+    assert DomainTaxonomy.normalize_stream("Commerce") == "commerce"
+    assert DomainTaxonomy.normalize_stream("PCB Biology") == "healthcare"
+
+    # Management-vs-Engineering lock applies EVEN to PCM students (Anon N)
+    ok_unsw, _, _ = DomainTaxonomy.check_domain_compatibility(
+        "AVIATION_AEROSPACE", "Bachelor of Aviation in Management + Bachelor of Commerce", "", "Bachelor of Aviation in Management", "Science [ PCMCS ]"
+    )
+    assert ok_unsw is True
+    for eng in ("BEng Aeronautical Engineering", "BEng Aeronautical and Aerospace Engineering", "Bachelor of Engineering (Hons.) in Aeronautical Engineering"):
+        ok_eng, _, _ = DomainTaxonomy.check_domain_compatibility(
+            "AVIATION_AEROSPACE", eng, "", "Bachelor of Aviation in Management", "Science [ PCMCS ]"
+        )
+        assert ok_eng is False, f"Engineering degree leaked into Aviation Management for PCM student: {eng}"
+
+    # Commerce/Arts blocked from Engineering
+    ok_com_eng, _, _ = DomainTaxonomy.check_domain_compatibility(
+        "ENGINEERING_GENERAL", "BEng Mechanical Engineering", "", "Mechanical Engineering", "Commerce"
+    )
+    assert ok_com_eng is False
+
+    # Non-health blocked from clinical licensure, but Health Informatics stays open when targeted
+    ok_cs_mbbs, _, _ = DomainTaxonomy.check_domain_compatibility(
+        "MEDICINE_CLINICAL", "MBBS Medicine", "", "Medicine", "B.Tech Computer Science"
+    )
+    assert ok_cs_mbbs is False
+    hi_dom = DomainTaxonomy.classify_student_target("MSc Health Informatics", "", "", "POSTGRADUATE")
+    ok_cs_hi, _, _ = DomainTaxonomy.check_domain_compatibility(
+        hi_dom, "MSc Health Informatics", "", "MSc Health Informatics", "B.Tech Computer Science"
+    )
+    assert ok_cs_hi is True
+
+
 # ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================
 
 def test_exam_validity_windows():

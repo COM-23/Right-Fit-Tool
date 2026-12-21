@@ -376,7 +376,13 @@ class PDFService:
             if roadmap and roadmap.target_departure_date
             else "September 2027"
         )
-        qual_str = f"{acad.highest_qualification} ({acad.undergraduate_percentage:.1f}%)" if acad else "N/A"
+        if acad:
+            pct_val = acad.undergraduate_percentage if acad.undergraduate_percentage is not None else getattr(acad, "twelfth_percentage", None)
+            stream_val = (getattr(acad, "stream_specialisation", None) or "").strip()
+            qual_label = f"{acad.highest_qualification} — {stream_val}" if stream_val else str(acad.highest_qualification or "N/A")
+            qual_str = f"{qual_label} ({float(pct_val):.1f}%)" if pct_val is not None else qual_label
+        else:
+            qual_str = "N/A"
         course_str = prefs.preferred_course if prefs and prefs.preferred_course else "N/A"
         budget_inr = float(getattr(fin, "total_family_budget_inr", 0.0) or 0.0) if fin else 0.0
         loan_req = bool(getattr(fin, "loan_required", False)) if fin else False
