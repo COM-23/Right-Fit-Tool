@@ -397,30 +397,56 @@ class OllamaService:
         ambitious_cnt = sum(1 for r in eligible_recs if r.category == "AMBITIOUS")
         boost_cnt = sum(1 for r in eligible_recs if r.category == "POTENTIALLY_ELIGIBLE")
 
-        # Prefer an affordable SAFE/MODERATE recommendation for the financial reality reference
-        ranked_for_fin = sorted(
-            eligible_recs,
-            key=lambda r: (
-                0 if (r.category in {"SAFE", "MODERATE"}) else 1,
-                0 if ((getattr(r.course, "annual_tuition_fee_inr", 0) or 0) + 1200000.0 <= max_capacity) else 1,
-                getattr(r.course, "annual_tuition_fee_inr", 99999999.0) or 99999999.0,
-            ),
-        )
+        # Compute effective gap & clean-strong flag so anchor uni matches student caliber (never Ajman for an 86% + IELTS 8.0 student)
+        raw_act_bl = int(getattr(acad, "active_backlogs", 0) or 0) if acad else 0
+        raw_decl_gap = float(getattr(acad, "academic_gap_years", 0.0) or 0.0) if acad else 0.0
+        raw_comp_yr = getattr(acad, "completion_year", None) if acad else None
+        raw_work_m = float(getattr(acad, "work_experience_months", 0) or 0) if acad else 0.0
+        _cur_yr = datetime.now().year
+        _inf_gap = 0.0
+        if raw_comp_yr and 1990 <= int(raw_comp_yr) < _cur_yr:
+            _net = (_cur_yr - int(raw_comp_yr)) - (raw_work_m / 12.0)
+            if _net >= 2.0:
+                _inf_gap = round(_net, 1)
+        is_clean_strong_fit = (pct >= 75.0 and raw_act_bl == 0 and max(raw_decl_gap, _inf_gap) < 2.0)
+
+        def _fit_key(r):
+            u_obj = getattr(getattr(r, "course", None), "university", None)
+            qs = int(getattr(u_obj, "qs_ranking", None) or 9999)
+            t_fee = float(getattr(r.course, "annual_tuition_fee_inr", 0) or 0)
+            affordable = 0 if (t_fee <= 0 or t_fee + 1200000.0 <= max_capacity) else 1
+            c_low_fit = str(getattr(r.course, "course_name", "") or "").lower()
+            tgt_low = str(target_course or "").lower()
+            # Boost exact degree/domain match (e.g. MBA Finance > generic MBA)
+            exact_hits = 0
+            for tok in ("mba", "finance", "artificial intelligence", "machine learning", "data science", "computer science", "biotechnology", "cybersecurity", "aviation"):
+                if tok in tgt_low and tok in c_low_fit:
+                    exact_hits += 1
+            tier_ord = 0 if r.category in {"SAFE", "MODERATE"} else (1 if r.category == "AMBITIOUS" else 2)
+            if is_clean_strong_fit:
+                qs_band = 0 if qs <= 100 else (1 if qs <= 250 else (2 if qs <= 450 else 3))
+                return (affordable, qs_band, -exact_hits, tier_ord, qs, -float(getattr(r, "matching_score", 0.0) or 0.0))
+            return (affordable, 0 if qs < 9999 else 1, tier_ord, -exact_hits, -float(getattr(r, "matching_score", 0.0) or 0.0), qs, t_fee)
+
+        ranked_for_fin = sorted(eligible_recs, key=_fit_key)
 
         top_unis = []
         top_uni_name = "Matched Target University"
         top_country = raw_countries[0] if raw_countries else "United Kingdom"
+        top_city = ""
         top_tuition_inr = 2200000.0
 
         for idx, r in enumerate(ranked_for_fin[:5]):
             u_name = getattr(getattr(r, "course", None), "university", None)
             u_title = getattr(u_name, "name", "University")
             u_country = getattr(u_name, "country", top_country)
+            u_city = getattr(u_name, "city", "") or ""
             c_title = getattr(getattr(r, "course", None), "course_name", "Program")
             t_inr = float(getattr(getattr(r, "course", None), "annual_tuition_fee_inr", 0.0) or 0.0)
             if idx == 0 and t_inr > 0:
                 top_uni_name = u_title
                 top_country = u_country
+                top_city = u_city
                 top_tuition_inr = t_inr
             top_unis.append(f"{u_title} ({c_title}, {r.category})")
 
@@ -445,7 +471,7 @@ class OllamaService:
         from app.services.accommodation_service import AccommodationService
         acc_bench = AccommodationService.get_live_accommodation_benchmark(
             country=top_country,
-            city="London" if ("london" in top_uni_name.lower() or "imperial" in top_uni_name.lower() or "ucl" in top_uni_name.lower() or "king's" in top_uni_name.lower()) else "Central",
+            city=top_city or ("London" if ("london" in top_uni_name.lower() or "imperial" in top_uni_name.lower() or "ucl" in top_uni_name.lower() or "king's" in top_uni_name.lower()) else "Central"),
             university_name=top_uni_name,
         )
         est_living_inr = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
@@ -869,7 +895,12 @@ class OllamaService:
         prep_verbs = ("preparation", "prepare", "preparing", "prep ", "retake", "re-take", "take ", "complete ", "test readiness", "readiness")
         if not any(pv in text_lower for pv in prep_verbs):
             return False
-        return any(name.lower() in text_lower for name in completed_names)
+        if any(name.lower() in text_lower for name in completed_names):
+            return True
+        eng_completed = any(n.upper() in {"IELTS", "TOEFL", "PTE", "DUOLINGO"} for n in completed_names)
+        if eng_completed and any(gp in text_lower for gp in ("language proficiency", "english proficiency", "language test", "english test")):
+            return True
+        return False
 
     @staticmethod
     def _fix_work_duration_units(text: str, eff_ft: int, internship_mo: int, work_exp: int) -> str:

@@ -451,3 +451,44 @@ def test_recommendation_effective_gap_years_inferred():
     acad_exp = SimpleNamespace(academic_gap_years=0.0, completion_year=2016, work_experience_months=108)
     assert RecommendationService._effective_gap_years(acad_exp) < 2.0
 
+
+def test_ollama_extract_facts_prefers_top_qs_for_strong_clean_profiles_and_catches_generic_eng_prep():
+    from types import SimpleNamespace
+    from datetime import date
+    from app.services.ollama_service import OllamaService
+
+    st = SimpleNamespace(
+        first_name="Diya", last_name="Setty",
+        passport_status="VALID", passport_validity="VALID_5_10Y",
+        academics=SimpleNamespace(
+            highest_qualification="Bachelor of Technology (B.Tech)", stream_specialisation="Computer Science",
+            undergraduate_percentage=86.0, undergraduate_gpa=8.6, undergraduate_scale=10.0,
+            active_backlogs=0, total_backlogs_history=0, academic_gap_years=0.0,
+            work_experience_months=0, completion_year=2026,
+            tenth_percentage=95.0, twelfth_percentage=96.0, postgraduate_percentage=None,
+        ),
+        preferences=SimpleNamespace(
+            preferred_course="Master of Artificial Intelligence", preferred_specialisation="Artificial Intelligence",
+            preferred_countries=["AUTO"], target_intake_season="FALL", target_intake_year=2027,
+        ),
+        financials=SimpleNamespace(total_family_budget_inr=3500000.0, loan_required=True, has_property_collateral=True),
+        examinations=[SimpleNamespace(exam_type="IELTS", status="COMPLETED", overall_score=8.0, exam_date=date(2026, 6, 1), score_sub_quant=None)],
+    )
+    recs = [
+        SimpleNamespace(
+            category="SAFE", matching_score=88.0, is_shortlisted=False,
+            course=SimpleNamespace(course_name="Master of Artificial Intelligence", annual_tuition_fee_inr=945000.0,
+                                   university=SimpleNamespace(name="Ajman University", country="United Arab Emirates", city="Ajman", qs_ranking=477)),
+        ),
+        SimpleNamespace(
+            category="MODERATE", matching_score=92.4, is_shortlisted=False,
+            course=SimpleNamespace(course_name="MSc Advanced Computer Science (Artificial Intelligence)", annual_tuition_fee_inr=4125510.0,
+                                   university=SimpleNamespace(name="Durham University", country="United Kingdom", city="Durham", qs_ranking=94)),
+        ),
+    ]
+    f = OllamaService._extract_facts(st, recs)
+    assert f["top_uni_name"] == "Durham University", f"Cheapest SAFE hijacked AI anchor: {f['top_uni_name']}"
+    assert OllamaService._mentions_completed_exam_prep("prepare for visa interview and language proficiency tests", ["IELTS"]) is True
+    assert OllamaService._mentions_completed_exam_prep("prepare for visa interview and sop", ["IELTS"]) is False
+
+

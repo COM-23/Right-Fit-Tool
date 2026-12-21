@@ -572,7 +572,8 @@ class RecommendationService:
                 or any(pw in c_name for pw in (
                     "pre-master", "pre master", "pre-sessional", "pathway",
                     "international year one", "foundation", "pg diploma",
-                    "with accelerator", "accelerator",
+                    "with accelerator", "accelerator", "(2 terms)", "(3 terms)",
+                    "2 terms)", "3 terms)", "extended master", "international incorporated master",
                 ))
                 or any(pw in u_name_low for pw in (
                     "oxford international education group", "oieg", "international college",
@@ -594,8 +595,9 @@ class RecommendationService:
                 if any(k in c_name for k in ("mphil", "mres", "by research", "msc (research)", "by dissertation", "(research)")):
                     continue
 
-            # Strict MBA title lock: when student explicitly asks for MBA, skip generic "Master of Business"
-            if student_domain == "MBA_MANAGEMENT" and "mba" in pref_low and "master of business" not in pref_low.replace("master of business administration", ""):
+            # Strict MBA title lock: when student explicitly asks for MBA / Master of Business Administration, skip generic MSc/MIM
+            wants_mba_title = ("mba" in pref_low) or ("master of business administration" in pref_low)
+            if student_domain == "MBA_MANAGEMENT" and wants_mba_title and "master of business" not in pref_low.replace("master of business administration", ""):
                 if not any(k in c_name for k in ("mba", "master of business administration", "executive mba", "global mba")):
                     continue
 
@@ -707,11 +709,11 @@ class RecommendationService:
                 by_cat.setdefault(it["category"], []).append(it)
 
             def _base_uni_key(u_name: str) -> str:
-                clean = (u_name or "").lower().strip()
+                clean = (u_name or "").lower().strip().replace("`", "'").replace("’", "'")
                 for sep in (",", " - ", " – "):
                     if sep in clean:
                         clean = clean.split(sep)[0].strip()
-                return clean
+                return " ".join(clean.split())
 
             has_specific_pref = bool(pref_course and pref_course.lower().strip() not in {"", "auto", "best fit"})
             def _rel_band(item):
