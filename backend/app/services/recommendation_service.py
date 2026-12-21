@@ -517,11 +517,17 @@ class RecommendationService:
             if DomainTaxonomy.is_noise_course(c_name):
                 continue
 
-            # Exclude Pre-Masters / Pathway / Extension / Offshore-Provider programs for direct-entry eligible students (>= 65%)
+            # Exclude Pre-Masters / Pathway / Foundation / Accelerator / Extension / Offshore-Provider programs for direct-entry eligible students
             u_name_low = (uni.name or "").lower()
+            s_url_low = (getattr(course, "source_url", None) or "").lower()
             is_pathway_entry = (
                 bool(getattr(course, "is_pathway_program", False))
-                or any(pw in c_name for pw in ("pre-master", "pre master", "pre-sessional", "pathway", "international year one", "foundation", "pg diploma"))
+                or "/foundation/" in s_url_low
+                or any(pw in c_name for pw in (
+                    "pre-master", "pre master", "pre-sessional", "pathway",
+                    "international year one", "foundation", "pg diploma",
+                    "with accelerator", "accelerator",
+                ))
                 or any(pw in u_name_low for pw in (
                     "oxford international education group", "oieg", "international college",
                     "international study centre", "international study center",
@@ -531,7 +537,9 @@ class RecommendationService:
                     "(ibc)", "english language centre",
                 ))
             )
-            if track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and is_pathway_entry:
+            if (track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and is_pathway_entry) or (
+                track == "PU_12" and student_pct >= 75.0 and is_pathway_entry
+            ):
                 continue
 
             # Exclude research-only degrees (MPhil / by Research / by Dissertation / MRes) unless student asked for research

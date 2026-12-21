@@ -260,6 +260,9 @@ async def export_roadmap_pdf(
                 picked_ids.add(r.id)
         approved_recs = picked[:5] if picked else (student.recommendations[:5] if student.recommendations else [])
 
+    from app.services.currency_service import CurrencyService
+    await CurrencyService.fetch_live_rates()
+
     pdf_bytes = PDFService.generate_roadmap_pdf(
         student=student,
         roadmap=student.roadmap,

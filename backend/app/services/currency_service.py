@@ -17,11 +17,11 @@ class CurrencyService:
     # Static baseline rates (fallback if internet connection is down)
     BASELINE_USD_RATES: Dict[str, float] = {
         "USD": 1.0,
-        "INR": 93.00,
-        "GBP": 0.7667,
-        "EUR": 0.9156,
-        "CAD": 1.4360,
-        "AUD": 1.5089,
+        "INR": 92.47,
+        "GBP": 0.7830,
+        "EUR": 0.9353,
+        "CAD": 1.4426,
+        "AUD": 1.5477,
         "AED": 3.6725,
         "SGD": 1.2950,
         "NZD": 1.6480,

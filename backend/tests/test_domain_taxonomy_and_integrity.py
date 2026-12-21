@@ -148,6 +148,21 @@ def test_computer_architecture_and_vision_stay_cs_domain():
     assert DomainTaxonomy.classify_course_domain("Master of Architecture (M.Arch)") == "ARCHITECTURE"
 
 
+def test_aviation_management_blocks_generic_business_degrees():
+    target_dom = DomainTaxonomy.classify_student_target(
+        preferred_course="Bachelor of Aviation in Management",
+        career_objectives="Aviation Management",
+        stream_specialisation="Science",
+        track="PU_12",
+    )
+    assert target_dom == "AVIATION_AEROSPACE"
+    ok_av, _, _ = DomainTaxonomy.check_domain_compatibility(target_dom, "Bachelor of Aviation in Management + Commerce", "", "Bachelor of Aviation in Management")
+    assert ok_av is True
+    for bad_title in ("Management", "Economics and Finance", "Accounting and Finance with accelerator", "Business and Management"):
+        ok_bad, _, _ = DomainTaxonomy.check_domain_compatibility(target_dom, bad_title, "", "Bachelor of Aviation in Management")
+        assert ok_bad is False, f"Generic business degree leaked into Aviation: {bad_title}"
+
+
 # ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================
 
 def test_exam_validity_windows():

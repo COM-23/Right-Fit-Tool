@@ -37,6 +37,7 @@ _DOMAIN_SQL_TERMS: Dict[str, List[str]] = {
     "MBA_MANAGEMENT": ["%mba%", "%management%", "%business%", "%bba%", "%commerce%", "%finance%", "%marketing%", "%supply chain%", "%logistics%", "%entrepreneur%"],
     "CS_AI_DATA": ["%computer%", "%computing%", "%data%", "%artificial intelligence%", "%machine learning%", "%software%", "%cyber%", "%cloud%", "%informatics%", "%information technology%", "%information systems%"],
     "AUTOMOTIVE_MECH": ["%automot%", "%vehicle%", "%motorsport%", "%powertrain%", "%mechanic%", "%mechatronic%", "%robotics%", "%manufacturing%", "%aerospac%"],
+    "AVIATION_AEROSPACE": ["%aviation%", "%airline%", "%airport%", "%avionics%", "%aeronautic%", "%air transport%", "%commercial flight%", "%aircraft%", "%pilot%", "%air traffic%"],
     "ECE_EMBEDDED": ["%electr%", "%embedded%", "%vlsi%", "%telecom%", "%iot%", "%signal%", "%robotics%", "%mechatronic%", "%power%"],
     "CIVIL_STRUCTURAL": ["%civil%", "%structural%", "%construction%", "%geotech%", "%urban%", "%transport%"],
     "ENGINEERING_GENERAL": ["%engineering%", "%b.eng%", "%m.eng%", "%b.tech%", "%m.tech%"],
@@ -109,7 +110,9 @@ class DomainTaxonomy:
         if is_explicit_mba or track == "MBA":
             return "MBA_MANAGEMENT"
 
-        # 1. Highly specific Commerce / MCom / Actuarial / Law / Psychology / Sports / Design / Hospitality
+        # 1. Highly specific Commerce / MCom / Actuarial / Law / Psychology / Sports / Design / Hospitality / Aviation
+        if any(k in src for k in ["aviation", "airline", "airport", "air transport", "avionics", "aeronautic", "commercial flight", "aircraft maintenance", "air traffic", "pilot"]):
+            return "AVIATION_AEROSPACE"
         if any(k in src for k in ["mcom", "m.com", "master of commerce", "bcom", "b.com", "bachelor of commerce", "actuarial", "commerce", "accounting", "accountancy", "chartered accountant"]):
             return "MCOM_COMMERCE"
         if any(k in src for k in ["sport science", "sports science", "kinesiology", "exercise science", "physiotherapy", "sports management"]):
@@ -169,7 +172,9 @@ class DomainTaxonomy:
         c_spec = (specialisation or "").lower().strip()
         c_full = f"{c_name} {c_spec}".strip()
 
-        # Pure CS / AI / Clinical / Law / Design / Psych / Sports MUST be recognized before generic "business"/"management"/"science"
+        # Pure Aviation / CS / AI / Clinical / Law / Design / Psych / Sports MUST be recognized before generic "business"/"management"/"science"
+        if any(k in c_name for k in ["aviation", "airline", "airport", "air transport", "avionics", "aeronautic", "commercial flight", "aircraft maintenance", "air traffic", "professional pilot"]):
+            return "AVIATION_AEROSPACE"
         if _LAW_RX.search(c_name):
             return "LAW_LEGAL"
         if any(k in c_name for k in ["psycholog", "cognitive neuroscience", "psychotherapy"]):
