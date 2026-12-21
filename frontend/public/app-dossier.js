@@ -3633,6 +3633,8 @@ function renderCards() {
         stepBannerText.innerText = `Your marks already fit, and these colleges are waiting on 1 step: clear your ${userBacklogs} pending failed subject(s). Try setting Pending Subjects to 0 in "Test With Score / Budget" to preview your unlocked Safe / Moderate list.`;
       } else if (sampleGap.includes('budget') || sampleGap.includes('shortfall') || sampleGap.includes('loan')) {
         stepBannerText.innerText = 'Your academic marks match these colleges, and they only need higher budget or an education loan. Open "Test With Score / Budget" to test adding a loan or raising your budget.';
+      } else if (sampleGap.includes('gap')) {
+        stepBannerText.innerText = 'These colleges are flagged for an unexplained study gap (plus any pending English test). Add authentic gap proof (work, freelance, exam prep, or medical records) and complete Admission Head review before applying.';
       } else {
         stepBannerText.innerText = 'Your college marks already qualify! Every college shows "Needs 1 Step" only because an English test score (IELTS, PTE, TOEFL, or Duolingo) has not been entered yet. Click "Test With Score / Budget" (or update Step 4) to add a test score like IELTS 6.5 and unlock Safe / Moderate offers.';
       }
@@ -3729,8 +3731,13 @@ function renderCards() {
       reasonItems.push(`₹${gapL}L extra budget or loan needed`);
     }
     if (Array.isArray(r.missing_requirements)) {
+      const _humanizeGapLabel = (txt) => String(txt || '')
+        .replace(/^GAP_JUSTIFICATION_REQ:\s*/i, 'Study Gap Proof Required: ')
+        .replace(/^CRITICAL_GAP_RISK:\s*/i, 'Critical Study Gap Risk: ')
+        .replace(/^CONDITIONAL_TRIAL_TRACK:\s*/i, 'Conditional Review: ')
+        .trim();
       r.missing_requirements.forEach(mr => {
-        const cleanMr = String(mr || '').trim();
+        const cleanMr = _humanizeGapLabel(mr);
         if (!cleanMr) return;
         const lowMr = cleanMr.toLowerCase();
         if (userBacklogs === 0 && lowMr.includes('active backlog')) return;

@@ -266,6 +266,35 @@ def test_auto_inferred_10yr_unexplained_gap_triggers_critical_risk():
     assert not gaps_f
 
 
+def test_explicit_preferred_course_beats_career_objectives_and_stream():
+    # agni sharma regression: explicit MSc Biotechnology must NOT be hijacked by "Physics Biology Chemistry" career objectives or Accounting stream
+    dom_bio = DomainTaxonomy.classify_student_target(
+        preferred_course="Master of Science (Biotechnology) - Coursework",
+        career_objectives="Physics Biology Chemistry",
+        stream_specialisation="Accounting",
+        track="POSTGRADUATE",
+    )
+    assert dom_bio == "BIOTECH_HEALTH"
+    ok_bio, _, _ = DomainTaxonomy.check_domain_compatibility(
+        dom_bio, "MSc Biotechnology", "", "Master of Science (Biotechnology) - Coursework"
+    )
+    assert ok_bio is True
+    for bad in ("MSc Physics", "MSc Astrophysics", "PGCE Science", "PGCE Secondary Science (Physics)"):
+        ok_bad, _, _ = DomainTaxonomy.check_domain_compatibility(
+            dom_bio, bad, "", "Master of Science (Biotechnology) - Coursework"
+        )
+        assert ok_bad is False, f"Non-biotech degree leaked into MSc Biotechnology target: {bad}"
+
+    # anush sharma regression: explicit Agricultural Science must NOT be hijacked by "Engineering" career objectives
+    dom_ag = DomainTaxonomy.classify_student_target(
+        preferred_course="Bachelor of Agricultural Science and Technology (Extended Major)",
+        career_objectives="Engineering",
+        stream_specialisation="Science [ PCM ]",
+        track="PU_12",
+    )
+    assert dom_ag == "AGRICULTURE_ENV"
+
+
 # ==================== 3. EXAM VALIDITY & AI HALLUCINATION GUARDS ====================
 
 def test_exam_validity_windows():

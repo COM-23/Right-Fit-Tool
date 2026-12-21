@@ -400,7 +400,7 @@ class RecommendationService:
         student_qual = (student.academics.highest_qualification or "").lower().strip() if student.academics else ""
 
         target_or_stream = pref_course if (pref_course and pref_course not in {"auto", "best fit"}) else f"{career_goal} {student_stream} {student_qual}"
-        target_signal = f"{pref_course} {career_goal}".strip()
+        target_signal = pref_course if (pref_course and pref_course not in {"auto", "best fit"}) else f"{career_goal}".strip()
         student_domain = DomainTaxonomy.classify_student_target(
             preferred_course=pref_course,
             career_objectives=career_goal,
