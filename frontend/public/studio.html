@@ -1240,12 +1240,11 @@
                   <div id="school-education-block"
                     class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end p-4 rounded-2xl bg-[#FAF6F2]/70 border border-[#E5DCD4]">
                     <div id="school-block-header" class="hidden sm:col-span-12">
-                      <span id="lbl-school-block" class="text-xs font-extrabold text-[#246b5c] block">10th &amp; 12th
-                        Marks (Mandatory for Master's / MBA document check)</span>
+                      <span id="lbl-school-block" class="text-xs font-extrabold text-[#246b5c] block">10th &amp; 12th Marks</span>
                     </div>
                     <div id="board-wrap" class="sm:col-span-4 min-w-0">
                       <label id="lbl-board"
-                        class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">School Board *</label>
+                        class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Board *</label>
                       <select id="inp_board" required onchange="onEducationDropdownChange()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                         <option value="" selected disabled>Choose Board...</option>
@@ -1265,8 +1264,7 @@
                     </div>
 
                     <div id="syllabus-wrap" class="sm:col-span-4 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th / PUC Subjects
-                        *</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th Stream *</label>
                       <select id="inp_syllabus" required onchange="onEducationDropdownChange()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                         <option value="" selected disabled>Choose Subjects...</option>
@@ -1363,8 +1361,7 @@
                     </div>
 
                     <div id="tenth-year-wrap" class="hidden sm:col-span-2 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">10th Pass
-                        Year</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">10th Year</label>
                       <input type="number" min="1995" max="2030" id="inp_tenth_year" placeholder="e.g. 2020" value=""
                         oninput="this.dataset.manualEdit='1'; onSchoolPassYearChange()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
@@ -1372,16 +1369,14 @@
 
                     <div id="twelfth-field-wrap" class="sm:col-span-4 min-w-0">
                       <label id="lbl-twelfth-score"
-                        class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th / PUC Marks (%)
-                        *</label>
+                        class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th Marks (%) *</label>
                       <input type="number" step="0.1" min="0" max="100" id="inp_twelfth_pct" required
                         placeholder="e.g. 82" value="" oninput="onUgInput()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
                     </div>
 
                     <div id="twelfth-year-wrap" class="hidden sm:col-span-2 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th Pass
-                        Year</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">12th Year</label>
                       <input type="number" min="1997" max="2032" id="inp_twelfth_year" placeholder="e.g. 2022" value=""
                         oninput="this.dataset.manualEdit='1'; onSchoolPassYearChange()"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-bold">
@@ -1403,17 +1398,13 @@
 
                   <!-- College (UG) Degree & CGPA Block -->
                   <div id="ug-education-block"
-                    class="hidden space-y-3.5 p-4 rounded-2xl bg-[#FAF6F2]/70 border border-[#E5DCD4]">
-                    <div class="flex items-center justify-between gap-2 pb-1 border-b border-[#E5DCD4]/60">
-                      <span class="text-xs font-extrabold text-[#246b5c]">Bachelor's / Undergraduate (UG) Details
-                        (Required)</span>
-                      <span class="text-[11px] font-semibold text-stone-500">Fill your Bachelor's degree details
-                        first</span>
+                    class="hidden space-y-3 p-3.5 rounded-2xl bg-[#FAF6F2]/70 border border-[#E5DCD4]">
+                    <div class="pb-1 border-b border-[#E5DCD4]/60">
+                      <span class="text-xs font-extrabold text-[#246b5c]">Bachelor's Degree (UG)</span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
                       <div class="sm:col-span-6 min-w-0">
-                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Bachelor's (UG)
-                          Degree *</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">UG Degree *</label>
                         <select id="inp_ug_degree" onchange="onUgDegreePicked(this.value)"
                           class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                           <option value="" selected disabled>Choose Degree (e.g. BBA, B.Com, B.Tech)...</option>
@@ -1481,8 +1472,7 @@
                       </div>
 
                       <div class="sm:col-span-6 min-w-0">
-                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Main Subject /
-                          Branch *</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Branch / Major *</label>
                         <select id="inp_ug_spec" onchange="onEducationDropdownChange()"
                           class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                           <option value="" selected disabled>Choose Subject...</option>
@@ -1547,19 +1537,17 @@
                       </div>
 
                       <div class="sm:col-span-4 min-w-0">
-                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Passed or
-                          Studying? *</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Status *</label>
                         <select id="inp_ug_status" onchange="onEducationDropdownChange()"
                           class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
                           <option value="" selected disabled>Choose...</option>
-                          <option value="Completed" class="text-stone-900 font-bold">Passed (Completed)</option>
+                          <option value="Completed" class="text-stone-900 font-bold">Completed</option>
                           <option value="Pursuing" class="text-stone-900 font-bold">Studying Now</option>
                         </select>
                       </div>
 
                       <div id="grading-scheme-wrap" class="sm:col-span-4 min-w-0">
-                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Marks
-                          Type</label>
+                        <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Marks Type</label>
                         <select id="inp_grading_scheme" onchange="window._gradingManuallyChanged = true; onUgInput()"
                           class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold text-stone-800 cursor-pointer">
                           <option value="CBSE_95" selected>Auto (CGPA or %)</option>
@@ -1571,11 +1559,9 @@
 
                       <div id="ug-score-wrap" class="sm:col-span-4 min-w-0">
                         <div class="flex items-center justify-between gap-2 mb-1.5 h-[18px]">
-                          <label id="lbl-ug-score" class="block text-xs font-bold text-stone-700 whitespace-nowrap">CGPA
-                            or Marks (%) *</label>
+                          <label id="lbl-ug-score" class="block text-xs font-bold text-stone-700 whitespace-nowrap">Score *</label>
                           <span id="ug-status-pill"
-                            class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap shrink-0">e.g. 7.8 or
-                            75%</span>
+                            class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap shrink-0">7.8 or 75%</span>
                         </div>
                         <input type="number" step="0.01" id="inp_ug_pct" placeholder="e.g. 7.8 or 75" value=""
                           oninput="onUgInput(this.value)"
@@ -1589,11 +1575,11 @@
                         class="inline-flex items-center space-x-2 text-xs font-semibold text-stone-700 cursor-pointer select-none">
                         <input type="checkbox" id="chk_has_pg" onchange="togglePgHistoryBlock(this.checked)"
                           class="rounded border-stone-300 text-[#FC7133] focus:ring-[#FC7133]">
-                        <span>Already did a Master's degree? (Optional)</span>
+                        <span>+ Add Master's degree (optional)</span>
                       </label>
                       <button type="button" id="btn-toggle-ug-field" onclick="toggleUgFieldWrap()"
                         class="text-[11px] font-bold text-[#246b5c] hover:underline cursor-pointer">
-                        Change Subject Group (Auto)
+                        Edit group
                       </button>
                     </div>
 
@@ -1623,10 +1609,8 @@
 
                     <div id="pg-education-fields"
                       class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end pt-3 mt-1 border-t border-[#E5DCD4]/80">
-                      <div class="sm:col-span-12 flex items-center justify-between gap-2 pb-1">
-                        <span class="text-xs font-extrabold text-[#246b5c]">Master's / Postgraduate (PG) Details</span>
-                        <span class="text-[11px] font-semibold text-stone-500">Required when Highest Qualification is
-                          Master's</span>
+                      <div class="sm:col-span-12 pb-1">
+                        <span class="text-xs font-extrabold text-[#246b5c]">Master's Degree (PG)</span>
                       </div>
                       <div class="sm:col-span-6 min-w-0">
                         <label class="block text-xs font-bold text-stone-700 mb-1.5">Master's Subject Group</label>
@@ -1867,12 +1851,11 @@
                   </div>
 
                   <!-- Passing Year + Simple Yes/No toggles for Backlogs & Job Experience -->
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                     <div id="completion-year-wrap" class="sm:col-span-4 min-w-0">
                       <div class="flex items-center justify-between gap-1 mb-1.5 h-[18px]">
                         <label id="lbl-completion-year"
-                          class="block text-xs font-bold text-stone-700 whitespace-nowrap truncate">Passing Year
-                          *</label>
+                          class="block text-xs font-bold text-stone-700 whitespace-nowrap truncate">Pass Year *</label>
                         <span id="completion-gap-pill"
                           class="text-[10px] font-semibold text-[#246b5c] whitespace-nowrap shrink-0"></span>
                       </div>
@@ -1882,31 +1865,29 @@
                     </div>
 
                     <div class="sm:col-span-4 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Any Failed
-                        Subjects?</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Backlogs?</label>
                       <div class="grid grid-cols-2 gap-1.5">
                         <button type="button" id="btn-bl-no" onclick="toggleSimpleBacklogs(false)"
                           class="chip-btn active border-[#FC7133] bg-[#FFF5EE] h-[42px] rounded-xl border text-xs font-bold text-stone-800 cursor-pointer transition">
-                          No (0)
+                          No
                         </button>
                         <button type="button" id="btn-bl-yes" onclick="toggleSimpleBacklogs(true)"
                           class="chip-btn h-[42px] rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer transition">
-                          Yes, add
+                          Yes
                         </button>
                       </div>
                     </div>
 
                     <div class="sm:col-span-4 min-w-0">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Any Job /
-                        Internship?</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5 whitespace-nowrap">Work Experience?</label>
                       <div class="grid grid-cols-2 gap-1.5">
                         <button type="button" id="btn-work-no" onclick="toggleSimpleWorkExp(false)"
                           class="chip-btn active border-[#FC7133] bg-[#FFF5EE] h-[42px] rounded-xl border text-xs font-bold text-stone-800 cursor-pointer transition">
-                          No (Fresher)
+                          No
                         </button>
                         <button type="button" id="btn-work-yes" onclick="toggleSimpleWorkExp(true)"
                           class="chip-btn h-[42px] rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer transition">
-                          Yes, add
+                          Yes
                         </button>
                       </div>
                     </div>
@@ -2050,55 +2031,51 @@
               </div>
 
               <!-- ==================== WIZARD STEP 3: COURSE TO STUDY ABROAD ==================== -->
-              <div id="wizard-step-3" class="hidden space-y-5">
+              <div id="wizard-step-3" class="hidden space-y-4">
                 <div id="section3-target-program" class="space-y-4">
-                  <!-- Step 3A: Choose Domain First, Then Pick Specific Course Below -->
-                  <div class="space-y-2.5">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
-                      <label id="lbl-career" class="block text-xs font-bold text-stone-700 whitespace-nowrap">1. Choose
-                        Domain *</label>
-                      <span id="step3-domain-hint" class="text-[11px] font-semibold text-[#246b5c]">Pick a study domain
-                        below</span>
+                  <!-- Step 3A: Domain -->
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <label id="lbl-career" class="block text-xs font-bold text-stone-700 whitespace-nowrap">Domain *</label>
+                      <span id="step3-domain-hint" class="text-[11px] font-semibold text-[#246b5c]">Tap one below</span>
                     </div>
-                    <div id="step3-domain-picks" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 pt-0.5">
+                    <div id="step3-domain-picks" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                       <button type="button" onclick="pickQuickCourseGoal('Computer Science')"
-                        class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Computer
+                        class="domain-pick-btn chip-btn h-[40px] px-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Computer
                         Science &amp; AI</button>
                       <button type="button" onclick="pickQuickCourseGoal('Business Management')"
-                        class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Business
+                        class="domain-pick-btn chip-btn h-[40px] px-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Business
                         &amp; Management</button>
                       <button type="button" onclick="pickQuickCourseGoal('Commerce Accounting')"
-                        class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Finance
+                        class="domain-pick-btn chip-btn h-[40px] px-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Finance
                         &amp; Commerce</button>
                       <button type="button" onclick="pickQuickCourseGoal('Mechanical Engineering')"
-                        class="domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Engineering
+                        class="domain-pick-btn chip-btn h-[40px] px-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer">Engineering
                         &amp; Technology</button>
                     </div>
-                    <div id="career-goal-wrap" class="min-w-0 pt-1">
-                      <label class="block text-[11px] font-semibold text-stone-500 mb-1 whitespace-nowrap">Subject /
-                        Area *</label>
+                    <div id="career-goal-wrap" class="min-w-0 pt-0.5">
+                      <label class="block text-[11px] font-semibold text-stone-500 mb-1 whitespace-nowrap">Or type a subject *</label>
                       <input type="text" id="inp_career" required value="" oninput="onCareerGoalInput(this.value)"
-                        placeholder="e.g. Computer Science, MBA, Finance, AI"
+                        placeholder="e.g. Data Science, MBA, Biotechnology"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold">
                     </div>
                   </div>
 
                   <!-- Live Simple Eligibility Criteria Guide for Selected Course -->
                   <div id="step3-criteria-box"
-                    class="hidden p-3.5 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/50 text-xs text-stone-700 space-y-1">
+                    class="hidden p-3 rounded-2xl bg-[#eff8f6] border border-[#7DC1B1]/50 text-xs text-stone-700 space-y-1">
                     <div id="step3-criteria-title" class="font-extrabold text-[#246b5c]">Entry Rules Check</div>
                     <p id="step3-criteria-text" class="leading-relaxed"></p>
                   </div>
 
-                  <!-- Step 3B: Choose Course & Start Month -->
+                  <!-- Step 3B: Course & Start Intake -->
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
-                    <div class="sm:col-span-8 space-y-2">
-                      <div class="flex items-center justify-between gap-2 min-h-[20px]">
+                    <div class="sm:col-span-8 space-y-1.5">
+                      <div class="flex items-center justify-between gap-2 min-h-[18px]">
                         <label id="lbl-target-course"
-                          class="block text-xs font-bold text-stone-700 whitespace-nowrap">2. Choose Course *</label>
+                          class="block text-xs font-bold text-stone-700 whitespace-nowrap">Course *</label>
                         <span id="course-suggest-hint"
-                          class="text-[11px] font-medium text-stone-400 whitespace-nowrap truncate">Pick a course from
-                          the list</span>
+                          class="text-[11px] font-medium text-stone-400 whitespace-nowrap truncate">Pick from list</span>
                       </div>
                       <div class="relative" id="course-dropdown-container">
                         <input type="text" id="inp_course" name="course_search_unq" required autocomplete="off"
@@ -2134,10 +2111,9 @@
                       </div>
                     </div>
 
-                    <div class="sm:col-span-4 space-y-2">
-                      <div class="flex items-center justify-between gap-2 min-h-[20px]">
-                        <label class="block text-xs font-bold text-stone-700 whitespace-nowrap">When do you want to
-                          start? *</label>
+                    <div class="sm:col-span-4 space-y-1.5">
+                      <div class="flex items-center justify-between gap-2 min-h-[18px]">
+                        <label class="block text-xs font-bold text-stone-700 whitespace-nowrap">Start Intake *</label>
                       </div>
                       <select id="inp_target_intake" required
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-800">
@@ -2163,7 +2139,7 @@
                   <div>
                     <button type="button" id="btn-toggle-advanced-tax" onclick="toggleAdvancedTaxonomyFields()"
                       class="text-[11px] font-bold text-[#246b5c] hover:underline cursor-pointer">
-                      + Change subject group or degree type (optional — auto-filled)
+                      + Advanced options (optional)
                     </button>
                     <div id="advanced-taxonomy-fields"
                       class="hidden grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end pt-3">
@@ -2424,34 +2400,34 @@
               </div>
 
               <!-- ==================== WIZARD STEP 4: ENGLISH TEST & BUDGET ==================== -->
-              <div id="wizard-step-4" class="hidden space-y-5">
+              <div id="wizard-step-4" class="hidden space-y-4">
                 <!-- 4A: Test Scores -->
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between gap-2 flex-wrap">
-                    <label class="block text-xs font-bold text-stone-700">1. Which English test did you take?</label>
-                    <span class="text-[11px] text-stone-500 font-medium">Tap one below</span>
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="block text-xs font-bold text-stone-700">English Test</label>
+                    <span class="text-[11px] text-stone-400 font-medium">Tap one</span>
                   </div>
 
                   <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <button type="button" data-eng="IELTS" onclick="pickQuickEnglishChip('IELTS')"
-                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      class="chip-btn eng-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                       IELTS
                     </button>
                     <button type="button" data-eng="PTE" onclick="pickQuickEnglishChip('PTE')"
-                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      class="chip-btn eng-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                       PTE
                     </button>
                     <button type="button" data-eng="TOEFL" onclick="pickQuickEnglishChip('TOEFL')"
-                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      class="chip-btn eng-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                       TOEFL
                     </button>
                     <button type="button" data-eng="Duolingo" onclick="pickQuickEnglishChip('Duolingo')"
-                      class="chip-btn eng-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                      class="chip-btn eng-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                       Duolingo
                     </button>
                     <button type="button" data-eng="Not Taken" onclick="pickQuickEnglishChip('Not Taken')"
-                      class="chip-btn eng-quick-chip col-span-2 sm:col-span-1 p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-700 transition cursor-pointer">
-                      Not Taken Yet
+                      class="chip-btn eng-quick-chip col-span-2 sm:col-span-1 h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-700 transition cursor-pointer">
+                      Not Yet
                     </button>
                   </div>
 
@@ -2517,67 +2493,59 @@
                 </div>
 
                 <!-- 4B: Budget & Stay -->
-                <div class="space-y-3 pt-2 border-t border-[#E5DCD4]/80">
+                <div class="space-y-2.5 pt-3 border-t border-[#E5DCD4]/80">
                   <div class="flex items-center justify-between">
-                    <label class="block text-xs font-bold text-stone-700">How much can your family spend in total?
-                      *</label>
-                    <span id="budget-hint" class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap">Tap a box
-                      below</span>
+                    <label class="block text-xs font-bold text-stone-700">Total Budget *</label>
+                    <span id="budget-hint" class="text-[11px] font-semibold text-[#246b5c] whitespace-nowrap">Tap a preset</span>
                   </div>
                   <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <button type="button" data-budget="1500000" onclick="setBudgetPreset(1500000)"
-                      class="chip-btn budget-chip p-3 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹15
-                      Lakhs</button>
+                      class="chip-btn budget-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹15L</button>
                     <button type="button" data-budget="2500000" onclick="setBudgetPreset(2500000)"
-                      class="chip-btn budget-chip p-3 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹25
-                      Lakhs</button>
+                      class="chip-btn budget-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹25L</button>
                     <button type="button" data-budget="3500000" onclick="setBudgetPreset(3500000)"
-                      class="chip-btn budget-chip p-3 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹35
-                      Lakhs</button>
+                      class="chip-btn budget-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹35L</button>
                     <button type="button" data-budget="4500000" onclick="setBudgetPreset(4500000)"
-                      class="chip-btn budget-chip p-3 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹45
-                      Lakhs</button>
+                      class="chip-btn budget-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer">₹45L</button>
                     <button type="button" data-budget="6000000" onclick="setBudgetPreset(6000000)"
-                      class="chip-btn budget-chip p-3 rounded-2xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer col-span-2 sm:col-span-1">₹60
-                      Lakhs+</button>
+                      class="chip-btn budget-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] text-xs font-bold text-stone-700 cursor-pointer col-span-2 sm:col-span-1">₹60L+</button>
                   </div>
                   <div class="relative">
                     <input type="number" id="inp_budget" required min="100000"
-                      placeholder="Or type in Rupees (e.g. 2500000 for 25 Lakhs)" value=""
+                      placeholder="Or enter exact amount (e.g. 2500000)" value=""
                       oninput="onBudgetNumberInput(this.value)"
                       class="lo-input w-full h-[42px] px-3 pr-11 rounded-xl text-xs font-bold text-stone-900">
                     <span
                       class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-stone-400 font-bold">INR</span>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div class="sm:col-span-2">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">How will you pay for college?
-                        *</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Payment Plan *</label>
                       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-1">
                         <button type="button" data-fund="Education Loan"
                           onclick="pickSourceOfFundCard('Education Loan')"
-                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
-                          Education Loan
+                          class="chip-btn fund-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          Loan
                         </button>
                         <button type="button" data-fund="Fully Funded" onclick="pickSourceOfFundCard('Fully Funded')"
-                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
-                          Family Savings
+                          class="chip-btn fund-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          Savings
                         </button>
                         <button type="button" data-fund="Loan + Savings"
                           onclick="pickSourceOfFundCard('Loan + Savings')"
-                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          class="chip-btn fund-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                           Loan + Savings
                         </button>
                         <button type="button" data-fund="Looking for full scholarship"
                           onclick="pickSourceOfFundCard('Looking for full scholarship')"
-                          class="chip-btn fund-quick-chip p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
+                          class="chip-btn fund-quick-chip h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-800 transition cursor-pointer">
                           Scholarship
                         </button>
                         <button type="button" data-fund="To Be Discussed"
                           onclick="pickSourceOfFundCard('To Be Discussed')"
-                          class="chip-btn fund-quick-chip col-span-2 sm:col-span-1 p-2.5 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-700 transition cursor-pointer">
-                          Not Sure Yet
+                          class="chip-btn fund-quick-chip col-span-2 sm:col-span-1 h-[42px] px-2 rounded-xl border border-[#E5DCD4] bg-[#FAF6F2] hover:border-[#FC7133] text-xs font-bold text-stone-700 transition cursor-pointer">
+                          Not Sure
                         </button>
                       </div>
                       <select id="inp_source_of_fund" required onchange="onSourceOfFundChange(this.value)"
@@ -2602,8 +2570,7 @@
                       </select>
                     </div>
                     <div id="collateral-wrap" class="hidden sm:col-span-2">
-                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Do you have property or FD for a
-                        loan? *</label>
+                      <label class="block text-xs font-bold text-stone-700 mb-1.5">Collateral for loan? *</label>
                       <select id="inp_collateral"
                         onchange="setSelectSelectedStyle(this); onCollateralChange(this.value);"
                         class="lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer text-stone-500">
@@ -5893,7 +5860,7 @@
 
   <!-- ==================== 6. JAVASCRIPT LOGIC ==================== -->
 
-  <script src="/static/app.js?v=2026-12-21-simple-step1-v187"></script>
+  <script src="/static/app.js?v=2026-12-21-diploma-simple-v188"></script>
   <script src="/static/app-dossier.js?v=2026-12-21-honest-risk-v186"></script>
 
   <!-- Light Pop Blast Canvas Overlay -->

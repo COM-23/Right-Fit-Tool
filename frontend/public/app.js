@@ -2851,6 +2851,56 @@ function onEducationDropdownChange() {
 }
 window.onEducationDropdownChange = onEducationDropdownChange;
 
+const SCHOOL_BOARD_OPTIONS = [
+  ['', 'Choose Board...'],
+  ['CBSE', 'CBSE'],
+  ['ICSE', 'ICSE / ISC'],
+  ['STATE', 'State Board (2nd PUC / SSLC / HSC / Inter)'],
+  ['IBDP / IB', 'IB (IBDP / MYP)'],
+  ['IGCSE', 'Cambridge IGCSE / O-Level'],
+  ['CAIE / AS & A Level', 'Cambridge AS & A Level'],
+  ['NIOS', 'NIOS (Open Schooling)'],
+  ['International Board', 'Foreign / International High School'],
+  ['Other', 'Other']
+];
+
+const DIPLOMA_BOARD_OPTIONS = [
+  ['', 'Choose Diploma Board / Univ...'],
+  ['SBTET / DTE', 'State Board of Technical Education (SBTET / DTE)'],
+  ['MSBTE', 'MSBTE (Maharashtra)'],
+  ['BTEUP', 'BTEUP (Uttar Pradesh)'],
+  ['DOTE', 'DOTE (Tamil Nadu)'],
+  ['DTE Karnataka', 'DTE Karnataka (Polytechnic)'],
+  ['AICTE Polytechnic', 'AICTE Approved Polytechnic / Institute'],
+  ['State / Central University', 'State / Central University'],
+  ['Private / Deemed University', 'Private / Deemed University'],
+  ['Autonomous Institute', 'Autonomous Polytechnic / Institute'],
+  ['NIOS', 'NIOS / Open Polytechnic'],
+  ['Foreign / International', 'Foreign / International Institution'],
+  ['Other', 'Other']
+];
+
+function syncBoardOptionsForStage(isDiploma) {
+  const sel = document.getElementById('inp_board');
+  if (!sel) return;
+  const targetMode = isDiploma ? 'diploma' : 'school';
+  if (sel.dataset.boardMode === targetMode) return;
+  const prevVal = sel.value || '';
+  const opts = isDiploma ? DIPLOMA_BOARD_OPTIONS : SCHOOL_BOARD_OPTIONS;
+  sel.innerHTML = opts.map(([val, lbl]) => {
+    if (!val) return `<option value="" selected disabled>${lbl}</option>`;
+    return `<option value="${val}" class="text-stone-900 font-bold">${lbl}</option>`;
+  }).join('');
+  sel.dataset.boardMode = targetMode;
+  if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+    sel.value = prevVal;
+  } else {
+    sel.value = '';
+  }
+  setSelectSelectedStyle(sel);
+}
+window.syncBoardOptionsForStage = syncBoardOptionsForStage;
+
 function onCurrentEduStageChange(stage) {
   const s = String(stage || '').trim().toUpperCase();
   setSelectSelectedStyle(document.getElementById('inp_edu_stage'));
@@ -2933,6 +2983,7 @@ function syncEducationVisibility() {
   const ugBlock = document.getElementById('ug-education-block');
 
   if (lblBoard) lblBoard.innerText = is10th ? '10th Board *' : (isDiploma ? 'Diploma Board / Univ *' : '12th Board *');
+  syncBoardOptionsForStage(isDiploma);
   if (lblSchoolStatus) lblSchoolStatus.innerText = is10th ? '10th Status *' : (isDiploma ? 'Diploma Status *' : '12th Status *');
 
   const schoolHeader = document.getElementById('school-block-header');
@@ -3357,9 +3408,9 @@ window.pickEnglishTestCard = pickEnglishTestCard;
 
 const WIZARD_STEP_META = {
   1: { title: 'Who is the student?', subtitle: 'Enter the basics — takes under 30 seconds.' },
-  2: { title: 'School or College Marks', subtitle: 'Type your marks or CGPA. We calculate the percentage for you.' },
-  3: { title: 'What do you want to study?', subtitle: 'Tap a popular course or type the subject you like.' },
-  4: { title: 'English Test & Family Budget', subtitle: 'Last step! Pick your test score and study budget.' }
+  2: { title: 'Marks & Experience', subtitle: 'Enter grades or CGPA — percentages auto-calculate.' },
+  3: { title: 'Course & Start Date', subtitle: 'Pick a domain, course, and intake.' },
+  4: { title: 'Test & Budget', subtitle: 'Last step — pick your English score and budget.' }
 };
 
 function getCurrentWizardStep() {
