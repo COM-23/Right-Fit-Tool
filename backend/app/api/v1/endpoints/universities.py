@@ -1,6 +1,6 @@
 from typing import List, Optional, Dict, Any
 import time
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, distinct
@@ -105,9 +105,11 @@ async def seed_catalog(db: AsyncSession = Depends(get_db)):
 
 @router.get("/courses", summary="List All Verified Syllabus Courses")
 async def list_courses(
+    response: Response,
     country: Optional[str] = Query(None),
     degree_level: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    unique_names: bool = Query(False),
     limit: Optional[int] = Query(None, ge=1, le=100000),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db)
@@ -167,6 +169,12 @@ async def list_courses(
             "barch": ["architecture"],
             "mim": ["master in management", "management", "international management"],
             "mba": ["mba", "master of business administration", "executive mba"],
+            "cybersecurity": ["cybersecurity", "cyber security", "information security", "infosec"],
+            "biotechnology": ["biotechnology", "biotech"],
+            "supply chain": ["supply chain", "logistics", "procurement"],
+            "human resources": ["human resource", "hrm", "people management"],
+            "aviation": ["aviation", "airline", "airport", "air transport"],
+            "hospitality": ["hospitality", "hotel management", "tourism", "culinary"],
         }
         if s_low in alias_map:
             cond = Course.course_name.ilike(f"%{s_clean}%") | Course.specialisation.ilike(f"%{s_clean}%")
@@ -196,23 +204,38 @@ async def list_courses(
             query = query.where(phrase_cond)
 
     order_cols = (University.qs_ranking.asc().nullslast(), Course.course_name.asc())
+    count_subq = query.with_only_columns(Course.id.label("cid"), Course.course_name.label("cname")).subquery()
+    count_stmt = select(
+        func.count(count_subq.c.cid),
+        func.count(distinct(func.lower(func.trim(count_subq.c.cname)))),
+    )
+    total_matching, unique_matching = (await db.execute(count_stmt)).one()
+
     query = query.order_by(*order_cols)
     if offset:
         query = query.offset(offset)
-    fetch_cap = min(100000, max(limit * 4, 250)) if limit is not None else None
+    fetch_cap = min(100000, max(limit * (8 if unique_names else 4), 2000 if unique_names else 250)) if limit is not None else None
     if fetch_cap is not None:
         query = query.limit(fetch_cap)
 
     result = await db.execute(query)
     courses = result.scalars().all()
     if not courses and or_fallback_cond is not None:
-        fb_q = base_query.where(or_fallback_cond).order_by(*order_cols)
+        fb_base = base_query.where(or_fallback_cond)
+        fb_subq = fb_base.with_only_columns(Course.id.label("cid"), Course.course_name.label("cname")).subquery()
+        fb_count_stmt = select(
+            func.count(fb_subq.c.cid),
+            func.count(distinct(func.lower(func.trim(fb_subq.c.cname)))),
+        )
+        total_matching, unique_matching = (await db.execute(fb_count_stmt)).one()
+        fb_q = fb_base.order_by(*order_cols)
         if fetch_cap is not None:
             fb_q = fb_q.limit(fetch_cap)
         courses = (await db.execute(fb_q)).scalars().all()
 
     dl_filter = degree_level.upper().strip() if (degree_level and degree_level.upper() not in ["ALL", "ANY"]) else None
     output = []
+    seen_titles = set()
     for c in courses:
         classified = EligibilityEngine.classify_course_level(c.course_name, c.degree_level)
         if dl_filter == "UNDERGRADUATE" and classified in {"POSTGRADUATE", "DOCTORATE"}:
@@ -223,6 +246,11 @@ async def list_courses(
             continue
         if dl_filter == "FOUNDATION" and classified != "FOUNDATION":
             continue
+        if unique_names:
+            key = (c.course_name or "").strip().lower()
+            if not key or key in seen_titles:
+                continue
+            seen_titles.add(key)
         uni = c.university
         output.append({
             "id": c.id,
@@ -242,6 +270,8 @@ async def list_courses(
         })
         if limit is not None and len(output) >= limit:
             break
+    response.headers["X-Total-Count"] = str(int(total_matching or 0))
+    response.headers["X-Unique-Count"] = str(int(unique_matching or 0))
     return output
 
 
