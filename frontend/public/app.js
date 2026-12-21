@@ -3407,10 +3407,10 @@ function pickEnglishTestCard(testName) {
 window.pickEnglishTestCard = pickEnglishTestCard;
 
 const WIZARD_STEP_META = {
-  1: { title: 'Who is the student?', subtitle: 'Enter the basics — takes under 30 seconds.' },
-  2: { title: 'Marks & Experience', subtitle: 'Enter grades or CGPA — percentages auto-calculate.' },
-  3: { title: 'Course & Start Date', subtitle: 'Pick a domain, course, and intake.' },
-  4: { title: 'Test & Budget', subtitle: 'Last step — pick your English score and budget.' }
+  1: { title: 'Student details', subtitle: 'Just the basics.' },
+  2: { title: 'Marks & experience', subtitle: 'Grades or CGPA — auto-converted.' },
+  3: { title: 'Course & intake', subtitle: 'Pick a field and start month.' },
+  4: { title: 'Test & budget', subtitle: 'Last step.' }
 };
 
 function getCurrentWizardStep() {
@@ -3596,11 +3596,11 @@ function goWizardStep(stepNum, validateCurrent = false) {
     const tab = document.getElementById(`wiz-tab-${i}`);
     if (tab) {
       if (i === target) {
-        tab.className = 'wiz-step-tab px-2.5 py-2 rounded-xl text-xs font-bold border text-center transition cursor-pointer bg-[#FC7133] text-white border-[#FC7133] shadow-xs';
+        tab.className = 'wiz-step-tab px-2 py-1.5 rounded-lg text-xs font-bold text-center transition cursor-pointer bg-white text-stone-900 shadow-xs';
       } else if (i < target) {
-        tab.className = 'wiz-step-tab px-2.5 py-2 rounded-xl text-xs font-bold border text-center transition cursor-pointer bg-[#FFF2EB] text-[#FC7133] border-[#FC7133]/40 hover:border-[#FC7133]';
+        tab.className = 'wiz-step-tab px-2 py-1.5 rounded-lg text-xs font-semibold text-center transition cursor-pointer text-[#FC7133] hover:bg-white/60';
       } else {
-        tab.className = 'wiz-step-tab px-2.5 py-2 rounded-xl text-xs font-bold border text-center transition cursor-pointer bg-[#FAF6F2] text-stone-600 border-[#E5DCD4] hover:border-[#FC7133]';
+        tab.className = 'wiz-step-tab px-2 py-1.5 rounded-lg text-xs font-semibold text-center transition cursor-pointer text-stone-500 hover:text-stone-800';
       }
     }
   }
