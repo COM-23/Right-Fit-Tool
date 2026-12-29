@@ -85,6 +85,32 @@ class Course(Base):
     row_hash = Column(String(64), nullable=True, index=True)
     needs_ai_remediation = Column(Boolean, default=False)
 
+    # Deterministic Right-Fit Guardrail Columns
+    verification_status = Column(String(40), nullable=False, default="NEEDS_MANUAL_REVIEW")
+    is_conversion = Column(Integer, nullable=False, default=0)
+    awarding_body_type = Column(String(30), default="DEGREE_GRANTING")
+    subfield_tags = Column(JSON, default=list)
+    admission_pathways_json = Column(JSON, nullable=True)
+    max_cleared_backlogs = Column(Integer, nullable=True)
+    core_cs_backlog_cap = Column(Integer, nullable=True)
+    min_last_2yr_pct = Column(Float, nullable=True)
+    min_ug_gpa_4 = Column(Float, nullable=True)
+    gre_policy = Column(String(30), default="UNKNOWN")
+    gre_quant_min = Column(Integer, nullable=True)
+    gre_verbal_min = Column(Integer, nullable=True)
+    gre_awa_min = Column(Float, nullable=True)
+    fee_academic_year = Column(String(20), nullable=True)
+    fee_basis = Column(String(20), nullable=True)
+    priority_deadline = Column(String(20), nullable=True)
+    final_deadline = Column(String(20), nullable=True)
+    fee_lock_deadline = Column(String(20), nullable=True)
+    delivery_mode = Column(String(20), default="ON_CAMPUS")
+    visa_eligible = Column(Integer, default=1)
+    required_prereqs_json = Column(JSON, nullable=True)
+    gre_admitted_q_avg = Column(Integer, nullable=True)
+    gre_advisory_note = Column(String(255), nullable=True)
+    selectivity_band = Column(String(20), nullable=True)
+
     university = relationship("University", back_populates="courses")
     recommendations = relationship("Recommendation", back_populates="course")
 
@@ -139,6 +165,25 @@ class CourseStaging(Base):
     source_url = Column(String(500), nullable=False)
     row_hash = Column(String(64), nullable=False, index=True)
     created_at = Column(DateTime, default=utc_now)
+
+
+class CountryVisaFloor(Base):
+    """Versioned mandatory visa financial floors and milestone templates."""
+    __tablename__ = "country_visa_floors"
+
+    country = Column(String(100), primary_key=True)
+    currency = Column(String(10), nullable=False)
+    annual_living_floor_outer = Column(Float, nullable=False)
+    annual_living_floor_metro = Column(Float, nullable=False)
+    monthly_living_outer = Column(Float, nullable=False)
+    monthly_living_metro = Column(Float, nullable=False)
+    upfront_tuition_min_local = Column(Float, default=0.0)
+    travel_buffer_local = Column(Float, default=0.0)
+    visa_fee_local = Column(Float, default=0.0)
+    effective_date = Column(String(20), nullable=False)
+    mandate_summary = Column(Text, nullable=False)
+    psw_summary = Column(Text, nullable=True)
+    milestones_json = Column(Text, nullable=True)
 
 
 class QuarantineLog(Base):

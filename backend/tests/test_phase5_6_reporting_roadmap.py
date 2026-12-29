@@ -119,7 +119,8 @@ async def test_phase5_and_6_reporting_and_roadmap_workflow():
         assert rm_res.status_code == 200
         rm_data = rm_res.json()
         assert rm_data["target_intake"] == "FALL 2027"
-        assert len(rm_data["tasks"]) == 20
+        # 20 core stages + 1B Passport & Travel Readiness
+        assert len(rm_data["tasks"]) == 21
 
         # Verify task ownership and dependencies
         owners = set(t["owner_type"] for t in rm_data["tasks"])

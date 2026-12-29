@@ -419,6 +419,7 @@ async def ingest_from_n8n(
                     source_file="N8N_INGEST",
                     row_number=0,
                     program_id=course.program_id or course.id,
+                    error_code="ERR_FEE_SANITY_CAP",
                     error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
                     raw_payload=item.model_dump(),
                 ))
@@ -431,6 +432,7 @@ async def ingest_from_n8n(
                 source_file="N8N_INGEST",
                 row_number=0,
                 program_id=course.program_id or course.id,
+                error_code="ERR_SEVERE_DROP",
                 error_reason=f"ERR_SEVERE_DROP: {curr} {staged_fee:,.0f} is >25% below existing {old_fee:,.0f}",
                 raw_payload=item.model_dump(),
             ))
@@ -633,6 +635,7 @@ async def ingest_accommodation_from_n8n(
                 source_file="N8N_ACCOMMODATION_INGEST",
                 row_number=0,
                 program_id=uni.id,
+                error_code="ERR_ACCOMMODATION",
                 error_reason=f"ERR_ACCOMMODATION: {chk['reason']}",
                 raw_payload=item.model_dump(),
             ))

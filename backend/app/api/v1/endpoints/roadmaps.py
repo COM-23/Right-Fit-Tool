@@ -132,6 +132,7 @@ async def update_task_status(
 )
 async def export_roadmap_pdf(
     student_id: str,
+    include_all: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -219,19 +220,41 @@ async def export_roadmap_pdf(
             or re.search(r"(?:^https?://online\.|//online\.|/online/|/distance-learning/)", url_low)
         ):
             return False
-        if EligibilityEngine._check_country_currency_domain_and_floor(c, u, EligibilityEngine._detect_student_track(student), student.preferences):
+        student_track = EligibilityEngine._detect_student_track(student)
+        if EligibilityEngine._check_country_currency_domain_and_floor(c, u, student_track, student.preferences):
             return False
-        ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(student, c, university_name=u.name or "")
+        ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(student, c, track=student_track, university_name=u.name or "")
         return bool(ok)
 
-    approved_recs = [r for r in (student.recommendations or []) if r.is_counsellor_approved and _is_valid_pdf_rec(r)]
-    if not approved_recs:
+    # TEMPORARY: include_all=True exports every deduplicated matched university for audit/review.
+    if include_all:
+        from app.services.domain_taxonomy import DomainTaxonomy
+        all_pool = []
+        seen_unis_all = set()
+        seen_courses_all = set()
+        for r in (student.recommendations or []):
+            if not _is_valid_pdf_rec(r):
+                continue
+            u_key = DomainTaxonomy.canonicalize_university(r.course.university.name or "")
+            c_key = DomainTaxonomy.course_dedup_key(r.course.university.name or "", r.course.course_name or "")
+            if u_key in seen_unis_all or c_key in seen_courses_all:
+                continue
+            seen_unis_all.add(u_key)
+            seen_courses_all.add(c_key)
+            all_pool.append(r)
+        tier_rank = {"AMBITIOUS": 0, "REACH": 0, "COMPETITIVE": 0, "MODERATE": 1, "SAFE": 2, "POTENTIALLY_ELIGIBLE": 3}
+        all_pool.sort(key=lambda r: (tier_rank.get((r.category or "").upper(), 4), (getattr(r.course.university, "qs_ranking", None) or 9999), -(getattr(r, "matching_score", 0) or 0)))
+        approved_recs = all_pool
+    else:
+        approved_recs = [r for r in (student.recommendations or []) if r.is_counsellor_approved and _is_valid_pdf_rec(r)]
+    if not include_all and not approved_recs:
+        from app.services.domain_taxonomy import DomainTaxonomy
         eligible_pool = []
         seen_unis = set()
         for r in (student.recommendations or []):
             if not _is_valid_pdf_rec(r):
                 continue
-            u_key = (r.course.university.name or "").lower().strip()
+            u_key = DomainTaxonomy.canonicalize_university(r.course.university.name or "")
             if u_key in seen_unis:
                 continue
             seen_unis.add(u_key)
@@ -261,7 +284,58 @@ async def export_roadmap_pdf(
         approved_recs = picked[:5] if picked else (student.recommendations[:5] if student.recommendations else [])
 
     from app.services.currency_service import CurrencyService
+    from app.services.domain_taxonomy import DomainTaxonomy
+    from app.services.export_qa_gate import ExportBlockedError, assert_export_ready
+
     await CurrencyService.fetch_live_rates()
+
+    # Pre-export QA gate: block duplicate canonical institutions, blank loan labels, missing FX, passed deadlines, or leaked scraper tags
+    qa_rows = []
+    seen_qa_unis = set()
+    budget_val = float(getattr(getattr(student, "financials", None), "total_family_budget_inr", 0.0) or 0.0)
+    dedup_approved = []
+    for r in approved_recs:
+        c_obj = r.course
+        u_obj = c_obj.university
+        if getattr(c_obj, "visa_eligible", 1) == 0:
+            continue
+        if str(getattr(c_obj, "delivery_mode", "ON_CAMPUS") or "ON_CAMPUS").upper() not in {"ON_CAMPUS", ""}:
+            continue
+        u_key = DomainTaxonomy.canonicalize_university(u_obj.name or "")
+        if u_key in seen_qa_unis:
+            continue
+        seen_qa_unis.add(u_key)
+        dedup_approved.append(r)
+        curr = (getattr(c_obj, "tuition_fee_currency", None) or "USD").strip()
+        fx_rate = float(CurrencyService.get_rate_to_inr(curr) or 0.0)
+        qa_rows.append({
+            "program_id": str(c_obj.id),
+            "university_name": u_obj.name or "",
+            "program_title": DomainTaxonomy.clean_program_title(c_obj.course_name or "", u_obj.name or ""),
+            "verification_status": str(getattr(c_obj, "verification_status", "") or ""),
+            "loan_label": "WITHIN_SELF_BUDGET" if budget_val > 0 else "BUDGET_NOT_SPECIFIED",
+            "fx_rate_used": fx_rate,
+            "final_deadline": str(getattr(c_obj, "final_deadline", "") or ""),
+        })
+    approved_recs = dedup_approved
+
+    def _run_qa_gate(sync_conn):
+        assert_export_ready(
+            student_ref=str(student.id),
+            records=qa_rows,
+            sync_conn=sync_conn,
+        )
+
+    try:
+        conn = await db.connection()
+        await conn.run_sync(_run_qa_gate)
+        await db.commit()
+    except ExportBlockedError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"error": "EXPORT_BLOCKED_QA_GATE", "violations": exc.violations},
+        )
 
     pdf_bytes = PDFService.generate_roadmap_pdf(
         student=student,
@@ -271,7 +345,7 @@ async def export_roadmap_pdf(
     )
 
     safe_name = f"{student.first_name}_{student.last_name}".strip().replace(" ", "_") or "Student"
-    filename = f"LearnOverseas_Roadmap_{safe_name}.pdf"
+    filename = f"LearnOverseas_All_Matches_{safe_name}.pdf" if include_all else f"LearnOverseas_Roadmap_{safe_name}.pdf"
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

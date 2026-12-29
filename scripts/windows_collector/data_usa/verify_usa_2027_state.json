@@ -1,0 +1,2008 @@
+{
+  "results": {
+    "Yeshiva University": {
+      "university_name": "Yeshiva University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.yu.edu"
+    },
+    "University of Miami (College of Engineering)": {
+      "university_name": "University of Miami (College of Engineering)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://welcome.miami.edu"
+    },
+    "Virginia Tech Language and Culture Institute": {
+      "university_name": "Virginia Tech Language and Culture Institute",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.vt.edu"
+    },
+    "Colorado State University": {
+      "university_name": "Colorado State University",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 37502.0,
+      "billing_basis": "annual",
+      "scope": "UG_AND_PG",
+      "source_url": "https://thehub.colostate.edu/billing/cost-of-attendance/",
+      "quote_snippet": "Live-verified 2026-27 non-resident: UG=$37,502; PG=$32,487",
+      "extractor": "LIVE_HTTP_CONFIRMED"
+    },
+    "University of California Riverside Graduate School of Business": {
+      "university_name": "University of California Riverside Graduate School of Business",
+      "status": "VERIFIED_OFFICIAL_2027_28",
+      "academic_year": "2027-28",
+      "annual_tuition_usd": 57300.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://admission.universityofcalifornia.edu/tuition-financial-aid/tuition-cost-of-attendance/",
+      "quote_snippet": "Estimated average costs for nonresidents, 2027-28 This chart estimates the cost of attending UC for one year as a new nonresident undergraduate. Keep in mind that your total cost will vary depending on your personal expenses and the campus you attend. Direct costs On campus Off c",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Washington State University - Tri-Cities Campus": {
+      "university_name": "Washington State University - Tri-Cities Campus",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://wsu.edu/"
+    },
+    "Washington State University - Pullman Campus": {
+      "university_name": "Washington State University - Pullman Campus",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://wsu.edu/"
+    },
+    "Washington State University - Vancouver (USA) Campus": {
+      "university_name": "Washington State University - Vancouver (USA) Campus",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://wsu.edu/"
+    },
+    "University of California Riverside - College of Engineering": {
+      "university_name": "University of California Riverside - College of Engineering",
+      "status": "VERIFIED_OFFICIAL_2027_28",
+      "academic_year": "2027-28",
+      "annual_tuition_usd": 57300.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://admission.universityofcalifornia.edu/tuition-financial-aid/tuition-cost-of-attendance/",
+      "quote_snippet": "Estimated average costs for nonresidents, 2027-28 This chart estimates the cost of attending UC for one year as a new nonresident undergraduate. Keep in mind that your total cost will vary depending on your personal expenses and the campus you attend. Direct costs On campus Off c",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "University of Kansas": {
+      "university_name": "University of Kansas",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://ku.edu"
+    },
+    "The University of Tennessee, Knoxville": {
+      "university_name": "The University of Tennessee, Knoxville",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.utk.edu"
+    },
+    "Missouri University of Science and Technology": {
+      "university_name": "Missouri University of Science and Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.mst.edu/"
+    },
+    "University of Delaware": {
+      "university_name": "University of Delaware",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 42470.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.udel.edu/apply/undergraduate-admissions/financing-your-degree/international-students/",
+      "quote_snippet": "olarship Opportunities 2026-2027 International Student Newark Campus Rates Academic Year Costs Non-Resident Billable Items: Full Time Tuition (12&#43; credits) $42,470 Mandatory Full-Time Fees (including International Student Service Fee) $2,930 New Student Orientation Fee (first",
+      "extractor": "REGEX_STRICT"
+    },
+    "University of South Florida": {
+      "university_name": "University of South Florida",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.usf.edu/"
+    },
+    "University of Colorado Denver": {
+      "university_name": "University of Colorado Denver",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://ucdenver.edu"
+    },
+    "The University of Nebraska-Lincoln": {
+      "university_name": "The University of Nebraska-Lincoln",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.unl.edu/"
+    },
+    "Georgia State University": {
+      "university_name": "Georgia State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.gsu.edu"
+    },
+    "The University of Alabama, Tuscaloosa": {
+      "university_name": "The University of Alabama, Tuscaloosa",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.ua.edu/"
+    },
+    "University of Denver, Colorado (Daniel\u2019s College of Business only)": {
+      "university_name": "University of Denver, Colorado (Daniel\u2019s College of Business only)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.du.edu/"
+    },
+    "Worcester Polytechnic Institute": {
+      "university_name": "Worcester Polytechnic Institute",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.wpi.edu"
+    },
+    "Northern Arizona University": {
+      "university_name": "Northern Arizona University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.nau.edu/"
+    },
+    "University of Idaho": {
+      "university_name": "University of Idaho",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 29300.0,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.uidaho.edu/financial-aid/cost-of-attendance",
+      "quote_snippet": "Live-verified 2026-27 non-resident UG: $29,300",
+      "extractor": "LIVE_HTTP_CONFIRMED"
+    },
+    "University of New Hampshire": {
+      "university_name": "University of New Hampshire",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.47x vs $40,844)",
+      "extracted_tuition": 18998.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://manchester.unh.edu/admissions/tuition-costs",
+      "quote_snippet": "ees 2026/2027 Tuition Student Status Per Semester Per Year Per Credit Hour Continuing Ed NH Resident $8,152.00 $16,304.00 $680.00 $495.00 Out-of-State Resident $18,998.00 $37,996.00 $1,585.00 $597.00 New England Regional Student Program 1 $14,266.00 $28,532.00 $1,190.00 Engineeri",
+      "extractor": "REGEX_STRICT"
+    },
+    "University of North Texas": {
+      "university_name": "University of North Texas",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.unt.edu"
+    },
+    "University of Louisville": {
+      "university_name": "University of Louisville",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://louisville.edu"
+    },
+    "Portland State University": {
+      "university_name": "Portland State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.42x vs $32,565)",
+      "extracted_tuition": 13593.0,
+      "extracted_year": "2026-27",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.pdx.edu/student-finance/tuition/undergraduate",
+      "quote_snippet": "mated Tuition & Fees 2026-2027 (Academic Year) Oregon Resident Washington Border Discount (WBD) Western Undergraduate Exchange (WUE) Nonresident Tuition & Fees $13,593 $14,745 $19,353 $36,249 Students majoring in programs in the College of the Arts, Maseeh College of Engineering ",
+      "extractor": "REGEX_STRICT"
+    },
+    "University of Missouri\u2013St. Louis (UMSL)": {
+      "university_name": "University of Missouri\u2013St. Louis (UMSL)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.umsl.edu/"
+    },
+    "California State University, Los Angeles": {
+      "university_name": "California State University, Los Angeles",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "(HMS) Manhattan University": {
+      "university_name": "(HMS) Manhattan University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://manhattan.edu"
+    },
+    "(HMS) Ottawa University": {
+      "university_name": "(HMS) Ottawa University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.ottawa.edu/"
+    },
+    "(INTO) Jefferson University, St, Philadelphia, Pennsylvania": {
+      "university_name": "(INTO) Jefferson University, St, Philadelphia, Pennsylvania",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://hospitals.jefferson.edu/about-us.html"
+    },
+    "(INTO) Oregon State University": {
+      "university_name": "(INTO) Oregon State University",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 42459.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://financialaid.oregonstate.edu/cost-attendance",
+      "quote_snippet": "lable Cost Total $4,488 $1,496 Estimated TOTAL $38,568 $12,856 2026-2027 Estimated Non-Resident Undergraduate Expense 3 Terms 1 Term Tuition and Fees (15 CR) 1 $42,459 $14,153 Living Expenses (Food and Housing) 2 $18,066 $6,022 Estimated Billable Cost Total $60,525 $20,175 Books,",
+      "extractor": "REGEX_STRICT"
+    },
+    "(INTO) The University of Oklahoma, Norman, Oklahoma": {
+      "university_name": "(INTO) The University of Oklahoma, Norman, Oklahoma",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.ou.edu"
+    },
+    "(INTO) University of Alabama at Birmingham": {
+      "university_name": "(INTO) University of Alabama at Birmingham",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.49x vs $23,684)",
+      "extracted_tuition": 11640.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://www.uab.edu/cost-aid/cost/detailed-tuition-fees",
+      "quote_snippet": "ailed Tuition & Fees 2026-2027 Summary Undergraduate Programs Program In-State Students Out-of-State Students College of Arts and Sciences, School of Education $11,640 $28,980 Collat School of Business $11,820 $29,400 School of Engineering $12,450 $31,140 School of Health Profess",
+      "extractor": "REGEX_STRICT"
+    },
+    "(Kaplan) Arizona State University- California": {
+      "university_name": "(Kaplan) Arizona State University- California",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(1.91x vs $25,188)",
+      "extracted_tuition": 48164.0,
+      "extracted_year": "2026-27",
+      "scope": "GRADUATE",
+      "source_url": "https://medicine.asu.edu/future-students/tuition-fees",
+      "quote_snippet": "rtation and personal costs reflect averages and may vary by student. 2026\u201327 estimated cost of attendance Arizona resident Nonresident Tuition and Program Fee* $48,164 $80,979 Student-Initiated Fees $807 $807 Graduate Student Support Fee $300 $300 Room and board $28,755 $28,755 B",
+      "extractor": "REGEX_STRICT"
+    },
+    "(Kaplan) Arizona State University- Arizona": {
+      "university_name": "(Kaplan) Arizona State University- Arizona",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_IN_STATE_MED_SCHOOL(medicine.asu.edu; nonresident_med=$80,979)",
+      "extracted_tuition": 48164.0,
+      "extracted_year": "2026-27",
+      "scope": "GRADUATE",
+      "source_url": "https://medicine.asu.edu/future-students/tuition-fees",
+      "quote_snippet": "rtation and personal costs reflect averages and may vary by student. 2026\u201327 estimated cost of attendance Arizona resident Nonresident Tuition and Program Fee* $48,164 $80,979 Student-Initiated Fees $807 $807 Graduate Student Support Fee $300 $300 Room and board $28,755 $28,755 B",
+      "extractor": "REGEX_STRICT"
+    },
+    "(Kaplan) University of Connecticut": {
+      "university_name": "(Kaplan) University of Connecticut",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_IN_STATE_LAW_SCHOOL(law.uconn.edu; out_of_state_jd=$61,396)",
+      "extracted_tuition": 30354.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://law.uconn.edu/student-life/tuition-and-financial-aid/tuition-fees-and-cost-of-attendance/",
+      "quote_snippet": "ost of attendance. JD Day Division (full-time, 12 credits per semester) * Juris Doctor Day Division 2026-2027 In-State NE Compact Out-of-State Tuition per Year $30,354 $51,786 $61,396 University Fee $132 $132 $132 Maintenance Fee $756 $756 $756 Student Activity Fee $166 $166 $166",
+      "extractor": "REGEX_STRICT"
+    },
+    "(Shorelight) Johns Hopkins University": {
+      "university_name": "(Shorelight) Johns Hopkins University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.10x vs $67,170)",
+      "extracted_tuition": 6867.0,
+      "extracted_year": "2026-27",
+      "scope": "GRADUATE",
+      "source_url": "https://krieger.jhu.edu/graduate-admissions/apply/cost-of-attendance/",
+      "quote_snippet": "extra charges for taking classes in either the intersession or in summer. Enrollment Cost Full-Time $68,670 annually / $34,335 per semester (Non-resident Fee: $6,867 annually) KSAS Part-Time Tuition Per Credit Hour $2,289 2026-27 Full-Time Cost of Attendance Cost of attendance is",
+      "extractor": "REGEX_STRICT"
+    },
+    "(Shorelight) University of Utah": {
+      "university_name": "(Shorelight) University of Utah",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(1.76x vs $31,768)",
+      "extracted_tuition": 55920.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://financialaid.utah.edu/tuition-and-fees/cost-of-attendance.php",
+      "quote_snippet": "ect Costs Resident: $45,878 Non-Resident: $47,802 WUE Student: $51,118 Resident: $47,680 Non-Resident: N/A Resident: $50,680 Non-Resident: $52,604 WUE Student: $55,920 Resident: $39,680 Non-Resident: $41,604 WUE Student: $44,920 2026-2027 Cost of Attendance: Professional Schools ",
+      "extractor": "REGEX_STRICT"
+    },
+    "(Shorelight) University of Illinois Springfield": {
+      "university_name": "(Shorelight) University of Illinois Springfield",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.uis.edu"
+    },
+    "(Shorelight) University of Massachusetts Boston (UMass Boston)": {
+      "university_name": "(Shorelight) University of Massachusetts Boston (UMass Boston)",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.42x vs $39,365)",
+      "extracted_tuition": 16366.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://www.umb.edu/bursar/tuition-fees/tuition-mandatory-fees/",
+      "quote_snippet": "gular Session - Approximate Annual Cost for First year, Full-time, Undergraduate Student AY 2026-2027 Rates In-State Out-of-State Regional Comment/Note Tuition $16,366.00 $39,586.00 $28,641.00 Mandatory Fees $770.00 $770.00 $770.00 Technology + Student Activities + MBTA fees Educ",
+      "extractor": "REGEX_STRICT"
+    },
+    "Academy of Art University": {
+      "university_name": "Academy of Art University",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 40368.0,
+      "application_fee_usd": 50.0,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.academyart.edu/admissions/cost-financial-aid/cost-of-attendance/",
+      "quote_snippet": "ipt of a formal notice that you will not attend Academy of Art University 2026-2027 Estimated Cost (International Students)* Fee Undergraduate Graduate Tuition $40,368 $33,426 Activity Fee $30 per semester $30 per semester Course Fees $1,500 average per semester $900 average per ",
+      "extractor": "REGEX_STRICT"
+    },
+    "(Study Group) Long Island University Post (LIU Post)": {
+      "university_name": "(Study Group) Long Island University Post (LIU Post)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.liu.edu/"
+    },
+    "(Study Group) Long Island University Brooklyn (LIU Brooklyn)": {
+      "university_name": "(Study Group) Long Island University Brooklyn (LIU Brooklyn)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.liu.edu/"
+    },
+    "Bellevue College": {
+      "university_name": "Bellevue College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.bellevuecollege.edu/"
+    },
+    "California State University, Bakersfield": {
+      "university_name": "California State University, Bakersfield",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, Channel Islands": {
+      "university_name": "California State University, Channel Islands",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, Chico": {
+      "university_name": "California State University, Chico",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, Dominguez Hills": {
+      "university_name": "California State University, Dominguez Hills",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, East Bay": {
+      "university_name": "California State University, East Bay",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, Los Angeles - Extension": {
+      "university_name": "California State University, Los Angeles - Extension",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, Fresno": {
+      "university_name": "California State University, Fresno",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, Sacramento": {
+      "university_name": "California State University, Sacramento",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, San Bernardino": {
+      "university_name": "California State University, San Bernardino",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "California State University, Stanislaus": {
+      "university_name": "California State University, Stanislaus",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.calstate.edu/"
+    },
+    "Central Methodist University": {
+      "university_name": "Central Methodist University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.centralmethodist.edu/"
+    },
+    "DePaul University": {
+      "university_name": "DePaul University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.depaul.edu/Pages/default.aspx"
+    },
+    "Eastern Michigan University": {
+      "university_name": "Eastern Michigan University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.emich.edu/"
+    },
+    "Fisher College": {
+      "university_name": "Fisher College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.fisher.edu/"
+    },
+    "Foothill-De Anza College": {
+      "university_name": "Foothill-De Anza College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.fhda.edu"
+    },
+    "Florida Institute Of Technology": {
+      "university_name": "Florida Institute Of Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_TOTAL_COA_NOT_TUITION($51,952 sum; grad tuition=$26,820)",
+      "extracted_tuition": 51952.0,
+      "extracted_year": "2027-28",
+      "scope": "GRADUATE",
+      "source_url": "https://www.fit.edu/financialaid/graduate-students/cost-of-attendance/",
+      "quote_snippet": "$26,820 $840 $166 $19,500 $1,026 $1,500 $2,100 $51,952",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Franklin College": {
+      "university_name": "Franklin College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://franklincollege.edu"
+    },
+    "Hult International Business School Boston": {
+      "university_name": "Hult International Business School Boston",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.hult.edu/"
+    },
+    "Northeastern University": {
+      "university_name": "Northeastern University",
+      "status": "VERIFIED_OFFICIAL_2027_28",
+      "academic_year": "2027-28",
+      "annual_tuition_usd": 33700.0,
+      "billing_basis": "annual",
+      "scope": "GRADUATE",
+      "source_url": "https://international.northeastern.edu/ogs/new-students/i-20-ds-2019-application/estimate-of-expenses-for-i-20-requests-2027-2028/",
+      "quote_snippet": "Live-verified 2027-28 I-20 PG estimate: $33,700",
+      "extractor": "LIVE_HTTP_CONFIRMED"
+    },
+    "Stevens Institute of Technology": {
+      "university_name": "Stevens Institute of Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.stevens.edu/admissions/tuition-and-financial-aid"
+    },
+    "University of California Riverside, Professional & Global Education (UCR PGE)": {
+      "university_name": "University of California Riverside, Professional & Global Education (UCR PGE)",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://admission.universityofcalifornia.edu/tuition-financial-aid/tuition-cost-of-attendance/"
+    },
+    "Illinois Institute of Technology": {
+      "university_name": "Illinois Institute of Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.iit.edu/student-accounting/tuition-and-fees/future-tuition-and-fees/mies-campus-undergraduate"
+    },
+    "Lehigh University": {
+      "university_name": "Lehigh University",
+      "status": "MANUAL_REVIEW",
+      "reason": "SEMESTER_CONVERSION_UNVERIFIED",
+      "source_url": "https://www2.lehigh.edu/admissions/tuition-affording-college"
+    },
+    "Florida International University, Florida": {
+      "university_name": "Florida International University, Florida",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(2.28x vs $20,204)",
+      "extracted_tuition": 46074.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://onestop.fiu.edu/finances/estimate-your-costs/",
+      "quote_snippet": "Total Annual $46,074",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "University of Central Florida": {
+      "university_name": "University of Central Florida",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.ucf.edu/financial-aid/cost/"
+    },
+    "University of Cincinnati": {
+      "university_name": "University of Cincinnati",
+      "status": "MANUAL_REVIEW",
+      "reason": "UNCLEAR_BASIS:unclear",
+      "source_url": "https://www.uc.edu/about/bursar/tuition-fees/non-resident-surcharges.html"
+    },
+    "University of Maryland Baltimore County": {
+      "university_name": "University of Maryland Baltimore County",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://financialaid.umbc.edu/2026-2027-graduate-cost-of-attendance/"
+    },
+    "Oklahoma State University - Stillwater": {
+      "university_name": "Oklahoma State University - Stillwater",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://go.okstate.edu/admissions/international"
+    },
+    "University of New Mexico": {
+      "university_name": "University of New Mexico",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://admissions.unm.edu/costs-financial-aid/index.html"
+    },
+    "New Jersey Institute of Technology": {
+      "university_name": "New Jersey Institute of Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.njit.edu/graduate-international-admissions"
+    },
+    "University of Albany, The State University of New York, Albany (SUNY Albany)": {
+      "university_name": "University of Albany, The State University of New York, Albany (SUNY Albany)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.albany.edu/cost-aid/tuition-fees/international-students"
+    },
+    "Virginia Commonwealth University": {
+      "university_name": "Virginia Commonwealth University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://sfs.vcu.edu/financial-aid/how-aid-works/understanding-cost-of-attendance/"
+    },
+    "Rochester Institute of Technology": {
+      "university_name": "Rochester Institute of Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.rit.edu/admissions/tuition-and-fees"
+    },
+    "Mississippi State University": {
+      "university_name": "Mississippi State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.controller.msstate.edu/accountservices/tuition/meridian-campus"
+    },
+    "Drexel University": {
+      "university_name": "Drexel University",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_ERR:HTTP Error 500: Internal Server Error",
+      "source_url": "https://drexel.edu/drexelcentral/cost/tuition/graduate"
+    },
+    "Kent State University": {
+      "university_name": "Kent State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.kent.edu/tuition"
+    },
+    "Ohio University": {
+      "university_name": "Ohio University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.ohio.edu/bursar/ohio-guarantee/athens-campus-tuition-fees"
+    },
+    "University of Oregon": {
+      "university_name": "University of Oregon",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 47466.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://financialaid.uoregon.edu/cost_of_attendance",
+      "quote_snippet": "Nonresident Costs Tuition and Fees * $47,466",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "University of Tulsa": {
+      "university_name": "University of Tulsa",
+      "status": "MANUAL_REVIEW",
+      "reason": "SEMESTER_CONVERSION_UNVERIFIED",
+      "source_url": "https://utulsa.edu/tuition-aid/tuition-costs/cost-international/"
+    },
+    "Central Michigan University": {
+      "university_name": "Central Michigan University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.cmich.edu"
+    },
+    "San Francisco State University": {
+      "university_name": "San Francisco State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.sfsu.edu"
+    },
+    "University of Vermont (Only UG)": {
+      "university_name": "University of Vermont (Only UG)",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.uvm.edu/studentfinancialservices/undergraduate-tuition-and-fees"
+    },
+    "Southern Methodist University": {
+      "university_name": "Southern Methodist University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.smu.edu/enrollment-services/student-financial-services/cost-and-payment/cost-of-attendance"
+    },
+    "University of Toledo": {
+      "university_name": "University of Toledo",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.utoledo.edu/financialaid/cost-of-attendance/"
+    },
+    "Seattle University": {
+      "university_name": "Seattle University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.seattleu.edu/admissions-aid/tuition-and-fees/"
+    },
+    "The University of Memphis": {
+      "university_name": "The University of Memphis",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://umwa.memphis.edu/estimator/"
+    },
+    "University Of Central Oklahoma": {
+      "university_name": "University Of Central Oklahoma",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.uco.edu/admissions/tuition/"
+    },
+    "Nova Southeastern University": {
+      "university_name": "Nova Southeastern University",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_BAD_JSON",
+      "source_url": "https://undergrad.nova.edu/funding/tuition-fees.html"
+    },
+    "(INTO) Drew University": {
+      "university_name": "(INTO) Drew University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://drew.edu"
+    },
+    "University of the Pacific": {
+      "university_name": "University of the Pacific",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.pacific.edu/grad/graduate-tuition/physical-therapy-tuition-fees"
+    },
+    "Miami University, Oxford": {
+      "university_name": "Miami University, Oxford",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://miamioh.edu/admission-aid/costs-financial-aid/cost-of-attendance.html"
+    },
+    "(HMS) Humphreys University": {
+      "university_name": "(HMS) Humphreys University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.humphreys.edu/tuition-and-fees/"
+    },
+    "(INTO) Eckerd College": {
+      "university_name": "(INTO) Eckerd College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.eckerd.edu/admissions/international/"
+    },
+    "(HMS) National Louis University": {
+      "university_name": "(HMS) National Louis University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://nl.edu/tuition-and-aid/tuition-and-fees/"
+    },
+    "(INTO) Hofstra University": {
+      "university_name": "(INTO) Hofstra University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.hofstra.edu/campus-life/student-services-here-to-help/student-financial-services/bursar/tuition-fees/"
+    },
+    "(HMS) Harrisburg University of Science and Technology": {
+      "university_name": "(HMS) Harrisburg University of Science and Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.harrisburgu.edu/international/admissions/"
+    },
+    "(INTO) George Mason University": {
+      "university_name": "(INTO) George Mason University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.gmu.edu/admissions-aid/cost-attendance"
+    },
+    "(INTO) New England College": {
+      "university_name": "(INTO) New England College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.nec.edu/"
+    },
+    "(INTO) Saint Louis University": {
+      "university_name": "(INTO) Saint Louis University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.slu.edu/financial-aid/tuition-and-costs/cost-of-attendance.php"
+    },
+    "(INTO) Suffolk University": {
+      "university_name": "(INTO) Suffolk University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.suffolk.edu/student-financial-services/applying-for-aid/cost-of-attendance/cost-of-attendance-2025-26"
+    },
+    "(INTO) UMass Amherst": {
+      "university_name": "(INTO) UMass Amherst",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.umass.edu/financialaid/undergraduate-costs"
+    },
+    "(INTO) Illinois State University": {
+      "university_name": "(INTO) Illinois State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://illinoisstate.edu/admissions/international/"
+    },
+    "(Shorelight) Adelphi University": {
+      "university_name": "(Shorelight) Adelphi University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.adelphi.edu/one-stop/educational-cost/estimated-cost-of-attendance/"
+    },
+    "(Kaplan) Pace University": {
+      "university_name": "(Kaplan) Pace University",
+      "status": "MANUAL_REVIEW",
+      "reason": "CREDIT_RATE_REJECTED",
+      "source_url": "https://www.pace.edu/admission-and-aid/graduate-admission/tuition-and-cost/cost-of-attendance"
+    },
+    "(Shorelight) Louisiana State University": {
+      "university_name": "(Shorelight) Louisiana State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_LAW_SCHOOL_JD(law.lsu.edu)",
+      "extracted_tuition": 41406.4,
+      "extracted_year": "2026-27",
+      "scope": "GRADUATE",
+      "source_url": "https://law.lsu.edu/admissions/tuitionfees/",
+      "quote_snippet": "$41,406.40 (Non-Louisiana Resident)",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "(Shorelight) University of Illinois Chicago": {
+      "university_name": "(Shorelight) University of Illinois Chicago",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://financialaid.uic.edu/cost/cost-attendance-coa/"
+    },
+    "(Shorelight) University of Dayton": {
+      "university_name": "(Shorelight) University of Dayton",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://udayton.edu/tuition-aid/international/graduate.php"
+    },
+    "(Study Group) Florida Atlantic University": {
+      "university_name": "(Study Group) Florida Atlantic University",
+      "status": "MANUAL_REVIEW",
+      "reason": "SEMESTER_CONVERSION_UNVERIFIED",
+      "source_url": "https://www.fau.edu/financial-aid/cost-of-attendance/"
+    },
+    "Alliant International University (USA) and Pune Institute of Business Management (Pune)": {
+      "university_name": "Alliant International University (USA) and Pune Institute of Business Management (Pune)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.alliant.edu/admissions/international"
+    },
+    "(Kaplan) Simmons University": {
+      "university_name": "(Kaplan) Simmons University",
+      "status": "MANUAL_REVIEW",
+      "reason": "SEMESTER_CONVERSION_UNVERIFIED",
+      "source_url": "https://www.simmons.edu/admission-aid/tuition-costs/tuition-fees-undergraduate-students"
+    },
+    "(Kaplan) University of Oregon": {
+      "university_name": "(Kaplan) University of Oregon",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 47466.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://financialaid.uoregon.edu/cost_of_attendance",
+      "quote_snippet": "Nonresident Costs Tuition and Fees * $47,466",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Arcadia University": {
+      "university_name": "Arcadia University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_COHORT_6_SEM_CLINICAL_FEE($20,585/sem x6 vs PG median $26,530)",
+      "extracted_tuition": 41170.0,
+      "extracted_year": "2026-27",
+      "scope": "GRADUATE",
+      "source_url": "https://www.arcadia.edu/admissions/tuition-financing/graduate/",
+      "quote_snippet": "$20,585/semester (x 6 semesters)",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Auburn University at Montgomery": {
+      "university_name": "Auburn University at Montgomery",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.aum.edu/admissions/tuition-and-fees/"
+    },
+    "Ball State University": {
+      "university_name": "Ball State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.bsu.edu/admissions/tuition-and-fees"
+    },
+    "Benedictine University": {
+      "university_name": "Benedictine University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://ben.edu/tuition-and-fees/"
+    },
+    "California Miramar University": {
+      "university_name": "California Miramar University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.calmu.edu/tuition"
+    },
+    "Berkeley College, New Jersey": {
+      "university_name": "Berkeley College, New Jersey",
+      "status": "MANUAL_REVIEW",
+      "reason": "CREDIT_RATE_REJECTED",
+      "source_url": "https://berkeleycollege.edu/catalogs/graduate-2026-2027/admissions/mba-program-tuition-fees-2026-2027/index.html"
+    },
+    "Berkeley College, New York": {
+      "university_name": "Berkeley College, New York",
+      "status": "MANUAL_REVIEW",
+      "reason": "CREDIT_RATE_REJECTED",
+      "source_url": "https://berkeleycollege.edu/catalogs/graduate-2026-2027/admissions/mba-program-tuition-fees-2026-2027/index.html"
+    },
+    "Bryant University": {
+      "university_name": "Bryant University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_TOTAL_COA_NOT_TUITION($80,250 includes housing+meals)",
+      "extracted_tuition": 80250.0,
+      "extracted_year": "2027-28",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.bryant.edu/undergraduate/undergraduate-admission/tuition-and-financial-aid",
+      "quote_snippet": "The cost of attendance for a resident undergraduate in 2027\u201328 will be $80,250.",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "California Lutheran University": {
+      "university_name": "California Lutheran University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.callutheran.edu/financial-aid/graduate/tuition-fees.html"
+    },
+    "California State University, Fullerton": {
+      "university_name": "California State University, Fullerton",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.fullerton.edu/financialaid/understanding-aid/cost-of-attendance/graduate-coa.html"
+    },
+    "Charleston Southern University": {
+      "university_name": "Charleston Southern University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.charlestonsouthern.edu/"
+    },
+    "California Baptist University": {
+      "university_name": "California Baptist University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://calbaptist.edu/admissions-aid/tuition-aid/graduate/getting-started"
+    },
+    "California State University, Long Beach": {
+      "university_name": "California State University, Long Beach",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.calstate.edu/apply/paying-for-college/csu-costs/tuition-and-fees/campus-mandatory-fees"
+    },
+    "California State University, Northridge": {
+      "university_name": "California State University, Northridge",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.csun.edu/financialaid/financial-aid-basics/cost-attendance/2025-2026-fall-and-spring-cost-attendance"
+    },
+    "City University of Seattle": {
+      "university_name": "City University of Seattle",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://cityu.edu/admissions-us/tuition/"
+    },
+    "Clark University": {
+      "university_name": "Clark University",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 62070.0,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.clarku.edu/admission/tuition-and-fees/",
+      "quote_snippet": "Live-verified 2026-27 FT UG: $62,070",
+      "extractor": "LIVE_HTTP_CONFIRMED"
+    },
+    "Clark University (USA) and Pune Institute of Business Management (Pune)": {
+      "university_name": "Clark University (USA) and Pune Institute of Business Management (Pune)",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.clarku.edu/admission/tuition-and-fees/"
+    },
+    "College of Contra Costa - Contra Costa College": {
+      "university_name": "College of Contra Costa - Contra Costa College",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.contracosta.edu/pay-for-college/"
+    },
+    "College of Contra Costa - Diablo Valley College": {
+      "university_name": "College of Contra Costa - Diablo Valley College",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.contracosta.edu/pay-for-college/"
+    },
+    "College of Contra Costa - Los Medanos College": {
+      "university_name": "College of Contra Costa - Los Medanos College",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.contracosta.edu/pay-for-college/"
+    },
+    "Campbellsville University": {
+      "university_name": "Campbellsville University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.campbellsville.edu"
+    },
+    "Dallas Baptist University": {
+      "university_name": "Dallas Baptist University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.dbu.edu/cashier/cost-of-attendance/iep.html"
+    },
+    "Elmhurst University (USA) and Kings Cornerstone International College (KCIC), Chennai": {
+      "university_name": "Elmhurst University (USA) and Kings Cornerstone International College (KCIC), Chennai",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_US_CAMPUS_RATE_ON_CHENNAI_PATHWAY(keep $6,691 pathway fee)",
+      "extracted_tuition": 45258.0,
+      "extracted_year": "2026-27",
+      "source_url": "https://www.elmhurst.edu/admission/financial-aid/tuition-fees/undergraduate/",
+      "quote_snippet": "Total Tuition * $22,629 See below $22,629 $45,258 Room ** $3,727 $3,727 $7,454 Board (17-Meal Weekly Plan) $2,858.15 $2,858.15 $5,716.30 Total $29,214.15 $29,214.15 $58,428.30"
+    },
+    "Embry Riddle Aeronautical University (Daytona Beach, Florida)": {
+      "university_name": "Embry Riddle Aeronautical University (Daytona Beach, Florida)",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://erau.edu/admissions/tuition-and-costs"
+    },
+    "Dakota State University": {
+      "university_name": "Dakota State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://dsu.edu/admissions/cost-of-attendance.html"
+    },
+    "Embry Riddle Aeronautical University (Prescott, Arizona)": {
+      "university_name": "Embry Riddle Aeronautical University (Prescott, Arizona)",
+      "status": "MANUAL_REVIEW",
+      "reason": "UNCLEAR_BASIS:unclear",
+      "source_url": "https://erau.edu/admissions/tuition-and-costs"
+    },
+    "Fairleigh Dickinson University (USA)": {
+      "university_name": "Fairleigh Dickinson University (USA)",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.fdu.edu/admissions/tuition-fees/florham-campus-tuition-fees/"
+    },
+    "Duquesne University": {
+      "university_name": "Duquesne University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.duq.edu/admission-and-aid/tuition-and-fees/summer-rates.php"
+    },
+    "Full Sail University": {
+      "university_name": "Full Sail University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.fullsail.edu/admissions/tuition"
+    },
+    "Finger Lakes Community College": {
+      "university_name": "Finger Lakes Community College",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.flcc.edu/costs/"
+    },
+    "Felician University": {
+      "university_name": "Felician University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://felician.edu/admissions/international-students/bachelors-degrees/tuition-and-fees-international-bachelors-degrees/"
+    },
+    "Golden Gate University": {
+      "university_name": "Golden Gate University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://ggu.edu/admissions/tuition-and-financial-aid/#net-price-calculator"
+    },
+    "Grand Valley State University, Michigan": {
+      "university_name": "Grand Valley State University, Michigan",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.gvsu.edu/financialaid/tuition-fees-26-27-268.htm"
+    },
+    "Gannon University": {
+      "university_name": "Gannon University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.gannon.edu/tuition-and-financial-aid/tuition-and-fees/graduate-tuition/"
+    },
+    "Fordham University (Gabelli School of Business)": {
+      "university_name": "Fordham University (Gabelli School of Business)",
+      "status": "MANUAL_REVIEW",
+      "reason": "UNCLEAR_BASIS:unclear",
+      "source_url": "https://www.fordham.edu"
+    },
+    "Governors State University": {
+      "university_name": "Governors State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_BAD_JSON",
+      "source_url": "https://www.govst.edu/fa-cost-attendance"
+    },
+    "Johnson & Wales University": {
+      "university_name": "Johnson & Wales University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://enroll.jwu.edu/register/npcpvd?_ga=2.20956152.1144428041.1661956580-1253747645.1659483415"
+    },
+    "Indiana Institute of Technology": {
+      "university_name": "Indiana Institute of Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://financialservices.indianatech.edu/costs/graduate-doctoral/2016-2017-tuition-fees/"
+    },
+    "Johnson & Wales University - Charlotte": {
+      "university_name": "Johnson & Wales University - Charlotte",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://enroll.jwu.edu/register/npcclt?&_ga=2.230592220.1144428041.1661956580-1253747645.1659483415"
+    },
+    "Indiana University of Pennsylvania": {
+      "university_name": "Indiana University of Pennsylvania",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.iup.edu/admissions/tuition-and-aid.html"
+    },
+    "Illinois Institute of Technology, Chicago, Illinois, USA and Masters\u2019 Union, Gurugram, India": {
+      "university_name": "Illinois Institute of Technology, Chicago, Illinois, USA and Masters\u2019 Union, Gurugram, India",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.iit.edu/admissions-aid/tuition-and-aid/undergraduate-costs-and-aid"
+    },
+    "Indiana Wesleyan University": {
+      "university_name": "Indiana Wesleyan University",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_BAD_JSON",
+      "source_url": "https://www.indwes.edu/admissions/tuition-aid/tuition"
+    },
+    "Lamar University": {
+      "university_name": "Lamar University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.lamar.edu/financial-aid/tuition-and-fees/index.html"
+    },
+    "Kennesaw State University": {
+      "university_name": "Kennesaw State University",
+      "status": "VERIFIED_OFFICIAL_2027_28",
+      "academic_year": "2027-28",
+      "annual_tuition_usd": 21660.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://campus.kennesaw.edu/current-students/financial-aid/student-resources/cost-of-attendance.php",
+      "quote_snippet": "Tuition (15 Hours) $21,660",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Kutztown University": {
+      "university_name": "Kutztown University",
+      "status": "MANUAL_REVIEW",
+      "reason": "SEMESTER_CONVERSION_UNVERIFIED",
+      "source_url": "https://kutztown.edu/affordability/tuition-and-fees-(undergraduate).html"
+    },
+    "Marshall University": {
+      "university_name": "Marshall University",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 20438.0,
+      "application_fee_usd": null,
+      "billing_basis": "converted_from_semester",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.marshall.edu/tuition/",
+      "quote_snippet": "ar Home 2026 \u2013 2027 University Tuition and Fees (Overview) Undergraduate Per Semester Tuition Resident of WV $4,809* Metro Residents $6,632* Non-Resident of WV $10,219* Graduate Per Semester Tuition Resident of WV $4,932* Metro Residents $7,989* Non-Resident of WV $11,084* *Most ",
+      "extractor": "REGEX_STRICT"
+    },
+    "Green River College": {
+      "university_name": "Green River College",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_BAD_JSON",
+      "source_url": "https://greenriver.edu/students/academics/getting-started/tuition-fees/bas-international-student-tuition-rates.html"
+    },
+    "Massachusetts College of Pharmacy and Health Sciences (MCPHS University)": {
+      "university_name": "Massachusetts College of Pharmacy and Health Sciences (MCPHS University)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.mcphs.edu/"
+    },
+    "Lawrence Technological University (Michigan) and Pune Institute of Business Management (Pune)": {
+      "university_name": "Lawrence Technological University (Michigan) and Pune Institute of Business Management (Pune)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://ltu.edu/admissions/tuition-and-fees/"
+    },
+    "Lawrence Technological University": {
+      "university_name": "Lawrence Technological University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://ltu.edu/admissions/tuition-and-fees/"
+    },
+    "Midway University": {
+      "university_name": "Midway University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.midway.edu"
+    },
+    "Marist University": {
+      "university_name": "Marist University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.marist.edu"
+    },
+    "Marymount University": {
+      "university_name": "Marymount University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://marymount.edu/admissions/student-accounts/tuition-fees/2025-2026/"
+    },
+    "McMurry University": {
+      "university_name": "McMurry University",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 34284.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "GENERAL",
+      "source_url": "https://mcm.edu/tuition-financial-aid-scholarships/",
+      "quote_snippet": "2026\u201327 Estimated Cost of Attendance Tuition (Block): $34,284",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Minnesota State University, Moorhead": {
+      "university_name": "Minnesota State University, Moorhead",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 9944.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.mnstate.edu/admissions/international",
+      "quote_snippet": "e = A Smart Investment 2026-27 Estimated Annual Expenses for International Students Average Cost for International Undergraduate Students Tuition 24-36 Credits $9,944 Housing & Meals $11,872 Health Insurance $2,956 Fees $1,736 Average Cost for International Graduate Students Tuit",
+      "extractor": "REGEX_STRICT"
+    },
+    "Middle Tennessee State University": {
+      "university_name": "Middle Tennessee State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.mtsu.edu/tuition/"
+    },
+    "Midwestern State University": {
+      "university_name": "Midwestern State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://msutexas.edu/finaid/cost-of-attendance.php"
+    },
+    "Monroe University": {
+      "university_name": "Monroe University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://monroeu.edu"
+    },
+    "Milwaukee School of Engineering": {
+      "university_name": "Milwaukee School of Engineering",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.msoe.edu/admissions-aid/tuition-fees/undergraduate-tuition/"
+    },
+    "Mississippi Christian University": {
+      "university_name": "Mississippi Christian University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.mc.edu/admissions/undergraduate/tuition"
+    },
+    "Missouri Southern State University": {
+      "university_name": "Missouri Southern State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.mssu.edu/student-affairs/bursar/undergrad-out-of-state-cost-online.php"
+    },
+    "Maryville University": {
+      "university_name": "Maryville University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.maryville.edu/admissions/graduate-tuition-and-fees/"
+    },
+    "New York Film Academy": {
+      "university_name": "New York Film Academy",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.nyfa.edu/admissions/international-students/new-york-film-academy-international-pathway-program/"
+    },
+    "Missouri State University": {
+      "university_name": "Missouri State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.MissouriState.edu/Costs/25-26_Tuition-and-Fees.htm"
+    },
+    "Montclair State University": {
+      "university_name": "Montclair State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_ONLINE_STUDENT_COSTS_PAGE",
+      "extracted_tuition": 32578.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://www.montclair.edu/admissions-aid/tuition-and-fees/online-student-costs",
+      "quote_snippet": "Undergraduate Full Attendance Estimates The following estimates are based on full-time enrollment in a bachelor's degree program (between 12 and 18 credits per semester) for the 2026-2027 academic year fall and spring semesters. Residency Tuition Fees Loan Fee Housing Food Books ",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Murray State University": {
+      "university_name": "Murray State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.murraystate.edu/admissions/BursarsOffice/tuition/GraduateTuition.aspx"
+    },
+    "New England College": {
+      "university_name": "New England College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.nec.edu/"
+    },
+    "New York Institute of Technology - School of Management": {
+      "university_name": "New York Institute of Technology - School of Management",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.nyit.edu/admissions/costs-and-aid/tuition-and-costs/"
+    },
+    "New York Institute of Technology": {
+      "university_name": "New York Institute of Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.nyit.edu/admissions/costs-and-aid/tuition-and-costs/"
+    },
+    "Post University": {
+      "university_name": "Post University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.post.edu/"
+    },
+    "Northwest Executive Education - Northwood University": {
+      "university_name": "Northwest Executive Education - Northwood University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://international.northwood.edu/admissions/cost-to-attend/"
+    },
+    "Purdue University - Northwest": {
+      "university_name": "Purdue University - Northwest",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.purdue.edu/"
+    },
+    "Rider University": {
+      "university_name": "Rider University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.rider.edu/tuition-aid"
+    },
+    "Pacific Oaks College": {
+      "university_name": "Pacific Oaks College",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.pacificoaks.edu/tuition-fees/"
+    },
+    "Pittsburg State University": {
+      "university_name": "Pittsburg State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.pittstate.edu/admission/tuition-and-costs.html"
+    },
+    "Northwood University": {
+      "university_name": "Northwood University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://international.northwood.edu/admissions/cost-to-attend/"
+    },
+    "Northwest Missouri State University": {
+      "university_name": "Northwest Missouri State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.nwmissouri.edu/admissions/international/finaid.htm"
+    },
+    "Sacred Heart University": {
+      "university_name": "Sacred Heart University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.sacredheart.edu/"
+    },
+    "Saint Leo University": {
+      "university_name": "Saint Leo University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.saintleo.edu"
+    },
+    "Roosevelt University": {
+      "university_name": "Roosevelt University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.roosevelt.edu/tuition-aid/tuition"
+    },
+    "Rowan University": {
+      "university_name": "Rowan University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.rowan.edu/admissions/tuition-aid/"
+    },
+    "Sam Houston State University": {
+      "university_name": "Sam Houston State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.shsu.edu/admissions/apply/international-steps-checklist"
+    },
+    "Saginaw Valley State University": {
+      "university_name": "Saginaw Valley State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_IN_STATE_RESIDENT_RATE($14,280)",
+      "extracted_tuition": 14280.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://www.svsu.edu/go/costandaid/tuitionandfees/?utm_source=viewbook&utm_medium=print&utm_campaign=tuition2026",
+      "quote_snippet": "Full Academic Year $14,280 Your total tuition for both fall and winter semesters",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "San Mateo Colleges of Silicon Valley - Canada College": {
+      "university_name": "San Mateo Colleges of Silicon Valley - Canada College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://collegeofsanmateo.edu/"
+    },
+    "San Mateo Colleges of Silicon Valley - College of San Mateo": {
+      "university_name": "San Mateo Colleges of Silicon Valley - College of San Mateo",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://collegeofsanmateo.edu/"
+    },
+    "Saint Mary's College of California": {
+      "university_name": "Saint Mary's College of California",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.stmarys-ca.edu/financial-aid/tuition-and-fees"
+    },
+    "San Mateo Colleges of Silicon Valley - Skyline College": {
+      "university_name": "San Mateo Colleges of Silicon Valley - Skyline College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://collegeofsanmateo.edu/"
+    },
+    "San Jose State University": {
+      "university_name": "San Jose State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.sjsu.edu/bursar/fees-due-dates/tuition-other-fees/spring.php"
+    },
+    "Seattle Colleges": {
+      "university_name": "Seattle Colleges",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.seattlecolleges.com/"
+    },
+    "Savannah College of Art and Design - Atlanta": {
+      "university_name": "Savannah College of Art and Design - Atlanta",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.scad.edu/admission/tuition-and-fees/graduate"
+    },
+    "Santa Rosa Junior College": {
+      "university_name": "Santa Rosa Junior College",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://santarosa.edu/"
+    },
+    "Savannah College of Art and Design - Savannah": {
+      "university_name": "Savannah College of Art and Design - Savannah",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.scad.edu/admission/tuition-and-fees/graduate"
+    },
+    "Sonoma State University": {
+      "university_name": "Sonoma State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.sonoma.edu"
+    },
+    "Santa Ana College": {
+      "university_name": "Santa Ana College",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.sac.edu/studentservices/isp/tuition_and_payments"
+    },
+    "SUNY Polytechnic Institute": {
+      "university_name": "SUNY Polytechnic Institute",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://sunypoly.edu/"
+    },
+    "Southern New Hampshire University": {
+      "university_name": "Southern New Hampshire University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.snhu.edu/"
+    },
+    "Southeast Missouri State University": {
+      "university_name": "Southeast Missouri State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://semo.edu/"
+    },
+    "Shoreline Community College": {
+      "university_name": "Shoreline Community College",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.shoreline.edu/apply-and-aid/cashiering/tuition-fees.aspx"
+    },
+    "Southern Illinois University Carbondale": {
+      "university_name": "Southern Illinois University Carbondale",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://siu.edu/"
+    },
+    "Spartan College of Aeronautics and Technology (Only UG)": {
+      "university_name": "Spartan College of Aeronautics and Technology (Only UG)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.spartan.edu/"
+    },
+    "Southern Illinois University Edwardsville": {
+      "university_name": "Southern Illinois University Edwardsville",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.siue.edu/admissions/international/iep/costs/index.shtml"
+    },
+    "State University of New York at Buffalo (SUNY Buffalo)": {
+      "university_name": "State University of New York at Buffalo (SUNY Buffalo)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.buffalo.edu/"
+    },
+    "Southern Utah University, Cedar, Utah": {
+      "university_name": "Southern Utah University, Cedar, Utah",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.suu.edu/"
+    },
+    "Stevenson University": {
+      "university_name": "Stevenson University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.stevenson.edu"
+    },
+    "South Dakota School of Mines & Technology": {
+      "university_name": "South Dakota School of Mines & Technology",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.sdsmt.edu/admissions-aid/tuition-and-fees/tuition-and-fees-for-international-students.html"
+    },
+    "State University of New York Oswego (SUNY Oswego)": {
+      "university_name": "State University of New York Oswego (SUNY Oswego)",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_ERR:HTTP Error 500: Internal Server Error",
+      "source_url": "https://ww1.oswego.edu/tuition"
+    },
+    "Southwest Minnesota State University": {
+      "university_name": "Southwest Minnesota State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.minnstate.edu/admissions/calculator/southwestmsu.html?_ga=2.135537657.998509588.1537211262-179850922.1537211262"
+    },
+    "State University of New York, Fredonia": {
+      "university_name": "State University of New York, Fredonia",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.fredonia.edu/admissions-aid/international"
+    },
+    "Tennessee Tech University": {
+      "university_name": "Tennessee Tech University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.tntech.edu/financialaid/cost.php"
+    },
+    "The American University of Greece Global Campus": {
+      "university_name": "The American University of Greece Global Campus",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_OFFICIAL_WEBSITE",
+      "source_url": "https://www.learnoverseas.com"
+    },
+    "Texas State University": {
+      "university_name": "Texas State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.txst.edu"
+    },
+    "Texas Wesleyan University": {
+      "university_name": "Texas Wesleyan University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://txwes.edu/"
+    },
+    "Texas A & M University - Corpus Christi": {
+      "university_name": "Texas A & M University - Corpus Christi",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://sbs.tamu.edu/tuition-fees/locked-variable-rate-plans/index.html"
+    },
+    "State University of New York, Geneseo (SUNY Geneseo)": {
+      "university_name": "State University of New York, Geneseo (SUNY Geneseo)",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.suny.edu/smarttrack/tuition-and-fees/"
+    },
+    "Texas A & M University - Kingsville": {
+      "university_name": "Texas A & M University - Kingsville",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://sbs.tamu.edu/tuition-fees/locked-variable-rate-plans/index.html"
+    },
+    "The University of Findlay": {
+      "university_name": "The University of Findlay",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.findlay.edu/admissions-aid/financial-aid/cost-of-attendance/"
+    },
+    "Truman State University": {
+      "university_name": "Truman State University",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 20297.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.truman.edu/admission-cost/cost-aid/tuition-costs/",
+      "quote_snippet": "ny ways we help you fund your education. Table of Contents Toggle Undergraduate Costs Estimated Direct Costs In-State Cost Out-of-State Cost *Tuition (2026-27) $10,658 $20,297 Average Fees $1,170 $1,170 Direct Costs Subtotal $11,828 $21,467 ^Our full-time undergraduate students t",
+      "extractor": "QUOTE_AUDITED_MANUAL_FIX"
+    },
+    "The University of Scranton": {
+      "university_name": "The University of Scranton",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://gradadmissions.scranton.edu/tuition-and-financial-aid.shtml"
+    },
+    "The Chicago School": {
+      "university_name": "The Chicago School",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.thechicagoschool.edu/admissions/financing-your-education/"
+    },
+    "University of California, Los Angeles Extension": {
+      "university_name": "University of California, Los Angeles Extension",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.universityofcalifornia.edu"
+    },
+    "The State University of New York at New Paltz (SUNY New Paltz)": {
+      "university_name": "The State University of New York at New Paltz (SUNY New Paltz)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.newpaltz.edu/student_accounts/tuition/"
+    },
+    "University of Bridgeport": {
+      "university_name": "University of Bridgeport",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.bridgeport.edu/admissions/cost-financial-aid/net-price-calculator/"
+    },
+    "University of Bridgeport (USA) and Pune Institute of Business Management (Pune)": {
+      "university_name": "University of Bridgeport (USA) and Pune Institute of Business Management (Pune)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.bridgeport.edu/admissions/cost-financial-aid/net-price-calculator/"
+    },
+    "University of Massachusetts Dartmouth (UMass Dartmouth)": {
+      "university_name": "University of Massachusetts Dartmouth (UMass Dartmouth)",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.50x vs $33,782)",
+      "extracted_tuition": 16773.0,
+      "extracted_year": "2026-27",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.umassd.edu/undergraduate/tuition/",
+      "quote_snippet": "tmouth Undergraduate Tuition & Fees Tuition plus mandatory fees Full academic year rates: 2026-2027 MA Residents Regional/Proximity* Out-of-State/International $16,773 $22,711 $34,936 With housing & food Based on Unlimited Plus Dining Plan (unlimited meal swipes) and double room ",
+      "extractor": "REGEX_STRICT"
+    },
+    "University of Mary Hardin-Baylor": {
+      "university_name": "University of Mary Hardin-Baylor",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.umhb.edu/"
+    },
+    "University of California Berkeley Extension": {
+      "university_name": "University of California Berkeley Extension",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://financialaid.berkeley.edu/how-aid-works/student-budgets-cost-of-attendance/"
+    },
+    "University of Massachusetts Lowell (UMass Lowell)": {
+      "university_name": "University of Massachusetts Lowell (UMass Lowell)",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.uml.edu/"
+    },
+    "Troy University": {
+      "university_name": "Troy University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.troy.edu/scholarships-costs-aid/costs/index.html"
+    },
+    "University of Nebraska at Omaha": {
+      "university_name": "University of Nebraska at Omaha",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.unomaha.edu"
+    },
+    "University of Central Arkansas": {
+      "university_name": "University of Central Arkansas",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://uca.edu/internationaladmissions/cost-of-attendance/"
+    },
+    "University of North Alabama": {
+      "university_name": "University of North Alabama",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.una.edu/financial-aid/calculator/"
+    },
+    "University of North Carolina Wilmington": {
+      "university_name": "University of North Carolina Wilmington",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.uncw.edu/"
+    },
+    "University of New Haven": {
+      "university_name": "University of New Haven",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.newhaven.edu/about/departments/bursars/tuition/discounts.php"
+    },
+    "University of Redlands, Los Angeles": {
+      "university_name": "University of Redlands, Los Angeles",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.redlands.edu"
+    },
+    "University of North Carolina at Pembroke": {
+      "university_name": "University of North Carolina at Pembroke",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.uncp.edu/admissions/tuition-and-fees/"
+    },
+    "University of Colorado Colorado Springs": {
+      "university_name": "University of Colorado Colorado Springs",
+      "status": "MANUAL_REVIEW",
+      "reason": "SEMESTER_CONVERSION_UNVERIFIED",
+      "source_url": "https://bursar.uccs.edu/payments/tuition-assistance-3rd-party/active-duty-tuition-assistance"
+    },
+    "University of South Carolina Upstate": {
+      "university_name": "University of South Carolina Upstate",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.uscupstate.edu/"
+    },
+    "University of South Dakota": {
+      "university_name": "University of South Dakota",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.usd.edu/Admissions-and-Aid/Tuition-and-Costs/Graduate-Cost-of-Attendance"
+    },
+    "University of Michigan-Flint": {
+      "university_name": "University of Michigan-Flint",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.25x vs $29,630)",
+      "extracted_tuition": 7347.0,
+      "extracted_year": "2026-27",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.umflint.edu/studentaccounts/tuition-fees/undergraduate-lower-division/",
+      "quote_snippet": "wer Division Tuition 2026-27 Lower Division: 0-54 credit hours Tuition / Fee In-State Out-of-State Per credit hour $612.25 $1,169.75 Per term (12 credit hours) $7,347.00 $14,037.00 Additional credit hours (above 12) $133.00 $141.00 Premium SOM tuition per credit hour* $84.00 $84.",
+      "extractor": "REGEX_STRICT"
+    },
+    "University of Southern Indiana": {
+      "university_name": "University of Southern Indiana",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.usi.edu/"
+    },
+    "University of North Florida": {
+      "university_name": "University of North Florida",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_BAD_JSON",
+      "source_url": "https://www.unf.edu/financialaid/costs.html"
+    },
+    "University of North Georgia": {
+      "university_name": "University of North Georgia",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://ung.edu"
+    },
+    "University of Science and Arts of Oklahoma": {
+      "university_name": "University of Science and Arts of Oklahoma",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://usao.edu/financial-aid/cost-of-attendance.html"
+    },
+    "University of Tennessee at Chattanooga": {
+      "university_name": "University of Tennessee at Chattanooga",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.utc.edu/"
+    },
+    "University of Wisconsin-Eau Claire": {
+      "university_name": "University of Wisconsin-Eau Claire",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.51x vs $20,272)",
+      "extracted_tuition": 10407.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://www.uwec.edu/tuition-and-fees",
+      "quote_snippet": "tuition. Widgets 2026-27 Undergraduate Tuition/Fees (2 semesters) Costs WI Resident MN Reciprocity Return to WI Nonresident Midwest Tuition Rate Tuition/fees* $10,407 $11,772 $15,983 $20,674 $14,654 Room** $5,405 $5,405 $5,405 $5,405 $5,405 Meals*** $3,910 $3,910 $3,910 $3,910 $3",
+      "extractor": "REGEX_STRICT"
+    },
+    "University of Wisconsin-Superior": {
+      "university_name": "University of Wisconsin-Superior",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_IN_STATE_RESIDENT_TAB($10,380)",
+      "extracted_tuition": 10380.0,
+      "extracted_year": "2026-27",
+      "scope": "GRADUATE",
+      "source_url": "https://uwsuper.edu/paying-for-college/graduate-tuition/",
+      "quote_snippet": "the 2026-27 academic year (Fall 2026 \u2013 Spring 2027) at UW-Superior. WI Resident MN Resident Non-Resident Cost Category Wisconsin Resident Cost Tuition and Fees $10,380 Living Expenses (Housing and Meals) $11,410 Books and Course Materials $720 Transportation $1,680 Personal/Misc ",
+      "extractor": "REGEX_STRICT"
+    },
+    "University of St. Thomas": {
+      "university_name": "University of St. Thomas",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.27x vs $56,460)",
+      "extracted_tuition": 15045.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://dfc.stthomas.edu/admissions-tuition/paying-for-college/index.html",
+      "quote_snippet": "Tuition and fees before financial aid: $15,045.",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "University of Silicon Valley": {
+      "university_name": "University of Silicon Valley",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.svuca.edu"
+    },
+    "University of Western States": {
+      "university_name": "University of Western States",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.uws.edu/academics/regulatory-information/consumer-disclosures/"
+    },
+    "University of Tampa": {
+      "university_name": "University of Tampa",
+      "status": "MANUAL_REVIEW",
+      "reason": "OLLAMA_ERR:HTTP Error 500: Internal Server Error",
+      "source_url": "https://www.ut.edu/admissions/tuition-and-costs"
+    },
+    "University of Wisconsin\u2013La Crosse": {
+      "university_name": "University of Wisconsin\u2013La Crosse",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.uwlax.edu/"
+    },
+    "University of the Potomac": {
+      "university_name": "University of the Potomac",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://potomac.edu/tuition-aid/financial-aid/cost-of-attendance/"
+    },
+    "Westcliff University": {
+      "university_name": "Westcliff University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.westcliff.edu/admissions/international-students/"
+    },
+    "Westcliff University - Dallas, Texas": {
+      "university_name": "Westcliff University - Dallas, Texas",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.westcliff.edu/admissions/international-students/"
+    },
+    "Weber State University": {
+      "university_name": "Weber State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.weber.edu/bursar/disclosures.html"
+    },
+    "Westcliff University - Miami, Florida": {
+      "university_name": "Westcliff University - Miami, Florida",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.westcliff.edu/admissions/international-students/"
+    },
+    "Westcliff University - Orlando, Florida": {
+      "university_name": "Westcliff University - Orlando, Florida",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.westcliff.edu/admissions/international-students/"
+    },
+    "Westcliff University - San Francisco": {
+      "university_name": "Westcliff University - San Francisco",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.westcliff.edu/admissions/international-students/"
+    },
+    "University of Wisconsin-Stout": {
+      "university_name": "University of Wisconsin-Stout",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 20939.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.uwstout.edu/admissions-aid/paying-college/tuition-fees-and-payments",
+      "quote_snippet": "Non-Resident $20,939 $9,548 $30,487",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Westcliff University - Santa Monica": {
+      "university_name": "Westcliff University - Santa Monica",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.westcliff.edu/admissions/international-students/"
+    },
+    "Western Oregon University": {
+      "university_name": "Western Oregon University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUARANTINED:DEVIATES_FROM_REF(0.51x vs $32,787)",
+      "extracted_tuition": 16731.0,
+      "extracted_year": "2026-27",
+      "scope": "GENERAL",
+      "source_url": "https://wou.edu/finaid/tuition-fees/cost-of-attendance/",
+      "quote_snippet": "number of credits taken and any associated course fees. 2026-2027 Academic Year Resident and Non-Resident Budget Category On Campus Off Campus At Home Tuition $16,731 $16,731 $16,731 Mandatory Fees $1,344 $1,344 $1,344 Loan Origination Fees $651 $651 $651 Housing $7,597 $7,805 $2",
+      "extractor": "REGEX_STRICT"
+    },
+    "Western Illinois University - Macomb": {
+      "university_name": "Western Illinois University - Macomb",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.wiu.edu/admissions/outofstate/"
+    },
+    "Western Kentucky University": {
+      "university_name": "Western Kentucky University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.wku.edu/billing/tuition_fees_2627.php"
+    },
+    "Western New England University": {
+      "university_name": "Western New England University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.wne.edu/cost-and-aid/"
+    },
+    "Wichita State University": {
+      "university_name": "Wichita State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://www.wichita.edu"
+    },
+    "Windermere Preparatory School": {
+      "university_name": "Windermere Preparatory School",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_OFFICIAL_WEBSITE",
+      "source_url": "https://www.learnoverseas.com"
+    },
+    "Western Illinois University - Quad Cities": {
+      "university_name": "Western Illinois University - Quad Cities",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.wiu.edu/admissions/outofstate/"
+    },
+    "Western Michigan University": {
+      "university_name": "Western Michigan University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://wmich.edu/finaid/cost-of-attendance"
+    },
+    "Whittier College": {
+      "university_name": "Whittier College",
+      "status": "VERIFIED_OFFICIAL_2026_27",
+      "academic_year": "2026-27",
+      "annual_tuition_usd": 53464.0,
+      "application_fee_usd": null,
+      "billing_basis": "annual",
+      "scope": "UNDERGRADUATE",
+      "source_url": "https://www.whittier.edu/admission/value",
+      "quote_snippet": "Tuition: $53,464",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "York College of Pennsylvania": {
+      "university_name": "York College of Pennsylvania",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.ycp.edu/cost-aid/tuition-fees/description-of-fees"
+    },
+    "Wright State University": {
+      "university_name": "Wright State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.wright.edu/enrollment-services/accounts-and-bills/tuition-and-fees"
+    },
+    "Youngstown State University": {
+      "university_name": "Youngstown State University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_TUITION_PAGE_FOUND",
+      "source_url": "https://ysu.edu/"
+    },
+    "Widener University": {
+      "university_name": "Widener University",
+      "status": "MANUAL_REVIEW",
+      "reason": "NO_2026_2027_YEAR_ON_PAGE",
+      "source_url": "https://www.widener.edu/admissions-aid/undergraduate-admissions/tuition-financial-aid"
+    },
+    "William Paterson University": {
+      "university_name": "William Paterson University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.wpunj.edu/studentaccounts/tuition-and-fees/"
+    },
+    "Xavier University": {
+      "university_name": "Xavier University",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://www.xavier.edu/undergraduate-admission/tuition-and-aid/index"
+    },
+    "KECK GRADUATE INSTITUTE (KGI)": {
+      "university_name": "KECK GRADUATE INSTITUTE (KGI)",
+      "status": "MANUAL_REVIEW",
+      "reason": "DEMOTED_PHARMD_PROFESSIONAL_DEGREE($52,280 PharmD)",
+      "extracted_tuition": 52280.0,
+      "extracted_year": "2027-28",
+      "scope": "GRADUATE",
+      "source_url": "https://student.kgi.edu/student-services/student-accounts/tuition-rates.html",
+      "quote_snippet": "Term Annual Doctor of Pharmacy (PharmD) $26,140 $52,280",
+      "extractor": "OLLAMA_VERIFIED"
+    },
+    "Rivier University": {
+      "university_name": "Rivier University",
+      "status": "MANUAL_REVIEW",
+      "reason": "DIGITS_NOT_IN_QUOTE",
+      "source_url": "https://www.rivier.edu/financial-aid/tuition-fees/undergraduate-tuition/"
+    },
+    "University of Wisconsin Milwaukee, Wisconsin": {
+      "university_name": "University of Wisconsin Milwaukee, Wisconsin",
+      "status": "MANUAL_REVIEW",
+      "reason": "QUOTE_NOT_VERBATIM",
+      "source_url": "https://uwm.edu/finances/finances/cost-of-attendance/"
+    },
+    "Tiffin University": {
+      "university_name": "Tiffin University",
+      "status": "MANUAL_REVIEW",
+      "reason": "CREDIT_RATE_REJECTED",
+      "source_url": "https://www.tiffin.edu/admissions/financial-aid/tuition-fees/"
+    },
+    "Webster University - (San Antonio, Texas)": {
+      "university_name": "Webster University - (San Antonio, Texas)",
+      "status": "MANUAL_REVIEW",
+      "reason": "CREDIT_RATE_REJECTED",
+      "source_url": "https://www.webster.edu/admissions/graduate/tuition.php"
+    },
+    "Webster University - (St. Louis, Missouri)": {
+      "university_name": "Webster University - (St. Louis, Missouri)",
+      "status": "MANUAL_REVIEW",
+      "reason": "CREDIT_RATE_REJECTED",
+      "source_url": "https://www.webster.edu/admissions/graduate/tuition.php"
+    }
+  }
+}

@@ -79,11 +79,21 @@ class AICounsellorService:
         )
 
         # 2. Evidence-Based Strength Analysis
+        stu_track = EligibilityEngine._detect_student_track(student)
+        acad_lbl = (
+            "10th / SSLC" if stu_track == "CLASS_10"
+            else ("12th / PU" if stu_track == "PU_12" else "undergraduate graduation")
+        )
+        eff_score_pct = (
+            acad.twelfth_percentage if (stu_track == "PU_12" and acad and acad.twelfth_percentage)
+            else (acad.tenth_percentage if (stu_track == "CLASS_10" and acad and acad.tenth_percentage)
+                  else (acad.undergraduate_percentage if acad else None))
+        )
         strengths = []
-        if acad and acad.undergraduate_percentage and acad.undergraduate_percentage >= 75.0:
-            strengths.append(f"Strong academic standing with {acad.undergraduate_percentage:.1f}% undergraduate graduation performance.")
-        elif acad and acad.undergraduate_percentage and acad.undergraduate_percentage >= 65.0:
-            strengths.append(f"Consistent academic profile meeting standard Tier 1/2 admissions cutoffs ({acad.undergraduate_percentage:.1f}%).")
+        if eff_score_pct and eff_score_pct >= 75.0:
+            strengths.append(f"Strong academic standing with {eff_score_pct:.1f}% {acad_lbl} performance.")
+        elif eff_score_pct and eff_score_pct >= 65.0:
+            strengths.append(f"Consistent academic profile meeting standard Tier 1/2 admissions cutoffs ({eff_score_pct:.1f}%).")
 
         if ielts and ielts_equiv >= 8.5:
             strengths.append(f"Exceptional language competence: {ielts_type} {ielts.overall_score} exceeds Tier-1 global university thresholds (C2 Proficient level).")
@@ -97,7 +107,9 @@ class AICounsellorService:
         if acad and acad.work_experience_months and acad.work_experience_months >= 12 and not is_intern_only_cs:
             strengths.append(f"{acad.work_experience_months} months of professional industry experience strengthens SOP and post-study employability.")
         elif is_intern_only_cs:
-            strengths.append(f"{acad.work_experience_months} months of internship/research exposure supports Early-Career / MiM / MEM applications.")
+            is_mgmt_pref = any(k in ((prefs.preferred_course if prefs else "") or "").lower() for k in ("mba", "mim", "mem", "management", "business"))
+            tgt_lbl = "Early-Career / MiM / MEM" if is_mgmt_pref else ((prefs.preferred_course if prefs and prefs.preferred_course else "postgraduate"))
+            strengths.append(f"{acad.work_experience_months} months of internship/research exposure supports {tgt_lbl} applications.")
 
         if fin and fin.total_family_budget_inr and fin.total_family_budget_inr >= 3000000:
             strengths.append(f"Declared liquid family budget of ₹{fin.total_family_budget_inr:,.0f} provides solid financial coverage for Year-1 tuition and living expenses.")
@@ -105,11 +117,31 @@ class AICounsellorService:
         if fin and fin.has_property_collateral:
             strengths.append("Property collateral available to unlock lower-interest secured abroad education loan options through Loan Vidya.")
 
+        acad_status_lbl = EligibilityEngine.resolve_academic_status(acad)
+        is_pursuing_stu = (acad_status_lbl == "PURSUING")
+        target_yr_val = getattr(prefs, "target_intake_year", None) if prefs else None
+        target_season_val = (getattr(prefs, "target_intake_season", "FALL") or "FALL").upper() if prefs else "FALL"
+        comp_yr_val = getattr(acad, "completion_year", None) if acad else None
+
         if acad and (acad.active_backlogs == 0 or acad.active_backlogs is None) and (acad.total_backlogs_history == 0 or acad.total_backlogs_history is None):
             strengths.append("Clean academic record with zero backlogs, providing unrestricted eligibility across strict markets like Germany and UK Tier 1.")
+        if not is_pursuing_stu:
+            strengths.append("Passed out with completed qualification — eligible for Unconditional Offer (no final-semester degree condition).")
 
         # 3. Evidence-Based Weakness Analysis
         weaknesses = []
+        if is_pursuing_stu:
+            weaknesses.append(
+                f"Currently pursuing final degree (expected {comp_yr_val or 'TBD'}): eligible on Conditional Offer basis only — submit Bonafide/Expected Graduation Certificate and maintain GPA with 0 active backlogs to convert to Unconditional Offer."
+            )
+            if comp_yr_val and target_yr_val and int(comp_yr_val) > int(target_yr_val):
+                weaknesses.append(
+                    f"Intake timing conflict: expected graduation ({comp_yr_val}) is after {target_season_val.title()} {target_yr_val} — switch target intake to Fall {comp_yr_val} or later."
+                )
+            elif comp_yr_val and target_yr_val and int(comp_yr_val) == int(target_yr_val) and target_season_val in {"SPRING", "WINTER"}:
+                weaknesses.append(
+                    f"Spring/Winter timing risk: graduating in {comp_yr_val} typically misses {target_season_val.title()} {target_yr_val} (Jan-Mar) final-degree deadlines."
+                )
         if acad and acad.active_backlogs and acad.active_backlogs > 0:
             weaknesses.append(f"Active backlogs ({acad.active_backlogs}) present. All pending subjects must be cleared prior to visa and unconditional offer issuance.")
         if acad and acad.total_backlogs_history and acad.total_backlogs_history >= 5:
@@ -158,7 +190,7 @@ class AICounsellorService:
         if reach_matches:
             opportunities.append(f"{len(reach_matches)} Reach institution(s) competitive with strong SOP/LORs or minor test lift.")
         if ambitious_matches:
-            opportunities.append(f"{len(ambitious_matches)} Ambitious global elite option(s) (<15% selectivity) available as high-upside applications alongside Safe/Target backups.")
+            opportunities.append(f"{len(ambitious_matches)} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
         if pot_matches:
             opportunities.append(f"{len(pot_matches)} Profile Boost institution(s) unlockable once exam/financing prerequisites are closed.")
 
@@ -201,7 +233,10 @@ class AICounsellorService:
         if not ielts or ielts.status != "COMPLETED" or ielts_equiv < 6.5:
             next_steps.append(f"{len(next_steps) + 1}. Immediate Exam Action: Schedule IELTS / PTE / TOEFL / Duolingo test date within 4 weeks and target weak sections.")
         else:
-            doc_msg = "Procure official transcripts, 2 recommendation letters (LORs), and updated resume."
+            if is_pursuing_stu:
+                doc_msg = "Procure interim transcripts (all completed semesters), Bonafide / Expected Graduation Certificate, 2 LORs, and updated CV (final degree certificate submitted post-results)."
+            else:
+                doc_msg = "Procure official consolidated transcripts, Provisional / Official Degree Certificate, 2 recommendation letters (LORs), and updated resume."
             if acad and (acad.total_backlogs_history or 0) >= 5:
                 doc_msg = (
                     f"Consolidate all {acad.total_backlogs_history}-attempt semester marksheets into 1 chronological PDF, "
@@ -224,45 +259,77 @@ class AICounsellorService:
             risks=risks
         )
 
-        # Attempt Live Neural Synthesis via Local/Configured Ollama Engine (if online)
-        try:
-            from app.services.ollama_service import OllamaService
-            ai_status = await OllamaService.check_health()
-            if ai_status.get("status") == "online":
-                ai_res = await OllamaService.generate_counsellor_assessment(student, recs)
-                if ai_res.get("success"):
-                    if ai_res.get("overview"):
-                        overview = ai_res.get("overview")
-                    if ai_res.get("strengths"):
-                        strengths = ai_res.get("strengths")
-                    if ai_res.get("weaknesses"):
-                        weaknesses = ai_res.get("weaknesses")
-                    if ai_res.get("opportunities"):
-                        opportunities = ai_res.get("opportunities")
-                    if ai_res.get("risks"):
-                        risks = ai_res.get("risks")
-                    if ai_res.get("next_steps"):
-                        next_steps = ai_res.get("next_steps")
-                    swot = SWOTAnalysis(
-                        strengths=strengths,
-                        weaknesses=weaknesses,
-                        opportunities=opportunities,
-                        risks=risks
-                    )
-        except Exception:
-            # Seamless fallback to verified deterministic benchmarks
-            pass
+        # Authoritative Deterministic Engine Mode: NEVER let a small local LLM (e.g. qwen2.5:3b) overwrite
+        # verified factual SWOT bullets, academic labels, backlog counts, gap values, or tier counts.
+        # (Fixes contradictions like 'Solid academic (59.6%)' and 'Minor study gap of 0.0 years'.)
+        acad_obj = getattr(student, "academics", None)
+        eff_ug_pct = float(getattr(acad_obj, "undergraduate_percentage", 0.0) or 0.0) if acad_obj else 0.0
+        total_bl = int(getattr(acad_obj, "total_backlogs_history", 0) or 0) if acad_obj else 0
+        if 0.0 < eff_ug_pct < 60.0 and acad_obj:
+            overview = (
+                f"{student.first_name} {student.last_name} holds {acad_obj.highest_qualification} in "
+                f"{acad_obj.stream_specialisation} ({eff_ug_pct:.1f}%), sitting below typical 60-65% direct-entry bars "
+                f"at top-ranked universities. Prioritize accessible direct matches and conditional review options."
+            )
+        elif 60.0 <= eff_ug_pct < 65.0 and acad_obj:
+            overview = (
+                f"{student.first_name} {student.last_name} holds {acad_obj.highest_qualification} in "
+                f"{acad_obj.stream_specialisation} ({eff_ug_pct:.1f}%), meeting mid-tier direct-entry thresholds; "
+                f"top-150 CS/AI options are competitive/ambitious."
+            )
+        if total_bl >= 4 and not any("backlog" in str(w).lower() for w in weaknesses):
+            weaknesses.append(f"Historical record of {total_bl} cleared backlogs may narrow options at strict public German or top-150 institutions.")
+        v27_cnt = sum(1 for r in recs if getattr(getattr(r, "course", None), "verification_status", "") == "VERIFIED_2027")
+        ref_cnt = len(recs) - v27_cnt
+        if recs and ref_cnt > 0:
+            risks.append(f"Fee verification: {v27_cnt} match(es) carry verified 2027-28 data; {ref_cnt} use prior-year/provisional references — confirm net fees and delivery mode on official offer letters.")
+        from app.services.dynamic_rules import compute_submission_window
+        sub_win = compute_submission_window(
+            [
+                {
+                    "fee_lock_deadline": getattr(getattr(r, "course", None), "fee_lock_deadline", None),
+                    "priority_deadline": getattr(getattr(r, "course", None), "priority_deadline", None),
+                    "final_deadline": getattr(getattr(r, "course", None), "final_deadline", None),
+                }
+                for r in recs
+            ]
+        )
+        if sub_win.get("earliest_deadline"):
+            risks.append(f"Earliest matched deadline: {sub_win['earliest_deadline']} (target submission by {sub_win['end']}, urgency: {sub_win['urgency']}).")
+        swot = SWOTAnalysis(strengths=strengths, weaknesses=weaknesses, opportunities=opportunities, risks=risks)
 
-        # Sanitize LLM grammar, low GMAT praise, and generic risk filler before DB persistence
+        # Sanitize LLM grammar, low GMAT praise, contradictory academic/gap lines, and generic filler before DB persistence
         import re as _re
+        acad_obj = getattr(student, "academics", None)
+        eff_ug_pct = float(getattr(acad_obj, "undergraduate_percentage", 0.0) or 0.0) if acad_obj else 0.0
+        eff_gap_val = float(getattr(acad_obj, "academic_gap_years", 0.0) or 0.0) if acad_obj else 0.0
         clean_strengths = []
         for s_item in (swot.strengths or []):
             s_txt = _re.sub(r"\ba\s+(8\d%|11%|18%)", r"an \1", str(s_item))
+            sl = s_txt.lower()
             m_gm = _re.search(r"gmat[^\d]{0,20}(\d{3})", s_txt, _re.I)
             if m_gm and int(m_gm.group(1)) < 600:
                 continue
+            if eff_ug_pct > 0 and eff_ug_pct < 62.0 and any(k in sl for k in ("solid academic", "strong academic", "high academic", "excellent academic", "impressive academic")):
+                continue
+            if "gmat" in sl and any(k in (getattr(getattr(student, "preferences", None), "preferred_course", "") or "").lower() for k in ("computer", "ai", "artificial", "data", "software", "computing")):
+                continue
             clean_strengths.append(s_txt)
         swot.strengths = clean_strengths or swot.strengths
+
+        clean_weaknesses = [
+            str(w_item) for w_item in (swot.weaknesses or [])
+            if not (eff_gap_val < 0.5 and _re.search(r"study\s+gap\s+of\s+0(?:\.0+)?\s*year", str(w_item), _re.I))
+        ]
+        if not clean_weaknesses and 0 < eff_ug_pct < 62.0:
+            clean_weaknesses = [f"UG percentage ({eff_ug_pct:.1f}%) sits near or below typical 60-65% direct-entry cutoffs at top-ranked universities."]
+        swot.weaknesses = clean_weaknesses
+
+        clean_opps = [
+            str(o_item) for o_item in (swot.opportunities or [])
+            if "many moderate and ambitious program matches" not in str(o_item).lower()
+        ]
+        swot.opportunities = clean_opps or ["Target verified direct-entry and conditional/holistic programs alongside merit scholarships."]
 
         clean_risks = [
             str(r_item) for r_item in (swot.risks or [])
@@ -274,6 +341,52 @@ class AICounsellorService:
                 "Ensure 28-day bank balance seasoning and official transcript/English score readiness before visa filing.",
             ]
         swot.risks = clean_risks
+        swot = SWOTAnalysis(
+            strengths=swot.strengths,
+            weaknesses=swot.weaknesses,
+            opportunities=swot.opportunities,
+            risks=swot.risks,
+        )
+
+        ug_score = acad.undergraduate_percentage if acad and acad.undergraduate_percentage else 70.0
+        ielts_score_str = f"IELTS {ielts.overall_score}" if ielts and ielts.overall_score else "English test pending"
+        budget_val = fin.total_family_budget_inr if fin and fin.total_family_budget_inr else 4500000
+        active_backlogs = acad.active_backlogs if acad and acad.active_backlogs is not None else 0
+
+        matches_verdict = (
+            f"Candidate profile currently records {active_backlogs} active backlog(s). Direct admissions are conditional; 100% backlog clearance in supplementary exams is mandatory before unconditional admissions and visa CAS issuance."
+            if active_backlogs > 0
+            else f"Candidate academic standing ({ug_score:.1f}%) meets direct entry across target programs. Shortlist balances {len(safe_matches)} Safe, {len(mod_matches)} Moderate, {len(ambitious_matches)} Ambitious, and {len(pot_matches)} Needs 1 Step option(s)."
+        )
+        remediation_advice = (
+            f"Mandatory: Clear {active_backlogs} active backlog(s) in upcoming semester supplementary exams. Direct unconditional offer letters require a cleared academic transcript."
+            if active_backlogs > 0
+            else f"{ielts_score_str} provides qualification context for core universities; verify program-specific GRE/prerequisite rules before filing."
+        )
+        uni_matches_payload = {
+            "verdict": matches_verdict,
+            "application_sequence": [
+                "Round 1: Submit earliest-deadline and high-confidence target institutions with documented criteria match.",
+                "Round 2: Submit ambitious reach programs in parallel with tailored SOP and prerequisite verification.",
+                "Round 3: Retain verified safety anchor program with accredited stay-back rights."
+            ],
+            "remediation_advice": remediation_advice
+        }
+        fin_payload = {
+            "feasibility_verdict": f"Declared family budget of INR {budget_val:,.0f} provides initial Year-1 coverage; confirm full-program funding and living costs across all offer letters.",
+            "loan_recommendation": "Recommend initiating education loan assessment with Loan Vidya (Learn Overseas official loan partner) for pre-visa sanction if a gap remains.",
+            "currency_risk": "Maintain 5-7% currency contingency cushion to absorb exchange rate fluctuations before semester fee payment."
+        }
+        earliest_note = (
+            f" Earliest matched deadline: {sub_win['earliest_deadline']} (target submission by {sub_win['end']})."
+            if sub_win.get("earliest_deadline")
+            else ""
+        )
+        roadmap_payload = {
+            "critical_path": f"Targeting {prefs.target_intake_season if prefs else 'Fall'} {prefs.target_intake_year if prefs else 2027}: finalize shortlist, transcripts, LORs, and SOP ahead of first cutoff.{earliest_note}",
+            "bottleneck_stage": "Offer Letter / CAS / I-20 Issuance and Visa Filing (28-day funds seasoning / proof of funds) are the primary critical path items.",
+            "certification_readiness": "Candidate profile audited deterministically against stored institutional cutoffs. Counsellor sign-off recommended."
+        }
 
         # Upsert Counsellor Assessment record
         ass_query = await db.execute(
@@ -289,7 +402,11 @@ class AICounsellorService:
                 opportunities_analysis=swot.opportunities,
                 risks_analysis=swot.risks,
                 counsellor_next_steps=next_steps,
-                approval_status="PENDING_REVIEW"
+                university_matches_analysis=uni_matches_payload,
+                financial_analysis=fin_payload,
+                roadmap_analysis=roadmap_payload,
+                approval_status="PENDING_REVIEW",
+                ai_model="deterministic-engine-v2",
             )
             db.add(assessment)
         else:
@@ -299,26 +416,14 @@ class AICounsellorService:
             assessment.opportunities_analysis = swot.opportunities
             assessment.risks_analysis = swot.risks
             assessment.counsellor_next_steps = next_steps
+            assessment.university_matches_analysis = uni_matches_payload
+            assessment.financial_analysis = fin_payload
+            assessment.roadmap_analysis = roadmap_payload
+            assessment.ai_model = "deterministic-engine-v2"
             # Keep existing approval status if already approved
 
         await db.commit()
         await db.refresh(assessment)
-
-        ug_score = acad.undergraduate_percentage if acad and acad.undergraduate_percentage else 70.0
-        ielts_score_str = f"IELTS {ielts.overall_score}" if ielts and ielts.overall_score else "IELTS 6.5"
-        budget_val = fin.total_family_budget_inr if fin and fin.total_family_budget_inr else 4500000
-
-        active_backlogs = acad.active_backlogs if acad and acad.active_backlogs is not None else 0
-        matches_verdict = (
-            f"Candidate profile currently records {active_backlogs} active backlog(s). Direct admissions are conditional; 100% backlog clearance in supplementary exams is mandatory before unconditional admissions and visa CAS issuance."
-            if active_backlogs > 0
-            else f"Candidate academic standing ({ug_score}%) meets direct entry across target programs. Higher tier programs recommend test enhancement."
-        )
-        remediation_advice = (
-            f"Mandatory: Clear {active_backlogs} active backlog(s) in upcoming semester supplementary exams. Direct unconditional offer letters require a cleared academic transcript."
-            if active_backlogs > 0
-            else f"{ielts_score_str} provides stable qualification for core universities. Targeted booster will unlock Tier-1 global institutions."
-        )
 
         return CounsellorAssessmentResponse(
             id=assessment.id,
@@ -327,26 +432,10 @@ class AICounsellorService:
             student_overview=assessment.student_overview,
             swot=swot,
             prioritized_next_steps=assessment.counsellor_next_steps,
-            university_matches_analysis={
-                "verdict": matches_verdict,
-                "application_sequence": [
-                    "Round 1: Submit high-confidence target institutions with documented criteria match.",
-                    "Round 2: Submit ambitious reach programs in parallel with booster preparation.",
-                    "Round 3: Retain safety anchor program with accredited stay-back rights."
-                ],
-                "remediation_advice": remediation_advice
-            },
-            financial_analysis={
-                "feasibility_verdict": f"Family budget of ₹{budget_val:,.0f} provides solid initial coverage for Year 1 tuition and living costs.",
-                "loan_recommendation": "Recommend initiating education loan assessment with Loan Vidya (Learn Overseas official loan partner) for pre-visa sanction.",
-                "currency_risk": "Maintain 5-7% currency contingency cushion to absorb exchange rate fluctuations before semester fee payment."
-            },
-            roadmap_analysis={
-                "critical_path": f"Targeting {prefs.target_intake_season if prefs else 'Fall'} {prefs.target_intake_year if prefs else 2027}: Stages 1–6 (Intake & Application Lock) must be completed within 60 days.",
-                "bottleneck_stage": "Stage 14 (CAS Issuance) and Stage 16 (Visa Filing 28-day funds freeze window) are the primary critical path items.",
-                "certification_readiness": "Candidate profile audited against institutional cutoffs. Counselor sign-off recommended."
-            },
-            ai_model="Verified Guidelines",
+            university_matches_analysis=uni_matches_payload,
+            financial_analysis=fin_payload,
+            roadmap_analysis=roadmap_payload,
+            ai_model="deterministic-engine-v2",
             latency_ms=12,
             approval_status=assessment.approval_status,
             counsellor_notes=assessment.counsellor_notes,

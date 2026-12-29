@@ -131,6 +131,12 @@ async def update_student_profile(
             acad.total_backlogs_history = max(payload.total_backlogs_history, acad.active_backlogs or 0)
         if payload.academic_gap_years is not None:
             acad.academic_gap_years = payload.academic_gap_years
+        if payload.academic_status is not None:
+            st_norm = payload.academic_status.strip().upper()
+            if st_norm in {"PURSUING", "STUDYING", "IN_PROGRESS", "FINAL_YEAR"}:
+                acad.academic_status = "PURSUING"
+            elif st_norm in {"COMPLETED", "PASSED", "PASSED_OUT", "GRADUATED"}:
+                acad.academic_status = "COMPLETED"
         if payload.work_experience_months is not None:
             acad.work_experience_months = payload.work_experience_months
 
@@ -138,7 +144,12 @@ async def update_student_profile(
     if fin:
         if payload.total_family_budget_inr is not None:
             fin.total_family_budget_inr = payload.total_family_budget_inr
-            fin.annual_budget_inr = round(payload.total_family_budget_inr / 2.0, 2)
+            if payload.annual_budget_inr is not None:
+                fin.annual_budget_inr = round(payload.annual_budget_inr, 2)
+            else:
+                fin.annual_budget_inr = round(payload.total_family_budget_inr * 0.7, 2)
+        elif payload.annual_budget_inr is not None:
+            fin.annual_budget_inr = round(payload.annual_budget_inr, 2)
         if payload.loan_required is not None:
             fin.loan_required = payload.loan_required
         if payload.loan_amount_needed_inr is not None:
@@ -182,16 +193,25 @@ async def update_student_profile(
             existing.score_sub_listening = score_val
             existing.score_sub_speaking = score_val
         if ex_type == "GRE" and score_val is not None and score_val > 0:
-            if 130 <= score_val <= 180:
+            if payload.aptitude_quant_score is not None:
+                existing.score_sub_quant = int(payload.aptitude_quant_score)
+                if score_val >= 260:
+                    existing.overall_score = float(score_val)
+                    existing.score_sub_verbal = (
+                        int(payload.aptitude_verbal_score)
+                        if payload.aptitude_verbal_score is not None
+                        else max(130, min(170, int(round(score_val - existing.score_sub_quant))))
+                    )
+            elif 130 <= score_val <= 180:
                 q_est = min(170, int(round(score_val)))
                 existing.score_sub_quant = q_est
                 existing.overall_score = max(float(existing.overall_score or 0), float(145 + q_est))
-                existing.score_sub_verbal = max(130, int(round(existing.overall_score - q_est)))
+                existing.score_sub_verbal = max(130, min(170, int(round(existing.overall_score - q_est))))
             elif score_val >= 260:
                 q_est = min(170, max(130, int(round(130 + ((score_val - 260.0) / 80.0) * 40.0))))
                 existing.overall_score = float(score_val)
                 existing.score_sub_quant = q_est
-                existing.score_sub_verbal = max(130, int(round(score_val - q_est)))
+                existing.score_sub_verbal = max(130, min(170, int(round(score_val - q_est))))
 
     if payload.english_score is not None or payload.english_exam_type is not None:
         _upsert_exam(payload.english_exam_type or "IELTS", payload.english_score, {"IELTS", "TOEFL", "PTE", "DUOLINGO"})

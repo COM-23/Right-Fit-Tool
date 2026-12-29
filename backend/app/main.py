@@ -50,6 +50,14 @@ async def lifespan(app: FastAPI):
                 ]:
                     if col_name not in fin_cols:
                         sync_conn.execute(text(f"ALTER TABLE student_financials ADD COLUMN {col_name} {col_type}"))
+                acad_cols = {row[1] for row in sync_conn.execute(text("PRAGMA table_info(student_academics)")).fetchall()}
+                for col_name, col_type in [
+                    ("core_cs_backlogs", "INTEGER DEFAULT 0"),
+                    ("last_2yr_pct", "REAL"),
+                    ("academic_status", "VARCHAR(20)"),
+                ]:
+                    if col_name not in acad_cols:
+                        sync_conn.execute(text(f"ALTER TABLE student_academics ADD COLUMN {col_name} {col_type}"))
 
                 course_cols = {row[1] for row in sync_conn.execute(text("PRAGMA table_info(courses)")).fetchall()}
                 for col_name, col_type in [
@@ -71,9 +79,39 @@ async def lifespan(app: FastAPI):
                     ("row_hash", "VARCHAR(64)"),
                     ("needs_ai_remediation", "BOOLEAN DEFAULT 0"),
                     ("spring_tuition_fee", "FLOAT"),
+                    ("verification_status", "TEXT NOT NULL DEFAULT 'NEEDS_MANUAL_REVIEW'"),
+                    ("is_conversion", "INTEGER NOT NULL DEFAULT 0"),
+                    ("awarding_body_type", "TEXT DEFAULT 'DEGREE_GRANTING'"),
+                    ("subfield_tags", "TEXT"),
+                    ("admission_pathways_json", "TEXT"),
+                    ("max_cleared_backlogs", "INTEGER"),
+                    ("core_cs_backlog_cap", "INTEGER"),
+                    ("min_last_2yr_pct", "REAL"),
+                    ("min_ug_gpa_4", "REAL"),
+                    ("gre_policy", "TEXT DEFAULT 'UNKNOWN'"),
+                    ("gre_quant_min", "INTEGER"),
+                    ("gre_verbal_min", "INTEGER"),
+                    ("gre_awa_min", "REAL"),
+                    ("fee_academic_year", "TEXT"),
+                    ("fee_basis", "TEXT"),
+                    ("priority_deadline", "DATE"),
+                    ("final_deadline", "DATE"),
+                    ("fee_lock_deadline", "DATE"),
+                    ("delivery_mode", "TEXT DEFAULT 'ON_CAMPUS'"),
+                    ("visa_eligible", "INTEGER DEFAULT 1"),
+                    ("required_prereqs_json", "TEXT"),
+                    ("gre_admitted_q_avg", "INTEGER"),
+                    ("gre_advisory_note", "TEXT"),
+                    ("selectivity_band", "TEXT"),
                 ]:
                     if col_name not in course_cols:
                         sync_conn.execute(text(f"ALTER TABLE courses ADD COLUMN {col_name} {col_type}"))
+                from app.services.visa_floors import seed_country_visa_floors_sync
+                seed_country_visa_floors_sync(sync_conn)
+                from app.services.export_qa_gate import ensure_export_audit_tables_sync
+                ensure_export_audit_tables_sync(sync_conn)
+                from app.services.dynamic_rules import init_percentile_tables_sync
+                init_percentile_tables_sync(sync_conn)
                 if "courses_staging" in insp.get_table_names():
                     stg_cols = {c["name"] for c in insp.get_columns("courses_staging")}
                     if "spring_tuition_fee" not in stg_cols:

@@ -512,4 +512,241 @@ def test_mba_work_experience_gate_blocks_post_exp_and_global_mbas_for_freshers()
     assert EligibilityEngine.classify_management_track("Master of Business Administration (Finance)", "PG", 0, "Flinders University") == "Direct-Entry MBA"
 
 
+def test_four_stage_regression_gates_pathway_pgce_research_tiering_and_humanized_warnings():
+    from types import SimpleNamespace
+    from datetime import date
+    from app.services.eligibility_engine import EligibilityEngine
+    from app.services.domain_taxonomy import DomainTaxonomy
+
+    def _make_student(stream, pref_course, pct, ielts=8.0, work_mo=0, gap_yrs=0.0, comp_year=2025, budget=35e5, loan=True):
+        return SimpleNamespace(
+            academics=SimpleNamespace(
+                highest_qualification="B.Tech" if "cs" in stream.lower() or "tech" in stream.lower() else "B.Com / B.Sc",
+                stream_specialisation=stream,
+                tenth_percentage=85.0,
+                twelfth_percentage=85.0,
+                undergraduate_percentage=pct,
+                undergraduate_gpa=round(pct / 10.0, 2),
+                undergraduate_scale=10.0,
+                active_backlogs=0,
+                total_backlogs_history=0,
+                academic_gap_years=gap_yrs,
+                gap_explanation=None,
+                work_experience_months=work_mo,
+                completion_year=comp_year,
+            ),
+            preferences=SimpleNamespace(
+                preferred_course=pref_course,
+                preferred_specialisation=None,
+                career_objectives=None,
+                preferred_countries=["AUTO"],
+                target_intake_season="FALL",
+                target_intake_year=2027,
+            ),
+            financials=SimpleNamespace(
+                total_family_budget_inr=budget,
+                annual_budget_inr=budget,
+                loan_required=loan,
+                loan_eligibility_status="PRE_APPROVED",
+                has_property_collateral=True,
+                student_co_applicant_status="PARENTS_AVAILABLE",
+                is_orphan_applicant=False,
+                is_currently_salaried=False,
+                monthly_salary_inr=0.0,
+            ),
+            examinations=[
+                SimpleNamespace(
+                    exam_type="IELTS", status="COMPLETED", exam_date=date(2026, 6, 1),
+                    overall_score=ielts, score_sub_reading=ielts, score_sub_writing=ielts,
+                    score_sub_listening=ielts, score_sub_speaking=ielts,
+                    score_sub_quant=None, score_sub_verbal=None, score_sub_awa=None,
+                )
+            ],
+        )
+
+    def _make_course(cid, name, country, city, qs, min_pct, fee_local, curr, dur_mo=12, url="https://example.edu", exp_mo=0, level="PG"):
+        uni = SimpleNamespace(
+            id=f"u-{cid}", name=cid, country=country, city=city, qs_ranking=qs,
+            official_website=url, accreditations=[], campus_setting="URBAN",
+            annual_accommodation_local=None, accommodation_currency=None,
+        )
+        course = SimpleNamespace(
+            id=f"c-{cid}", course_name=name, specialisation="", degree_level=level,
+            min_ug_percentage=min_pct, max_backlogs_allowed=10,
+            min_ielts_overall=6.5, min_ielts_subscore=6.0, min_toefl_overall=90, min_pte_overall=59.5,
+            min_duolingo_overall=120, accepts_det=False, gre_required=False, min_gre_quant=None,
+            work_experience_min_months=exp_mo, is_pathway_program=False,
+            annual_tuition_fee=fee_local, spring_tuition_fee=None,
+            annual_tuition_fee_inr=fee_local * 100.0, tuition_fee_currency=curr, tuition_tbd=False,
+            duration_months=dur_mo, initial_deposit_required=0.0,
+            application_deadline_fall="Rolling", application_deadline_spring=None,
+            intake_availability=["FALL"], source_url=url, confidence_level="VERIFIED_OFFICIAL",
+            university=uni,
+        )
+        return course, uni
+
+    # Scenario 1: 6.5 CGPA (61.8% on 9.5x scale / 65% on 10x), IELTS 8.0, MSc CS
+    st_cs = _make_student("B.Tech CS", "MSc Computer Science", 61.8, ielts=8.0)
+    c_vt, u_vt = _make_course("Virginia Tech Language and Culture Institute", "M.Eng. Computer Science - 1 Semester Advantage VT", "United States", "Blacksburg", 389, 62.0, 18500, "USD", 24, "https://www.vt.edu")
+    c_ucc, u_ucc = _make_course("University College Cork", "MSc Computer Science", "Ireland", "Cork", 220, 62.0, 28000, "EUR", 12, "https://www.ucc.ie")
+    c_yu, u_yu = _make_course("Yeshiva University", "M.S. in Computer Science", "United States", "New York", 413, 60.0, 26030, "USD", 18, "https://www.yu.edu")
+    c_um, u_um = _make_course("University of Miami", "M.S. in Electrical and Computer Engineering", "United States", "Miami", 314, 75.0, 47592, "USD", 24, "https://welcome.miami.edu")
+    c_neu, u_neu = _make_course("Northeastern University", "M.S. in Electrical & Computer Engineering", "United States", "Boston", 384, 75.0, 31983, "USD", 24, "https://www.northeastern.edu")
+
+    assert EligibilityEngine.evaluate_course_match(st_cs, c_vt, u_vt)["category"] == "INELIGIBLE"
+    assert EligibilityEngine.evaluate_course_match(st_cs, c_um, u_um)["category"] == "INELIGIBLE"
+    assert EligibilityEngine.evaluate_course_match(st_cs, c_neu, u_neu)["category"] == "INELIGIBLE"
+    res_ucc = EligibilityEngine.evaluate_course_match(st_cs, c_ucc, u_ucc)
+    res_yu = EligibilityEngine.evaluate_course_match(st_cs, c_yu, u_yu)
+    assert res_ucc["category"] == "AMBITIOUS", res_ucc
+    assert res_yu["category"] == "MODERATE", res_yu
+    assert res_yu["full_course_total_inr"] > res_yu["yr1_total_inr"]
+
+    # Scenario 2: Kailash — B.Com Finance (86%), 0 mo exp, MBA (Finance)
+    st_mba = _make_student("B.Com Finance", "MBA (Finance)", 86.0, ielts=8.0, work_mo=0, comp_year=2026)
+    c_man, u_man = _make_course("University of Manchester", "MBA (Global)", "United Kingdom", "Manchester", 35, 65.0, 48000, "GBP", 12, "https://www.manchester.ac.uk", exp_mo=36)
+    c_car, u_car = _make_course("Cardiff University", "(MBA) Business Administration", "United Kingdom", "Cardiff", 181, 60.0, 34700, "GBP", 12, "https://www.cardiff.ac.uk", exp_mo=36)
+    c_fli, u_fli = _make_course("Flinders University", "MBA (Finance)", "Australia", "Adelaide", 374, 60.0, 38000, "AUD", 24, "https://www.flinders.edu.au", exp_mo=0)
+    c_qub, u_qub = _make_course("Queen's University Belfast", "MSc Finance", "United Kingdom", "Belfast", 199, 60.0, 26000, "GBP", 12, "https://www.qub.ac.uk", exp_mo=0)
+
+    res_man = EligibilityEngine.evaluate_course_match(st_mba, c_man, u_man)
+    res_car = EligibilityEngine.evaluate_course_match(st_mba, c_car, u_car)
+    assert res_man["category"] in {"INELIGIBLE", "POTENTIALLY_ELIGIBLE"}
+    assert any(imp["parameter_name"] == "WORK_EXPERIENCE" for imp in res_man["improvements_needed"])
+    assert res_car["category"] in {"INELIGIBLE", "POTENTIALLY_ELIGIBLE"}
+    assert any(imp["parameter_name"] == "WORK_EXPERIENCE" for imp in res_car["improvements_needed"])
+    assert EligibilityEngine.evaluate_course_match(st_mba, c_fli, u_fli)["category"] in {"SAFE", "MODERATE"}
+    assert EligibilityEngine.evaluate_course_match(st_mba, c_qub, u_qub)["category"] in {"SAFE", "MODERATE"}
+
+    # Scenario 3: Agni — MSc Biotechnology, 6-10 yr unexplained gap: NEVER Physics, PGCE, or MScR/thesis-based; NO raw enum prefixes
+    st_bio = _make_student("B.Sc Biotechnology", "Master of Science (Biotechnology) - Coursework", 70.0, ielts=7.0, work_mo=0, gap_yrs=10.0, comp_year=2016)
+    c_ott, u_ott = _make_course("University of Ottawa", "Master of Science in Physics - Accelerated (Thesis-based)", "Canada", "Ottawa", 228, 70.0, 29162, "CAD", 12, "https://www.uottawa.ca")
+    c_exe, u_exe = _make_course("University of Exeter", "PGCE Secondary Science: Biology", "United Kingdom", "Exeter", 136, 50.0, 24950, "GBP", 12, "https://www.exeter.ac.uk")
+    c_mscr, u_mscr = _make_course("University of Edinburgh", "MScR Biotechnology", "United Kingdom", "Edinburgh", 27, 65.0, 35000, "GBP", 12, "https://www.ed.ac.uk/pg-research/")
+    c_sur, u_sur = _make_course("University of Surrey", "MSc Biotechnology", "United Kingdom", "Guildford", 262, 60.0, 24000, "GBP", 12, "https://www.surrey.ac.uk")
+
+    assert DomainTaxonomy.classify_course_domain("PGCE Secondary Science: Biology") == "EDUCATION_TEACHING"
+    assert EligibilityEngine.evaluate_course_match(st_bio, c_ott, u_ott)["category"] == "INELIGIBLE"
+    assert EligibilityEngine.evaluate_course_match(st_bio, c_exe, u_exe)["category"] == "INELIGIBLE"
+    assert EligibilityEngine.evaluate_course_match(st_bio, c_mscr, u_mscr)["category"] == "INELIGIBLE"
+
+    res_sur = EligibilityEngine.evaluate_course_match(st_bio, c_sur, u_sur)
+    assert all("CRITICAL_GAP_RISK:" not in m and "GAP_JUSTIFICATION_REQ:" not in m and "CONDITIONAL_TRIAL_TRACK:" not in m for m in res_sur["missing_requirements"]), res_sur["missing_requirements"]
+    assert any("Critical Study Gap Risk:" in m for m in res_sur["missing_requirements"]), res_sur["missing_requirements"]
+
+
+def test_cross_domain_modifier_veto_cs_subdomain_lock_and_alias_dedup():
+    from types import SimpleNamespace
+    from app.services.domain_taxonomy import DomainTaxonomy
+    from app.services.eligibility_engine import EligibilityEngine
+
+    targets = [
+        "Computer Science or Computer Science (Artificial Intelligence) (2-year) MSc",
+        "Master of Science (Computer Engineering) - Machine Intelligence and Applications",
+    ]
+    should_pass = [
+        "MSc (Computer Science-Artificial Intelligence)",
+        "MSc in Computing with Major - Artificial Intelligence",
+        "MSc Advanced Machine Learning",
+        "M.S. in Computer Science (For CS Background)",
+        "MSc in Computing in Human Centered Artificial Intelligence",
+    ]
+    should_reject = [
+        "MSc Digital Chemistry: AI, Machine Learning, Automation and Robotics",
+        "MSc Geospatial Artificial Intelligence",
+        "Master of Artificial Intelligence for Design and Creative Practice",
+        "Financial Data Analytics",
+        "Financial Data Science MSc",
+        "MSc Sound & Music Computing",
+        "Master of Cyber Security and Forensics",
+        "Master of Science in Cybersecurity",
+        "MSc Network Management and Cloud Computing",
+        "Master of Information Systems and Information Technology Management",
+        "Masters of Computer Information Systems (M.C.I.S.)",
+        "M.P.S. in Informatics",
+        "M.S. in Business Analytics & Artificial Intelligence",
+        "Master of Artificial Intelligence in Business",
+        "Master of Information Technology",
+        "M.S. in Computer Engineering",
+        "M.S. in Media Innovation & Data Communication (Boston, Massachusetts)",
+        "MSc Management and Artificial Intelligence",
+    ]
+
+    for t in targets:
+        sdom = DomainTaxonomy.classify_student_target(t, "", "Computer Science", "POSTGRADUATE")
+        for c in should_pass:
+            ok, _, why = DomainTaxonomy.check_domain_compatibility(sdom, c, "", t, "Computer Science")
+            assert ok, f"Target '{t}' wrongly rejected '{c}': {why}"
+        for c in should_reject:
+            ok, _, why = DomainTaxonomy.check_domain_compatibility(sdom, c, "", t, "Computer Science")
+            assert not ok, f"Target '{t}' wrongly accepted leak '{c}' ({why})"
+
+    # Alias normalization + connector-stripped dedup (without collapsing distinct campuses like Dubai/Malta)
+    assert DomainTaxonomy.canonicalize_university("TU Dublin") == DomainTaxonomy.canonicalize_university("Technological University Dublin")
+    assert DomainTaxonomy.canonicalize_university("Queen Mary University of London, UK") == DomainTaxonomy.canonicalize_university("Queen Mary, University of London")
+    assert DomainTaxonomy.canonicalize_university("University of Galway, Ireland") == DomainTaxonomy.canonicalize_university("University of Galway")
+    assert DomainTaxonomy.canonicalize_university("University of Birmingham - Dubai") != DomainTaxonomy.canonicalize_university("University of Birmingham")
+    assert DomainTaxonomy.course_dedup_key("TU Dublin", "MSc Computing in Human Centered Artificial Intelligence") == DomainTaxonomy.course_dedup_key("Technological University Dublin", "MSc in Computing in Human Centered Artificial Intelligence")
+
+    # Canadian MASc blocked for taught PG target
+    st = SimpleNamespace(academics=SimpleNamespace(highest_qualification="B.Tech", stream_specialisation="Computer Science", undergraduate_percentage=75.0), preferences=SimpleNamespace(preferred_course="MSc Computer Science", career_objectives=""), examinations=[])
+    c_masc = SimpleNamespace(course_name="Master of Applied Science in Computer Engineering", specialisation="", degree_level="PG", source_url="https://www.mun.ca", university=SimpleNamespace(name="Memorial University of Newfoundland", country="Canada"))
+    ok_m, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(st, c_masc, track="POSTGRADUATE", university_name="Memorial University of Newfoundland")
+    assert not ok_m
+
+
+def test_rohan_mechanical_pdf_catches_common_entry_mphil_and_aliases():
+    from types import SimpleNamespace
+    from app.services.domain_taxonomy import DomainTaxonomy
+    from app.services.eligibility_engine import EligibilityEngine
+
+    # UG 5-yr common entry mentioning "postgraduate" must classify as UNDERGRADUATE (never leak into PG)
+    tcd_common = "Bachelor of Engineering (common entry - Year 5 is postgraduate - see PG fee schedule) Mechanical and Manufacturing Engineering"
+    assert EligibilityEngine.classify_course_level(tcd_common, "PG") == "UNDERGRADUATE"
+
+    # Full-phrase "Master of Philosophy" blocked as research track for taught PG
+    st = SimpleNamespace(
+        academics=SimpleNamespace(highest_qualification="B.Tech", stream_specialisation="Mechanical Engineering", undergraduate_percentage=74.0),
+        preferences=SimpleNamespace(preferred_course="MSc Mechanical Engineering", career_objectives=""),
+        examinations=[],
+    )
+    c_mphil = SimpleNamespace(
+        course_name="Master of Philosophy in Mechanical Engineering", specialisation="", degree_level="PG",
+        source_url="https://www.curtin.edu.au", university=SimpleNamespace(name="Curtin University", country="Australia"),
+    )
+    ok_r, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(st, c_mphil, track="POSTGRADUATE", university_name="Curtin University")
+    assert not ok_r
+
+    # Leading "The " & TUS / TCD / UNSW / Birmingham alias dedup
+    assert DomainTaxonomy.canonicalize_university("The University of Queensland") == DomainTaxonomy.canonicalize_university("University of Queensland")
+    assert DomainTaxonomy.canonicalize_university("TUS: Midlands Midwest (Limerick)") == DomainTaxonomy.canonicalize_university("Technological University of the Shannon (TUS)")
+    assert DomainTaxonomy.canonicalize_university("Trinity College Dublin - The University of Dublin") == DomainTaxonomy.canonicalize_university("Trinity College Dublin")
+    assert DomainTaxonomy.canonicalize_university("University of New South Wales, Sydney") == DomainTaxonomy.canonicalize_university("University of New South Wales")
+    assert DomainTaxonomy.canonicalize_university("University of Birmingham, UK") == DomainTaxonomy.canonicalize_university("University of Birmingham")
+
+    # 12th-pass student must NOT receive Final-Year Entry / Top-Up UG degrees (Diploma holders allowed)
+    st_12 = SimpleNamespace(
+        academics=SimpleNamespace(highest_qualification="12th Class / Inter / PUC", stream_specialisation="Commerce", undergraduate_percentage=82.0, twelfth_percentage=82.0),
+        preferences=SimpleNamespace(preferred_course="Bachelor of International Hospitality and Tourism Management", career_objectives=""),
+        examinations=[],
+    )
+    st_dip = SimpleNamespace(
+        academics=SimpleNamespace(highest_qualification="Diploma (3-Year)", stream_specialisation="Hospitality", undergraduate_percentage=75.0, twelfth_percentage=75.0),
+        preferences=SimpleNamespace(preferred_course="Bachelor of International Hospitality and Tourism Management", career_objectives=""),
+        examinations=[],
+    )
+    c_topup = SimpleNamespace(
+        course_name="International Hospitality and Tourism Management (Final Year Entry)", specialisation="", degree_level="UG",
+        source_url="https://www.brookes.ac.uk", university=SimpleNamespace(name="Oxford Brookes University", country="United Kingdom"),
+    )
+    ok_12, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(st_12, c_topup, track="PU_12", university_name="Oxford Brookes University")
+    ok_dip, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(st_dip, c_topup, track="PU_12", university_name="Oxford Brookes University")
+    assert not ok_12
+    assert ok_dip
+
+
+
+
+
+
 

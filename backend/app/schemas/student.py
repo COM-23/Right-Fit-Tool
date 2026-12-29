@@ -1,5 +1,5 @@
 from typing import List, Optional, Literal, Dict, Any
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, Field, EmailStr, field_validator, model_validator
 from datetime import date, datetime
 
 
@@ -56,6 +56,7 @@ class AcademicInfo(BaseModel):
     gap_explanation: Optional[str] = None
     work_experience_months: int = Field(default=0, ge=0)
     work_experience_details: Optional[str] = None
+    academic_status: Optional[str] = Field(None, max_length=30)
 
     def get_normalized_ug_percentage(self) -> float:
         if self.undergraduate_percentage is not None:
@@ -92,6 +93,18 @@ class ExamScore(BaseModel):
     score_sub_quant: Optional[float] = None
     score_sub_verbal: Optional[float] = None
     score_sub_awa: Optional[float] = None
+
+    @model_validator(mode="after")
+    def _validate_gmat_scale(self) -> "ExamScore":
+        if self.exam_type == "GMAT" and self.overall_score is not None:
+            v = float(self.overall_score)
+            is_focus = 205 <= v <= 805 and int(round(v)) == v and int(v) % 10 == 5
+            is_classic = 200 <= v <= 800 and int(round(v)) == v and int(v) % 10 == 0
+            if not (is_focus or is_classic):
+                raise ValueError(
+                    f"Invalid GMAT score {v}: must be Classic (200-800, step 10) or Focus Edition (205-805, ending in 5)."
+                )
+        return self
 
 
 class CoursePreferences(BaseModel):
@@ -182,12 +195,16 @@ class StudentProfilePatch(BaseModel):
     active_backlogs: Optional[int] = Field(None, ge=0)
     total_backlogs_history: Optional[int] = Field(None, ge=0)
     academic_gap_years: Optional[float] = Field(None, ge=0.0)
+    academic_status: Optional[str] = Field(None, max_length=30)
     work_experience_months: Optional[int] = Field(None, ge=0)
     english_exam_type: Optional[str] = Field(None, max_length=40)
     english_score: Optional[float] = Field(None, ge=0.0)
     aptitude_exam_type: Optional[str] = Field(None, max_length=40)
     aptitude_score: Optional[float] = Field(None, ge=0.0)
+    aptitude_quant_score: Optional[int] = Field(None, ge=130, le=170)
+    aptitude_verbal_score: Optional[int] = Field(None, ge=130, le=170)
     total_family_budget_inr: Optional[float] = Field(None, ge=0.0)
+    annual_budget_inr: Optional[float] = Field(None, ge=0.0)
     loan_required: Optional[bool] = None
     loan_amount_needed_inr: Optional[float] = Field(None, ge=0.0)
     has_property_collateral: Optional[bool] = None

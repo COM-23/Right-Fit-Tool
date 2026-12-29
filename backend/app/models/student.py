@@ -58,6 +58,9 @@ class StudentAcademics(Base):
     postgraduate_percentage = Column(Float, nullable=True)
     active_backlogs = Column(Integer, default=0)
     total_backlogs_history = Column(Integer, default=0)
+    core_cs_backlogs = Column(Integer, default=0)
+    last_2yr_pct = Column(Float, nullable=True)
+    academic_status = Column(String(20), nullable=True)  # 'PURSUING' | 'COMPLETED'
     academic_gap_years = Column(Float, default=0.0)
     gap_explanation = Column(Text, nullable=True)
     work_experience_months = Column(Integer, default=0)

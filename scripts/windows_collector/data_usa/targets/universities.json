@@ -1,0 +1,2048 @@
+{
+  "universities": [
+    {
+      "university_id": "c0d74a76-6b26-4549-a350-0be055165a76",
+      "university_name": "University of Miami (College of Engineering)",
+      "country": "United States",
+      "city": "Coral Gables",
+      "official_website": "https://welcome.miami.edu"
+    },
+    {
+      "university_id": "e065d0da-027d-43aa-b0a7-58f9e9c3d618",
+      "university_name": "Northeastern University",
+      "country": "United States",
+      "city": "Boston",
+      "official_website": "https://www.northeastern.edu/"
+    },
+    {
+      "university_id": "bf5e56c1-50a0-4379-8276-2d8f1b66b889",
+      "university_name": "Virginia Tech Language and Culture Institute",
+      "country": "United States",
+      "city": "Blacksburg",
+      "official_website": "https://www.vt.edu"
+    },
+    {
+      "university_id": "e631df5b-b650-4a35-9b90-bc1285d7d885",
+      "university_name": "Yeshiva University",
+      "country": "United States",
+      "city": "New York City",
+      "official_website": "https://www.yu.edu"
+    },
+    {
+      "university_id": "5a7113fe-8f93-4009-86ca-d06ae468df0e",
+      "university_name": "University of California Riverside Graduate School of Business",
+      "country": "United States",
+      "city": "Riverside",
+      "official_website": "https://www.ucr.edu"
+    },
+    {
+      "university_id": "08444dc0-6c40-44f4-b50e-8810a256056a",
+      "university_name": "Colorado State University",
+      "country": "United States",
+      "city": "Fort Collins",
+      "official_website": "https://www.colostate.edu/"
+    },
+    {
+      "university_id": "f6b57991-f5bd-4dab-9a3e-5cf83dfa047e",
+      "university_name": "University of Kansas",
+      "country": "United States",
+      "city": "Lawrence",
+      "official_website": "https://ku.edu"
+    },
+    {
+      "university_id": "e23119c9-b0f6-4e08-a3c4-c836d3e6dd40",
+      "university_name": "Washington State University - Pullman Campus",
+      "country": "United States",
+      "city": "Pullman",
+      "official_website": "https://wsu.edu/"
+    },
+    {
+      "university_id": "c83af9ce-e032-4925-9f23-debe77623f66",
+      "university_name": "Washington State University - Tri-Cities Campus",
+      "country": "United States",
+      "city": "Tri-Cities",
+      "official_website": "https://wsu.edu/"
+    },
+    {
+      "university_id": "58673b9f-b7d8-4737-b75d-90e7ca190a68",
+      "university_name": "Washington State University - Vancouver (USA) Campus",
+      "country": "United States",
+      "city": "Vancouver",
+      "official_website": "https://wsu.edu/"
+    },
+    {
+      "university_id": "cb427efe-1200-44d0-a4e7-03e81ae7fe1e",
+      "university_name": "University of California Riverside, Professional & Global Education (UCR PGE)",
+      "country": "United States",
+      "city": "Riverside Extension",
+      "official_website": "https://www.ucr.edu"
+    },
+    {
+      "university_id": "9d3887cb-f900-4986-b8bf-083cf3ea00fd",
+      "university_name": "University of California Riverside - College of Engineering",
+      "country": "United States",
+      "city": "Riverside",
+      "official_website": "https://www.ucr.edu"
+    },
+    {
+      "university_id": "a1cfff44-2f3e-4042-9b1b-c1724435b894",
+      "university_name": "University of Delaware",
+      "country": "United States",
+      "city": "Newark",
+      "official_website": "https://www.udel.edu"
+    },
+    {
+      "university_id": "dbef9697-1c09-4419-a062-5ab29d7c6e34",
+      "university_name": "Missouri University of Science and Technology",
+      "country": "United States",
+      "city": "Rolla",
+      "official_website": "https://www.mst.edu/"
+    },
+    {
+      "university_id": "97542926-5470-479c-bd18-8571827f5a94",
+      "university_name": "Florida International University, Florida",
+      "country": "United States",
+      "city": "Miami",
+      "official_website": "https://www.fiu.edu"
+    },
+    {
+      "university_id": "8e8bed50-0aa3-4dad-999a-ad3a1c894de9",
+      "university_name": "Illinois Institute of Technology",
+      "country": "United States",
+      "city": "Chicago",
+      "official_website": "https://www.iit.edu"
+    },
+    {
+      "university_id": "b8a1452f-5907-420d-8f06-4fdebe070ad5",
+      "university_name": "The University of Tennessee, Knoxville",
+      "country": "United States",
+      "city": "Knoxville",
+      "official_website": "https://www.utk.edu"
+    },
+    {
+      "university_id": "648cf267-0b6d-43bb-98ca-42de767bf866",
+      "university_name": "University of South Florida",
+      "country": "United States",
+      "city": "Tampa",
+      "official_website": "https://www.usf.edu/"
+    },
+    {
+      "university_id": "2bb1876f-c83a-4746-8c19-964e9c3d69d8",
+      "university_name": "Lehigh University",
+      "country": "United States",
+      "city": "Bethlehem",
+      "official_website": "https://www2.lehigh.edu"
+    },
+    {
+      "university_id": "1f50bd96-0be9-4585-9152-8aed26d61393",
+      "university_name": "Stevens Institute of Technology",
+      "country": "United States",
+      "city": "Hoboken",
+      "official_website": "https://www.stevens.edu"
+    },
+    {
+      "university_id": "a90ab886-6d77-41cf-a0f3-59ab4f9ac08e",
+      "university_name": "The University of Nebraska-Lincoln",
+      "country": "United States",
+      "city": "Lincoln",
+      "official_website": "https://www.unl.edu/"
+    },
+    {
+      "university_id": "712364a4-3937-4cd0-9c52-7a7923f713b7",
+      "university_name": "Drexel University",
+      "country": "United States",
+      "city": "Philadelphia",
+      "official_website": "https://drexel.edu"
+    },
+    {
+      "university_id": "a6526052-a11d-4b19-bb29-a622306637e7",
+      "university_name": "University of Central Florida",
+      "country": "United States",
+      "city": "Orlando",
+      "official_website": "https://www.ucf.edu"
+    },
+    {
+      "university_id": "172e56f5-784e-484b-9e4b-1786f21944bb",
+      "university_name": "University of Cincinnati",
+      "country": "United States",
+      "city": "Cincinnati",
+      "official_website": "https://www.uc.edu/"
+    },
+    {
+      "university_id": "aaa8c171-be6d-43bb-8f2e-c936195edbb3",
+      "university_name": "University of Colorado Denver",
+      "country": "United States",
+      "city": "Denver",
+      "official_website": "https://ucdenver.edu"
+    },
+    {
+      "university_id": "d11fe0f7-5df6-4b60-bc1c-4dbd4068d1ac",
+      "university_name": "University of Maryland Baltimore County",
+      "country": "United States",
+      "city": "Baltimore County",
+      "official_website": "https://umbc.edu"
+    },
+    {
+      "university_id": "1ae302aa-ab43-469a-ab30-1a53cee2c9a4",
+      "university_name": "University of New Mexico",
+      "country": "United States",
+      "city": "Albuquerque",
+      "official_website": "https://www.unm.edu"
+    },
+    {
+      "university_id": "25ca23ef-97e4-4c02-b334-cea6adf973c1",
+      "university_name": "New Jersey Institute of Technology",
+      "country": "United States",
+      "city": "Newark",
+      "official_website": "https://www.njit.edu"
+    },
+    {
+      "university_id": "d8055645-56bf-40e5-89c1-cdebee3471a6",
+      "university_name": "University of Oregon",
+      "country": "United States",
+      "city": "Eugene",
+      "official_website": "https://www.uoregon.edu"
+    },
+    {
+      "university_id": "428cc18e-32d4-41d1-8dd0-b99efb5f1386",
+      "university_name": "Virginia Commonwealth University",
+      "country": "United States",
+      "city": "Richmond",
+      "official_website": "https://vcu.edu"
+    },
+    {
+      "university_id": "6de4ee77-8b80-4ca9-b554-f6cf45c2b1a5",
+      "university_name": "Georgia State University",
+      "country": "United States",
+      "city": "Atlanta",
+      "official_website": "https://www.gsu.edu"
+    },
+    {
+      "university_id": "83f7bdc4-c536-44bd-b60d-216160c2a2f1",
+      "university_name": "Oklahoma State University - Stillwater",
+      "country": "United States",
+      "city": "Stillwater",
+      "official_website": "https://go.okstate.edu/"
+    },
+    {
+      "university_id": "6833d325-a977-4a07-b9c4-040a70876f88",
+      "university_name": "University of Albany, The State University of New York, Albany (SUNY Albany)",
+      "country": "United States",
+      "city": "Albany",
+      "official_website": "https://www.albany.edu"
+    },
+    {
+      "university_id": "06cbbd53-109f-4c08-82ff-0e023fa1bbcb",
+      "university_name": "Worcester Polytechnic Institute",
+      "country": "United States",
+      "city": "Worcester",
+      "official_website": "https://www.wpi.edu"
+    },
+    {
+      "university_id": "85530f23-d113-467b-8fd4-f5403f2e747f",
+      "university_name": "The University of Alabama, Tuscaloosa",
+      "country": "United States",
+      "city": "Tuscaloosa",
+      "official_website": "https://www.ua.edu/"
+    },
+    {
+      "university_id": "07f8fc22-4058-4b33-8fb5-8fa27c79e8ae",
+      "university_name": "Rochester Institute of Technology",
+      "country": "United States",
+      "city": "Rochester",
+      "official_website": "https://www.rit.edu/"
+    },
+    {
+      "university_id": "8bb319c0-f7db-40ad-ba34-a8f8e464263f",
+      "university_name": "University of Denver, Colorado (Daniel’s College of Business only)",
+      "country": "United States",
+      "city": "Denver",
+      "official_website": "https://www.du.edu/"
+    },
+    {
+      "university_id": "417d93ff-56d3-4548-a286-0f0f8753c6c4",
+      "university_name": "University of Idaho",
+      "country": "United States",
+      "city": "Moscow",
+      "official_website": "https://uidaho.edu"
+    },
+    {
+      "university_id": "fb067d4d-a69d-4faf-a595-d97159352c34",
+      "university_name": "Northern Arizona University",
+      "country": "United States",
+      "city": "Flagstaff",
+      "official_website": "https://www.nau.edu/"
+    },
+    {
+      "university_id": "6c180645-52a4-4e16-9ad7-14bb85c60419",
+      "university_name": "University of Vermont (Only UG)",
+      "country": "United States",
+      "city": "Burlington",
+      "official_website": "https://www.uvm.edu"
+    },
+    {
+      "university_id": "12fb0b33-0252-4bf3-ade5-1b1e3c4b797a",
+      "university_name": "University of North Texas",
+      "country": "United States",
+      "city": "Denton",
+      "official_website": "https://www.unt.edu"
+    },
+    {
+      "university_id": "5734dfd5-11f8-4b33-9d7f-ce0d494b3c2c",
+      "university_name": "University of New Hampshire",
+      "country": "United States",
+      "city": "Durham",
+      "official_website": "https://manchester.unh.edu/"
+    },
+    {
+      "university_id": "25a2f721-e36b-4444-9234-ed304b09e9b3",
+      "university_name": "University of Louisville",
+      "country": "United States",
+      "city": "Louisville",
+      "official_website": "https://louisville.edu"
+    },
+    {
+      "university_id": "3ff97615-f792-4813-8c8d-836b800e1ee3",
+      "university_name": "Mississippi State University",
+      "country": "United States",
+      "city": "Oktibbeha County",
+      "official_website": "https://www.msstate.edu"
+    },
+    {
+      "university_id": "6da8d9bc-dca4-4cad-b244-6b64b44fdd4d",
+      "university_name": "Kent State University",
+      "country": "United States",
+      "city": "Kent",
+      "official_website": "https://www.kent.edu/"
+    },
+    {
+      "university_id": "ec94beb7-1633-4bcf-8fe1-8527f8e5f91f",
+      "university_name": "Southern Methodist University",
+      "country": "United States",
+      "city": "Dallas",
+      "official_website": "https://www.smu.edu"
+    },
+    {
+      "university_id": "3a5d6a1d-77ff-4159-857a-04f874939906",
+      "university_name": "University of Toledo",
+      "country": "United States",
+      "city": "Toledo",
+      "official_website": "https://www.utoledo.edu/"
+    },
+    {
+      "university_id": "5b2ed1fb-44a6-4989-a8f3-27ecebbb4aca",
+      "university_name": "Ohio University",
+      "country": "United States",
+      "city": "Athens",
+      "official_website": "https://www.ohio.edu"
+    },
+    {
+      "university_id": "c9f98aef-0a66-415c-aee5-71299c45a9b0",
+      "university_name": "University of Tulsa",
+      "country": "United States",
+      "city": "Tulsa",
+      "official_website": "https://utulsa.edu/"
+    },
+    {
+      "university_id": "e2959eb8-f7a5-4858-b74f-2899fc52ee26",
+      "university_name": "University of Wisconsin Milwaukee, Wisconsin",
+      "country": "United States",
+      "city": "Milwaukee",
+      "official_website": "https://uwm.edu"
+    },
+    {
+      "university_id": "57a7622a-60d7-4fe5-9c0e-09163ab450f0",
+      "university_name": "Portland State University",
+      "country": "United States",
+      "city": "Portland",
+      "official_website": "https://www.pdx.edu/"
+    },
+    {
+      "university_id": "356f8724-0a3e-425d-906c-56dcdbcc9b3d",
+      "university_name": "The University of Memphis",
+      "country": "United States",
+      "city": "Memphis",
+      "official_website": "https://www.memphis.edu"
+    },
+    {
+      "university_id": "8a19ba29-2e07-422e-ac2e-49e08cfc5db2",
+      "university_name": "San Francisco State University",
+      "country": "United States",
+      "city": "San Francisco",
+      "official_website": "https://www.sfsu.edu"
+    },
+    {
+      "university_id": "12004f89-1e59-499b-8817-dbe2ac31900d",
+      "university_name": "Miami University, Oxford",
+      "country": "United States",
+      "city": "Oxford",
+      "official_website": "https://miamioh.edu"
+    },
+    {
+      "university_id": "805e21d9-83ff-400d-98ab-b79d97f2a805",
+      "university_name": "Central Michigan University",
+      "country": "United States",
+      "city": "Mount Pleasant",
+      "official_website": "https://www.cmich.edu"
+    },
+    {
+      "university_id": "8dce2111-9b9e-4c59-b1bf-7a4ab2e44fda",
+      "university_name": "University of Missouri–St. Louis (UMSL)",
+      "country": "United States",
+      "city": "St. Louis",
+      "official_website": "https://www.umsl.edu/"
+    },
+    {
+      "university_id": "ede4fa30-7f0a-425b-aec9-94a159a29e50",
+      "university_name": "Seattle University",
+      "country": "United States",
+      "city": "Seattle",
+      "official_website": "https://www.seattleu.edu/"
+    },
+    {
+      "university_id": "d5b08ae8-7140-4be1-9624-3927afc19033",
+      "university_name": "Nova Southeastern University",
+      "country": "United States",
+      "city": "Davie",
+      "official_website": "https://nova.edu/"
+    },
+    {
+      "university_id": "7653e40f-62c0-40b6-817c-c7fd7d6ccf64",
+      "university_name": "California State University, Los Angeles",
+      "country": "United States",
+      "city": "Los Angeles",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "d9d0562c-dfc0-459d-ba58-14fd4d201f90",
+      "university_name": "University of the Pacific",
+      "country": "United States",
+      "city": "Stockton",
+      "official_website": "https://www.pacific.edu/"
+    },
+    {
+      "university_id": "854af718-9c8d-4f3f-a43a-bfd960d4d052",
+      "university_name": "University Of Central Oklahoma",
+      "country": "United States",
+      "city": "Edmond",
+      "official_website": "https://www.uco.edu/"
+    },
+    {
+      "university_id": "9a879838-5c27-4dcc-adce-ae0b1d966db9",
+      "university_name": "University of California Berkeley Extension",
+      "country": "United States",
+      "city": "Berkeley",
+      "official_website": "https://www.berkeley.edu"
+    },
+    {
+      "university_id": "b081c5a0-085a-4469-b03c-8fcf764aa2d4",
+      "university_name": "(Shorelight) Johns Hopkins University",
+      "country": "United States",
+      "city": "Baltimore",
+      "official_website": "https://www.jhu.edu/"
+    },
+    {
+      "university_id": "d0388fa6-1423-41c6-b357-b12a8172ae9d",
+      "university_name": "University of California, Los Angeles Extension",
+      "country": "United States",
+      "city": "Los Angeles",
+      "official_website": "https://www.universityofcalifornia.edu"
+    },
+    {
+      "university_id": "89fbe009-dce1-48e6-a5db-9e48f2d4a130",
+      "university_name": "(Kaplan) Arizona State University- Arizona",
+      "country": "United States",
+      "city": "Phoenix",
+      "official_website": "https://www.asu.edu"
+    },
+    {
+      "university_id": "9b07bdf1-11cd-4bb5-a271-6c67b585648c",
+      "university_name": "(Shorelight) University of Utah",
+      "country": "United States",
+      "city": "Salt Lake City",
+      "official_website": "https://www.utah.edu"
+    },
+    {
+      "university_id": "d6b66fc7-6051-4558-aada-bf8337f72aaa",
+      "university_name": "(Shorelight) University of Illinois Chicago",
+      "country": "United States",
+      "city": "Chicago",
+      "official_website": "https://www.uic.edu"
+    },
+    {
+      "university_id": "46ce1a94-df74-4951-b1de-12c263ee9d4f",
+      "university_name": "(INTO) UMass Amherst",
+      "country": "United States",
+      "city": "Amherst",
+      "official_website": "https://www.umass.edu"
+    },
+    {
+      "university_id": "346bfdce-5898-4294-ae4a-cadb6acdb23b",
+      "university_name": "(INTO) Oregon State University",
+      "country": "United States",
+      "city": "Corvallis",
+      "official_website": "https://oregonstate.edu"
+    },
+    {
+      "university_id": "0428837a-713c-4cc2-993e-3fa8491f6c1d",
+      "university_name": "(Kaplan) University of Connecticut",
+      "country": "United States",
+      "city": "Storrs",
+      "official_website": "https://uconn.edu"
+    },
+    {
+      "university_id": "e9c04c35-a5cf-4024-9028-9209bfe53a27",
+      "university_name": "State University of New York at Buffalo (SUNY Buffalo)",
+      "country": "United States",
+      "city": "Buffalo",
+      "official_website": "https://www.buffalo.edu/"
+    },
+    {
+      "university_id": "a18db0a8-0a57-4c90-a954-991ce412e843",
+      "university_name": "(INTO) University of Alabama at Birmingham",
+      "country": "United States",
+      "city": "Birmingham",
+      "official_website": "https://www.uab.edu"
+    },
+    {
+      "university_id": "41490154-4544-405c-9283-94438b6f1389",
+      "university_name": "(INTO) George Mason University",
+      "country": "United States",
+      "city": "Fairfax County",
+      "official_website": "https://www.gmu.edu/"
+    },
+    {
+      "university_id": "7da3083b-3a0f-4926-a0f8-f7bafbccfef0",
+      "university_name": "(Kaplan) University of Oregon",
+      "country": "United States",
+      "city": "Eugene",
+      "official_website": "https://www.uoregon.edu"
+    },
+    {
+      "university_id": "83383590-1ed8-49b4-84fc-0e5878f53528",
+      "university_name": "(INTO) The University of Oklahoma, Norman, Oklahoma",
+      "country": "United States",
+      "city": "Norman",
+      "official_website": "https://www.ou.edu"
+    },
+    {
+      "university_id": "f4966767-d302-4bc4-8e13-667721853a27",
+      "university_name": "(Shorelight) Louisiana State University",
+      "country": "United States",
+      "city": "Baton Rouge",
+      "official_website": "https://www.lsu.edu/"
+    },
+    {
+      "university_id": "0757181c-6f31-448d-8125-fda454698422",
+      "university_name": "(INTO) Jefferson University, St, Philadelphia, Pennsylvania",
+      "country": "United States",
+      "city": "Philadelphia",
+      "official_website": "https://hospitals.jefferson.edu/about-us.html"
+    },
+    {
+      "university_id": "f1b01442-d20a-4d3d-bda5-4a330ed45e94",
+      "university_name": "(INTO) Saint Louis University",
+      "country": "United States",
+      "city": "St. Louis",
+      "official_website": "https://www.slu.edu/"
+    },
+    {
+      "university_id": "428b79cc-32e2-46dc-b5f4-1cd16e19e5a8",
+      "university_name": "Fordham University (Gabelli School of Business)",
+      "country": "United States",
+      "city": "New York City",
+      "official_website": "https://www.fordham.edu"
+    },
+    {
+      "university_id": "f41272de-cddb-43f6-8c4e-8d6969273f29",
+      "university_name": "(Study Group) Florida Atlantic University",
+      "country": "United States",
+      "city": "Boca Raton",
+      "official_website": "https://www.fau.edu"
+    },
+    {
+      "university_id": "f74eba92-8350-4d6a-a8f6-f73a8810ad7d",
+      "university_name": "(Shorelight) University of Massachusetts Boston (UMass Boston)",
+      "country": "United States",
+      "city": "Boston",
+      "official_website": "https://www.umb.edu/"
+    },
+    {
+      "university_id": "3e7ec59c-b00f-4f9c-a9b5-0ea1449413a7",
+      "university_name": "(INTO) Hofstra University",
+      "country": "United States",
+      "city": "Hempsted",
+      "official_website": "https://www.hofstra.edu/"
+    },
+    {
+      "university_id": "43907710-4c86-457c-bea4-84b12da33652",
+      "university_name": "San Jose State University",
+      "country": "United States",
+      "city": "San Jose",
+      "official_website": "https://sjsu.edu"
+    },
+    {
+      "university_id": "3abf1899-b46e-4511-961b-691067d89f08",
+      "university_name": "University of Massachusetts Lowell (UMass Lowell)",
+      "country": "United States",
+      "city": "Lowell",
+      "official_website": "https://www.uml.edu/"
+    },
+    {
+      "university_id": "bf072050-f910-4f1b-a7d2-1512cf04d5f8",
+      "university_name": "Southern Illinois University Carbondale",
+      "country": "United States",
+      "city": "Carbondale-Illinois, USA",
+      "official_website": "https://siu.edu/"
+    },
+    {
+      "university_id": "ba7f755e-9019-49cc-bba2-2b81b56b5bdf",
+      "university_name": "Western Michigan University",
+      "country": "United States",
+      "city": "Kalamazoo",
+      "official_website": "https://wmich.edu"
+    },
+    {
+      "university_id": "ec4680f4-b7f3-461d-bd7b-8e9b002b9d0f",
+      "university_name": "California State University, Northridge",
+      "country": "United States",
+      "city": "Northridge",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "911a3557-565e-4ec2-9f38-10b0983115c5",
+      "university_name": "DePaul University",
+      "country": "United States",
+      "city": "Chicago",
+      "official_website": "https://www.depaul.edu/Pages/default.aspx"
+    },
+    {
+      "university_id": "f40f2d04-cc8c-41b5-95a2-df7e9c091522",
+      "university_name": "Rowan University",
+      "country": "United States",
+      "city": "Glassboro, USA",
+      "official_website": "https://www.rowan.edu/"
+    },
+    {
+      "university_id": "4715b0c8-c802-4e42-98c3-320dcb3ba7be",
+      "university_name": "Kennesaw State University",
+      "country": "United States",
+      "city": "Kennesaw",
+      "official_website": "https://www.kennesaw.edu/"
+    },
+    {
+      "university_id": "26ed7209-ce61-40e4-850a-2ae11c246a8d",
+      "university_name": "Montclair State University",
+      "country": "United States",
+      "city": "Montclair",
+      "official_website": "https://www.montclair.edu"
+    },
+    {
+      "university_id": "316ce294-90da-43c7-927d-42ef7e1d5ebc",
+      "university_name": "Wright State University",
+      "country": "United States",
+      "city": "Dayton",
+      "official_website": "https://www.wright.edu/"
+    },
+    {
+      "university_id": "dc58d925-3d4c-4082-bd5f-d36cf974f1f0",
+      "university_name": "(Shorelight) University of Dayton",
+      "country": "United States",
+      "city": "Dayton",
+      "official_website": "https://www.udayton.edu/"
+    },
+    {
+      "university_id": "0fe9467d-5121-47d4-be18-d627ec7e1cfc",
+      "university_name": "California State University, Fullerton",
+      "country": "United States",
+      "city": "Fullerton",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "4f2c381a-e966-4b40-aa2c-41ab22b23a7f",
+      "university_name": "University of Nebraska at Omaha",
+      "country": "United States",
+      "city": "Omaha",
+      "official_website": "https://www.unomaha.edu"
+    },
+    {
+      "university_id": "999c4337-4924-404d-a3c4-308db8bf7212",
+      "university_name": "Florida Institute Of Technology",
+      "country": "United States",
+      "city": "Melbourne",
+      "official_website": "https://www.fit.edu/"
+    },
+    {
+      "university_id": "444a01e1-5137-44b0-b3e7-e4fcac70fd6b",
+      "university_name": "Ball State University",
+      "country": "United States",
+      "city": "Muncie",
+      "official_website": "https://bsu.edu"
+    },
+    {
+      "university_id": "b4665c10-c5f4-4d05-8b77-e9233c61ddba",
+      "university_name": "California State University, Sacramento",
+      "country": "United States",
+      "city": "Sacramento",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "784fd11a-5ba8-4b57-95af-ab231dd0b48a",
+      "university_name": "Embry Riddle Aeronautical University (Daytona Beach, Florida)",
+      "country": "United States",
+      "city": "Daytona Beach",
+      "official_website": "https://erau.edu/"
+    },
+    {
+      "university_id": "82016299-8a18-4f22-b0e4-419a557b6448",
+      "university_name": "Clark University",
+      "country": "United States",
+      "city": "Worcester",
+      "official_website": "https://www.clarku.edu/"
+    },
+    {
+      "university_id": "6c5ebbbf-6d1a-4608-8adb-0fc75f8a0d65",
+      "university_name": "University of North Carolina Wilmington",
+      "country": "United States",
+      "city": "Wilmington",
+      "official_website": "https://www.uncw.edu/"
+    },
+    {
+      "university_id": "65d56e93-9e7c-4b68-89b2-2d6b0bd163b5",
+      "university_name": "University of Massachusetts Dartmouth (UMass Dartmouth)",
+      "country": "United States",
+      "city": "Dartmouth",
+      "official_website": "https://www.umassd.edu"
+    },
+    {
+      "university_id": "80b48272-2496-4edc-86dc-803fc95d2410",
+      "university_name": "California State University, Los Angeles - Extension",
+      "country": "United States",
+      "city": "Los Angeles",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "307cfb7e-13a2-4e58-a538-736ff9bd4d7d",
+      "university_name": "University of North Florida",
+      "country": "United States",
+      "city": "Jacksonville, Florida",
+      "official_website": "https://www.unf.edu"
+    },
+    {
+      "university_id": "a8163be5-f298-4bb9-b4d0-6bbe199c0746",
+      "university_name": "Middle Tennessee State University",
+      "country": "United States",
+      "city": "Murfreesboro",
+      "official_website": "https://www.mtsu.edu/"
+    },
+    {
+      "university_id": "35d43636-bf22-4fb4-9dfe-1cbe61861f7b",
+      "university_name": "Duquesne University",
+      "country": "United States",
+      "city": "Pittsburgh",
+      "official_website": "https://duq.edu"
+    },
+    {
+      "university_id": "9862d308-edd1-4d88-909f-5c74eb7951c8",
+      "university_name": "University of South Dakota",
+      "country": "United States",
+      "city": "Vermillion",
+      "official_website": "https://www.usd.edu"
+    },
+    {
+      "university_id": "36281861-6605-4760-8f06-c5a597ecaf40",
+      "university_name": "Texas A & M University - Corpus Christi",
+      "country": "United States",
+      "city": "Corpus Christi",
+      "official_website": "https://www.tamu.edu/"
+    },
+    {
+      "university_id": "9ddaba98-75c2-4db8-8b57-f2edd56bcdb6",
+      "university_name": "Grand Valley State University, Michigan",
+      "country": "United States",
+      "city": "Allendale",
+      "official_website": "https://www.gvsu.edu/"
+    },
+    {
+      "university_id": "1c72e97f-e028-4a6d-bf6c-8c453bc80884",
+      "university_name": "University of Colorado Colorado Springs",
+      "country": "United States",
+      "city": "Colorado Springs",
+      "official_website": "https://www.uccs.edu/"
+    },
+    {
+      "university_id": "a48db012-1ac1-4f7c-9eec-b59fc3e6dd81",
+      "university_name": "Sam Houston State University",
+      "country": "United States",
+      "city": "Huntsville",
+      "official_website": "https://shsu.edu"
+    },
+    {
+      "university_id": "23e3669b-637a-413e-a1de-ee073330e091",
+      "university_name": "Marshall University",
+      "country": "United States",
+      "city": "Huntington",
+      "official_website": "https://www.marshall.edu"
+    },
+    {
+      "university_id": "b8ea279b-59a9-47d7-8c2f-9536a8a8ca91",
+      "university_name": "Wichita State University",
+      "country": "United States",
+      "city": "Wichita",
+      "official_website": "https://www.wichita.edu"
+    },
+    {
+      "university_id": "3c84b8f0-1b02-43bf-bd84-13d90128aac3",
+      "university_name": "(Kaplan) Pace University",
+      "country": "United States",
+      "city": "New York City",
+      "official_website": "https://www.pace.edu"
+    },
+    {
+      "university_id": "cf96ea7c-a796-4e71-a524-8fe89b998cd9",
+      "university_name": "California State University, San Bernardino",
+      "country": "United States",
+      "city": "San Bernardino",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "66071feb-1ca7-4e41-8dbd-04e25a9a1b4a",
+      "university_name": "Western Kentucky University",
+      "country": "United States",
+      "city": "Bowling Green",
+      "official_website": "https://www.wku.edu/"
+    },
+    {
+      "university_id": "67d37513-3511-486d-b672-2206e8890611",
+      "university_name": "Eastern Michigan University",
+      "country": "United States",
+      "city": "Ypsilanti",
+      "official_website": "https://www.emich.edu/"
+    },
+    {
+      "university_id": "1f7b1470-53aa-42f0-9367-339e606463dc",
+      "university_name": "California State University, Chico",
+      "country": "United States",
+      "city": "Chico",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "4f07b74f-fe40-409d-91bf-b0c24735bc1d",
+      "university_name": "Missouri State University",
+      "country": "United States",
+      "city": "Springfield",
+      "official_website": "https://www.missouristate.edu/"
+    },
+    {
+      "university_id": "c368314e-0366-45f5-8597-05efdbcb70b1",
+      "university_name": "Southern Illinois University Edwardsville",
+      "country": "United States",
+      "city": "Edwardsville",
+      "official_website": "https://www.siue.edu/"
+    },
+    {
+      "university_id": "4db0635f-ca91-428b-a825-76e114520a5b",
+      "university_name": "Lamar University",
+      "country": "United States",
+      "city": "Beaumont",
+      "official_website": "https://www.lamar.edu/"
+    },
+    {
+      "university_id": "70299ca3-8289-4634-a8f6-cef2e13a4c0d",
+      "university_name": "California State University, East Bay",
+      "country": "United States",
+      "city": "Hayward",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "72f84afb-89ef-413a-b420-91d551dbbf1c",
+      "university_name": "Tennessee Tech University",
+      "country": "United States",
+      "city": "Cookeville",
+      "official_website": "https://www.tntech.edu/"
+    },
+    {
+      "university_id": "ede3121c-6892-45d3-b802-e484a29efaf7",
+      "university_name": "New York Institute of Technology",
+      "country": "United States",
+      "city": "New York City",
+      "official_website": "https://www.nyit.edu/"
+    },
+    {
+      "university_id": "3dd39ba6-3e67-4881-9e4a-c35b6ad418bd",
+      "university_name": "New York Institute of Technology - School of Management",
+      "country": "United States",
+      "city": "New York City",
+      "official_website": "https://www.nyit.edu/"
+    },
+    {
+      "university_id": "b15a0b8b-279c-486d-8dda-47f8e3d0d0f5",
+      "university_name": "(INTO) Suffolk University",
+      "country": "United States",
+      "city": "Boston",
+      "official_website": "https://www.suffolk.edu/"
+    },
+    {
+      "university_id": "f85641c6-521d-4355-b225-bc381b8561de",
+      "university_name": "University of St. Thomas",
+      "country": "United States",
+      "city": "Saint Paul",
+      "official_website": "https://stthom.edu/"
+    },
+    {
+      "university_id": "57a52997-4f88-4695-8f12-cfc585c41641",
+      "university_name": "(Shorelight) Adelphi University",
+      "country": "United States",
+      "city": "Garden City",
+      "official_website": "https://www.adelphi.edu/"
+    },
+    {
+      "university_id": "0cacaa9a-5629-439a-822b-68f6f10a96b8",
+      "university_name": "University of Wisconsin-Eau Claire",
+      "country": "United States",
+      "city": "Eau Claire",
+      "official_website": "https://www.uwec.edu/"
+    },
+    {
+      "university_id": "7187b3ca-22e1-4754-a819-af2274f2d37b",
+      "university_name": "Sonoma State University",
+      "country": "United States",
+      "city": "Rohnert Park, Sonoma County",
+      "official_website": "https://www.sonoma.edu"
+    },
+    {
+      "university_id": "c0090202-2ab7-482a-8b03-f2b97b3eb407",
+      "university_name": "California State University, Dominguez Hills",
+      "country": "United States",
+      "city": "Carson",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "6fc1f59e-2b79-4df4-92af-4a0738578bb2",
+      "university_name": "Indiana University of Pennsylvania",
+      "country": "United States",
+      "city": "Indiana",
+      "official_website": "https://www.iup.edu"
+    },
+    {
+      "university_id": "97898967-6bfb-4095-975c-0a1bfe4e212d",
+      "university_name": "The State University of New York at New Paltz (SUNY New Paltz)",
+      "country": "United States",
+      "city": "New Paltz",
+      "official_website": "https://www.newpaltz.edu/"
+    },
+    {
+      "university_id": "37dbbfa4-c487-4f52-825c-56a4e3ef1b33",
+      "university_name": "(Kaplan) Simmons University",
+      "country": "United States",
+      "city": "Boston",
+      "official_website": "https://www.simmons.edu"
+    },
+    {
+      "university_id": "552e6088-4af5-494d-adde-524a4ed1ddc5",
+      "university_name": "State University of New York Oswego (SUNY Oswego)",
+      "country": "United States",
+      "city": "Oswego",
+      "official_website": "https://ww1.oswego.edu/"
+    },
+    {
+      "university_id": "d7d5a724-2aae-4f9a-8630-8507b7e43ae5",
+      "university_name": "(Study Group) Long Island University Brooklyn (LIU Brooklyn)",
+      "country": "United States",
+      "city": "Brooklyn",
+      "official_website": "https://www.liu.edu/"
+    },
+    {
+      "university_id": "e69c0ac5-7003-4d3c-8408-78851aee549b",
+      "university_name": "(Study Group) Long Island University Post (LIU Post)",
+      "country": "United States",
+      "city": "Post",
+      "official_website": "https://www.liu.edu/"
+    },
+    {
+      "university_id": "bb74882c-52da-4086-948e-cc54dfc0a498",
+      "university_name": "South Dakota School of Mines & Technology",
+      "country": "United States",
+      "city": "Rapid City",
+      "official_website": "https://www.sdsmt.edu/"
+    },
+    {
+      "university_id": "a38a068a-209b-41f3-8adb-c9d41c2332da",
+      "university_name": "University of New Haven",
+      "country": "United States",
+      "city": "West Haven",
+      "official_website": "https://www.newhaven.edu"
+    },
+    {
+      "university_id": "018bd241-88bc-4441-adbe-41c5864b2948",
+      "university_name": "Minnesota State University, Moorhead",
+      "country": "United States",
+      "city": "Moorhead",
+      "official_website": "https://www.minnstate.edu"
+    },
+    {
+      "university_id": "47862c97-7c88-409b-a8b1-2e206af46b59",
+      "university_name": "(INTO) Illinois State University",
+      "country": "United States",
+      "city": "Normal",
+      "official_website": "https://illinoisstate.edu/"
+    },
+    {
+      "university_id": "20b080ce-6c2a-4030-b838-2e25239e562e",
+      "university_name": "Texas A & M University - Kingsville",
+      "country": "United States",
+      "city": "Kingsville",
+      "official_website": "https://www.tamu.edu/"
+    },
+    {
+      "university_id": "cb970670-00ee-4925-bc89-0b772a57c80a",
+      "university_name": "Fairleigh Dickinson University (USA)",
+      "country": "United States",
+      "city": "Florham",
+      "official_website": "https://www.fdu.edu"
+    },
+    {
+      "university_id": "076654fa-51d8-4b1d-b6d0-5e992b170083",
+      "university_name": "Weber State University",
+      "country": "United States",
+      "city": "Ogden",
+      "official_website": "https://weber.edu"
+    },
+    {
+      "university_id": "26bb1ed4-e000-485b-aebc-a3be5b560355",
+      "university_name": "University of Wisconsin–La Crosse",
+      "country": "United States",
+      "city": "La Crosse",
+      "official_website": "https://www.uwlax.edu/"
+    },
+    {
+      "university_id": "68e5cff5-d1b3-4e8d-b66b-c7ce472f6f10",
+      "university_name": "University of Central Arkansas",
+      "country": "United States",
+      "city": "Conway",
+      "official_website": "https://uca.edu/"
+    },
+    {
+      "university_id": "d29447a0-d659-49ae-bd8a-5a5f1de73c92",
+      "university_name": "Purdue University - Northwest",
+      "country": "United States",
+      "city": "Hammond",
+      "official_website": "https://www.purdue.edu/"
+    },
+    {
+      "university_id": "467b1fd6-3742-447e-a7ee-dd21525dd9b7",
+      "university_name": "Marist University",
+      "country": "United States",
+      "city": "Poughkeepsie",
+      "official_website": "https://www.marist.edu"
+    },
+    {
+      "university_id": "5599742b-197a-4732-8393-a83aa8215709",
+      "university_name": "William Paterson University",
+      "country": "United States",
+      "city": "Wayne",
+      "official_website": "https://www.wpunj.edu"
+    },
+    {
+      "university_id": "22a23445-93b2-48c6-ad1e-99be9b749011",
+      "university_name": "University of Tampa",
+      "country": "United States",
+      "city": "Tampa",
+      "official_website": "https://www.ut.edu/"
+    },
+    {
+      "university_id": "7f0e9a1a-25bd-47f8-8cae-5c59db512dd2",
+      "university_name": "Texas State University",
+      "country": "United States",
+      "city": "San Marcos",
+      "official_website": "https://www.txst.edu"
+    },
+    {
+      "university_id": "353d0340-a57a-4af2-9c19-04114dfe1c8f",
+      "university_name": "California State University, Bakersfield",
+      "country": "United States",
+      "city": "Bakersfield",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "0e0a30db-e70c-485c-ae3a-c9895a52577b",
+      "university_name": "Murray State University",
+      "country": "United States",
+      "city": "Murray",
+      "official_website": "https://www.murraystate.edu"
+    },
+    {
+      "university_id": "fa023b59-afd3-4439-b8f5-dacf3369d7f3",
+      "university_name": "University of North Georgia",
+      "country": "United States",
+      "city": "Dahlonega",
+      "official_website": "https://ung.edu"
+    },
+    {
+      "university_id": "222c3f2f-1d8d-4d6e-9e5b-3a00d3d50ca3",
+      "university_name": "Widener University",
+      "country": "United States",
+      "city": "Chester",
+      "official_website": "https://www.widener.edu/"
+    },
+    {
+      "university_id": "4d5c6bd2-25b4-402d-894a-31a9f2226639",
+      "university_name": "Xavier University",
+      "country": "United States",
+      "city": "Cincinnati",
+      "official_website": "https://www.xavier.edu"
+    },
+    {
+      "university_id": "f7534495-e82b-4ec9-8dcb-f0fac4fa3901",
+      "university_name": "California State University, Stanislaus",
+      "country": "United States",
+      "city": "Turlock",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "96c741a0-628a-48dc-ba36-0a9902300bd0",
+      "university_name": "Youngstown State University",
+      "country": "United States",
+      "city": "Youngstown",
+      "official_website": "https://ysu.edu/"
+    },
+    {
+      "university_id": "d9c3ac85-73d8-4cf6-88da-39b94ee1de21",
+      "university_name": "Sacred Heart University",
+      "country": "United States",
+      "city": "Fairfield",
+      "official_website": "https://www.sacredheart.edu/"
+    },
+    {
+      "university_id": "394dbaf9-90b3-4731-9ce9-387fd55662d8",
+      "university_name": "Western Illinois University - Macomb",
+      "country": "United States",
+      "city": "Macomb, Quad cities",
+      "official_website": "https://www.wiu.edu/"
+    },
+    {
+      "university_id": "2ed82f1b-c14e-4d12-bd9c-2fc1d57b2513",
+      "university_name": "Western Illinois University - Quad Cities",
+      "country": "United States",
+      "city": "Quad Cities",
+      "official_website": "https://www.wiu.edu/"
+    },
+    {
+      "university_id": "457c65eb-4dee-47e4-8e01-32e7deada653",
+      "university_name": "(Shorelight) University of Illinois Springfield",
+      "country": "United States",
+      "city": "Springfield",
+      "official_website": "https://www.uis.edu"
+    },
+    {
+      "university_id": "6cdb2447-d63d-4330-b188-c5f2e56c2599",
+      "university_name": "University of Tennessee at Chattanooga",
+      "country": "United States",
+      "city": "Chattanooga",
+      "official_website": "https://www.utc.edu/"
+    },
+    {
+      "university_id": "6057dc2b-ae87-4915-b6ef-ce86843900f5",
+      "university_name": "Western New England University",
+      "country": "United States",
+      "city": "Springfield",
+      "official_website": "https://www.wne.edu/"
+    },
+    {
+      "university_id": "2b4e7ec1-a0c5-47f4-891a-181a96bcaeb5",
+      "university_name": "Massachusetts College of Pharmacy and Health Sciences (MCPHS University)",
+      "country": "United States",
+      "city": "Boston",
+      "official_website": "https://www.mcphs.edu/"
+    },
+    {
+      "university_id": "e25cd92e-7cf0-453b-aad3-d03cdc805d3b",
+      "university_name": "Rider University",
+      "country": "United States",
+      "city": "Lawrence Township",
+      "official_website": "https://www.rider.edu/"
+    },
+    {
+      "university_id": "ffd2ffe2-4dc1-4029-bd54-4c116497d5dd",
+      "university_name": "The University of Scranton",
+      "country": "United States",
+      "city": "Scranton",
+      "official_website": "https://www.scranton.edu"
+    },
+    {
+      "university_id": "b74a8efc-1d5b-4225-bcec-5dcd11de58a8",
+      "university_name": "Pittsburg State University",
+      "country": "United States",
+      "city": "Pittsburg",
+      "official_website": "https://www.pittstate.edu"
+    },
+    {
+      "university_id": "3a3e3319-cc2d-463e-b3da-38b5d0c83496",
+      "university_name": "University of Wisconsin-Stout",
+      "country": "United States",
+      "city": "Menomonie",
+      "official_website": "https://www.uwstout.edu"
+    },
+    {
+      "university_id": "9a3bb742-cc32-4ab5-9f13-cc94bf96b42d",
+      "university_name": "Troy University",
+      "country": "United States",
+      "city": "Troy",
+      "official_website": "https://www.troy.edu/"
+    },
+    {
+      "university_id": "06299cd4-889f-4fcf-9557-88d6843aa1bf",
+      "university_name": "Roosevelt University",
+      "country": "United States",
+      "city": "Chicago and Schaumburg",
+      "official_website": "https://www.roosevelt.edu/"
+    },
+    {
+      "university_id": "3c1fc4e0-02a4-4b40-9571-bb8006fe66fa",
+      "university_name": "University of Michigan-Flint",
+      "country": "United States",
+      "city": "Flint",
+      "official_website": "https://www.umflint.edu/"
+    },
+    {
+      "university_id": "92144e02-cdff-4f78-97cc-0f9aec517fbc",
+      "university_name": "California State University, Channel Islands",
+      "country": "United States",
+      "city": "Camarillo",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "5818ebb0-cc10-4e4e-837b-696c722a819b",
+      "university_name": "Bryant University",
+      "country": "United States",
+      "city": "Smithfield",
+      "official_website": "https://www.bryant.edu"
+    },
+    {
+      "university_id": "9365b92e-ca0d-4f54-84b1-c848a90398d1",
+      "university_name": "University of Bridgeport",
+      "country": "United States",
+      "city": "Bridgeport",
+      "official_website": "https://www.bridgeport.edu"
+    },
+    {
+      "university_id": "f0ca4bcf-29d2-483c-b3e8-1f018c3853ce",
+      "university_name": "University of Bridgeport (USA) and Pune Institute of Business Management (Pune)",
+      "country": "United States",
+      "city": "Mulshi, Paud, Pune",
+      "official_website": "https://www.bridgeport.edu"
+    },
+    {
+      "university_id": "1c3e6238-a040-4c75-967b-f8e46ae703c6",
+      "university_name": "University of Southern Indiana",
+      "country": "United States",
+      "city": "Evansville",
+      "official_website": "https://www.usi.edu/"
+    },
+    {
+      "university_id": "fa0ddc40-accf-4a43-8db9-efb867a8c219",
+      "university_name": "Kutztown University",
+      "country": "United States",
+      "city": "Kutztown",
+      "official_website": "https://kutztown.edu"
+    },
+    {
+      "university_id": "82e258dd-ca1e-4ff5-9c23-e95adc19f67c",
+      "university_name": "Southeast Missouri State University",
+      "country": "United States",
+      "city": "Cape Girardeau",
+      "official_website": "https://semo.edu/"
+    },
+    {
+      "university_id": "4700a937-b737-43c3-afdc-db01823fea0b",
+      "university_name": "Marymount University",
+      "country": "United States",
+      "city": "Arlington",
+      "official_website": "https://marymount.edu"
+    },
+    {
+      "university_id": "e9ade1c7-cf0c-428d-a902-5b60de5df50f",
+      "university_name": "Arcadia University",
+      "country": "United States",
+      "city": "Glenside",
+      "official_website": "https://www.arcadia.edu/"
+    },
+    {
+      "university_id": "0b3c7f89-ba81-4f98-86fb-8cfb0f49c93f",
+      "university_name": "Lawrence Technological University",
+      "country": "United States",
+      "city": "Southfield",
+      "official_website": "https://www.ltu.edu/"
+    },
+    {
+      "university_id": "723aaeff-5471-45b2-a80b-5f6e1831ec91",
+      "university_name": "Lawrence Technological University (Michigan) and Pune Institute of Business Management (Pune)",
+      "country": "United States",
+      "city": "Mulshi, Paud, Pune",
+      "official_website": "https://www.ltu.edu/"
+    },
+    {
+      "university_id": "abda86c2-37d7-4b44-be91-3ba061939a5d",
+      "university_name": "Governors State University",
+      "country": "United States",
+      "city": "University Park",
+      "official_website": "https://www.govst.edu/"
+    },
+    {
+      "university_id": "4318d09f-2ff3-47da-9adc-52df7f7bd901",
+      "university_name": "(INTO) Drew University",
+      "country": "United States",
+      "city": "Madison",
+      "official_website": "https://drew.edu"
+    },
+    {
+      "university_id": "c8cb5331-cd51-4156-a2be-5f27502298a0",
+      "university_name": "Truman State University",
+      "country": "United States",
+      "city": "Kirksville",
+      "official_website": "https://www.truman.edu"
+    },
+    {
+      "university_id": "46f090fc-85f6-4c65-93ab-e26ecd41fab3",
+      "university_name": "Alliant International University (USA) and Pune Institute of Business Management (Pune)",
+      "country": "United States",
+      "city": "Mulshi, Paud, Pune",
+      "official_website": "https://www.alliant.edu"
+    },
+    {
+      "university_id": "aa0568b6-e778-4ce8-b680-3a50f9889d19",
+      "university_name": "Auburn University at Montgomery",
+      "country": "United States",
+      "city": "Montgomery",
+      "official_website": "https://www.aum.edu"
+    },
+    {
+      "university_id": "383bd673-2256-4cce-baf3-1ab2e92b70a8",
+      "university_name": "Gannon University",
+      "country": "United States",
+      "city": "Erie",
+      "official_website": "https://www.gannon.edu/"
+    },
+    {
+      "university_id": "f3d89a5b-deb6-4e54-bd10-79a48396acd3",
+      "university_name": "Western Oregon University",
+      "country": "United States",
+      "city": "Monmouth",
+      "official_website": "https://wou.edu"
+    },
+    {
+      "university_id": "1e02579c-858c-413b-a6d2-9fa4f88afcd5",
+      "university_name": "University of North Alabama",
+      "country": "United States",
+      "city": "Florence",
+      "official_website": "https://www.una.edu/"
+    },
+    {
+      "university_id": "5bd21721-a43c-434a-9240-7fa4c34d33d0",
+      "university_name": "Southern Utah University, Cedar, Utah",
+      "country": "United States",
+      "city": "Cedar",
+      "official_website": "https://www.suu.edu/"
+    },
+    {
+      "university_id": "0e081966-3030-4d7e-858c-2e13a513764d",
+      "university_name": "California Lutheran University",
+      "country": "United States",
+      "city": "Thousand Oaks",
+      "official_website": "https://www.callutheran.edu/"
+    },
+    {
+      "university_id": "fc1c5197-1c91-4973-9cf1-3b8e5088fa0f",
+      "university_name": "(INTO) Eckerd College",
+      "country": "United States",
+      "city": "Petersburg",
+      "official_website": "https://www.eckerd.edu/"
+    },
+    {
+      "university_id": "5ba69e90-de86-44ac-867d-bef8f0b805da",
+      "university_name": "Southern New Hampshire University",
+      "country": "United States",
+      "city": "Manchester",
+      "official_website": "https://www.snhu.edu/"
+    },
+    {
+      "university_id": "bef9ae74-acfa-4e3d-90a0-f4e99547ebc3",
+      "university_name": "University of North Carolina at Pembroke",
+      "country": "United States",
+      "city": "Pembroke",
+      "official_website": "https://www.uncp.edu/"
+    },
+    {
+      "university_id": "d106305a-8566-4f16-925c-9609475d70eb",
+      "university_name": "University of Redlands, Los Angeles",
+      "country": "United States",
+      "city": "Burbank, Los Angeles",
+      "official_website": "https://www.redlands.edu"
+    },
+    {
+      "university_id": "dc012651-3298-452e-9b62-2911c4a19512",
+      "university_name": "California Baptist University",
+      "country": "United States",
+      "city": "Riverside",
+      "official_website": "https://www.calbaptist.edu/"
+    },
+    {
+      "university_id": "06f2c48f-e315-4d97-a152-d3a7dbe486b9",
+      "university_name": "Northwest Missouri State University",
+      "country": "United States",
+      "city": "Maryville",
+      "official_website": "https://www.nwmissouri.edu/"
+    },
+    {
+      "university_id": "b9339b26-4c0b-427f-a40b-a2c916c26eb8",
+      "university_name": "Saginaw Valley State University",
+      "country": "United States",
+      "city": "University Center",
+      "official_website": "https://www.svsu.edu/"
+    },
+    {
+      "university_id": "39d8ecd2-4d7b-49a1-9562-2452456b096e",
+      "university_name": "Johnson & Wales University",
+      "country": "United States",
+      "city": "Providence",
+      "official_website": "https://www.jwu.edu/campuses/providence/life-on-campus/index.html"
+    },
+    {
+      "university_id": "d5d381a5-934d-4d74-8a80-052b29af6439",
+      "university_name": "Johnson & Wales University - Charlotte",
+      "country": "United States",
+      "city": "Charlotte",
+      "official_website": "https://www.jwu.edu/campuses/providence/life-on-campus/index.html"
+    },
+    {
+      "university_id": "15255f38-e738-4b42-910b-f90256001a5c",
+      "university_name": "Milwaukee School of Engineering",
+      "country": "United States",
+      "city": "Milwaukee",
+      "official_website": "https://www.msoe.edu"
+    },
+    {
+      "university_id": "fa5a233a-3eb0-4807-aa1c-a960cae37f56",
+      "university_name": "University of South Carolina Upstate",
+      "country": "United States",
+      "city": "Spartanburg, South Carolina",
+      "official_website": "https://www.uscupstate.edu/"
+    },
+    {
+      "university_id": "c7468ec7-8c8c-40eb-9f3f-53bab157ee61",
+      "university_name": "Dakota State University",
+      "country": "United States",
+      "city": "Madison",
+      "official_website": "https://dsu.edu/"
+    },
+    {
+      "university_id": "11d97455-bc51-4097-b27a-840e7b447e36",
+      "university_name": "York College of Pennsylvania",
+      "country": "United States",
+      "city": "Grantley",
+      "official_website": "https://www.ycp.edu/"
+    },
+    {
+      "university_id": "c8ab3ffe-5e99-479f-b337-d2f0cbc19155",
+      "university_name": "Midwestern State University",
+      "country": "United States",
+      "city": "Wichita Falls",
+      "official_website": "https://www.mwsu.edu/"
+    },
+    {
+      "university_id": "09e8a22a-13e9-464c-a1ff-ce5665f64291",
+      "university_name": "State University of New York, Fredonia",
+      "country": "United States",
+      "city": "Fredonia",
+      "official_website": "https://www.suny.edu/"
+    },
+    {
+      "university_id": "45eb1e6e-18d6-437a-b86a-238482b6458e",
+      "university_name": "State University of New York, Geneseo (SUNY Geneseo)",
+      "country": "United States",
+      "city": "Geneseo",
+      "official_website": "https://www.suny.edu/"
+    },
+    {
+      "university_id": "08349403-4a91-44ef-b8da-a83d4aac61c2",
+      "university_name": "Southwest Minnesota State University",
+      "country": "United States",
+      "city": "Marshall",
+      "official_website": "https://www.smsu.edu/"
+    },
+    {
+      "university_id": "445d7ce2-3a1a-44a6-949b-661f640d46b4",
+      "university_name": "California State University, Fresno",
+      "country": "United States",
+      "city": "Fresno",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "747364e1-48c5-46bd-accb-57234bfa228a",
+      "university_name": "City University of Seattle",
+      "country": "United States",
+      "city": "Seattle",
+      "official_website": "https://cityu.edu/"
+    },
+    {
+      "university_id": "02f80b68-c9c3-4dae-bdb1-e496e14d1d4a",
+      "university_name": "Savannah College of Art and Design - Atlanta",
+      "country": "United States",
+      "city": "Atlanta",
+      "official_website": "https://www.scad.edu/"
+    },
+    {
+      "university_id": "adcb07dc-b748-4cc0-890d-bef87e29dee8",
+      "university_name": "Savannah College of Art and Design - Savannah",
+      "country": "United States",
+      "city": "Savannah, Atlanta",
+      "official_website": "https://www.scad.edu/"
+    },
+    {
+      "university_id": "3164f1af-9946-4afc-889a-69ab0f3742a2",
+      "university_name": "Saint Mary's College of California",
+      "country": "United States",
+      "city": "Moraga",
+      "official_website": "https://www.stmarys-ca.edu"
+    },
+    {
+      "university_id": "a3abdd71-ba5e-447d-82ca-455822247911",
+      "university_name": "Hult International Business School Boston",
+      "country": "United States",
+      "city": "Boston",
+      "official_website": "https://www.hult.edu/"
+    },
+    {
+      "university_id": "a1518080-5f4b-412f-8d91-c0dfecd62800",
+      "university_name": "Texas Wesleyan University",
+      "country": "United States",
+      "city": "Fort Worth",
+      "official_website": "https://txwes.edu/"
+    },
+    {
+      "university_id": "c8277cd8-d1b4-443b-aadd-5fd38e1129d9",
+      "university_name": "Maryville University",
+      "country": "United States",
+      "city": "St. Louis",
+      "official_website": "https://www.maryville.edu/"
+    },
+    {
+      "university_id": "0580b8ad-fe83-4012-ac10-dbec6391d7dc",
+      "university_name": "Dallas Baptist University",
+      "country": "United States",
+      "city": "Dallas",
+      "official_website": "https://www.dbu.edu/"
+    },
+    {
+      "university_id": "063680e1-64a4-4b48-abb0-28a3b907b185",
+      "university_name": "SUNY Polytechnic Institute",
+      "country": "United States",
+      "city": "Utica",
+      "official_website": "https://sunypoly.edu/"
+    },
+    {
+      "university_id": "86e5c784-9c5d-4003-9b05-c8790b802692",
+      "university_name": "Saint Leo University",
+      "country": "United States",
+      "city": "St Leo",
+      "official_website": "https://www.saintleo.edu"
+    },
+    {
+      "university_id": "ae4e1741-bde2-47c7-99ca-aa2b2091d709",
+      "university_name": "(HMS) National Louis University",
+      "country": "United States",
+      "city": "Chicago, Tampa",
+      "official_website": "https://www.nl.edu/"
+    },
+    {
+      "university_id": "8776c0a0-5202-48d8-bb3a-03b37dc73721",
+      "university_name": "The University of Findlay",
+      "country": "United States",
+      "city": "Findlay",
+      "official_website": "https://www.findlay.edu/"
+    },
+    {
+      "university_id": "3944387f-7d50-4d25-bcf4-b2cdc5789512",
+      "university_name": "Bellevue College",
+      "country": "United States",
+      "city": "Bellevue",
+      "official_website": "https://www.bellevuecollege.edu/"
+    },
+    {
+      "university_id": "af69cacb-7d18-487a-ab02-060843e9c9e1",
+      "university_name": "Benedictine University",
+      "country": "United States",
+      "city": "Lisle, Mesa",
+      "official_website": "https://www.ben.edu/"
+    },
+    {
+      "university_id": "3c9893af-887a-485a-a8f6-a9c9fa5068e8",
+      "university_name": "Whittier College",
+      "country": "United States",
+      "city": "Whittier, California",
+      "official_website": "https://www.whittier.edu/"
+    },
+    {
+      "university_id": "62f308de-ee83-4b2c-9099-662ef47de167",
+      "university_name": "University of Mary Hardin-Baylor",
+      "country": "United States",
+      "city": "Belton",
+      "official_website": "https://www.umhb.edu/"
+    },
+    {
+      "university_id": "ffb225b2-d833-43ff-a9e6-4fb2c4fbb2e8",
+      "university_name": "The Chicago School",
+      "country": "United States",
+      "city": "Chicago, Dallas, Anaheim, Los Angeles, Online",
+      "official_website": "https://www.thechicagoschool.edu"
+    },
+    {
+      "university_id": "1b8aad56-a03d-48ff-819c-d5af822b5ace",
+      "university_name": "Indiana Wesleyan University",
+      "country": "United States",
+      "city": "Marion",
+      "official_website": "https://www.indwes.edu/"
+    },
+    {
+      "university_id": "aafb0acc-6478-4713-8b8c-beba3b3f248e",
+      "university_name": "Mississippi Christian University",
+      "country": "United States",
+      "city": "Clinton",
+      "official_website": "https://olemiss.edu"
+    },
+    {
+      "university_id": "770abbeb-ce61-4491-800d-300e8e0974f7",
+      "university_name": "New York Film Academy",
+      "country": "United States",
+      "city": "New York City",
+      "official_website": "https://www.nyfa.edu/"
+    },
+    {
+      "university_id": "0497b069-5e4a-4eae-9873-b57816c91d9e",
+      "university_name": "(HMS) Harrisburg University of Science and Technology",
+      "country": "United States",
+      "city": "Harrisburg",
+      "official_website": "https://www.harrisburgu.edu"
+    },
+    {
+      "university_id": "fcb5146c-a75b-4f8d-9faa-cafaefa95277",
+      "university_name": "Academy of Art University",
+      "country": "United States",
+      "city": "San Francisco",
+      "official_website": "https://www.academyart.edu/"
+    },
+    {
+      "university_id": "64fc544a-3677-465d-9527-5c3653cb28c8",
+      "university_name": "Golden Gate University",
+      "country": "United States",
+      "city": "San Francisco",
+      "official_website": "https://ggu.edu"
+    },
+    {
+      "university_id": "f72fc2e0-e5c4-42bb-9fe4-35ed10186449",
+      "university_name": "Full Sail University",
+      "country": "United States",
+      "city": "Winter Park",
+      "official_website": "https://www.fullsail.edu/"
+    },
+    {
+      "university_id": "08f5e0d6-6958-4500-969b-47eb98914da5",
+      "university_name": "New England College",
+      "country": "United States",
+      "city": "Henniker",
+      "official_website": "https://www.nec.edu/"
+    },
+    {
+      "university_id": "ad813a7d-455a-4c01-9a32-b31f50765c48",
+      "university_name": "(INTO) New England College",
+      "country": "United States",
+      "city": "Henniker",
+      "official_website": "https://www.nec.edu/"
+    },
+    {
+      "university_id": "90d52164-1bab-4cf8-b8b5-5905e8f5536d",
+      "university_name": "Santa Rosa Junior College",
+      "country": "United States",
+      "city": "Santa Rosa",
+      "official_website": "https://santarosa.edu/"
+    },
+    {
+      "university_id": "dc28239b-74da-42b5-a87b-fe6bca2e47bc",
+      "university_name": "Campbellsville University",
+      "country": "United States",
+      "city": "Campbellsville",
+      "official_website": "https://www.campbellsville.edu"
+    },
+    {
+      "university_id": "2e64429f-f5e4-446f-a62d-5d13ebc707ee",
+      "university_name": "Westcliff University - Santa Monica",
+      "country": "United States",
+      "city": "Santa Monica",
+      "official_website": "https://www.westcliff.edu"
+    },
+    {
+      "university_id": "8328a63e-9ff7-4605-8111-a6c4f4c596e3",
+      "university_name": "Westcliff University - Miami, Florida",
+      "country": "United States",
+      "city": "Miami",
+      "official_website": "https://www.westcliff.edu"
+    },
+    {
+      "university_id": "2893ce7d-19f2-4abf-a65d-f2e5c08f4d9a",
+      "university_name": "Westcliff University - Orlando, Florida",
+      "country": "United States",
+      "city": "Orlando",
+      "official_website": "https://www.westcliff.edu"
+    },
+    {
+      "university_id": "0b091328-22ea-4601-91d4-4e07989bd0ed",
+      "university_name": "Westcliff University - Dallas, Texas",
+      "country": "United States",
+      "city": "Dallas",
+      "official_website": "https://www.westcliff.edu"
+    },
+    {
+      "university_id": "16fb9cff-4f87-43d1-958e-f19ff550bdc9",
+      "university_name": "Westcliff University - San Francisco",
+      "country": "United States",
+      "city": "San Francisco",
+      "official_website": "https://www.westcliff.edu"
+    },
+    {
+      "university_id": "3d36c946-a7f8-48e5-98ab-23086cb88835",
+      "university_name": "Seattle Colleges",
+      "country": "United States",
+      "city": "Seattle",
+      "official_website": "https://www.seattlecolleges.com/"
+    },
+    {
+      "university_id": "a4f149de-9565-4614-a05c-62d8c73699db",
+      "university_name": "Northwood University",
+      "country": "United States",
+      "city": "Midland",
+      "official_website": "https://www.northwood.edu/"
+    },
+    {
+      "university_id": "0d15cb26-eac3-4449-9cf5-533259673d90",
+      "university_name": "Northwest Executive Education - Northwood University",
+      "country": "United States",
+      "city": "Midland",
+      "official_website": "https://educationnorthwest.org/"
+    },
+    {
+      "university_id": "529737ea-c696-4c6f-b235-5e996077f8a9",
+      "university_name": "University of Wisconsin-Superior",
+      "country": "United States",
+      "city": "Superior",
+      "official_website": "https://www.uwsuper.edu/index.htm"
+    },
+    {
+      "university_id": "9b8b3a4e-3a9b-4d7c-82fd-ea7178b8e939",
+      "university_name": "Green River College",
+      "country": "United States",
+      "city": "Auburn",
+      "official_website": "https://greenriver.edu"
+    },
+    {
+      "university_id": "7635c811-7ff8-4db6-bc76-f5be25517a50",
+      "university_name": "Santa Ana College",
+      "country": "United States",
+      "city": "Santa Ana",
+      "official_website": "https://www.sac.edu/"
+    },
+    {
+      "university_id": "b985722b-2afc-42d8-bd1a-276cbcace145",
+      "university_name": "Post University",
+      "country": "United States",
+      "city": "Waterbury",
+      "official_website": "https://www.post.edu/"
+    },
+    {
+      "university_id": "ee4ca588-a51a-4426-a6df-720928c93007",
+      "university_name": "(HMS) Ottawa University",
+      "country": "United States",
+      "city": "Overland Park, Surprise, Brookfield",
+      "official_website": "https://www.ottawa.edu/"
+    },
+    {
+      "university_id": "18c12d76-912a-480a-82c3-99325021c772",
+      "university_name": "Rivier University",
+      "country": "United States",
+      "city": "Nashua",
+      "official_website": "https://www.rivier.edu/"
+    },
+    {
+      "university_id": "8b13cdab-0a94-45fb-8c11-00e044e663a2",
+      "university_name": "Stevenson University",
+      "country": "United States",
+      "city": "Baltimore",
+      "official_website": "https://www.stevenson.edu"
+    },
+    {
+      "university_id": "0811b5b6-bbad-46fc-926b-5be6ec790fbe",
+      "university_name": "College of Contra Costa - Diablo Valley College",
+      "country": "United States",
+      "city": "Pleasant Hill and San Ramon",
+      "official_website": "https://www.contracosta.edu/"
+    },
+    {
+      "university_id": "a28f8a3b-afda-4088-84ea-0e827e991ca3",
+      "university_name": "Foothill-De Anza College",
+      "country": "United States",
+      "city": "Los Altos Hills",
+      "official_website": "https://www.fhda.edu"
+    },
+    {
+      "university_id": "01c642f1-b33a-4a15-8185-43590aa494b8",
+      "university_name": "University of Western States",
+      "country": "United States",
+      "city": "Portland",
+      "official_website": "https://www.uws.edu/"
+    },
+    {
+      "university_id": "1fbc5871-55fd-4b27-b920-139ee9b03678",
+      "university_name": "Westcliff University",
+      "country": "United States",
+      "city": "Irvine",
+      "official_website": "https://www.westcliff.edu"
+    },
+    {
+      "university_id": "0af49659-e30f-45b2-810e-ba4ca85d22db",
+      "university_name": "Shoreline Community College",
+      "country": "United States",
+      "city": "Shoreline",
+      "official_website": "https://www.shoreline.edu/"
+    },
+    {
+      "university_id": "7a5b0326-37f1-48e3-a7f8-22e255d7e0a1",
+      "university_name": "Central Methodist University",
+      "country": "United States",
+      "city": "Fayette",
+      "official_website": "https://www.centralmethodist.edu/"
+    },
+    {
+      "university_id": "04f4858b-20da-443a-a10e-c0b5e5be1697",
+      "university_name": "Missouri Southern State University",
+      "country": "United States",
+      "city": "Joplin",
+      "official_website": "https://www.mssu.edu/"
+    },
+    {
+      "university_id": "65d6a33d-2a2b-4c02-b32d-f32a8cc4fb19",
+      "university_name": "Berkeley College, New York",
+      "country": "United States",
+      "city": "New York City",
+      "official_website": "https://berkeleycollege.edu/index.html"
+    },
+    {
+      "university_id": "3595ef8f-dc68-4264-bd49-5ac974093b66",
+      "university_name": "Berkeley College, New Jersey",
+      "country": "United States",
+      "city": "Woodland Park",
+      "official_website": "https://berkeleycollege.edu/index.html"
+    },
+    {
+      "university_id": "2dcecac6-d4fa-4f55-a006-02cc0d4e36ce",
+      "university_name": "Monroe University",
+      "country": "United States",
+      "city": "Bronx",
+      "official_website": "https://monroeu.edu"
+    },
+    {
+      "university_id": "6548398d-d738-4853-bef7-674aed3f6fe8",
+      "university_name": "Tiffin University",
+      "country": "United States",
+      "city": "Tiffin",
+      "official_website": "https://www.tiffin.edu"
+    },
+    {
+      "university_id": "d79856b4-57e2-4697-8a5d-42951e91d528",
+      "university_name": "Indiana Institute of Technology",
+      "country": "United States",
+      "city": "Fort Wayne",
+      "official_website": "https://www.indianatech.edu"
+    },
+    {
+      "university_id": "1695812d-9965-4d41-acf1-d87b8793a353",
+      "university_name": "University of the Potomac",
+      "country": "United States",
+      "city": "Washington D.C.",
+      "official_website": "https://potomac.edu/"
+    },
+    {
+      "university_id": "9df22dd4-0b5e-4d7f-a415-c0fdf0885a8d",
+      "university_name": "Felician University",
+      "country": "United States",
+      "city": "Rutherford",
+      "official_website": "https://www.felician.edu"
+    },
+    {
+      "university_id": "28241caf-166e-4767-8df9-22a43a40872f",
+      "university_name": "San Mateo Colleges of Silicon Valley - Canada College",
+      "country": "United States",
+      "city": "Redwood City",
+      "official_website": "https://collegeofsanmateo.edu/"
+    },
+    {
+      "university_id": "41ad7476-aeaf-4b36-a287-77c44216123d",
+      "university_name": "San Mateo Colleges of Silicon Valley - College of San Mateo",
+      "country": "United States",
+      "city": "San Mateo",
+      "official_website": "https://collegeofsanmateo.edu/"
+    },
+    {
+      "university_id": "c5034a27-c9ca-4419-9043-5536f1e5f015",
+      "university_name": "San Mateo Colleges of Silicon Valley - Skyline College",
+      "country": "United States",
+      "city": "San Bruno",
+      "official_website": "https://collegeofsanmateo.edu/"
+    },
+    {
+      "university_id": "c4f3399a-af92-4289-9c10-280dc07d4259",
+      "university_name": "McMurry University",
+      "country": "United States",
+      "city": "Abilene",
+      "official_website": "https://ww2.mcm.edu/"
+    },
+    {
+      "university_id": "49224898-bac4-4cf7-bcf5-9092c1cc385c",
+      "university_name": "University of Science and Arts of Oklahoma",
+      "country": "United States",
+      "city": "Chickasha",
+      "official_website": "https://www.usao.edu/"
+    },
+    {
+      "university_id": "6c92704a-9bfd-4323-b1e9-a46ca4128a94",
+      "university_name": "Fisher College",
+      "country": "United States",
+      "city": "Boston",
+      "official_website": "https://www.fisher.edu/"
+    },
+    {
+      "university_id": "0a613e81-e654-47b9-b2af-a130b6dbc7d6",
+      "university_name": "Franklin College",
+      "country": "United States",
+      "city": "Franklin, Indiana",
+      "official_website": "https://franklincollege.edu"
+    },
+    {
+      "university_id": "0b1175dc-f8c1-45ef-94ac-fff1e9ef1285",
+      "university_name": "Charleston Southern University",
+      "country": "United States",
+      "city": "Charleston",
+      "official_website": "https://www.csuniv.edu/"
+    },
+    {
+      "university_id": "138fbd93-838b-4793-a1ca-1281c7c10a77",
+      "university_name": "Finger Lakes Community College",
+      "country": "United States",
+      "city": "Canandaigua",
+      "official_website": "https://www.flcc.edu/"
+    },
+    {
+      "university_id": "ff4c6946-1c51-4a5a-b61f-2113aca73fa7",
+      "university_name": "Midway University",
+      "country": "United States",
+      "city": "Midway",
+      "official_website": "https://www.midway.edu"
+    },
+    {
+      "university_id": "12140652-7e62-4487-a95b-c276ed037570",
+      "university_name": "Spartan College of Aeronautics and Technology (Only UG)",
+      "country": "United States",
+      "city": "Tulsa",
+      "official_website": "https://www.spartan.edu/"
+    },
+    {
+      "university_id": "e8a231a4-4481-483f-b484-d728e7178ed1",
+      "university_name": "Pacific Oaks College",
+      "country": "United States",
+      "city": "Pasadena",
+      "official_website": "https://www.pacificoaks.edu/Home"
+    },
+    {
+      "university_id": "93755340-468d-4a26-9d9b-a011e2baf7c6",
+      "university_name": "College of Contra Costa - Los Medanos College",
+      "country": "United States",
+      "city": "Pittsburg",
+      "official_website": "https://www.contracosta.edu/"
+    },
+    {
+      "university_id": "b26676ac-eef2-4a8a-a061-ad4ceaeb9b8f",
+      "university_name": "College of Contra Costa - Contra Costa College",
+      "country": "United States",
+      "city": "San Pablo",
+      "official_website": "https://www.contracosta.edu/"
+    },
+    {
+      "university_id": "cc755ae1-2bb7-46e4-af92-569615e1fa89",
+      "university_name": "University of Silicon Valley",
+      "country": "United States",
+      "city": "San Jose",
+      "official_website": "https://www.svuca.edu"
+    },
+    {
+      "university_id": "a83ef674-f4d8-4b25-a349-ab8a745c5111",
+      "university_name": "(Kaplan) Arizona State University- California",
+      "country": "United States",
+      "city": "Los Angeles",
+      "official_website": "https://www.asu.edu"
+    },
+    {
+      "university_id": "d9fd94fb-4589-4e1e-9477-8bbb58ad1cc7",
+      "university_name": "Illinois Institute of Technology, Chicago, Illinois, USA and Masters’ Union, Gurugram, India",
+      "country": "United States",
+      "city": "Gurugram, India & Chicago, USA",
+      "official_website": "https://www.iit.edu"
+    },
+    {
+      "university_id": "b08bace2-06aa-44ce-ace2-fe07a5fe7745",
+      "university_name": "California State University, Long Beach",
+      "country": "United States",
+      "city": "Long Beach",
+      "official_website": "https://www.calstate.edu/"
+    },
+    {
+      "university_id": "387c0814-89c7-4529-bb0c-ce5a4cbdb186",
+      "university_name": "Elmhurst University (USA) and Kings Cornerstone International College (KCIC), Chennai",
+      "country": "United States",
+      "city": "Chennai, Tamil Nadu, India",
+      "official_website": "https://www.elmhurst.edu"
+    },
+    {
+      "university_id": "1daab644-a43a-47fc-ba37-537489169b09",
+      "university_name": "Embry Riddle Aeronautical University (Prescott, Arizona)",
+      "country": "United States",
+      "city": "Prescott",
+      "official_website": "https://erau.edu/"
+    },
+    {
+      "university_id": "b948192e-5c6c-4d97-932a-1a154b6af0f2",
+      "university_name": "California Miramar University",
+      "country": "United States",
+      "city": "San Diego",
+      "official_website": "https://www.calmu.edu/"
+    },
+    {
+      "university_id": "cc7944cd-c59d-4637-bb91-69dcb00d6f4e",
+      "university_name": "KECK GRADUATE INSTITUTE (KGI)",
+      "country": "United States",
+      "city": "Claremont",
+      "official_website": "https://www.kgi.edu"
+    },
+    {
+      "university_id": "da90dabd-dd58-46d0-94d3-c6e9bce9d5b0",
+      "university_name": "(HMS) Manhattan University",
+      "country": "United States",
+      "city": "Riverdale",
+      "official_website": "https://manhattan.edu"
+    },
+    {
+      "university_id": "4dd3c110-4293-4d2d-8a43-a81ef33a0b6e",
+      "university_name": "(HMS) Humphreys University",
+      "country": "United States",
+      "city": "Stockton",
+      "official_website": "https://www.humphreys.edu/"
+    }
+  ]
+}

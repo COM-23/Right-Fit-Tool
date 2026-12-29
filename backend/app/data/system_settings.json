@@ -6,7 +6,7 @@
     "german_max_backlogs": 1,
     "min_ielts_standard": 6.5,
     "min_ielts_subscore": 6.0,
-    "last_updated": "2026-12-09T06:13:03.523911+00:00",
+    "last_updated": "2026-12-28T10:18:09.587878+00:00",
     "updated_by": "Priya Sharma"
   },
   "branch_compliance": {
@@ -24,12 +24,13 @@
   "ai_engine": {
     "enabled": true,
     "endpoint": "http://127.0.0.1:11434",
-    "model": "qwen2.5:3b",
+    "model": "qwen2.5:7b",
     "temperature": 0.15,
     "max_tokens": 512,
-    "last_updated": "2026-12-10T06:44:04.485825+00:00",
-    "updated_by": "Priya Sharma",
-    "mode": "mac"
+    "mode": "mac",
+    "label": "Local MacBook (Apple M4 — Helper AI)",
+    "last_updated": "2026-12-29T05:12:23.753407+00:00",
+    "updated_by": "Priya Sharma"
   },
   "security": {
     "two_factor_enforced": true,
@@ -91,9 +92,846 @@
     "mode": "builtin",
     "webhook_url": "",
     "auth_secret": "",
-    "batch_limit": 5,
-    "last_sync_at": "2026-12-14T04:20:16.193030+00:00",
-    "last_sync_summary": "Built-in Sync: checked 5 official pages, updated 5 courses",
+    "batch_limit": 8429,
+    "last_sync_at": "2026-12-29T04:49:42.340592+00:00",
+    "last_sync_summary": "Updated 41 courses from official webpages via n8n",
+    "resume_offset": 675,
     "updated_by": "Priya Sharma"
+  },
+  "city_living_benchmarks": {
+    "united kingdom::london": {
+      "country": "United Kingdom",
+      "city": "London",
+      "monthly_rent_local": 1250.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-19T06:27:56.001597+00:00"
+    },
+    "canada::thunder bay": {
+      "country": "Canada",
+      "city": "Thunder Bay",
+      "monthly_rent_local": 1469.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:49:54.292004+00:00"
+    },
+    "canada::ottawa": {
+      "country": "Canada",
+      "city": "Ottawa",
+      "monthly_rent_local": 1610.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:49:55.061580+00:00"
+    },
+    "australia::gold coast": {
+      "country": "Australia",
+      "city": "Gold Coast",
+      "monthly_rent_local": 2206.75,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::los angeles": {
+      "country": "United States",
+      "city": "Los Angeles",
+      "monthly_rent_local": 1550.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:49:57.442002+00:00"
+    },
+    "united kingdom::surrey": {
+      "country": "United Kingdom",
+      "city": "Surrey",
+      "monthly_rent_local": 650.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:13.558991+00:00"
+    },
+    "france::paris": {
+      "country": "France",
+      "city": "Paris",
+      "monthly_rent_local": 950.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:20.475177+00:00"
+    },
+    "france::\u00eele-de-france": {
+      "country": "France",
+      "city": "\u00cele-de-France",
+      "monthly_rent_local": 950.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:22.407500+00:00"
+    },
+    "united arab emirates::dubai": {
+      "country": "United Arab Emirates",
+      "city": "Dubai",
+      "monthly_rent_local": 3350.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:25.109025+00:00"
+    },
+    "australia::sydney": {
+      "country": "Australia",
+      "city": "Sydney",
+      "monthly_rent_local": 2855.67,
+      "currency": "AUD",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/australia/city/sydney",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00",
+      "updated_by": "Approved CSV Import"
+    },
+    "singapore::singapore": {
+      "country": "Singapore",
+      "city": "Singapore",
+      "monthly_rent_local": 1100.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:27.294438+00:00"
+    },
+    "germany::berlin": {
+      "country": "Germany",
+      "city": "Berlin",
+      "monthly_rent_local": 971.0,
+      "currency": "EUR",
+      "source_url": "https://www.universityliving.com/germany/city/berlin",
+      "updated_at": "2026-12-21T04:35:28.565973+00:00"
+    },
+    "new zealand::auckland": {
+      "country": "New Zealand",
+      "city": "Auckland",
+      "monthly_rent_local": 1100.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:30.943601+00:00"
+    },
+    "united kingdom::birmingham": {
+      "country": "United Kingdom",
+      "city": "Birmingham",
+      "monthly_rent_local": 820.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:31.993045+00:00"
+    },
+    "australia::melbourne": {
+      "country": "Australia",
+      "city": "Melbourne",
+      "monthly_rent_local": 2380.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:41.265463+00:00"
+    },
+    "australia::new south wales": {
+      "country": "Australia",
+      "city": "New South Wales",
+      "monthly_rent_local": 2665.0,
+      "currency": "AUD",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/australia/city/sydney",
+      "updated_at": "2026-12-21T11:22:06.212422+00:00"
+    },
+    "ireland::dublin": {
+      "country": "Ireland",
+      "city": "Dublin",
+      "monthly_rent_local": 1082.69,
+      "currency": "EUR",
+      "updated_at": "2026-12-19T07:59:09.524890+00:00",
+      "source_url": "https://www.universityliving.com/ireland/city/dublin"
+    },
+    "georgia::tbilisi": {
+      "country": "Georgia",
+      "city": "Tbilisi",
+      "monthly_rent_local": 450.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:46.959389+00:00"
+    },
+    "spain::barcelona": {
+      "country": "Spain",
+      "city": "Barcelona",
+      "monthly_rent_local": 850.0,
+      "currency": "EUR",
+      "updated_at": "2026-12-19T07:59:09.524890+00:00",
+      "source_url": "https://www.universityliving.com/spain/city/barcelona"
+    },
+    "united kingdom::manchester": {
+      "country": "United Kingdom",
+      "city": "Manchester",
+      "monthly_rent_local": 803.0,
+      "currency": "GBP",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/united-kingdom/city/manchester",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00",
+      "updated_by": "Approved CSV Import"
+    },
+    "hungary::budapest": {
+      "country": "Hungary",
+      "city": "Budapest",
+      "monthly_rent_local": 190000.0,
+      "currency": "HUF",
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-21T11:37:07.406830+00:00"
+    },
+    "australia::brisbane": {
+      "country": "Australia",
+      "city": "Brisbane",
+      "monthly_rent_local": 2090.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:50:58.043882+00:00"
+    },
+    "australia::victoria": {
+      "country": "Australia",
+      "city": "Victoria",
+      "monthly_rent_local": 1620.67,
+      "currency": "AUD",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/australia/city/melbourne",
+      "updated_at": "2026-12-21T11:22:04.696701+00:00"
+    },
+    "canada::toronto": {
+      "country": "Canada",
+      "city": "Toronto",
+      "monthly_rent_local": 1920.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:01.559902+00:00"
+    },
+    "united arab emirates::dubai knowledge park": {
+      "country": "United Arab Emirates",
+      "city": "Dubai Knowledge Park",
+      "monthly_rent_local": 3350.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:02.810024+00:00"
+    },
+    "australia::queensland": {
+      "country": "Australia",
+      "city": "Queensland",
+      "monthly_rent_local": 1906.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:05.659470+00:00"
+    },
+    "canada::vancouver": {
+      "country": "Canada",
+      "city": "Vancouver",
+      "monthly_rent_local": 1920.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:07.408455+00:00"
+    },
+    "italy::milan": {
+      "country": "Italy",
+      "city": "Milan",
+      "monthly_rent_local": 754.0,
+      "currency": "EUR",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/italy/city/milan",
+      "updated_at": "2026-12-21T11:22:01.478405+00:00"
+    },
+    "malaysia::kuala lumpur": {
+      "country": "Malaysia",
+      "city": "Kuala Lumpur",
+      "monthly_rent_local": 1200.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:12.997920+00:00"
+    },
+    "australia::perth": {
+      "country": "Australia",
+      "city": "Perth",
+      "monthly_rent_local": 2090.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:16.342534+00:00"
+    },
+    "united states::boston": {
+      "country": "United States",
+      "city": "Boston",
+      "monthly_rent_local": 1550.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:15.159388+00:00"
+    },
+    "ireland::leinster": {
+      "country": "Ireland",
+      "city": "Leinster",
+      "monthly_rent_local": 540.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:17.991797+00:00"
+    },
+    "united states::new york city": {
+      "country": "United States",
+      "city": "New York City",
+      "monthly_rent_local": 1550.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:20.625851+00:00"
+    },
+    "australia::western australia": {
+      "country": "Australia",
+      "city": "Western Australia",
+      "monthly_rent_local": 1906.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:22.280530+00:00"
+    },
+    "canada::edmonton": {
+      "country": "Canada",
+      "city": "Edmonton",
+      "monthly_rent_local": 1610.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:26.716270+00:00"
+    },
+    "india::mumbai": {
+      "country": "India",
+      "city": "Mumbai",
+      "monthly_rent_local": 12000.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:27.633531+00:00"
+    },
+    "spain::madrid": {
+      "country": "Spain",
+      "city": "Madrid",
+      "monthly_rent_local": 1062.5,
+      "currency": "EUR",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/spain/city/madrid",
+      "updated_at": "2026-12-21T11:22:03.414713+00:00"
+    },
+    "switzerland::geneva": {
+      "country": "Switzerland",
+      "city": "Geneva",
+      "monthly_rent_local": 1200.0,
+      "currency": "CHF",
+      "updated_at": "2026-12-19T07:59:09.524890+00:00",
+      "updated_by": "Manual audit correction (Geneva student housing floor)"
+    },
+    "united kingdom::bristol": {
+      "country": "United Kingdom",
+      "city": "Bristol",
+      "monthly_rent_local": 820.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:34.563353+00:00"
+    },
+    "united arab emirates::dubai international academic city": {
+      "country": "United Arab Emirates",
+      "city": "Dubai International Academic City",
+      "monthly_rent_local": 3350.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:36.881152+00:00"
+    },
+    "united kingdom::glasgow": {
+      "country": "United Kingdom",
+      "city": "Glasgow",
+      "monthly_rent_local": 820.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:44.337853+00:00"
+    },
+    "united kingdom::leeds": {
+      "country": "United Kingdom",
+      "city": "Leeds",
+      "monthly_rent_local": 820.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:45.397560+00:00"
+    },
+    "australia::adelaide": {
+      "country": "Australia",
+      "city": "Adelaide",
+      "monthly_rent_local": 2090.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:46.647738+00:00"
+    },
+    "germany::leipzig": {
+      "country": "Germany",
+      "city": "Leipzig",
+      "monthly_rent_local": 677.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:48.398176+00:00"
+    },
+    "canada::winnipeg": {
+      "country": "Canada",
+      "city": "Winnipeg",
+      "monthly_rent_local": 1469.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:49.750074+00:00"
+    },
+    "malaysia::subang jaya": {
+      "country": "Malaysia",
+      "city": "Subang Jaya",
+      "monthly_rent_local": 1200.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:52.231417+00:00"
+    },
+    "italy::rome": {
+      "country": "Italy",
+      "city": "Rome",
+      "monthly_rent_local": 790.0,
+      "currency": "EUR",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/italy/city/rome",
+      "updated_at": "2026-12-21T11:37:07.406830+00:00"
+    },
+    "new zealand::wellington": {
+      "country": "New Zealand",
+      "city": "Wellington",
+      "monthly_rent_local": 1100.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:57.559972+00:00"
+    },
+    "switzerland::lucerne": {
+      "country": "Switzerland",
+      "city": "Lucerne",
+      "monthly_rent_local": 850.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:51:58.410606+00:00"
+    },
+    "united kingdom::aberdeen": {
+      "country": "United Kingdom",
+      "city": "Aberdeen",
+      "monthly_rent_local": 575.67,
+      "currency": "GBP",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/united-kingdom/city/aberdeen",
+      "updated_at": "2026-12-21T11:37:07.406830+00:00"
+    },
+    "united kingdom::liverpool": {
+      "country": "United Kingdom",
+      "city": "Liverpool",
+      "monthly_rent_local": 650.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:05.793441+00:00"
+    },
+    "united kingdom::nottingham": {
+      "country": "United Kingdom",
+      "city": "Nottingham",
+      "monthly_rent_local": 650.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:06.613687+00:00"
+    },
+    "united kingdom::southampton": {
+      "country": "United Kingdom",
+      "city": "Southampton",
+      "monthly_rent_local": 733.33,
+      "currency": "GBP",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/united-kingdom/city/southampton",
+      "updated_at": "2026-12-21T11:37:07.406830+00:00"
+    },
+    "austria::vienna": {
+      "country": "Austria",
+      "city": "Vienna",
+      "monthly_rent_local": 550.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:10.129476+00:00"
+    },
+    "canada::burnaby": {
+      "country": "Canada",
+      "city": "Burnaby",
+      "monthly_rent_local": 1920.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:12.628358+00:00"
+    },
+    "canada::calgary": {
+      "country": "Canada",
+      "city": "Calgary",
+      "monthly_rent_local": 1610.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:13.393039+00:00"
+    },
+    "canada::london": {
+      "country": "Canada",
+      "city": "London",
+      "monthly_rent_local": 1610.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:16.995593+00:00"
+    },
+    "germany::munich": {
+      "country": "Germany",
+      "city": "Munich",
+      "monthly_rent_local": 885.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:17.980091+00:00"
+    },
+    "greece::athens": {
+      "country": "Greece",
+      "city": "Athens",
+      "monthly_rent_local": 550.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:21.896822+00:00"
+    },
+    "ireland::galway": {
+      "country": "Ireland",
+      "city": "Galway",
+      "monthly_rent_local": 836.0,
+      "currency": "EUR",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/ireland/city/galway",
+      "updated_at": "2026-12-21T11:37:07.406830+00:00"
+    },
+    "ireland::maynooth": {
+      "country": "Ireland",
+      "city": "Maynooth",
+      "monthly_rent_local": 660.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:24.826929+00:00"
+    },
+    "italy::lombardy": {
+      "country": "Italy",
+      "city": "Lombardy",
+      "monthly_rent_local": 550.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:26.446957+00:00"
+    },
+    "new zealand::christchurch": {
+      "country": "New Zealand",
+      "city": "Christchurch",
+      "monthly_rent_local": 1100.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:28.852396+00:00"
+    },
+    "switzerland::montreux": {
+      "country": "Switzerland",
+      "city": "Montreux",
+      "monthly_rent_local": 850.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:30.909511+00:00"
+    },
+    "united arab emirates::ras al khaimah": {
+      "country": "United Arab Emirates",
+      "city": "Ras Al Khaimah",
+      "monthly_rent_local": 2400.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:36.810472+00:00"
+    },
+    "united kingdom::cambridge": {
+      "country": "United Kingdom",
+      "city": "Cambridge",
+      "monthly_rent_local": 820.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:37.779983+00:00"
+    },
+    "united kingdom::cardiff": {
+      "country": "United Kingdom",
+      "city": "Cardiff",
+      "monthly_rent_local": 650.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:38.625308+00:00"
+    },
+    "united kingdom::edinburgh": {
+      "country": "United Kingdom",
+      "city": "Edinburgh",
+      "monthly_rent_local": 820.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:41.814437+00:00"
+    },
+    "united kingdom::lancaster": {
+      "country": "United Kingdom",
+      "city": "Lancaster",
+      "monthly_rent_local": 650.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:42.659014+00:00"
+    },
+    "united kingdom::sheffield": {
+      "country": "United Kingdom",
+      "city": "Sheffield",
+      "monthly_rent_local": 650.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:44.043606+00:00"
+    },
+    "united kingdom::norwich": {
+      "country": "United Kingdom",
+      "city": "Norwich",
+      "monthly_rent_local": 595.83,
+      "currency": "GBP",
+      "source": "UNIVERSITY_LIVING",
+      "source_url": "https://www.universityliving.com/united-kingdom/city/norwich",
+      "updated_at": "2026-12-21T11:37:07.406830+00:00"
+    },
+    "united states::san francisco": {
+      "country": "United States",
+      "city": "San Francisco",
+      "monthly_rent_local": 1550.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:51.328982+00:00"
+    },
+    "canada::north bay": {
+      "country": "Canada",
+      "city": "North Bay",
+      "monthly_rent_local": 1469.0,
+      "updated_by": "Priya Sharma",
+      "updated_at": "2026-12-17T09:52:52.479477+00:00"
+    },
+    "germany::hamburg": {
+      "country": "Germany",
+      "city": "Hamburg",
+      "monthly_rent_local": 1002.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "ireland::cork": {
+      "country": "Ireland",
+      "city": "Cork",
+      "monthly_rent_local": 1111.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::exeter": {
+      "country": "United Kingdom",
+      "city": "Exeter",
+      "monthly_rent_local": 806.67,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::reading": {
+      "country": "United Kingdom",
+      "city": "Reading",
+      "monthly_rent_local": 898.33,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::york": {
+      "country": "United Kingdom",
+      "city": "York",
+      "monthly_rent_local": 898.33,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::chicago": {
+      "country": "United States",
+      "city": "Chicago",
+      "monthly_rent_local": 1450.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::seattle": {
+      "country": "United States",
+      "city": "Seattle",
+      "monthly_rent_local": 1287.5,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "spain::malaga": {
+      "country": "Spain",
+      "city": "Malaga",
+      "monthly_rent_local": 826.5,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::canterbury": {
+      "country": "United Kingdom",
+      "city": "Canterbury",
+      "monthly_rent_local": 595.83,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::west haven": {
+      "country": "United States",
+      "city": "West Haven",
+      "monthly_rent_local": 1896.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::tuscaloosa": {
+      "country": "United States",
+      "city": "Tuscaloosa",
+      "monthly_rent_local": 999.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::storrs": {
+      "country": "United States",
+      "city": "Storrs",
+      "monthly_rent_local": 1641.5,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::savannah": {
+      "country": "United States",
+      "city": "Savannah",
+      "monthly_rent_local": 949.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::san diego": {
+      "country": "United States",
+      "city": "San Diego",
+      "monthly_rent_local": 1634.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::sacramento": {
+      "country": "United States",
+      "city": "Sacramento",
+      "monthly_rent_local": 775.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::rochester": {
+      "country": "United States",
+      "city": "Rochester",
+      "monthly_rent_local": 834.5,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::pittsburgh": {
+      "country": "United States",
+      "city": "Pittsburgh",
+      "monthly_rent_local": 1350.5,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::montclair": {
+      "country": "United States",
+      "city": "Montclair",
+      "monthly_rent_local": 1090.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::knoxville": {
+      "country": "United States",
+      "city": "Knoxville",
+      "monthly_rent_local": 1165.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::irvine": {
+      "country": "United States",
+      "city": "Irvine",
+      "monthly_rent_local": 1195.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::hoboken": {
+      "country": "United States",
+      "city": "Hoboken",
+      "monthly_rent_local": 1090.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::fullerton": {
+      "country": "United States",
+      "city": "Fullerton",
+      "monthly_rent_local": 1195.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::fort collins": {
+      "country": "United States",
+      "city": "Fort Collins",
+      "monthly_rent_local": 769.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::flagstaff": {
+      "country": "United States",
+      "city": "Flagstaff",
+      "monthly_rent_local": 764.5,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::charlotte": {
+      "country": "United States",
+      "city": "Charlotte",
+      "monthly_rent_local": 795.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::berkeley": {
+      "country": "United States",
+      "city": "Berkeley",
+      "monthly_rent_local": 1641.19,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::wrexham": {
+      "country": "United Kingdom",
+      "city": "Wrexham",
+      "monthly_rent_local": 559.17,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::oxford": {
+      "country": "United Kingdom",
+      "city": "Oxford",
+      "monthly_rent_local": 982.67,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::northampton": {
+      "country": "United Kingdom",
+      "city": "Northampton",
+      "monthly_rent_local": 568.33,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::middlesbrough": {
+      "country": "United Kingdom",
+      "city": "Middlesbrough",
+      "monthly_rent_local": 583.92,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::loughborough": {
+      "country": "United Kingdom",
+      "city": "Loughborough",
+      "monthly_rent_local": 597.67,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::kingston": {
+      "country": "United Kingdom",
+      "city": "Kingston",
+      "monthly_rent_local": 979.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::hatfield": {
+      "country": "United Kingdom",
+      "city": "Hatfield",
+      "monthly_rent_local": 834.17,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::guildford": {
+      "country": "United Kingdom",
+      "city": "Guildford",
+      "monthly_rent_local": 933.17,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::egham": {
+      "country": "United Kingdom",
+      "city": "Egham",
+      "monthly_rent_local": 825.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::chester": {
+      "country": "United Kingdom",
+      "city": "Chester",
+      "monthly_rent_local": 608.67,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "italy::florence": {
+      "country": "Italy",
+      "city": "Florence",
+      "monthly_rent_local": 1360.33,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "germany::essen": {
+      "country": "Germany",
+      "city": "Essen",
+      "monthly_rent_local": 635.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "germany::cologne": {
+      "country": "Germany",
+      "city": "Cologne",
+      "monthly_rent_local": 899.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "canada::milton": {
+      "country": "Canada",
+      "city": "Milton",
+      "monthly_rent_local": 1805.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united kingdom::belfast": {
+      "country": "United Kingdom",
+      "city": "Belfast",
+      "monthly_rent_local": 608.67,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    },
+    "united states::austin": {
+      "country": "United States",
+      "city": "Austin",
+      "monthly_rent_local": 930.0,
+      "updated_by": "Approved CSV Import",
+      "updated_at": "2026-12-24T07:11:35.653669+00:00"
+    }
   }
 }

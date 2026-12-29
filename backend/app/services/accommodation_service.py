@@ -386,6 +386,18 @@ class AccommodationService:
             "t1": ("seoul",),
             "t2": ("busan", "incheon"),
         },
+        "Turkey": {
+            "t1": ("istanbul", "i\u0307stanbul"),
+            "t2": ("ankara", "izmir"),
+        },
+        "Thailand": {
+            "t1": ("bangkok",),
+            "t2": ("chiang mai", "pathum thani"),
+        },
+        "Hungary": {
+            "t1": ("budapest",),
+            "t2": ("debrecen", "szeged", "pecs", "pécs"),
+        },
     }
 
     # Specific verified university accommodation figures from QS & Edvoy CSVs

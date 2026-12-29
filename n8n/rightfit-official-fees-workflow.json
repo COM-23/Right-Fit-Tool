@@ -17,12 +17,12 @@
     {
       "id": "split-courses",
       "name": "Split Courses",
-      "type": "n8n-nodes-base.splitOut",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [420, 300],
       "parameters": {
-        "fieldToSplitOut": "courses",
-        "options": {}
+        "mode": "runOnceForAllItems",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const list = Array.isArray(j.body?.courses) ? j.body.courses : (Array.isArray(j.courses) ? j.courses : (Array.isArray(j.body) ? j.body : []));\n  for (const c of list) {\n    if (c && typeof c === 'object') out.push({ json: c });\n  }\n}\nreturn out;"
       }
     },
     {
@@ -138,7 +138,7 @@
         "url": "={{ ($env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434') + '/api/generate' }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: $env.OLLAMA_MODEL || 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 260, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student 2027/28 fees and deadlines as JSON for \"' + $json.course_name + '\" at \"' + $json.university_name + '\". NEVER extract UK/Home/EU/Domestic fees, NEVER extract 2025/26 or 2026/27 stale fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear. Return keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit (\"per_year\"|\"total_program\"|\"per_semester\"), tuition_fee_currency (3-letter ISO code or null), application_fee_amount (number or null), application_fee_currency (3-letter ISO code or null), app_fee_waiver_available (boolean), application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence with year and amount).\\n\\nOfficial Page Text:\\n' + $json.feeContext }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 260, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated INTERNATIONAL / OVERSEAS student 2027/28 fees and deadlines as JSON for \"' + $json.course_name + '\" at \"' + $json.university_name + '\". NEVER extract UK/Home/EU/Domestic fees, NEVER extract 2025/26 or 2026/27 stale fees, and NEVER guess numbers. Extract BOTH Fall/September 2027 (annual_tuition_fee) and Spring/January 2027 (spring_tuition_fee) if both appear. Return keys: annual_tuition_fee (number or null), spring_tuition_fee (number or null), billing_unit (\"per_year\"|\"total_program\"|\"per_semester\"), tuition_fee_currency (3-letter ISO code or null), application_fee_amount (number or null), application_fee_currency (3-letter ISO code or null), app_fee_waiver_available (boolean), application_deadline_fall (string or null), application_deadline_spring (string or null), quote_snippet (exact verbatim fee sentence with year and amount).\\n\\nOfficial Page Text:\\n' + $json.feeContext }) }}",
         "options": {
           "timeout": 45000
         }
@@ -214,7 +214,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.payload) }}",
         "options": {
-          "timeout": 60000
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 100
+            }
+          }
         }
       }
     }

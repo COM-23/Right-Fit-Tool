@@ -763,6 +763,10 @@ function validateExamScoreEntry(canonicalName, overallStr, subStr, status, score
   };
   if (isApt) {
     record.score_sub_quant = sub;
+    if (canonicalName === 'GRE' && ov !== null && sub !== null) {
+      const vEst = Math.round(ov - sub);
+      if (vEst >= 130 && vEst <= 170) record.score_sub_verbal = vEst;
+    }
   } else {
     const inferredSub = canonicalName === 'IELTS'
       ? Math.max(4.5, Math.min(ov, ov - 0.5))
@@ -908,6 +912,29 @@ function buildAllTestOptionsHtml(selectedVal) {
     }).join('');
 }
 
+function onExtraTestTypeChange(sel) {
+  setSelectSelectedStyle(sel);
+  const row = sel?.closest('[data-extra-test-row]');
+  if (!row) return;
+  const norm = normalizeExamNameClient(sel.value || '');
+  const qWrap = row.querySelector('.extra-exam-quant-wrap');
+  const qLbl = row.querySelector('.extra-exam-quant-label');
+  const qInp = row.querySelector('.extra-exam-quant');
+  const sInp = row.querySelector('.extra-exam-score');
+  const showQuant = (norm === 'GRE' || norm === 'SAT');
+  if (qWrap) qWrap.classList.toggle('hidden', !showQuant);
+  if (qLbl) qLbl.innerText = norm === 'SAT' ? 'Math' : 'Quant';
+  if (qInp) qInp.placeholder = norm === 'SAT' ? '740' : '153';
+  if (sInp) {
+    if (norm === 'GRE') sInp.placeholder = '260-340';
+    else if (norm === 'GMAT') sInp.placeholder = '200-800';
+    else if (norm === 'SAT') sInp.placeholder = '400-1600';
+    else if (norm === 'ACT') sInp.placeholder = '1-36';
+    else sInp.placeholder = 'Score';
+  }
+}
+window.onExtraTestTypeChange = onExtraTestTypeChange;
+
 function addExtraTestRow(initial = null) {
   const container = document.getElementById('extra-tests-list');
   if (!container) return;
@@ -916,23 +943,26 @@ function addExtraTestRow(initial = null) {
   row.className = 'grid grid-cols-1 sm:grid-cols-12 gap-3 items-end p-3 rounded-2xl bg-[#FAF6F2] border border-[#E5DCD4]';
 
   const initType = initial?.exam_type || '';
+  const initNorm = normalizeExamNameClient(initType);
   const initStatus = mapBackendStatusToUi(initial?.status || '');
   const initScore = initial?.overall_score != null ? escapeHtml(String(initial.overall_score)) : '';
+  const initQuant = initial?.score_sub_quant != null ? escapeHtml(String(initial.score_sub_quant)) : '';
   const initDate = initial?.exam_date ? escapeHtml(String(initial.exam_date).slice(0, 10)) : '';
+  const showQuant = (initNorm === 'GRE' || initNorm === 'SAT');
 
   row.innerHTML = `
-        <div class="sm:col-span-4 min-w-0">
+        <div class="sm:col-span-3 min-w-0">
           <label class="block text-xs font-bold text-stone-700 mb-1.5">Test Scores</label>
-          <select onchange="setSelectSelectedStyle(this)"
+          <select onchange="onExtraTestTypeChange(this)"
             class="extra-exam-type lo-input w-full h-[42px] px-3 rounded-xl text-xs font-semibold cursor-pointer ${initType ? 'text-stone-900 font-bold' : 'text-stone-500'}">
             ${buildAllTestOptionsHtml(initType)}
           </select>
         </div>
-        <div class="sm:col-span-3 min-w-0">
+        <div class="sm:col-span-2 min-w-0">
           <label class="block text-xs font-bold text-stone-700 mb-1.5">Status</label>
           <select onchange="setSelectSelectedStyle(this)"
-            class="extra-exam-status lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-semibold cursor-pointer ${initStatus ? 'text-stone-900 font-bold' : 'text-stone-500'}">
-            <option value="" ${!initStatus ? 'selected' : ''} disabled>Select Status...</option>
+            class="extra-exam-status lo-input w-full h-[42px] px-2 rounded-xl text-xs font-semibold cursor-pointer ${initStatus ? 'text-stone-900 font-bold' : 'text-stone-500'}">
+            <option value="" ${!initStatus ? 'selected' : ''} disabled>Status...</option>
             <option value="COMPLETED" ${initStatus === 'COMPLETED' ? 'selected' : ''}>Done</option>
             <option value="PLANNED" ${initStatus === 'PLANNED' ? 'selected' : ''}>Booked</option>
             <option value="RETAKING" ${initStatus === 'RETAKING' ? 'selected' : ''}>Retaking</option>
@@ -941,9 +971,14 @@ function addExtraTestRow(initial = null) {
           </select>
         </div>
         <div class="sm:col-span-2 min-w-0">
-          <label class="block text-xs font-bold text-stone-700 mb-1.5">Overall Score</label>
-          <input type="number" step="any" min="0" value="${initScore}" placeholder="Score"
+          <label class="block text-xs font-bold text-stone-700 mb-1.5">Overall</label>
+          <input type="number" step="any" min="0" value="${initScore}" placeholder="${initNorm === 'GRE' ? '260-340' : 'Score'}"
             class="extra-exam-score lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-bold text-[#FC7133]">
+        </div>
+        <div class="extra-exam-quant-wrap ${showQuant ? '' : 'hidden'} sm:col-span-2 min-w-0">
+          <label class="extra-exam-quant-label block text-xs font-bold text-stone-700 mb-1.5">${initNorm === 'SAT' ? 'Math' : 'Quant'}</label>
+          <input type="number" step="1" min="0" value="${initQuant}" placeholder="${initNorm === 'SAT' ? '740' : '153'}"
+            class="extra-exam-quant lo-input w-full h-[42px] px-2.5 rounded-xl text-xs font-bold text-stone-900">
         </div>
         <div class="sm:col-span-2 min-w-0">
           <label class="block text-xs font-bold text-stone-700 mb-1.5">Date</label>
@@ -992,15 +1027,17 @@ function collectAndValidateAllExams() {
     collected.push(res.exam);
   }
 
-  // 2. Additional Tests
+  // 2. Additional Tests (now preserves Quant/Math subscore for GRE/SAT!)
   const extraRows = Array.from(document.querySelectorAll('#extra-tests-list [data-extra-test-row]'));
   for (const row of extraRows) {
     const tEl = row.querySelector('.extra-exam-type');
     const stEl = row.querySelector('.extra-exam-status');
     const ovEl = row.querySelector('.extra-exam-score');
+    const qEl = row.querySelector('.extra-exam-quant');
     const dtEl = row.querySelector('.extra-exam-date');
     const tRaw = (tEl?.value || '').trim();
     const ovRaw = (ovEl?.value || '').trim();
+    const qRaw = (qEl?.value || '').trim();
     const dtRaw = (dtEl?.value || '').trim();
     const tNorm = normalizeExamNameClient(tRaw);
 
@@ -1008,9 +1045,28 @@ function collectAndValidateAllExams() {
     if (!tNorm) {
       return { ok: false, error: 'Please select the Additional Test or remove the empty row.', el: tEl };
     }
-    const res = validateExamScoreEntry(tNorm, ovRaw, '', stEl?.value || 'COMPLETED', ovEl, null, dtRaw);
+    const res = validateExamScoreEntry(tNorm, ovRaw, qRaw, stEl?.value || 'COMPLETED', ovEl, qEl, dtRaw);
     if (!res.ok) return res;
     collected.push(res.exam);
+  }
+
+  // 3. Dedicated Aptitude/GRE row (if present in DOM and not already added via extra rows)
+  const aptTypeEl = document.getElementById('inp_aptitude_type');
+  const aptStatusEl = document.getElementById('inp_aptitude_status');
+  const aptScoreEl = document.getElementById('inp_gre');
+  const aptQuantEl = document.getElementById('inp_gre_quant');
+  const aptDateEl = document.getElementById('inp_aptitude_date');
+  const aptNorm = normalizeExamNameClient((aptTypeEl?.value || '').trim());
+  const aptScoreRaw = (aptScoreEl?.value || '').trim();
+  const aptQuantRaw = (aptQuantEl?.value || '').trim();
+  const aptDateRaw = (aptDateEl?.value || '').trim();
+  const aptStatusVal = (aptStatusEl?.value || 'COMPLETED').toUpperCase();
+  if (aptNorm && aptTypeEl?.value !== 'Not Taken' && aptStatusVal !== 'NOT_ATTEMPTED' && aptStatusVal !== 'WAIVER_NA') {
+    if (!collected.some(ex => ex.exam_type === aptNorm)) {
+      const res = validateExamScoreEntry(aptNorm, aptScoreRaw, aptQuantRaw, aptStatusVal, aptScoreEl, aptQuantEl, aptDateRaw);
+      if (!res.ok) return res;
+      collected.push(res.exam);
+    }
   }
 
   if (collected.length === 0) {
@@ -1240,13 +1296,14 @@ function onBudgetSliderInput(val) {
 }
 
 function setBudgetPreset(amt) {
+  const numericAmt = Number(amt) || 0;
   const inp = document.getElementById('inp_budget');
-  if (inp) inp.value = amt;
+  if (inp) inp.value = numericAmt > 0 ? numericAmt : '';
   const slider = document.getElementById('inp_budget_slider');
-  if (slider) slider.value = amt;
+  if (slider) slider.value = Math.min(8000000, Math.max(1500000, numericAmt || 2500000));
   const hint = document.getElementById('budget-hint');
-  if (hint) hint.innerText = amt > 0 ? formatINR(amt) : 'Enter amount in INR';
-  updateBudgetChips(amt);
+  if (hint) hint.innerText = numericAmt > 0 ? formatINR(numericAmt) : 'Enter amount in INR';
+  updateBudgetChips(numericAmt);
 }
 
 // ==================== ARCHETYPE & FORM INGESTION ====================
@@ -1476,14 +1533,15 @@ async function handleFormSubmit(e) {
   const workExpMonths = primaryWorkMonths + extraWorkMonths;
   const expType = document.getElementById('inp_exp_type')?.value || '';
   const workDomains = isSchoolOnly ? [] : (typeof getAllWorkExpDomains === 'function' ? getAllWorkExpDomains() : []);
-  const workDomainTag = workDomains.length ? `Domains: ${workDomains.join(', ')}` : '';
+  const workDomainTag = workDomains.length ? `Domains: ${workDomains.join(' ; ')}` : '';
   const workEntriesTag = workEntries.length
     ? `Entries: ${workEntries.filter(e => (e.months || 0) > 0).map(e => `${e.jobType || 'Unspecified'}:${e.months}m`).filter(Boolean).join(', ')}`
     : '';
   const refYear = new Date().getFullYear();
   const computedGap = Number(Math.max(0, (refYear - completionYear) - (workExpMonths / 12.0)).toFixed(1));
 
-  const budgetVal = parseFloat(document.getElementById('inp_budget')?.value) || 2500000;
+  const budgetVal = parseFloat(document.getElementById('inp_budget')?.value) || 0;
+  const effBudget = budgetVal >= 100000 ? budgetVal : 2500000;
   const intakeVal = document.getElementById('inp_target_intake')?.value || 'FALL|2027';
   const [intakeSeason, intakeYearStr] = intakeVal.split('|');
 
@@ -1493,6 +1551,9 @@ async function handleFormSubmit(e) {
     : ((sourceOfFund === 'Loan + Savings' || sourceOfFund === 'Looking for full scholarship' || sourceOfFund === 'To Be Discussed') ? 'MIXED' : 'PARENTS');
 
   const statusTag = schoolStatus ? `${eduStage}: ${schoolStatus}` : (ugStatus ? `UG: ${ugStatus}` : '');
+  const rawStudyStatus = (schoolStatus || ugStatus || '').trim().toLowerCase();
+  const academicStatusEnum = rawStudyStatus.includes('pursu') ? 'PURSUING' : (rawStudyStatus ? 'COMPLETED' : (completionYear > refYear ? 'PURSUING' : 'COMPLETED'));
+  const finalComputedGap = academicStatusEnum === 'PURSUING' ? 0 : computedGap;
 
   const data = {
     first: firstName,
@@ -1519,7 +1580,8 @@ async function handleFormSubmit(e) {
     active_backlogs: activeBl,
     backlogs: totalBl,
     cleared_backlogs: clearedBl,
-    gap: computedGap,
+    gap: finalComputedGap,
+    academic_status: academicStatusEnum,
     work_exp: workExpMonths,
     work_exp_details: [expType, workDomainTag, workEntriesTag, statusTag, careerVal].filter(Boolean).join(' | '),
     exam_type: primaryEng ? primaryEng.exam_type : 'IELTS',
@@ -1535,7 +1597,7 @@ async function handleFormSubmit(e) {
     intake: intakeSeason || 'FALL',
     intake_year: parseInt(intakeYearStr) || 2027,
     career: careerVal,
-    budget: budgetVal,
+    budget: effBudget,
     loan_req: loanNeeded ? 'YES' : 'NO',
     source_of_fund: sourceOfFund,
     funding_detail: document.getElementById('inp_funding_detail')?.value || '',
@@ -1625,6 +1687,7 @@ async function executeConsultation(data) {
         active_backlogs: data.active_backlogs || 0,
         total_backlogs_history: data.backlogs || 0,
         academic_gap_years: data.gap || 0.0,
+        academic_status: data.academic_status || null,
         work_experience_months: data.work_exp || 0,
         work_experience_details: data.work_exp_details || (data.career ? data.career : (data.work_exp > 0 ? `${data.work_exp} months work experience (${data.stream_specialisation})` : null))
       },
@@ -4475,6 +4538,7 @@ function _buildTunerPatchPayload() {
     english_exam_type: simulated.english_type || 'IELTS',
     english_score: simulated.raw_english ?? simulated.ielts,
     total_family_budget_inr: simulated.budget,
+    annual_budget_inr: simulated.budget != null ? Math.round(Number(simulated.budget) * 0.7) : undefined,
     loan_required: !!simulated.loan_required,
     has_property_collateral: !!simulated.has_collateral
   };
@@ -4586,6 +4650,12 @@ async function saveAndReanalyzeFromTuner() {
     if (simBanner) simBanner.classList.add('hidden');
 
     toggleTunerDrawer(false);
+    // Clear stale client form snapshot so Edit Answers reflects newly saved budget & GRE from DB
+    if (window._formSnapshotByStudent) delete window._formSnapshotByStudent[currentStudentId];
+    try {
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(`lo_form_snap_${currentStudentId}`);
+      if (typeof localStorage !== 'undefined') localStorage.removeItem(`lo_form_snap_${currentStudentId}`);
+    } catch (_) { }
     await loadStudentDetails(currentStudentId, null, true);
     if (typeof loadStudentsData === 'function') loadStudentsData();
     await runLiveAiAssessment(false);
@@ -5170,10 +5240,17 @@ async function executeSignOff() {
 }
 
 // PDF Download (uses authenticated fetch + Blob download, with window.open fallback)
-async function downloadOfficialPDF() {
+async function downloadOfficialPDF(includeAll = false) {
   if (!currentStudentId) return;
-  showToast('Generating PDF', 'Compiling official study abroad roadmap with ReportLab...');
-  const url = `/api/v1/roadmaps/export/pdf/${currentStudentId}`;
+  showToast(
+    includeAll ? 'Generating All-Matches PDF' : 'Generating PDF',
+    includeAll
+      ? 'Compiling every matched university for this profile...'
+      : 'Compiling official study abroad roadmap with ReportLab...'
+  );
+  const url = includeAll
+    ? `/api/v1/roadmaps/export/pdf/${currentStudentId}?include_all=true`
+    : `/api/v1/roadmaps/export/pdf/${currentStudentId}`;
   try {
     const res = await fetch(url, { headers: getAuthHeaders() });
     if (!res.ok) {
@@ -5186,7 +5263,11 @@ async function downloadOfficialPDF() {
     a.href = blobUrl;
     const disp = res.headers.get('Content-Disposition') || '';
     const m = disp.match(/filename="?([^";]+)"?/i);
-    a.download = m ? m[1] : `LearnOverseas_Roadmap_${currentStudentId}.pdf`;
+    a.download = m
+      ? m[1]
+      : (includeAll
+        ? `LearnOverseas_All_Matches_${currentStudentId}.pdf`
+        : `LearnOverseas_Roadmap_${currentStudentId}.pdf`);
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -5195,6 +5276,11 @@ async function downloadOfficialPDF() {
     console.error('PDF download error:', e);
     showToast('PDF Error', e.message || 'Could not generate PDF.', 'error');
   }
+}
+
+// TEMPORARY: Exports all matched universities to PDF (safe to remove later)
+function downloadAllMatchesPDF() {
+  return downloadOfficialPDF(true);
 }
 
 function resetDossierFilters() {

@@ -31,3 +31,8 @@ SI-Uk_cleaned.csv
 edvoy data.csv
 backend/app/data/csv_catalog_cache.json
 portal-data-2026-12-11/
+scripts/windows_collector/collector.env
+scripts/windows_collector/data/
+backups/
+*.zip
+.agents/

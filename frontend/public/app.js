@@ -3081,72 +3081,72 @@ window.syncEducationVisibility = syncEducationVisibility;
 
 const DOMAIN_PICKS_BY_LEVEL = {
   DIPLOMA: [
-    { label: 'Engineering & Technology', goal: 'Engineering' },
-    { label: 'Computer Science, Data & IT', goal: 'Computer Science' },
-    { label: 'Business, Management & Commerce', goal: 'Business Management' },
-    { label: 'Medicine & Allied Health', goal: 'Healthcare Nursing' },
-    { label: 'Natural & Physical Sciences', goal: 'Biotechnology Sciences' },
-    { label: 'Mathematics & Statistics', goal: 'Mathematics Statistics' },
-    { label: 'Social Sciences & Economics', goal: 'Economics Psychology' },
-    { label: 'Arts, Humanities & Languages', goal: 'Arts Humanities' },
-    { label: 'Creative Arts, Design & Media', goal: 'Design Media' },
-    { label: 'Law & Legal Studies', goal: 'Law' },
-    { label: 'Education & Teaching', goal: 'Education Teaching' },
-    { label: 'Agriculture, Environment & Hospitality', goal: 'Hospitality Agriculture' }
+    { label: 'Engineering & Technology', goal: 'Engineering', domain: 'AUTOMOTIVE_MECH,ECE_EMBEDDED,CIVIL_STRUCTURAL,CHEMICAL_MATERIALS,ENGINEERING_GENERAL' },
+    { label: 'Computer Science, Data & IT', goal: 'Computer Science', domain: 'CS_AI_DATA' },
+    { label: 'Business, Management & Commerce', goal: 'Business Management', domain: 'MBA_MANAGEMENT,MCOM_COMMERCE,FINANCE_ECONOMICS,BUSINESS_ANALYTICS' },
+    { label: 'Medicine & Allied Health', goal: 'Healthcare Nursing', domain: 'MEDICINE_CLINICAL,BIOTECH_HEALTH' },
+    { label: 'Natural & Physical Sciences', goal: 'Natural Sciences', domain: 'PHYSICAL_SCIENCES,BIOTECH_HEALTH' },
+    { label: 'Mathematics & Statistics', goal: 'Mathematics Statistics', domain: 'MATH_STATISTICS' },
+    { label: 'Social Sciences & Economics', goal: 'Economics Psychology', domain: 'SOCIAL_SCIENCES,PSYCHOLOGY,FINANCE_ECONOMICS' },
+    { label: 'Arts, Humanities & Languages', goal: 'Arts Humanities', domain: 'ARTS_HUMANITIES' },
+    { label: 'Creative Arts, Design & Media', goal: 'Design Media', domain: 'DESIGN_MEDIA,ARCHITECTURE' },
+    { label: 'Law & Legal Studies', goal: 'Law', domain: 'LAW_LEGAL' },
+    { label: 'Education & Teaching', goal: 'Education Teaching', domain: 'EDUCATION_TEACHING' },
+    { label: 'Agriculture, Environment & Hospitality', goal: 'Hospitality Agriculture', domain: 'AGRICULTURE_ENV,HOSPITALITY_TOURISM,AVIATION_AEROSPACE,SPORTS_SCIENCE' }
   ],
   UG: [
-    { label: 'Engineering & Technology', goal: 'Engineering' },
-    { label: 'Computer Science, Data & IT', goal: 'Computer Science' },
-    { label: 'Business, Management & Commerce', goal: 'Business Management' },
-    { label: 'Medicine, Healthcare & Allied Health', goal: 'Medicine Healthcare' },
-    { label: 'Natural & Physical Sciences', goal: 'Physics Biology Chemistry' },
-    { label: 'Mathematics & Statistics', goal: 'Mathematics Statistics' },
-    { label: 'Social Sciences & Economics', goal: 'Economics Psychology' },
-    { label: 'Arts, Humanities & Languages', goal: 'Arts Humanities Languages' },
-    { label: 'Creative Arts, Design & Media', goal: 'Design Architecture Media' },
-    { label: 'Law & Legal Studies', goal: 'Law' },
-    { label: 'Education & Teaching', goal: 'Education Teaching' },
-    { label: 'Agriculture, Environment & Services', goal: 'Agriculture Environment Hospitality' }
+    { label: 'Engineering & Technology', goal: 'Engineering', domain: 'AUTOMOTIVE_MECH,ECE_EMBEDDED,CIVIL_STRUCTURAL,CHEMICAL_MATERIALS,ENGINEERING_GENERAL' },
+    { label: 'Computer Science, Data & IT', goal: 'Computer Science', domain: 'CS_AI_DATA' },
+    { label: 'Business, Management & Commerce', goal: 'Business Management', domain: 'MBA_MANAGEMENT,MCOM_COMMERCE,FINANCE_ECONOMICS,BUSINESS_ANALYTICS' },
+    { label: 'Medicine, Healthcare & Allied Health', goal: 'Medicine Healthcare', domain: 'MEDICINE_CLINICAL,BIOTECH_HEALTH' },
+    { label: 'Natural & Physical Sciences', goal: 'Physics Biology Chemistry', domain: 'PHYSICAL_SCIENCES,BIOTECH_HEALTH' },
+    { label: 'Mathematics & Statistics', goal: 'Mathematics Statistics', domain: 'MATH_STATISTICS' },
+    { label: 'Social Sciences & Economics', goal: 'Economics Psychology', domain: 'SOCIAL_SCIENCES,PSYCHOLOGY,FINANCE_ECONOMICS' },
+    { label: 'Arts, Humanities & Languages', goal: 'Arts Humanities Languages', domain: 'ARTS_HUMANITIES' },
+    { label: 'Creative Arts, Design & Media', goal: 'Design Architecture Media', domain: 'DESIGN_MEDIA,ARCHITECTURE' },
+    { label: 'Law & Legal Studies', goal: 'Law', domain: 'LAW_LEGAL' },
+    { label: 'Education & Teaching', goal: 'Education Teaching', domain: 'EDUCATION_TEACHING' },
+    { label: 'Agriculture, Environment & Services', goal: 'Agriculture Environment Hospitality', domain: 'AGRICULTURE_ENV,HOSPITALITY_TOURISM,AVIATION_AEROSPACE,SPORTS_SCIENCE' }
   ],
   MBA: [
-    { label: 'General Management', goal: 'MBA' },
-    { label: 'Finance, Banking & FinTech', goal: 'MBA Finance' },
-    { label: 'Business Analytics & AI', goal: 'MBA Business Analytics' },
-    { label: 'Marketing & Brand Management', goal: 'MBA Marketing' },
-    { label: 'Supply Chain & Logistics', goal: 'MBA Supply Chain' },
-    { label: 'Operations & Project Management', goal: 'MBA Operations' },
-    { label: 'Tech & Product Management', goal: 'MBA Product Management' },
-    { label: 'Entrepreneurship & Innovation', goal: 'MBA Entrepreneurship' },
-    { label: 'Healthcare Management', goal: 'Healthcare Management' },
-    { label: 'International Business', goal: 'International Business' }
+    { label: 'General Management', goal: 'MBA', domain: '' },
+    { label: 'Finance, Banking & FinTech', goal: 'MBA Finance', domain: '' },
+    { label: 'Business Analytics & AI', goal: 'MBA Business Analytics', domain: '' },
+    { label: 'Marketing & Brand Management', goal: 'MBA Marketing', domain: '' },
+    { label: 'Supply Chain & Logistics', goal: 'MBA Supply Chain', domain: '' },
+    { label: 'Operations & Project Management', goal: 'MBA Operations', domain: '' },
+    { label: 'Tech & Product Management', goal: 'MBA Product Management', domain: '' },
+    { label: 'Entrepreneurship & Innovation', goal: 'MBA Entrepreneurship', domain: '' },
+    { label: 'Healthcare Management', goal: 'Healthcare Management', domain: '' },
+    { label: 'International Business', goal: 'International Business', domain: '' }
   ],
   PG: [
-    { label: 'Engineering & Technology', goal: 'Engineering' },
-    { label: 'Computer Science, Data & IT', goal: 'Computer Science' },
-    { label: 'Business, Management & Commerce', goal: 'MBA' },
-    { label: 'Medicine, Healthcare & Allied Health', goal: 'Public Health' },
-    { label: 'Natural & Physical Sciences', goal: 'Physics Biology Chemistry' },
-    { label: 'Mathematics & Statistics', goal: 'Mathematics Statistics' },
-    { label: 'Social Sciences & Economics', goal: 'Economics Psychology' },
-    { label: 'Arts, Humanities & Languages', goal: 'Arts Humanities Languages' },
-    { label: 'Creative Arts, Design & Media', goal: 'Design Architecture Media' },
-    { label: 'Law & Legal Studies', goal: 'Law' },
-    { label: 'Education & Teaching', goal: 'Education Teaching' },
-    { label: 'Agriculture, Environment & Services', goal: 'Agriculture Environment Hospitality' }
+    { label: 'Engineering & Technology', goal: 'Engineering', domain: 'AUTOMOTIVE_MECH,ECE_EMBEDDED,CIVIL_STRUCTURAL,CHEMICAL_MATERIALS,ENGINEERING_GENERAL' },
+    { label: 'Computer Science, Data & IT', goal: 'Computer Science', domain: 'CS_AI_DATA' },
+    { label: 'Business, Management & Commerce', goal: 'Business Management', domain: 'MBA_MANAGEMENT,MCOM_COMMERCE,FINANCE_ECONOMICS,BUSINESS_ANALYTICS' },
+    { label: 'Medicine, Healthcare & Allied Health', goal: 'Public Health', domain: 'MEDICINE_CLINICAL,BIOTECH_HEALTH' },
+    { label: 'Natural & Physical Sciences', goal: 'Physics Biology Chemistry', domain: 'PHYSICAL_SCIENCES,BIOTECH_HEALTH' },
+    { label: 'Mathematics & Statistics', goal: 'Mathematics Statistics', domain: 'MATH_STATISTICS' },
+    { label: 'Social Sciences & Economics', goal: 'Economics Psychology', domain: 'SOCIAL_SCIENCES,PSYCHOLOGY,FINANCE_ECONOMICS' },
+    { label: 'Arts, Humanities & Languages', goal: 'Arts Humanities Languages', domain: 'ARTS_HUMANITIES' },
+    { label: 'Creative Arts, Design & Media', goal: 'Design Architecture Media', domain: 'DESIGN_MEDIA,ARCHITECTURE' },
+    { label: 'Law & Legal Studies', goal: 'Law', domain: 'LAW_LEGAL' },
+    { label: 'Education & Teaching', goal: 'Education Teaching', domain: 'EDUCATION_TEACHING' },
+    { label: 'Agriculture, Environment & Services', goal: 'Agriculture Environment Hospitality', domain: 'AGRICULTURE_ENV,HOSPITALITY_TOURISM,AVIATION_AEROSPACE,SPORTS_SCIENCE' }
   ],
   PHD: [
-    { label: 'Engineering & Technology', goal: 'PhD Engineering' },
-    { label: 'Computer Science, Data & IT', goal: 'PhD Computer Science' },
-    { label: 'Business, Management & Commerce', goal: 'PhD Management Business' },
-    { label: 'Medicine, Healthcare & Allied Health', goal: 'PhD Biotechnology Medicine' },
-    { label: 'Natural & Physical Sciences', goal: 'PhD Physics Biology Chemistry' },
-    { label: 'Mathematics & Statistics', goal: 'PhD Mathematics Statistics' },
-    { label: 'Social Sciences & Economics', goal: 'PhD Economics Psychology' },
-    { label: 'Arts, Humanities & Languages', goal: 'PhD History Literature Humanities' },
-    { label: 'Creative Arts, Design & Media', goal: 'PhD Architecture Design Media' },
-    { label: 'Law & Legal Studies', goal: 'PhD Law Public Policy' },
-    { label: 'Education & Teaching', goal: 'PhD Education' },
-    { label: 'Agriculture, Environment & Services', goal: 'PhD Agriculture Environmental' }
+    { label: 'Engineering & Technology', goal: 'PhD Engineering', domain: 'AUTOMOTIVE_MECH,ECE_EMBEDDED,CIVIL_STRUCTURAL,CHEMICAL_MATERIALS,ENGINEERING_GENERAL' },
+    { label: 'Computer Science, Data & IT', goal: 'PhD Computer Science', domain: 'CS_AI_DATA' },
+    { label: 'Business, Management & Commerce', goal: 'PhD Management Business', domain: 'MBA_MANAGEMENT,MCOM_COMMERCE,FINANCE_ECONOMICS,BUSINESS_ANALYTICS' },
+    { label: 'Medicine, Healthcare & Allied Health', goal: 'PhD Biotechnology Medicine', domain: 'MEDICINE_CLINICAL,BIOTECH_HEALTH' },
+    { label: 'Natural & Physical Sciences', goal: 'PhD Physics Biology Chemistry', domain: 'PHYSICAL_SCIENCES,BIOTECH_HEALTH' },
+    { label: 'Mathematics & Statistics', goal: 'PhD Mathematics Statistics', domain: 'MATH_STATISTICS' },
+    { label: 'Social Sciences & Economics', goal: 'PhD Economics Psychology', domain: 'SOCIAL_SCIENCES,PSYCHOLOGY,FINANCE_ECONOMICS' },
+    { label: 'Arts, Humanities & Languages', goal: 'PhD History Literature Humanities', domain: 'ARTS_HUMANITIES' },
+    { label: 'Creative Arts, Design & Media', goal: 'PhD Architecture Design Media', domain: 'DESIGN_MEDIA,ARCHITECTURE' },
+    { label: 'Law & Legal Studies', goal: 'PhD Law Public Policy', domain: 'LAW_LEGAL,SOCIAL_SCIENCES' },
+    { label: 'Education & Teaching', goal: 'PhD Education', domain: 'EDUCATION_TEACHING' },
+    { label: 'Agriculture, Environment & Services', goal: 'PhD Agriculture Environmental', domain: 'AGRICULTURE_ENV,HOSPITALITY_TOURISM,AVIATION_AEROSPACE,SPORTS_SCIENCE' }
   ]
 };
 
@@ -3184,19 +3184,20 @@ function renderStep3DomainOptions(effLevel) {
     const cls = isActive
       ? 'domain-pick-btn chip-btn active p-2.5 rounded-xl text-xs font-bold border transition cursor-pointer'
       : 'domain-pick-btn chip-btn p-2.5 rounded-xl text-xs font-bold bg-[#FAF6F2] hover:bg-[#FFF2EB] text-stone-800 hover:text-[#FC7133] border border-[#E5DCD4] transition cursor-pointer';
-    return `<button type="button" data-goal="${escapeHtml(item.goal)}" onclick="pickQuickCourseGoal('${escapeHtml(item.goal)}')" class="${cls}">${escapeHtml(item.label)}</button>`;
+    return `<button type="button" data-goal="${escapeHtml(item.goal)}" data-domain="${escapeHtml(item.domain || '')}" onclick="pickQuickCourseGoal('${escapeHtml(item.goal)}', '${escapeHtml(item.domain || '')}')" class="${cls}">${escapeHtml(item.label)}</button>`;
   }).join('');
 }
 window.renderStep3DomainOptions = renderStep3DomainOptions;
 
-function pickQuickCourseGoal(goalText) {
+function pickQuickCourseGoal(goalText, domainCodes = '') {
   const careerInp = document.getElementById('inp_career');
   if (!careerInp) return;
+  window._activeDomainCodes = String(domainCodes || '').trim();
   careerInp.value = goalText;
   document.querySelectorAll('.domain-pick-btn').forEach(btn => {
     btn.classList.toggle('active', (btn.dataset?.goal || '').toLowerCase() === String(goalText || '').trim().toLowerCase());
   });
-  onCareerGoalInput(goalText);
+  onCareerGoalInput(goalText, true);
   careerInp.focus();
 }
 window.pickQuickCourseGoal = pickQuickCourseGoal;
@@ -3260,7 +3261,7 @@ function inferUgMetaFromDegree(degVal) {
   if (d.includes('mbbs') || d.includes('bds') || d.includes('bams') || d.includes('bhms') || d.includes('bpt') || d.includes('b.pharm') || d.includes('dental') || d.includes('nursing') || d.includes('surgery') || d.includes('pharmacy')) {
     return { field: 'Medicine and Allied Health', spec: 'NA' };
   }
-  if (d.includes('llb') || d.includes('law')) return { field: 'Law', spec: 'NA' };
+  if (d.includes('llb') || d.includes('law')) return { field: 'Law', spec: 'Law' };
   if (d.includes('b.ed') || d.includes('bped') || d.includes('education')) return { field: 'Education', spec: 'NA' };
   if (d.includes('bhm') || d.includes('bts') || d.includes('hotel') || d.includes('tourism')) return { field: 'Hospitality Tourism and Events', spec: 'Hotel Management' };
   if (d.includes('bmm') || d.includes('bjmc') || d.includes('bpa') || d.includes('mass') || d.includes('journalism') || d.includes('performing')) return { field: 'Performing Arts and Media', spec: 'Journalism and Mass Communication' };
@@ -3407,10 +3408,10 @@ function pickEnglishTestCard(testName) {
 window.pickEnglishTestCard = pickEnglishTestCard;
 
 const WIZARD_STEP_META = {
-  1: { title: 'Student details', subtitle: 'Just the basics.' },
-  2: { title: 'Marks & experience', subtitle: 'Grades or CGPA — auto-converted.' },
-  3: { title: 'Course & intake', subtitle: 'Pick a field and start month.' },
-  4: { title: 'Test & budget', subtitle: 'Last step.' }
+  1: { title: 'Who is the student?', subtitle: 'Just enter name, email, birthday, and passport.' },
+  2: { title: 'Marks & Experience', subtitle: 'Enter grades or CGPA — percentages auto-calculate.' },
+  3: { title: 'Course & Start Date', subtitle: 'Pick a domain, course, and intake.' },
+  4: { title: 'Test & Budget', subtitle: 'Last step — pick your English score and budget.' }
 };
 
 function getCurrentWizardStep() {
@@ -3596,11 +3597,11 @@ function goWizardStep(stepNum, validateCurrent = false) {
     const tab = document.getElementById(`wiz-tab-${i}`);
     if (tab) {
       if (i === target) {
-        tab.className = 'wiz-step-tab px-2 py-1.5 rounded-lg text-xs font-bold text-center transition cursor-pointer bg-white text-stone-900 shadow-xs';
+        tab.className = 'wiz-step-tab px-2.5 py-2 rounded-xl text-xs font-bold border text-center transition cursor-pointer bg-[#FC7133] text-white border-[#FC7133] shadow-xs';
       } else if (i < target) {
-        tab.className = 'wiz-step-tab px-2 py-1.5 rounded-lg text-xs font-semibold text-center transition cursor-pointer text-[#FC7133] hover:bg-white/60';
+        tab.className = 'wiz-step-tab px-2.5 py-2 rounded-xl text-xs font-bold border text-center transition cursor-pointer bg-[#FFF2EB] text-[#FC7133] border-[#FC7133]/40 hover:border-[#FC7133]';
       } else {
-        tab.className = 'wiz-step-tab px-2 py-1.5 rounded-lg text-xs font-semibold text-center transition cursor-pointer text-stone-500 hover:text-stone-800';
+        tab.className = 'wiz-step-tab px-2.5 py-2 rounded-xl text-xs font-bold border text-center transition cursor-pointer bg-[#FAF6F2] text-stone-600 border-[#E5DCD4] hover:border-[#FC7133]';
       }
     }
   }
@@ -3635,6 +3636,7 @@ function onCollegeLevelSelect(uiLevel) {
   const careerVal = document.getElementById('inp_career')?.value?.trim() || '';
   if (careerVal.length >= 2) {
     applyAutoTargetTaxonomyFromText(careerVal, uiLevel);
+    onCareerGoalInput(careerVal, Boolean(window._activeDomainCodes));
   }
 }
 window.onCollegeLevelSelect = onCollegeLevelSelect;
@@ -4104,65 +4106,183 @@ function resolveCareerCatalogQuery(rawText, targetLevel) {
   if (/\b(executive\s*mba|emba)\b/.test(text)) {
     return { domainLabel: 'Executive MBA', catalogKeyword: 'Executive MBA' };
   }
-  if (/\b(bba|bbm|bms|business|management|finance|marketing|entrepreneur|mba|mim|hr|supply chain|logistics)\b/.test(text)) {
+  if (/\b(agricult|agronomy|horticulture|forestry|food science|environmental|sustainability|hospitality|hotel|culinary|aviation|tourism|sports science|defense)\b/.test(text) && !/\bmba\b/.test(text)) {
+    const kw = text.includes('hospitality') || text.includes('hotel') ? 'Hospitality'
+      : (text.includes('culinary') ? 'Culinary'
+        : (text.includes('tourism') ? 'Tourism'
+          : (text.includes('aviation') ? 'Aviation'
+            : (text.includes('food') ? 'Food'
+              : (text.includes('sport') ? 'Sport'
+                : (text.includes('sustain') ? 'Sustainability'
+                  : (text.includes('agricult') || text.includes('agronomy') ? 'Agriculture'
+                    : (text.includes('horticult') ? 'Horticulture'
+                      : (text.includes('forest') ? 'Forestry' : 'Environmental')))))))));
+    return {
+      domainLabel: 'Agriculture, Environment & Services',
+      catalogKeyword: kw
+    };
+  }
+  if (/\b(mbbs|bds|bpt|medical|medicine|public health|mph|mha|nursing|pharma|pharmacy|biotech|biotechnology|biology|healthcare)\b/.test(text) && !/\bmba\b/.test(text)) {
+    const kw = text.includes('biotech') ? 'Biotechnology'
+      : (text.includes('biology') ? 'Biology'
+        : (text.includes('nurs') ? 'Nursing'
+          : (text.includes('pharm') ? 'Pharmacy'
+            : (text.includes('dent') || text.includes('bds') ? 'Dental'
+              : (text.includes('physio') || text.includes('bpt') ? 'Physiotherapy'
+                : (text.includes('healthcare') ? 'Healthcare'
+                  : (text.includes('medicin') || text.includes('mbbs') ? 'Medicine' : (isUg ? 'Biomedical' : 'Public Health'))))))));
+    return { domainLabel: 'Medical, Health & Biotech', catalogKeyword: kw };
+  }
+  if (/\b(design|ux|ui|fashion|animation|media|journalism|film|theatre|music|fine arts)\b/.test(text) && !/\bmba\b/.test(text) && !/\bvlsi\b/.test(text)) {
+    const kw = text.includes('fashion') ? 'Fashion'
+      : (text.includes('animat') ? 'Animation'
+        : (text.includes('journal') ? 'Journalism'
+          : (text.includes('film') ? 'Film'
+            : (text.includes('music') ? 'Music'
+              : (text.includes('media') ? 'Media'
+                : (text.includes('theatre') ? 'Theatre'
+                  : (text.includes('fine art') ? 'Fine Art' : 'Design')))))));
+    return { domainLabel: 'Creative Arts, Design & Media', catalogKeyword: kw };
+  }
+  if (/\b(bba|bbm|bms|business|management|finance|marketing|entrepreneur|mba|mim|hr|human resource|supply chain|logistics|operations|product)\b/.test(text)) {
+    let kw = isPhd ? (text.includes('fin') ? 'Finance' : 'Management') : (isUg ? 'Business' : (isFnd ? 'Foundation Business' : 'Business'));
+    if (text.includes('mba')) {
+      if (text.includes('finance') || text.includes('fintech') || text.includes('bank')) kw = 'MBA Finance';
+      else if (text.includes('analytic')) kw = 'MBA Analytics';
+      else if (text.includes('marketing')) kw = 'MBA Marketing';
+      else if (text.includes('supply chain') || text.includes('logistics')) kw = 'MBA Supply Chain';
+      else if (text.includes('operation') || text.includes('project')) kw = 'MBA Operations';
+      else if (text.includes('product') || text.includes('tech')) kw = 'MBA Technology';
+      else if (text.includes('entrepreneur') || text.includes('innovation')) kw = 'MBA Entrepreneurship';
+      else kw = 'MBA';
+    }
+    else if (text.includes('mim') || text.includes('master in management')) kw = 'Management';
+    else if (text.includes('supply chain') || text.includes('logistics')) kw = 'Supply Chain';
+    else if (text.includes('human resource') || /\bhr\b/.test(text)) kw = 'Human Resource';
+    else if (text.includes('marketing')) kw = 'Marketing';
+    else if (text.includes('finance') || text.includes('financial') || text.includes('fintech')) kw = text.includes('fintech') ? 'FinTech' : 'Finance';
+    else if (text.includes('entrepreneur')) kw = 'Entrepreneurship';
+    else if (text.includes('bba')) kw = 'bba';
     return {
       domainLabel: isPhd ? 'PhD Business & Finance' : (isUg ? 'Business & BBA' : (isMba ? 'MBA & Management' : 'Business & Management')),
-      catalogKeyword: isPhd ? (text.includes('fin') ? 'Finance' : 'Management') : (isUg ? 'bba' : (isFnd ? 'Foundation Business' : 'MBA'))
+      catalogKeyword: kw
     };
   }
   if (/\b(cs|computer|software|coding|ai|artificial|ml|machine learning|data science|data|cyber|cybersecurity|cloud|it|bca|mca)\b/.test(text)) {
     const kw = (text.includes('data science') || text.includes('data analytics')) ? 'Data Science'
-      : ((text.includes('artificial intelligence') || /\b(ai|ml)\b/.test(text)) ? 'Artificial Intelligence'
-        : (text.includes('cyber') ? 'Cybersecurity' : 'Computer Science'));
+      : ((text.includes('artificial intelligence') || /\b(ai|ml|machine learning)\b/.test(text)) ? 'Artificial Intelligence'
+        : (text.includes('cyber') ? 'Cybersecurity'
+          : (text.includes('cloud') ? 'Cloud Computing'
+            : (text.includes('software') ? 'Software' : 'Computer Science'))));
     return {
       domainLabel: isPhd ? 'PhD Computer Science & AI' : 'Computer Science, AI & Data',
       catalogKeyword: kw
     };
   }
   if (/\b(mech|mechanical|automotive|automobile|aero|aerospace|robotics|mechatronics)\b/.test(text)) {
+    const kw = text.includes('auto') ? 'Automotive'
+      : (text.includes('aero') ? 'Aerospace'
+        : (text.includes('robot') ? 'Robotics'
+          : (text.includes('mechatron') ? 'Mechatronics' : 'Mechanical Engineering')));
     return {
       domainLabel: 'Mechanical, Auto & Aerospace',
-      catalogKeyword: text.includes('auto') ? 'Automotive' : (text.includes('aero') ? 'Aerospace' : 'Mechanical Engineering')
+      catalogKeyword: kw
     };
   }
   if (/\b(ece|eee|electrical|electronic|electronics|vlsi|embedded|iot|telecom)\b/.test(text)) {
-    return { domainLabel: 'Electrical & Electronics', catalogKeyword: 'Electrical Engineering' };
+    const kw = text.includes('vlsi') ? 'VLSI'
+      : (text.includes('embedded') ? 'Embedded'
+        : (text.includes('telecom') ? 'Telecommunication' : 'Electrical'));
+    return { domainLabel: 'Electrical & Electronics', catalogKeyword: kw };
   }
   if (/\b(civil|structural|construction|urban|architect|architecture|b\.arch|barch)\b/.test(text)) {
-    return { domainLabel: 'Architecture & Civil', catalogKeyword: text.includes('arch') ? 'Architecture' : 'Civil Engineering' };
+    const kw = text.includes('arch') ? 'Architecture'
+      : (text.includes('construct') ? 'Construction'
+        : (text.includes('structur') ? 'Structural' : 'Civil'));
+    return { domainLabel: 'Architecture & Civil', catalogKeyword: kw };
   }
   if (/\b(btech|b\.tech|be|b\.e\.|engineering)\b/.test(text)) {
     return { domainLabel: 'Engineering & Technology', catalogKeyword: isUg ? 'btech' : 'Engineering' };
   }
   if (/\b(law|llb|llm|legal|corporate law)\b/.test(text)) {
-    return { domainLabel: 'Law & Legal Studies', catalogKeyword: isUg ? 'llb' : 'LLM' };
+    return { domainLabel: 'Law & Legal Studies', catalogKeyword: (isUg || isPhd) ? 'Law' : 'LLM' };
   }
   if (/\b(mbbs|bds|bpt|medical|medicine|public health|mph|mha|nursing|pharma|pharmacy|biotech|biotechnology|biology)\b/.test(text)) {
-    return { domainLabel: 'Medical, Health & Biotech', catalogKeyword: text.includes('bio') ? 'Biotechnology' : (isUg ? 'Biomedical' : 'Public Health') };
+    const kw = text.includes('biotech') ? 'Biotechnology'
+      : (text.includes('biology') ? 'Biology'
+        : (text.includes('nurs') ? 'Nursing'
+          : (text.includes('pharm') ? 'Pharmacy'
+            : (text.includes('dent') || text.includes('bds') ? 'Dental'
+              : (text.includes('physio') || text.includes('bpt') ? 'Physiotherapy'
+                : (text.includes('medicin') || text.includes('mbbs') ? 'Medicine' : (isUg ? 'Biomedical' : 'Public Health')))))));
+    return { domainLabel: 'Medical, Health & Biotech', catalogKeyword: kw };
   }
   if (/\b(design|ux|ui|fashion|animation|media|journalism|film|theatre|music|fine arts)\b/.test(text)) {
-    return { domainLabel: 'Creative Arts, Design & Media', catalogKeyword: text.includes('arch') ? 'Architecture' : 'Design' };
+    const kw = text.includes('fashion') ? 'Fashion'
+      : (text.includes('animat') ? 'Animation'
+        : (text.includes('journal') ? 'Journalism'
+          : (text.includes('film') ? 'Film'
+            : (text.includes('music') ? 'Music'
+              : (text.includes('media') ? 'Media'
+                : (text.includes('theatre') ? 'Theatre'
+                  : (text.includes('fine art') ? 'Fine Art' : 'Design')))))));
+    return { domainLabel: 'Creative Arts, Design & Media', catalogKeyword: kw };
   }
   if (/\b(psycholog|sociology|anthropology|criminology|political|international relations|public policy|economics)\b/.test(text)) {
-    return { domainLabel: 'Social Sciences & Economics', catalogKeyword: text.includes('econ') ? 'Economics' : 'Psychology' };
+    const kw = text.includes('econ') ? 'Economics'
+      : (text.includes('sociolog') ? 'Sociology'
+        : (text.includes('anthropolog') ? 'Anthropology'
+          : (text.includes('criminolog') ? 'Criminology'
+            : (text.includes('political') ? 'Political'
+              : (text.includes('international relations') ? 'International Relations'
+                : (text.includes('public policy') ? 'Public Policy' : 'Psychology'))))));
+    return { domainLabel: 'Social Sciences & Economics', catalogKeyword: kw };
   }
   if (/\b(history|philosophy|literature|linguistics|humanities|theology|classics|archaeology|languages)\b/.test(text)) {
-    return { domainLabel: 'Arts, Humanities & Languages', catalogKeyword: text.includes('lit') ? 'Literature' : 'History' };
+    const kw = text.includes('lit') ? 'Literature'
+      : (text.includes('philosoph') ? 'Philosophy'
+        : (text.includes('linguist') ? 'Linguistics'
+          : (text.includes('theolog') ? 'Theology'
+            : (text.includes('archaeolog') ? 'Archaeology'
+              : (text.includes('classics') ? 'Classics' : 'History')))));
+    return { domainLabel: 'Arts, Humanities & Languages', catalogKeyword: kw };
   }
   if (/\b(education|teaching|tesol|tefl|edtech|pedagogy|curriculum)\b/.test(text)) {
-    return { domainLabel: 'Education & Teaching', catalogKeyword: 'Education' };
+    const kw = text.includes('tesol') ? 'TESOL'
+      : (text.includes('tefl') ? 'TEFL' : 'Education');
+    return { domainLabel: 'Education & Teaching', catalogKeyword: kw };
   }
   if (/\b(agricult|agronomy|horticulture|forestry|food science|environmental|sustainability|hospitality|hotel|culinary|aviation|tourism|sports science|defense)\b/.test(text)) {
+    const kw = text.includes('hospitality') || text.includes('hotel') ? 'Hospitality'
+      : (text.includes('culinary') ? 'Culinary'
+        : (text.includes('tourism') ? 'Tourism'
+          : (text.includes('aviation') ? 'Aviation'
+            : (text.includes('food') ? 'Food'
+              : (text.includes('sport') ? 'Sport'
+                : (text.includes('sustain') ? 'Sustainability'
+                  : (text.includes('agricult') || text.includes('agronomy') ? 'Agriculture'
+                    : (text.includes('horticult') ? 'Horticulture'
+                      : (text.includes('forest') ? 'Forestry' : 'Environmental')))))))));
     return {
       domainLabel: 'Agriculture, Environment & Services',
-      catalogKeyword: text.includes('hospitality') ? 'Hospitality' : (text.includes('agricult') ? 'Agriculture' : 'Environmental')
+      catalogKeyword: kw
     };
   }
   if (/\b(math|mathematics|statistics|actuarial|quantitative|cryptography)\b/.test(text)) {
-    return { domainLabel: 'Mathematics & Statistics', catalogKeyword: text.includes('stat') ? 'Statistics' : 'Mathematics' };
+    const kw = text.includes('stat') ? 'Statistics'
+      : (text.includes('actuarial') ? 'Actuarial'
+        : (text.includes('cryptograph') ? 'Cryptography' : 'Mathematics'));
+    return { domainLabel: 'Mathematics & Statistics', catalogKeyword: kw };
   }
   if (/\b(physics|chemistry|biology|biochem|neuroscience|geology|astronomy|forensic|natural science|physical science)\b/.test(text)) {
-    return { domainLabel: 'Natural & Physical Sciences', catalogKeyword: text.includes('bio') ? 'Biology' : (text.includes('chem') ? 'Chemistry' : 'Physics') };
+    const kw = text.includes('biochem') ? 'Biochemistry'
+      : (text.includes('bio') ? 'Biology'
+        : (text.includes('chem') ? 'Chemistry'
+          : (text.includes('neuro') ? 'Neuroscience'
+            : (text.includes('geolog') ? 'Geology'
+              : (text.includes('astronom') ? 'Astronomy'
+                : (text.includes('forensic') ? 'Forensic' : 'Physics'))))));
+    return { domainLabel: 'Natural & Physical Sciences', catalogKeyword: kw };
   }
   return { domainLabel: rawText.trim(), catalogKeyword: rawText.trim() };
 }
@@ -4185,8 +4305,9 @@ function renderVerifiedCourseChips(rows) {
   wrapper.classList.remove('hidden');
 }
 
-function fetchCatalogSuggestionsForQuery(searchTerm, rawLabel, uiLevel, degVal = '') {
-  if (!isSpecificCourseQuery(searchTerm) && !isSpecificCourseQuery(rawLabel)) {
+function fetchCatalogSuggestionsForQuery(searchTerm, rawLabel, uiLevel, degVal = '', domainCodes = '') {
+  const effDomain = String(domainCodes || '').trim();
+  if (!effDomain && !isSpecificCourseQuery(searchTerm) && !isSpecificCourseQuery(rawLabel)) {
     return;
   }
   window._courseFetchSeq = (window._courseFetchSeq || 0) + 1;
@@ -4204,18 +4325,31 @@ function fetchCatalogSuggestionsForQuery(searchTerm, rawLabel, uiLevel, degVal =
     const dlParam = backendLevel === 'MBA' ? 'POSTGRADUATE' : backendLevel;
     const degShort = (degVal || '').replace(/\s*\([^)]*\)/g, '').trim();
     const goalText = (document.getElementById('inp_career')?.value || '').trim();
+    const domQuery = effDomain ? `&domain=${encodeURIComponent(effDomain)}` : '';
     try {
-      let res = await fetch(`/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(searchTerm)}&limit=80`, { headers: getAuthHeaders() });
+      const primaryUrl = effDomain
+        ? `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}${domQuery}&unique_names=true&limit=500`
+        : `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(searchTerm)}&unique_names=true&limit=500`;
+      let res = await fetch(primaryUrl, { headers: getAuthHeaders() });
       if (reqSeq !== window._courseFetchSeq) return;
+      let usedQuery = effDomain ? '' : searchTerm;
+      let totalCount = parseInt(res.headers.get('X-Total-Count') || '0', 10) || 0;
+      let uniqueCount = parseInt(res.headers.get('X-Unique-Count') || '0', 10) || 0;
       let matchedRows = res.ok ? await res.json() : [];
-      if ((!matchedRows || matchedRows.length === 0) && rawLabel && rawLabel !== searchTerm) {
-        res = await fetch(`/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(rawLabel)}&limit=80`, { headers: getAuthHeaders() });
+      if ((!matchedRows || matchedRows.length === 0) && !effDomain && rawLabel && rawLabel !== searchTerm) {
+        res = await fetch(`/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(rawLabel)}&unique_names=true&limit=500`, { headers: getAuthHeaders() });
         if (reqSeq !== window._courseFetchSeq) return;
+        usedQuery = rawLabel;
+        totalCount = parseInt(res.headers.get('X-Total-Count') || '0', 10) || 0;
+        uniqueCount = parseInt(res.headers.get('X-Unique-Count') || '0', 10) || 0;
         matchedRows = res.ok ? await res.json() : [];
       }
-      if ((!matchedRows || matchedRows.length === 0) && degShort) {
-        res = await fetch(`/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(degShort)}&limit=80`, { headers: getAuthHeaders() });
+      if ((!matchedRows || matchedRows.length === 0) && !effDomain && degShort) {
+        res = await fetch(`/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(degShort)}&unique_names=true&limit=500`, { headers: getAuthHeaders() });
         if (reqSeq !== window._courseFetchSeq) return;
+        usedQuery = degShort;
+        totalCount = parseInt(res.headers.get('X-Total-Count') || '0', 10) || 0;
+        uniqueCount = parseInt(res.headers.get('X-Unique-Count') || '0', 10) || 0;
         matchedRows = res.ok ? await res.json() : [];
       }
       const queriesForScore = [goalText, searchTerm, degShort, rawLabel].filter(Boolean);
@@ -4226,9 +4360,19 @@ function fetchCatalogSuggestionsForQuery(searchTerm, rawLabel, uiLevel, degVal =
       window._careerCatalogCourses = rankedMatched;
       window.allCatalogCourses = rankedMatched;
       window._catalogLoadedLevel = dlParam;
+      window._courseCatalogMeta = {
+        search: usedQuery,
+        domain: effDomain,
+        dlParam,
+        totalCount: totalCount || rankedMatched.length,
+        uniqueCount: uniqueCount || rankedMatched.length,
+        loadedLimit: 500,
+      };
+      window._courseDropdownVisibleCap = 120;
       if (hint) {
+        const displayCnt = (uniqueCount || rankedMatched.length).toLocaleString();
         hint.innerText = rankedMatched.length > 0
-          ? `${rankedMatched.length} matching courses (${rawLabel})`
+          ? `${displayCnt} matching courses (${rawLabel})`
           : `Type any course name`;
         hint.className = 'text-[11px] font-semibold text-[#246b5c] whitespace-nowrap truncate';
       }
@@ -4301,9 +4445,12 @@ function updateStep3CriteriaGuide() {
 }
 window.updateStep3CriteriaGuide = updateStep3CriteriaGuide;
 
-function onCareerGoalInput(val) {
+function onCareerGoalInput(val, fromDomainButton = false) {
   const raw = (val || '').trim();
   const text = raw.toLowerCase();
+  if (!fromDomainButton) {
+    window._activeDomainCodes = '';
+  }
   window._courseManuallyEdited = false;
   window._targetTaxManuallyEdited = false;
 
@@ -4334,7 +4481,7 @@ function onCareerGoalInput(val) {
   syncCareerGateForCourse();
   updateStep3CriteriaGuide();
   const { domainLabel, catalogKeyword } = resolveCareerCatalogQuery(raw, targetLevel);
-  fetchCatalogSuggestionsForQuery(catalogKeyword || raw, domainLabel, targetLevel, degVal);
+  fetchCatalogSuggestionsForQuery(catalogKeyword || raw, domainLabel, targetLevel, degVal, window._activeDomainCodes || '');
 }
 window.onCareerGoalInput = onCareerGoalInput;
 
@@ -4468,8 +4615,15 @@ function renderCourseDropdownItems(courses, query = '', skipClientFilter = false
     uniqueCourses.push(c);
   }
 
+  const meta = window._courseCatalogMeta || {};
+  const loadedUniqueCount = uniqueCourses.length;
+  const serverUniqueCount = (isSpecial && meta.uniqueCount > loadedUniqueCount) ? meta.uniqueCount : loadedUniqueCount;
+  const visibleCap = Math.max(120, Number(window._courseDropdownVisibleCap || 120));
+
   if (countEl) {
-    countEl.innerText = `${uniqueCourses.length} courses`;
+    countEl.innerText = serverUniqueCount > loadedUniqueCount
+      ? `${serverUniqueCount.toLocaleString()} courses (loaded ${loadedUniqueCount.toLocaleString()})`
+      : `${serverUniqueCount.toLocaleString()} courses`;
   }
 
   if (uniqueCourses.length === 0) {
@@ -4486,15 +4640,51 @@ function renderCourseDropdownItems(courses, query = '', skipClientFilter = false
     return;
   }
 
-  itemsContainer.innerHTML = uniqueCourses.slice(0, 60).map(c => `
+  const shown = uniqueCourses.slice(0, visibleCap);
+  const remainingLoaded = uniqueCourses.length - shown.length;
+  const remainingServer = Math.max(0, serverUniqueCount - shown.length);
+  let footerHtml = '';
+  if (remainingLoaded > 0) {
+    footerHtml = `
+        <button type="button"
+          onclick="event.stopPropagation(); showMoreCourseDropdownItems()"
+          class="w-full py-2.5 px-3 mt-1 rounded-lg bg-[#FFF5EE] text-[#FC7133] hover:bg-[#FC7133] hover:text-white font-bold text-xs transition cursor-pointer text-center">
+          Show more (${remainingLoaded.toLocaleString()} more loaded${remainingServer > remainingLoaded ? ` / ${remainingServer.toLocaleString()} total` : ''})
+        </button>`;
+  } else if (isSpecial && serverUniqueCount > loadedUniqueCount) {
+    footerHtml = `
+        <button type="button"
+          onclick="event.stopPropagation(); loadAllMatchingCourses()"
+          class="w-full py-2.5 px-3 mt-1 rounded-lg bg-[#FFF5EE] text-[#FC7133] hover:bg-[#FC7133] hover:text-white font-bold text-xs transition cursor-pointer text-center">
+          Load all ${serverUniqueCount.toLocaleString()} matching courses
+        </button>`;
+  }
+
+  itemsContainer.innerHTML = shown.map(c => `
         <button type="button"
           onclick="selectCourseFromDropdown('${c.course_name.replace(/'/g, "\\'")}', '')"
           class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-[#FFF5EE] hover:text-[#FC7133] transition flex items-center justify-between cursor-pointer group">
           <span class="font-bold text-stone-800 group-hover:text-[#FC7133] block truncate text-xs sm:text-sm">${escapeHtml(c.course_name)}</span>
         </button>
-      `).join('');
+      `).join('') + footerHtml;
 }
 window.renderCourseDropdownItems = renderCourseDropdownItems;
+
+function showMoreCourseDropdownItems() {
+  window._courseDropdownVisibleCap = (window._courseDropdownVisibleCap || 120) + 200;
+  const list = (window.allCatalogCourses && window.allCatalogCourses.length > 0) ? window.allCatalogCourses : (window._careerCatalogCourses || []);
+  renderCourseDropdownItems(list, '', true);
+}
+window.showMoreCourseDropdownItems = showMoreCourseDropdownItems;
+
+async function loadAllMatchingCourses() {
+  const meta = window._courseCatalogMeta || {};
+  const q = meta.search || '';
+  const dom = meta.domain || '';
+  const targetLimit = Math.min(5000, Math.max(1500, Number(meta.uniqueCount || 2000)));
+  await loadCoursesCatalog(q, false, targetLimit, dom);
+}
+window.loadAllMatchingCourses = loadAllMatchingCourses;
 
 // Country Dropdown Helpers matching Course Dropdown Design
 function toggleCountryDropdown(e) {
@@ -4644,30 +4834,44 @@ document.addEventListener('click', (e) => {
   }
 });
 
-async function loadCoursesCatalog(searchQuery = '', strictFilter = false) {
+async function loadCoursesCatalog(searchQuery = '', strictFilter = false, requestedLimit = 0, domainCodes = '') {
   const clean = (searchQuery || '').trim();
+  const effDomain = String(domainCodes || (!clean ? (window._activeDomainCodes || '') : '')).trim();
   const uiLevel = document.getElementById('inp_target_level')?.value || 'PG';
   const degVal = document.getElementById('inp_target_degree')?.value || '';
   const targetLevel = normalizeTargetLevelBackend(uiLevel, degVal);
   const dlParam = targetLevel === 'MBA' ? 'POSTGRADUATE' : targetLevel;
 
-  if (!clean && window.allCatalogCourses && window.allCatalogCourses.length > 0 && window._catalogLoadedLevel === dlParam) {
+  if (!requestedLimit && !clean && !effDomain && window.allCatalogCourses && window.allCatalogCourses.length > 0 && window._catalogLoadedLevel === dlParam) {
     renderCourseDropdownItems(window.allCatalogCourses, '', true);
     return;
   }
   window._courseCatalogFetching = true;
   renderCourseDropdownItems([], clean, true);
   try {
-    const effectiveSearch = clean || (targetLevel === 'MBA' ? 'MBA' : '');
+    const effectiveSearch = effDomain ? '' : (clean || (targetLevel === 'MBA' ? 'MBA' : ''));
+    const effLimit = requestedLimit > 0 ? Math.min(5000, requestedLimit) : 500;
+    const domQuery = effDomain ? `&domain=${encodeURIComponent(effDomain)}` : '';
     const url = effectiveSearch
-      ? `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(effectiveSearch)}&limit=100`
-      : `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&limit=150`;
+      ? `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(effectiveSearch)}${domQuery}&unique_names=true&limit=${effLimit}`
+      : `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}${domQuery}&unique_names=true&limit=${effLimit}`;
     const res = await fetch(url, { headers: getAuthHeaders() });
     window._courseCatalogFetching = false;
     if (res.ok) {
+      const totalCount = parseInt(res.headers.get('X-Total-Count') || '0', 10) || 0;
+      const uniqueCount = parseInt(res.headers.get('X-Unique-Count') || '0', 10) || 0;
       const rows = await res.json();
       window.allCatalogCourses = rows || [];
       window._catalogLoadedLevel = dlParam;
+      window._courseCatalogMeta = {
+        search: effectiveSearch,
+        domain: effDomain,
+        dlParam,
+        totalCount: totalCount || (rows || []).length,
+        uniqueCount: uniqueCount || (rows || []).length,
+        loadedLimit: effLimit,
+      };
+      window._courseDropdownVisibleCap = requestedLimit > 0 ? Math.max(200, (rows || []).length) : 120;
       renderCourseDropdownItems(rows || [], clean, !strictFilter);
     } else {
       renderCourseDropdownItems([], clean, true);
@@ -5212,12 +5416,27 @@ function syncGraduationYearFromSchool() {
 }
 window.syncGraduationYearFromSchool = syncGraduationYearFromSchool;
 
+function toggleMiddleNameField(show) {
+  const row = document.getElementById('name-email-row');
+  const midWrap = document.getElementById('middle-name-wrap');
+  const midBtn = document.getElementById('btn-show-middle-name');
+  const on = Boolean(show);
+  if (midWrap) midWrap.classList.toggle('hidden', !on);
+  if (midBtn) midBtn.classList.toggle('hidden', on);
+  if (row) {
+    row.classList.toggle('sm:grid-cols-4', on);
+    row.classList.toggle('sm:grid-cols-3', !on);
+  }
+}
+window.toggleMiddleNameField = toggleMiddleNameField;
+
 function resetConsultationForm() {
   window._gradingManuallyChanged = false;
   window._courseManuallyEdited = false;
   window._targetTaxManuallyEdited = false;
   if (document.getElementById('inp_first_name')) document.getElementById('inp_first_name').value = '';
   if (document.getElementById('inp_middle_name')) document.getElementById('inp_middle_name').value = '';
+  toggleMiddleNameField(false);
   if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = '';
   if (document.getElementById('inp_email')) document.getElementById('inp_email').value = '';
   if (document.getElementById('inp_dob')) document.getElementById('inp_dob').value = '';
@@ -5390,10 +5609,11 @@ function captureFormSnapshot() {
     fields[el.id] = el.type === 'checkbox' ? Boolean(el.checked) : el.value;
   });
   const extraRows = Array.from(document.querySelectorAll('#extra-tests-list > div')).map(row => ({
-    type: row.querySelector('.extra-test-type')?.value || '',
-    status: row.querySelector('.extra-test-status')?.value || '',
-    score: row.querySelector('.extra-test-score')?.value || '',
-    date: row.querySelector('.extra-test-date')?.value || ''
+    type: row.querySelector('.extra-exam-type')?.value || '',
+    status: row.querySelector('.extra-exam-status')?.value || '',
+    score: row.querySelector('.extra-exam-score')?.value || '',
+    quant: row.querySelector('.extra-exam-quant')?.value || '',
+    date: row.querySelector('.extra-exam-date')?.value || ''
   }));
   const extraWorkRows = Array.from(document.querySelectorAll('#extra-work-domains-list > div')).map(row => ({
     months: row.querySelector('.extra-work-months-input')?.value || '',
@@ -5523,7 +5743,13 @@ function restoreFormSnapshot(snap) {
   if (extraListEl) extraListEl.innerHTML = '';
   (snap.extraRows || []).forEach(r => {
     if (typeof addExtraTestRow === 'function') {
-      addExtraTestRow({ exam_type: r.type, status: r.status, overall_score: r.score, exam_date: r.date });
+      addExtraTestRow({
+        exam_type: r.type,
+        status: r.status,
+        overall_score: r.score,
+        score_sub_quant: r.quant !== '' && r.quant != null ? r.quant : null,
+        exam_date: r.date
+      });
     }
   });
 
@@ -5589,10 +5815,7 @@ function populateFormFromStudent(student) {
   if (document.getElementById('inp_middle_name')) {
     const midVal = firstParts.slice(1).join(' ');
     document.getElementById('inp_middle_name').value = midVal;
-    const midWrap = document.getElementById('middle-name-wrap');
-    const midBtn = document.getElementById('btn-show-middle-name');
-    if (midWrap) midWrap.classList.toggle('hidden', !midVal);
-    if (midBtn) midBtn.classList.toggle('hidden', Boolean(midVal));
+    toggleMiddleNameField(Boolean(midVal));
   }
   if (document.getElementById('inp_last_name')) document.getElementById('inp_last_name').value = student.last_name || '';
   if (document.getElementById('inp_email')) document.getElementById('inp_email').value = student.email || '';
@@ -5675,7 +5898,10 @@ function populateFormFromStudent(student) {
   if (is10th || is12th || isDip) {
     if (document.getElementById('inp_school_status')) {
       const cy = parseInt(acad.completion_year) || 2025;
-      document.getElementById('inp_school_status').value = cy > new Date().getFullYear() ? 'Pursuing' : 'Completed';
+      const savedSt = (acad.academic_status || '').toUpperCase();
+      const detLow = (acad.work_experience_details || '').toLowerCase();
+      const isPurs = savedSt ? (savedSt === 'PURSUING') : (detLow.includes(': pursuing') ? true : (detLow.includes(': completed') ? false : cy > new Date().getFullYear()));
+      document.getElementById('inp_school_status').value = isPurs ? 'Pursuing' : 'Completed';
       setSelectSelectedStyle(document.getElementById('inp_school_status'));
     }
   } else {
@@ -5686,7 +5912,10 @@ function populateFormFromStudent(student) {
     matchSelectOptionBest('inp_ug_spec', acad.stream_specialisation);
     if (document.getElementById('inp_ug_status')) {
       const cy = parseInt(acad.completion_year) || 2025;
-      document.getElementById('inp_ug_status').value = cy > new Date().getFullYear() ? 'Pursuing' : 'Completed';
+      const savedSt = (acad.academic_status || '').toUpperCase();
+      const detLow = (acad.work_experience_details || '').toLowerCase();
+      const isPurs = savedSt ? (savedSt === 'PURSUING') : (detLow.includes(': pursuing') ? true : (detLow.includes(': completed') ? false : cy > new Date().getFullYear()));
+      document.getElementById('inp_ug_status').value = isPurs ? 'Pursuing' : 'Completed';
       setSelectSelectedStyle(document.getElementById('inp_ug_status'));
     }
   }
@@ -5779,9 +6008,38 @@ function populateFormFromStudent(student) {
       }).filter(Boolean);
     }
     const domMatch = String(acad.work_experience_details).match(/Domains:\s*([^|]+)/i);
-    const parsedDomains = (domMatch && domMatch[1])
-      ? domMatch[1].split(',').map(s => s.trim()).filter(Boolean)
-      : [];
+    let parsedDomains = [];
+    if (domMatch && domMatch[1]) {
+      const rawDom = domMatch[1].trim();
+      if (rawDom.includes(';')) {
+        parsedDomains = rawDom.split(';').map(s => s.trim()).filter(Boolean);
+      } else {
+        // Legacy comma-joined rows: match known dropdown options longest-first so "Computer Science, Data & IT" stays 1 domain
+        const optTexts = primaryDomainEl
+          ? Array.from(primaryDomainEl.options).map(o => (o.value || o.text || '').trim()).filter(Boolean).sort((a, b) => b.length - a.length)
+          : [];
+        let rem = rawDom;
+        const matched = [];
+        for (let guard = 0; guard < 12 && rem.trim(); guard++) {
+          const remTrim = rem.trim().replace(/^,\s*/, '');
+          const hit = optTexts.find(t => remTrim.toLowerCase().startsWith(t.toLowerCase()));
+          if (hit) {
+            matched.push(hit);
+            rem = remTrim.slice(hit.length);
+          } else {
+            const nextComma = remTrim.indexOf(',');
+            if (nextComma === -1) {
+              matched.push(remTrim);
+              rem = '';
+            } else {
+              matched.push(remTrim.slice(0, nextComma).trim());
+              rem = remTrim.slice(nextComma + 1);
+            }
+          }
+        }
+        parsedDomains = matched.filter(Boolean);
+      }
+    }
 
     const primaryMo = restoredWorkRows.length ? restoredWorkRows[0].months : workMonths;
     if (document.getElementById('inp_work_exp')) {
@@ -5796,7 +6054,9 @@ function populateFormFromStudent(student) {
     if (parsedDomains[0] && primaryDomainEl) {
       matchSelectOptionBest('inp_work_domain', parsedDomains[0]);
     }
-    const extraCount = Math.max(Math.max(0, restoredWorkRows.length - 1), Math.max(0, parsedDomains.length - 1));
+    const extraCount = restoredWorkRows.length > 0
+      ? Math.max(0, restoredWorkRows.length - 1)
+      : Math.max(0, parsedDomains.length - 1);
     for (let i = 0; i < extraCount; i++) {
       const rw = restoredWorkRows[i + 1] || {};
       const dm = parsedDomains[i + 1] || '';
@@ -5870,6 +6130,7 @@ function populateFormFromStudent(student) {
       setSelectSelectedStyle(document.getElementById('inp_aptitude_status'));
     }
     if (document.getElementById('inp_gre')) document.getElementById('inp_gre').value = primaryApt.overall_score != null ? primaryApt.overall_score : '';
+    if (document.getElementById('inp_gre_quant')) document.getElementById('inp_gre_quant').value = primaryApt.score_sub_quant != null ? primaryApt.score_sub_quant : '';
     if (document.getElementById('inp_aptitude_date')) {
       document.getElementById('inp_aptitude_date').value = primaryApt.exam_date ? String(primaryApt.exam_date).slice(0, 10) : '';
     }
@@ -5983,6 +6244,7 @@ function populateFormFromStudent(student) {
       if (el.tagName === 'SELECT') setSelectSelectedStyle(el);
     };
     setIfNonEmpty('inp_middle_name', sf.inp_middle_name);
+    if (sf.inp_middle_name) toggleMiddleNameField(true);
     setIfNonEmpty('inp_board', sf.inp_board);
     setIfNonEmpty('inp_syllabus', sf.inp_syllabus);
     setIfNonEmpty('inp_diploma_spec', sf.inp_diploma_spec);
@@ -6030,7 +6292,9 @@ function populateFormFromStudent(student) {
     setIfNonEmpty('inp_target_degree', sf.inp_target_degree);
     setIfNonEmpty('inp_target_spec', sf.inp_target_spec);
     if (sf.inp_course) setIfNonEmpty('inp_course', sf.inp_course);
-    setIfNonEmpty('inp_gre_quant', sf.inp_gre_quant);
+    if (!document.getElementById('inp_gre_quant')?.value) {
+      setIfNonEmpty('inp_gre_quant', sf.inp_gre_quant);
+    }
     setIfNonEmpty('inp_funding_detail', sf.inp_funding_detail);
     if (sf.chk_is_salaried !== undefined) {
       const chkSal = document.getElementById('chk_is_salaried');

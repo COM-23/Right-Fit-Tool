@@ -17,12 +17,12 @@
     {
       "id": "acc-split-unis",
       "name": "Split Universities",
-      "type": "n8n-nodes-base.splitOut",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [420, 300],
       "parameters": {
-        "fieldToSplitOut": "universities",
-        "options": {}
+        "mode": "runOnceForAllItems",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  const list = Array.isArray(j.body?.universities) ? j.body.universities : (Array.isArray(j.universities) ? j.universities : (Array.isArray(j.body) ? j.body : []));\n  for (const u of list) {\n    if (u && typeof u === 'object') out.push({ json: u });\n  }\n}\nreturn out;"
       }
     },
     {
@@ -126,7 +126,7 @@
         "url": "={{ ($env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434') + '/api/generate' }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: $env.OLLAMA_MODEL || 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 220, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for \"' + $json.university_name + '\". NEVER extract tuition fees, application fees, or booking deposits. Return keys: raw_rent (number or null), billing_unit (\"per_week\"|\"per_month\"|\"per_semester\"|\"per_year\" or null), currency (3-letter ISO code or null), quote_snippet (verbatim rent sentence).\\n\\nPage Text:\\n' + $json.housingContext }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: 'qwen2.5:3b', stream: false, format: 'json', options: { temperature: 0.0, num_predict: 220, num_ctx: 2048 }, prompt: 'Extract ONLY explicitly stated university student ACCOMMODATION / HALL / DORM rent as JSON for \"' + $json.university_name + '\". NEVER extract tuition fees, application fees, or booking deposits. Return keys: raw_rent (number or null), billing_unit (\"per_week\"|\"per_month\"|\"per_semester\"|\"per_year\" or null), currency (3-letter ISO code or null), quote_snippet (verbatim rent sentence).\\n\\nPage Text:\\n' + $json.housingContext }) }}",
         "options": { "timeout": 45000 }
       }
     },
@@ -191,7 +191,15 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.payload) }}",
-        "options": { "timeout": 60000 }
+        "options": {
+          "timeout": 60000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 100
+            }
+          }
+        }
       }
     }
   ],

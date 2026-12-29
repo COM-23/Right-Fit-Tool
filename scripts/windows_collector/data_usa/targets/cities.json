@@ -1,0 +1,1214 @@
+{
+  "cities": [
+    {
+      "country": "United States",
+      "city": "Boston",
+      "universities_count": 7
+    },
+    {
+      "country": "United States",
+      "city": "New York City",
+      "universities_count": 7
+    },
+    {
+      "country": "United States",
+      "city": "Los Angeles",
+      "universities_count": 4
+    },
+    {
+      "country": "United States",
+      "city": "Mulshi, Paud, Pune",
+      "universities_count": 4
+    },
+    {
+      "country": "United States",
+      "city": "San Francisco",
+      "universities_count": 4
+    },
+    {
+      "country": "United States",
+      "city": "Chicago",
+      "universities_count": 3
+    },
+    {
+      "country": "United States",
+      "city": "Dallas",
+      "universities_count": 3
+    },
+    {
+      "country": "United States",
+      "city": "Riverside",
+      "universities_count": 3
+    },
+    {
+      "country": "United States",
+      "city": "Seattle",
+      "universities_count": 3
+    },
+    {
+      "country": "United States",
+      "city": "Springfield",
+      "universities_count": 3
+    },
+    {
+      "country": "United States",
+      "city": "St. Louis",
+      "universities_count": 3
+    },
+    {
+      "country": "United States",
+      "city": "Atlanta",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Baltimore",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Cincinnati",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Dayton",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Denver",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Eugene",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Henniker",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Madison",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Miami",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Midland",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Milwaukee",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Newark",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Orlando",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Philadelphia",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Pittsburg",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Portland",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "San Jose",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Stockton",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Tampa",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Tulsa",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Worcester",
+      "universities_count": 2
+    },
+    {
+      "country": "United States",
+      "city": "Abilene",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Albany",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Albuquerque",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Allendale",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Amherst",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Arlington",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Athens",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Auburn",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Bakersfield",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Baltimore County",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Baton Rouge",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Beaumont",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Bellevue",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Belton",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Berkeley",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Bethlehem",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Birmingham",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Blacksburg",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Boca Raton",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Bowling Green",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Bridgeport",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Bronx",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Brooklyn",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Buffalo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Burbank, Los Angeles",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Burlington",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Camarillo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Campbellsville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Canandaigua",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Cape Girardeau",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Carbondale-Illinois, USA",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Carson",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Cedar",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Charleston",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Charlotte",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chattanooga",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chennai, Tamil Nadu, India",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chester",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chicago and Schaumburg",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chicago, Dallas, Anaheim, Los Angeles, Online",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chicago, Tampa",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chickasha",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Chico",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Claremont",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Clinton",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Colorado Springs",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Conway",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Cookeville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Coral Gables",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Corpus Christi",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Corvallis",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Dahlonega",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Dartmouth",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Davie",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Daytona Beach",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Denton",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Durham",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Eau Claire",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Edmond",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Edwardsville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Erie",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Evansville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fairfax County",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fairfield",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fayette",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Findlay",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Flagstaff",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Flint",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Florence",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Florham",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fort Collins",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fort Wayne",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fort Worth",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Franklin, Indiana",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fredonia",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fresno",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Fullerton",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Garden City",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Geneseo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Glassboro, USA",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Glenside",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Grantley",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Gurugram, India & Chicago, USA",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Hammond",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Harrisburg",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Hayward",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Hempsted",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Hoboken",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Huntington",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Huntsville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Indiana",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Irvine",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Jacksonville, Florida",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Joplin",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Kalamazoo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Kennesaw",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Kent",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Kingsville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Kirksville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Knoxville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Kutztown",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "La Crosse",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Lawrence",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Lawrence Township",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Lincoln",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Lisle, Mesa",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Long Beach",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Los Altos Hills",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Louisville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Lowell",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Macomb, Quad cities",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Manchester",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Marion",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Marshall",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Maryville",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Melbourne",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Memphis",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Menomonie",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Midway",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Monmouth",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Montclair",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Montgomery",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Moorhead",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Moraga",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Moscow",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Mount Pleasant",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Muncie",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Murfreesboro",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Murray",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Nashua",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "New Paltz",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Normal",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Norman",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Northridge",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Ogden",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Oktibbeha County",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Omaha",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Oswego",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Overland Park, Surprise, Brookfield",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Oxford",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Pasadena",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Pembroke",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Petersburg",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Phoenix",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Pittsburgh",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Pleasant Hill and San Ramon",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Post",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Poughkeepsie",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Prescott",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Providence",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Pullman",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Quad Cities",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Rapid City",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Redwood City",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Richmond",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Riverdale",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Riverside Extension",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Rochester",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Rohnert Park, Sonoma County",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Rolla",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Rutherford",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Sacramento",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Saint Paul",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Salt Lake City",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "San Antonio",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "San Bernardino",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "San Bruno",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "San Diego",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "San Marcos",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "San Mateo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "San Pablo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Santa Ana",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Santa Monica",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Santa Rosa",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Savannah, Atlanta",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Scranton",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Shoreline",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Smithfield",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Southfield",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Spartanburg, South Carolina",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "St Leo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Stillwater",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Storrs",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Superior",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Thousand Oaks",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Tiffin",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Toledo",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Tri-Cities",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Troy",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Turlock",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Tuscaloosa",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "University Center",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "University Park",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Utica",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Vancouver",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Vermillion",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Washington D.C.",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Waterbury",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Wayne",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Webster Groves",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "West Haven",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Whittier, California",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Wichita",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Wichita Falls",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Wilmington",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Windermere, Florida",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Winter Park",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Woodland Park",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Youngstown",
+      "universities_count": 1
+    },
+    {
+      "country": "United States",
+      "city": "Ypsilanti",
+      "universities_count": 1
+    }
+  ]
+}

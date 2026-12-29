@@ -1,7 +1,7 @@
 import io
 import os
 import re
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
@@ -281,6 +281,7 @@ class PDFService:
             fontSize=11.5,
             leading=15,
             textColor=colors.HexColor("#1c1917"),
+            spaceAfter=5,
             keepWithNext=True,
         )
         body_text = ParagraphStyle(
@@ -434,9 +435,38 @@ class PDFService:
         else:
             passport_human = "Not Recorded"
 
+        from app.services.domain_taxonomy import DomainTaxonomy
+        from app.services.eligibility_engine import EligibilityEngine
+        from app.services.visa_floors import get_visa_floor_annual_local
+
+        deduped_recs = []
+        if approved_recommendations:
+            seen_uni_keys = set()
+            seen_course_keys = set()
+            for rec in approved_recommendations:
+                c_obj = rec.course
+                u_obj = c_obj.university
+                if getattr(c_obj, "visa_eligible", 1) == 0:
+                    continue
+                if str(getattr(c_obj, "delivery_mode", "ON_CAMPUS") or "ON_CAMPUS").upper() not in {"ON_CAMPUS", ""}:
+                    continue
+                u_key = DomainTaxonomy.canonicalize_university(getattr(u_obj, "name", "") or "")
+                c_key = DomainTaxonomy.course_dedup_key(
+                    getattr(u_obj, "name", "") or "",
+                    getattr(c_obj, "course_name", "") or "",
+                )
+                if u_key in seen_uni_keys or c_key in seen_course_keys:
+                    continue
+                seen_uni_keys.add(u_key)
+                seen_course_keys.add(c_key)
+                deduped_recs.append(rec)
+
+        shortlist_count_lbl = f"{len(deduped_recs)} {'University' if len(deduped_recs) == 1 else 'Universities'}"
+        raw_cand_name = f"{student.first_name or ''} {student.last_name or ''}".strip()
+        disp_cand_name = " ".join(w if (len(w) <= 3 and w.isupper()) else (w[:1].upper() + w[1:] if w.islower() else w) for w in raw_cand_name.split())
         student_data = [
             [
-                Paragraph(f"<font color='#78716c'>Candidate Name</font><br/><b>{_clean_text(student.first_name + ' ' + student.last_name)}</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Candidate Name</font><br/><b>{_clean_text(disp_cand_name)}</b>", body_text),
                 Paragraph(f"<font color='#78716c'>Target Intake</font><br/><b>{_clean_text(target_intake_str)}</b>", body_text),
                 Paragraph(f"<font color='#78716c'>Passport Status</font><br/><b>{_clean_text(passport_human)}</b>", body_text),
             ],
@@ -448,7 +478,7 @@ class PDFService:
             [
                 Paragraph("<font color='#78716c'>Assigned Advisor</font><br/><b>Priya Sharma (Senior Advisor)</b>", body_text),
                 Paragraph(f"<font color='#78716c'>Plan Certification</font><br/><b>{_clean_text(cert_human)}</b>", body_text),
-                Paragraph(f"<font color='#78716c'>Shortlisted Programs</font><br/><b>{len(approved_recommendations)} Universities</b>", body_text),
+                Paragraph(f"<font color='#78716c'>Shortlisted Programs</font><br/><b>{shortlist_count_lbl}</b>", body_text),
             ],
         ]
 
@@ -457,12 +487,15 @@ class PDFService:
         comp_yr = getattr(acad, "completion_year", None) if acad else None
         work_mo = int(getattr(acad, "work_experience_months", 0) or 0) if acad else 0
         declared_gap = float(getattr(acad, "academic_gap_years", 0.0) or 0.0) if acad else 0.0
+        from app.services.eligibility_engine import EligibilityEngine
+        acad_status_pdf = EligibilityEngine.resolve_academic_status(acad)
+        is_pursuing_pdf = (acad_status_pdf == "PURSUING")
         inferred_gap = 0.0
-        if comp_yr and 1990 <= int(comp_yr) < cur_year:
+        if (not is_pursuing_pdf) and comp_yr and 1990 <= int(comp_yr) < cur_year:
             net_unacc = (cur_year - int(comp_yr)) - (work_mo / 12.0)
             if net_unacc >= 2.0:
                 inferred_gap = round(net_unacc, 1)
-        eff_gap_yrs = max(declared_gap, inferred_gap)
+        eff_gap_yrs = declared_gap if is_pursuing_pdf else max(declared_gap, inferred_gap)
         gap_note_txt = (getattr(acad, "gap_explanation", None) or "").strip() if acad else ""
         active_bl = int(getattr(acad, "active_backlogs", 0) or 0) if acad else 0
         total_bl = int(getattr(acad, "total_backlogs_history", 0) or 0) if acad else 0
@@ -473,8 +506,11 @@ class PDFService:
         )
 
         if comp_yr:
-            gap_suffix = f" ({eff_gap_yrs:.1f} Yrs Gap{' - Documented' if gap_note_txt else (' - Unexplained' if eff_gap_yrs >= 1.0 and work_mo < 12 else '')})" if eff_gap_yrs >= 0.5 else " (No Major Gap)"
-            grad_gap_str = f"{int(comp_yr)}{gap_suffix}"
+            if is_pursuing_pdf:
+                grad_gap_str = f"{int(comp_yr)} (Still Studying — Final Year)"
+            else:
+                gap_suffix = f" (Passed Out | {eff_gap_yrs:.1f} Yrs Gap{' - Documented' if gap_note_txt else (' - Unexplained' if eff_gap_yrs >= 1.0 and work_mo < 12 else '')})" if eff_gap_yrs >= 0.5 else " (Passed Out | No Major Gap)"
+                grad_gap_str = f"{int(comp_yr)}{gap_suffix}"
         elif eff_gap_yrs >= 0.5:
             grad_gap_str = f"{eff_gap_yrs:.1f} Yrs Gap{' (Documented)' if gap_note_txt else ' (Unexplained)'}"
         else:
@@ -525,7 +561,7 @@ class PDFService:
         )
         bg_mismatch, bg_mismatch_msg = DomainTaxonomy.check_background_mismatch(qual_raw_stream, course_str, pdf_track)
         has_critical_gap = bool(acad and eff_gap_yrs >= 5.0 and work_mo < 12 and not gap_note_txt)
-        has_unexp_gap = bool(acad and eff_gap_yrs >= 1.5 and work_mo < 12 and not gap_note_txt)
+        has_unexp_gap = bool(acad and not gap_note_txt and ((eff_gap_yrs >= 1.5 and work_mo < 12) or eff_gap_yrs >= 2.0))
 
         critical_alerts = []
         if has_critical_gap:
@@ -592,16 +628,6 @@ class PDFService:
         # --- Saved or Estimated Education Loan Plan (Loan Vidya) ---
         from app.services.currency_service import CurrencyService
         from app.services.accommodation_service import AccommodationService
-        deduped_recs = []
-        if approved_recommendations:
-            seen_base_unis = set()
-            for rec in approved_recommendations:
-                u_name = (rec.course.university.name or "").strip().lower()
-                base_u = u_name.split(",")[0].split(" - ")[0].strip()
-                if base_u in seen_base_unis:
-                    continue
-                seen_base_unis.add(base_u)
-                deduped_recs.append(rec)
 
         loan_plan = getattr(fin, "loan_plan_details", None) if fin else None
         lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
@@ -695,6 +721,10 @@ class PDFService:
             for x in raw_str_items:
                 s_txt = re.sub(r"\ba\s+(8\d%|11%|18%)", r"an \1", str(x))
                 sl = s_txt.lower()
+                if "gmat" in sl and any(k in (course_str or "").lower() for k in ("computer", "ai", "artificial", "data", "software", "computing")):
+                    continue
+                if 0.0 < eff_pct < 62.0 and any(k in sl for k in ("solid academic", "strong academic", "high academic", "excellent academic", "impressive academic")):
+                    continue
                 m_gmat = re.search(r"gmat[^\d]{0,20}(\d{3})", s_txt, re.I)
                 if m_gmat and int(m_gmat.group(1)) < 600:
                     continue
@@ -719,6 +749,25 @@ class PDFService:
                     str_items.append(f"Declared budget of INR {budget_inr/100000.0:.1f}L supports tuition and living planning.")
                 if p_stat == "VALID":
                     str_items.append(f"Passport status ({passport_human}) is valid for admissions and visa filing.")
+            # Always credit strong completed English scores (e.g. TOEFL 110 / IELTS 7.0+)
+            if not any(any(k in str(s).lower() for k in ("toefl", "ielts", "pte", "duolingo")) for s in str_items):
+                for ex in (getattr(student, "examinations", None) or []):
+                    if (getattr(ex, "status", None) or "").upper() != "COMPLETED" or getattr(ex, "overall_score", None) is None:
+                        continue
+                    et = (getattr(ex, "exam_type", None) or "").upper()
+                    sc = float(ex.overall_score or 0.0)
+                    if "TOEFL" in et and sc >= 95:
+                        str_items.insert(0, f"Strong English proficiency: TOEFL iBT {sc:g} clears direct-entry language cutoffs across shortlisted destinations.")
+                        break
+                    if "IELTS" in et and sc >= 7.0:
+                        str_items.insert(0, f"Strong English proficiency: IELTS {sc:.1f} clears direct-entry language cutoffs across shortlisted destinations.")
+                        break
+                    if "PTE" in et and sc >= 65:
+                        str_items.insert(0, f"Strong English proficiency: PTE {sc:g} clears direct-entry language cutoffs across shortlisted destinations.")
+                        break
+                    if ("DUOLINGO" in et or "DET" in et) and sc >= 125:
+                        str_items.insert(0, f"Strong English proficiency: Duolingo {sc:g} clears direct-entry language cutoffs.")
+                        break
             if not opp_items:
                 if has_critical_gap:
                     opp_items.append("Conditional pathways remain viable once Admission Head verifies authentic gap documentation and English test scores.")
@@ -755,13 +804,36 @@ class PDFService:
             risk_joined = " ".join(risk_items).lower()
             if loan_req and l_amt > 0 and "funding" not in risk_joined and "loan" not in risk_joined:
                 risk_items.append(f"Funding plan: benchmark program requires up to INR {l_amt/100000.0:.1f}L via {funding_mode_str}; initiate bank valuation early.")
-            if any(float(getattr(r.course, "duration_months", 12) or 12) >= 24 for r in deduped_recs) and "multi-year" not in risk_joined:
-                risk_items.append("Multi-year commitment: confirm full 2-year tuition + living funding, not just Year 1.")
+            max_dur_months = max((float(getattr(r.course, "duration_months", 12) or 12) for r in deduped_recs), default=12.0)
+            if max_dur_months >= 24 and "multi-year" not in risk_joined:
+                max_dur_yrs = max_dur_months / 12.0
+                dur_lbl = f"{int(round(max_dur_yrs))}" if abs(max_dur_yrs - round(max_dur_yrs)) < 0.15 else f"{max_dur_yrs:.1f}"
+                risk_items.append(f"Multi-year commitment: confirm full {dur_lbl}-year tuition + living funding, not just Year 1.")
             if any("united kingdom" in (getattr(r.course.university, "country", "") or "").lower() for r in deduped_recs) and "28" not in risk_joined:
                 risk_items.append("UKVI compliance: self-funded bank balance must season for 28 consecutive days before visa filing.")
             if (getattr(acad, "work_experience_months", 0) or 0) <= 0:
                 str_items = [s for s in str_items if "work experience" not in str(s).lower()]
-            rec_cats = {(getattr(r, "category", "") or "").upper() for r in (approved_recommendations or [])}
+            rec_cats = {(getattr(r, "category", "") or "").upper() for r in deduped_recs}
+            if deduped_recs:
+                safe_mod_cnt = sum(1 for r in deduped_recs if (getattr(r, "category", "") or "").upper() in {"SAFE", "MODERATE"})
+                ordered_countries = []
+                for r in deduped_recs:
+                    ctry = (getattr(r.course.university, "country", "") or "").strip()
+                    if ctry and ctry not in ordered_countries:
+                        ordered_countries.append(ctry)
+                if len(ordered_countries) > 3:
+                    ctry_summary = f"{', '.join(ordered_countries[:3])} & {len(ordered_countries) - 3} more"
+                else:
+                    ctry_summary = ", ".join(ordered_countries)
+                synced_opp = (
+                    f"{safe_mod_cnt} Safe and Moderate direct matches available ({len(deduped_recs)} total shortlisted across {ctry_summary})."
+                    if safe_mod_cnt > 0
+                    else f"{len(deduped_recs)} shortlisted programs available across {ctry_summary}."
+                )
+                opp_items = [
+                    (synced_opp if any(p in str(o).lower() for p in ("safe and moderate", "total eligible", "many matched programs")) else o)
+                    for o in opp_items
+                ]
             if rec_cats == {"SAFE"}:
                 opp_items = [("Strong direct-entry SAFE matches available" if "safe and moderate" in str(o).lower() else o) for o in opp_items]
 
@@ -809,7 +881,6 @@ class PDFService:
             else "2. Recommended University & Program Shortlist"
         )
         elements.append(Paragraph(shortlist_title, section_heading))
-        elements.append(Spacer(1, 5))
 
         uni_rows = [[
             Paragraph("<b>Tier</b>", tbl_header),
@@ -839,7 +910,14 @@ class PDFService:
                     city=getattr(uni, "city", None) or "Central",
                     university_name=uni.name or "",
                 )
-                yr1_living_inr = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
+                raw_living_inr = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
+                floor_local = get_visa_floor_annual_local(uni.country or "", getattr(uni, "city", "") or "")
+                floor_inr = (
+                    CurrencyService.convert(floor_local, getattr(course, "tuition_fee_currency", None) or "USD", "INR")
+                    if floor_local > 0
+                    else 0.0
+                )
+                yr1_living_inr = max(raw_living_inr, floor_inr)
                 yr1_coa_inr = live_inr + yr1_living_inr
                 dur_months = int(getattr(course, "duration_months", None) or 12)
                 dur_years = max(1.0, dur_months / 12.0)
@@ -848,26 +926,78 @@ class PDFService:
                 inr_str = _format_inr(live_inr)
                 local_curr = (getattr(course, "tuition_fee_currency", None) or "").strip()
                 local_amt = getattr(course, "annual_tuition_fee", None)
-                local_note = f"<br/><font color='#78716c'>{_clean_text(local_curr)} {float(local_amt):,.0f} / yr</font>" if (local_curr and local_amt) else ""
+                fee_yr_raw = str(getattr(course, "fee_academic_year", "") or "").strip()
+                target_cycle_yr = f"{getattr(prefs, 'target_intake_year', 2027) or 2027}-{str((int(getattr(prefs, 'target_intake_year', 2027) or 2027) + 1))[-2:]}"
+                from app.services.dynamic_rules import classify_fee_freshness_and_loan, format_money
+                fee_cls = classify_fee_freshness_and_loan(
+                    fee_academic_year=fee_yr_raw,
+                    target_cycle=target_cycle_yr,
+                    yr1_total_inr=yr1_coa_inr,
+                    full_total_inr=full_coa_inr,
+                    self_budget_inr=budget_inr,
+                )
+                provisional_note = " ref" if fee_cls["fee_flag"].startswith("PROVISIONAL_") else ""
+                yr_tag = f" ({fee_yr_raw}{provisional_note})" if fee_yr_raw else ""
+                local_note = f"<br/><font color='#78716c'>{_clean_text(format_money(local_curr, float(local_amt)))}/yr{_clean_text(yr_tag)}</font>" if (local_curr and local_amt) else ""
 
-                budget_flag = ""
-                if budget_inr > 0 and yr1_coa_inr > effective_cap_inr:
-                    over_l = (yr1_coa_inr - effective_cap_inr) / 100000.0
-                    budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+INR {over_l:.1f}L above cap)</b></font>"
-                elif budget_inr > 0 and loan_req and yr1_coa_inr > budget_inr:
-                    loan_need_l = (yr1_coa_inr - budget_inr) / 100000.0
-                    if dur_years > 1.1 and full_coa_inr > effective_cap_inr:
-                        collat_note = " (Collateral Loan Needed)" if not has_collat and full_coa_inr > 5000000.0 else ""
-                        budget_flag = f"<br/><font color='#b45309'>Loan Needed: INR {loan_need_l:.1f}L Yr-1 | {dur_years:.1f}-Yr Total ~INR {full_coa_inr/100000.0:.1f}L{collat_note}</font>"
+                # Never leave loan/budget label blank; label <INR 1.0L gap as Self-Budget Buffer; always show full-program total for >12m
+                if budget_inr > 0:
+                    yr1_gap = max(0.0, yr1_coa_inr - budget_inr)
+                    full_gap = max(0.0, full_coa_inr - budget_inr)
+                    lbl_key = fee_cls["loan_label"]
+                    if yr1_coa_inr > effective_cap_inr:
+                        over_l = (yr1_coa_inr - effective_cap_inr) / 100000.0
+                        budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+INR {over_l:.1f}L above cap)</b></font>"
+                    elif lbl_key == "WITHIN_SELF_BUDGET":
+                        budget_flag = "<br/><font color='#0f766e'>Within Self-Budget</font>"
+                    elif lbl_key == "SELF_BUDGET_BUFFER_YR1":
+                        budget_flag = f"<br/><font color='#0f766e'>Self-Budget Buffer Yr-1 (~INR {yr1_gap/100000.0:.1f}L)</font>"
+                    elif lbl_key == "SELF_BUDGET_BUFFER":
+                        budget_flag = f"<br/><font color='#0f766e'>Self-Budget Buffer (~INR {full_gap/100000.0:.1f}L)</font>"
+                    elif lbl_key == "WITHIN_YR1_SELF_BUDGET":
+                        budget_flag = "<br/><font color='#0f766e'>Within Yr-1 Self-Budget</font>"
                     else:
-                        budget_flag = f"<br/><font color='#0f766e'>Loan Covered (Est. Loan: INR {loan_need_l:.1f}L)</font>"
-                elif budget_inr > 0 and dur_years > 1.1 and full_coa_inr > effective_cap_inr:
-                    budget_flag = f"<br/><font color='#b45309'>{dur_years:.1f}-Yr Total ~INR {full_coa_inr/100000.0:.1f}L (Multi-Yr Funding)</font>"
+                        loan_need_l = yr1_gap / 100000.0
+                        collat_note = " (Collateral Req.)" if not has_collat and full_coa_inr > 5000000.0 else ""
+                        budget_flag = f"<br/><font color='#b45309'>Est. Loan Yr-1: INR {loan_need_l:.1f}L{collat_note}</font>"
+                else:
+                    budget_flag = "<br/><font color='#78716c'>Budget Not Specified</font>"
+
+                if dur_months > 12:
+                    dur_lbl = f"{dur_months} mo" if dur_months % 12 else f"{dur_months // 12} yr"
+                    budget_flag += f"<br/><font color='#57534e' size='7.0'>{dur_lbl} Total: ~INR {full_coa_inr/100000.0:.1f}L</font>"
+
+                display_course_name = DomainTaxonomy.clean_program_title(
+                    str(course.course_name or "").strip(),
+                    uni.name or "",
+                )
+                extra_notes = []
+                if getattr(course, "priority_deadline", None):
+                    extra_notes.append(f"Priority: {course.priority_deadline}")
+                if getattr(course, "final_deadline", None):
+                    extra_notes.append(f"Final: {course.final_deadline}")
+                if getattr(course, "fee_lock_deadline", None):
+                    extra_notes.append(f"Lock fee by: {course.fee_lock_deadline}")
+                if getattr(course, "gre_advisory_note", None):
+                    extra_notes.append(str(course.gre_advisory_note)[:90])
+                note_html = ""
+                if extra_notes:
+                    note_html = f"<br/><font color='#57534e' size='7.0'>{_clean_text(' | '.join(extra_notes))}</font>"
+                cond_note_html = ""
+                if tier_raw in {"POTENTIALLY_ELIGIBLE", "BOOST"}:
+                    raw_miss = getattr(rec, "missing_requirements", None) or []
+                    first_reason = EligibilityEngine.humanize_gap_message(raw_miss[0]) if raw_miss else ""
+                    adv_low = str(getattr(course, "gre_advisory_note", "") or "").strip().lower()
+                    # Always show WHY a row is Conditional, skipping only exact duplicates of gre_advisory_note
+                    if first_reason and (not adv_low or first_reason.lower()[:32] not in adv_low):
+                        if len(first_reason) > 110:
+                            first_reason = first_reason[:107].rsplit(" ", 1)[0] + "..."
+                        cond_note_html = f"<br/><font color='#b45309' size='7.0'><i>Conditional: {_clean_text(first_reason)}</i></font>"
 
                 uni_rows.append([
                     Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_label)}</b></font>", body_text),
                     Paragraph(f"<b>{_clean_text(uni.name)}</b><br/><font color='#78716c'>{_clean_text(uni.country)}</font>", body_text),
-                    Paragraph(_clean_text(course.course_name), body_text),
+                    Paragraph(f"{_clean_text(display_course_name)}{note_html}{cond_note_html}", body_text),
                     Paragraph(f"<b>{_clean_text(inr_str)}</b>{local_note}{budget_flag}", body_text),
                 ])
         else:
@@ -878,16 +1008,17 @@ class PDFService:
                 Paragraph("-", body_text),
             ])
 
-        uni_table = Table(uni_rows, colWidths=[68, 172, 195, 105], repeatRows=1)
+        uni_table = Table(uni_rows, colWidths=[64, 166, 198, 112], repeatRows=1, splitByRow=1)
         uni_style = [
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#292524")),
             ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#D6CFC7")),
             ("INNERGRID", (0, 0), (-1, -1), 0.45, colors.HexColor("#EAE2DA")),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("NOSPLIT", (0, 0), (-1, 0)),
             ("TOPPADDING", (0, 0), (-1, -1), 6),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (-1, -1), 7),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
         ]
         for idx in range(1, len(uni_rows)):
             if idx % 2 == 0:
@@ -898,7 +1029,6 @@ class PDFService:
 
         # --- Section 3: Step-by-Step 20-Stage Admission & Visa Plan ---
         elements.append(Paragraph("3. Step-by-Step Admission & Visa Plan", section_heading))
-        elements.append(Spacer(1, 5))
 
         task_rows = [[
             Paragraph("<b>Step &amp; Milestone</b>", tbl_header),
@@ -938,6 +1068,18 @@ class PDFService:
                 english_already_met = True
                 break
 
+        from app.services.dynamic_rules import compute_submission_window
+        sub_win = compute_submission_window(
+            [
+                {
+                    "fee_lock_deadline": getattr(r.course, "fee_lock_deadline", None),
+                    "priority_deadline": getattr(r.course, "priority_deadline", None),
+                    "final_deadline": getattr(r.course, "final_deadline", None),
+                }
+                for r in (deduped_recs or [])
+            ],
+            as_of=datetime.now().date(),
+        )
         if tasks_list:
             step_num = 1
             for t in tasks_list:
@@ -961,7 +1103,29 @@ class PDFService:
                 if eff_status == "COMPLETED" and eff_start and eff_start > datetime.now().date():
                     eff_status = "IN_PROGRESS"
                 status_lbl, status_fg = _STATUS_LABELS.get(eff_status, ("Scheduled", "#78716c"))
-                window_str = f"{eff_start.strftime('%d %b %Y')} - {eff_due.strftime('%d %b %Y')}"
+                if sub_win.get("earliest_deadline"):
+                    early_d = datetime.strptime(sub_win["earliest_deadline"], "%Y-%m-%d").date()
+                    end_d = datetime.strptime(sub_win["end"], "%Y-%m-%d").date()
+                    today_d = datetime.now().date()
+                    if ("document collection" in combo_low) and eff_start and eff_start > end_d:
+                        doc_end = max(today_d, end_d - timedelta(days=3))
+                        window_str = f"{today_d.strftime('%d %b')} - {doc_end.strftime('%d %b %Y')} (Expedited)"
+                    elif ("sop drafting" in combo_low or "essay" in combo_low) and eff_start and eff_start > end_d:
+                        sop_end = max(today_d, end_d - timedelta(days=1))
+                        window_str = f"{today_d.strftime('%d %b')} - {sop_end.strftime('%d %b %Y')} (Expedited)"
+                    elif ("submit" in combo_low and "application" in combo_low) and eff_start and eff_start > early_d:
+                        urg = " [URGENT]" if sub_win["urgency"] == "URGENT" else ""
+                        window_str = f"Target by {end_d.strftime('%d %b %Y')} (First: {early_d.strftime('%d %b')}){urg}"
+                    elif "scholarship" in combo_low and eff_start and eff_start > early_d:
+                        urg = " [URGENT]" if sub_win["urgency"] == "URGENT" else ""
+                        window_str = f"Target by {end_d.strftime('%d %b %Y')} (First: {early_d.strftime('%d %b')}){urg}"
+                    elif "tracking" in combo_low and eff_start and eff_start > early_d + timedelta(days=35):
+                        trk_start = end_d + timedelta(days=1)
+                        window_str = f"{trk_start.strftime('%d %b')} - {(trk_start + timedelta(days=45)).strftime('%d %b %Y')}"
+                    else:
+                        window_str = f"{eff_start.strftime('%d %b %Y')} - {eff_due.strftime('%d %b %Y')}"
+                else:
+                    window_str = f"{eff_start.strftime('%d %b %Y')} - {eff_due.strftime('%d %b %Y')}"
 
                 task_rows.append([
                     Paragraph(f"<b>{step_num}. {_clean_text(clean_stage)}</b><br/><font color='#57534e'>{_clean_text(clean_title)}</font>", body_text),
@@ -978,14 +1142,54 @@ class PDFService:
                 Paragraph("-", body_text),
             ])
 
+        # Append country-specific compliance milestones dynamically from matched rows (no hardcoded unrelated schools)
+        country_extra_steps = []
+        if "germany" in shortlisted_countries:
+            de_locks = [
+                f"{r.course.university.name} ({r.course.fee_lock_deadline})"
+                for r in (deduped_recs or [])
+                if "germany" in (getattr(r.course.university, "country", "") or "").lower() and getattr(r.course, "fee_lock_deadline", None)
+            ]
+            lock_txt = f" Fee-lock watch: {', '.join(de_locks[:2])}." if de_locks else ""
+            country_extra_steps.append(("Germany APS & Blocked Account (Sperrkonto)", f"Start APS certificate immediately (mandatory for Indian degrees);{lock_txt} fund EUR 11,904/yr Sperrkonto post-offer.", "Student"))
+        if "australia" in shortlisted_countries:
+            country_extra_steps.append(("Australia Semester 2 (Jul/Aug) & Subclass 500", "Align CoE & Subclass 500 filing ahead of July/Aug S2 intake (AUD 29,710/yr living + AUD 2,000 travel + AUD 2,500 visa fee). Note Oct 2, 2026 rule restricting most family dependants from being added to Subclass 500.", "Shared"))
+        if "ireland" in shortlisted_countries:
+            country_extra_steps.append(("Ireland TrustEd / Deposit & AVATS", "Confirm active TrustEd Ireland/ILEP listing, pay >=EUR 6,000 tuition upfront, hold 6-mo bank history, and apply via AVATS (~8 wks).", "Shared"))
+        if "canada" in shortlisted_countries:
+            country_extra_steps.append(("Canada IRCC Funds & PAL Check", "Prepare CAD 23,448/yr proof of funds (outside Quebec, excl. tuition/transport); Master's at public DLIs are PAL-exempt in 2026-27.", "Shared"))
+        if "united kingdom" in shortlisted_countries:
+            country_extra_steps.append(("UK 28-Day Seasoning & Graduate Visa", "Hold £1,570/mo London (£14,130/9mo) or £1,203/mo outside (£10,827/9mo) for 28 days. Note: Graduate visa is 18 mo from Jan 1, 2027.", "Shared"))
+        if "united states" in shortlisted_countries:
+            us_dls = []
+            for r in (deduped_recs or []):
+                if "united states" in (getattr(r.course.university, "country", "") or "").lower():
+                    dl = getattr(r.course, "priority_deadline", None) or getattr(r.course, "final_deadline", None)
+                    if dl:
+                        us_dls.append((str(dl), f"{r.course.university.name} ({dl})"))
+            us_dls.sort(key=lambda x: x[0])
+            dl_txt = f"Earliest matched deadlines: {', '.join(x[1] for x in us_dls[:2])}; " if us_dls else "Track matched university priority deadlines; "
+            country_extra_steps.append(("US Priority Deadlines, I-20 & SEVIS", f"{dl_txt}request I-20 post-admit & pay SEVIS before F-1 slot.", "Student"))
+        country_extra_steps.append(("Pre-Visa Booking Guardrail", "Book non-refundable flights and binding housing leases STRICTLY after official visa approval.", "Student"))
+        for c_stage, c_desc, c_owner in country_extra_steps:
+            task_rows.append([
+                Paragraph(f"<b>{step_num}. {_clean_text(c_stage)}</b><br/><font color='#57534e'>{_clean_text(c_desc)}</font>", body_text),
+                Paragraph(_clean_text(c_owner), body_text),
+                Paragraph(_clean_text("Country-Specific"), small_muted),
+                Paragraph("<font color='#78716c'><b>Scheduled</b></font>", body_text),
+            ])
+            step_num += 1
+
+        task_vpad = 2.5 if len(task_rows) >= 21 else 3.5
+        task_trail_gap = 5 if len(task_rows) >= 21 else 8
         task_table = Table(task_rows, colWidths=[275, 70, 122, 73], repeatRows=1)
         task_style = [
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#FC7133")),
             ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#E5DCD4")),
             ("INNERGRID", (0, 0), (-1, -1), 0.45, colors.HexColor("#EAE2DA")),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), task_vpad),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), task_vpad),
             ("LEFTPADDING", (0, 0), (-1, -1), 7),
             ("RIGHTPADDING", (0, 0), (-1, -1), 7),
         ]
@@ -994,7 +1198,7 @@ class PDFService:
                 task_style.append(("BACKGROUND", (0, idx), (-1, idx), colors.HexColor("#FAF6F2")))
         task_table.setStyle(TableStyle(task_style))
         elements.append(task_table)
-        elements.append(Spacer(1, 14))
+        elements.append(Spacer(1, task_trail_gap))
 
         # --- Section 4: Compliance & Advisory Disclaimer Box ---
         disclaimer_para = (

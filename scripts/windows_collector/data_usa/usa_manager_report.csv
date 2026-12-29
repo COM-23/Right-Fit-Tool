@@ -1,0 +1,47 @@
+timestamp_utc,mode,country,university_name,city,course_name,program_id,currency,amount,billing_unit,sample_size,source_url,tag
+2026-12-24T11:18:45.103240+00:00,city-pbsa,United States,,Boston,,,USD,3252.5,per_month,8,https://www.universityliving.com/united-states/city/boston,UL_PBSA_OK
+2026-12-24T11:18:47.611414+00:00,city-pbsa,United States,,Los Angeles,,,USD,960.0,per_month,17,https://www.universityliving.com/united-states/city/los-angeles,UL_PBSA_OK
+2026-12-24T11:18:50.173758+00:00,city-pbsa,United States,,San Francisco,,,USD,1641.19,per_month,12,https://www.universityliving.com/united-states/city/san-francisco,UL_PBSA_OK
+2026-12-24T11:18:51.302153+00:00,city-pbsa,United States,,Chicago,,,USD,1455.0,per_month,19,https://www.universityliving.com/united-states/city/chicago,UL_PBSA_OK
+2026-12-24T11:18:52.360399+00:00,city-pbsa,United States,,Dallas,,,USD,659.5,per_month,6,https://www.universityliving.com/united-states/city/dallas,UL_PBSA_OK
+2026-12-24T11:18:54.572922+00:00,city-pbsa,United States,,Seattle,,,USD,1287.5,per_month,16,https://www.universityliving.com/united-states/city/seattle,UL_PBSA_OK
+2026-12-24T11:18:57.254327+00:00,city-pbsa,United States,,St. Louis,,,USD,1175.0,per_month,13,https://www.universityliving.com/united-states/city/st-louis,UL_PBSA_OK
+2026-12-24T11:18:58.472891+00:00,city-pbsa,United States,,Atlanta,,,USD,1012.0,per_month,12,https://www.universityliving.com/united-states/city/atlanta,UL_PBSA_OK
+2026-12-24T11:19:04.812517+00:00,city-pbsa,United States,,Eugene,,,USD,717.75,per_month,10,https://www.universityliving.com/united-states/city/eugene,UL_PBSA_OK
+2026-12-24T11:19:12.739016+00:00,city-pbsa,United States,,Newark,,,USD,1090.0,per_month,12,https://www.universityliving.com/united-states/city/newark,UL_PBSA_OK
+2026-12-24T11:19:15.558828+00:00,city-pbsa,United States,,Philadelphia,,,USD,948.38,per_month,14,https://www.universityliving.com/united-states/city/philadelphia,UL_PBSA_OK
+2026-12-24T11:19:43.689405+00:00,city-pbsa,United States,,Berkeley,,,USD,1641.19,per_month,12,https://www.universityliving.com/united-states/city/berkeley,UL_PBSA_OK
+2026-12-24T11:19:53.899854+00:00,city-pbsa,United States,,Brooklyn,,,USD,1090.0,per_month,12,https://www.universityliving.com/united-states/city/brooklyn,UL_PBSA_OK
+2026-12-24T11:20:35.446213+00:00,city-pbsa,United States,,Denton,,,USD,609.0,per_month,18,https://www.universityliving.com/united-states/city/denton,UL_PBSA_OK
+2026-12-24T11:20:50.670924+00:00,city-pbsa,United States,,Flagstaff,,,USD,764.5,per_month,8,https://www.universityliving.com/united-states/city/flagstaff,UL_PBSA_OK
+2026-12-24T11:20:55.868435+00:00,city-pbsa,United States,,Fort Collins,,,USD,769.0,per_month,8,https://www.universityliving.com/united-states/city/fort-collins,UL_PBSA_OK
+2026-12-24T11:21:04.212499+00:00,city-pbsa,United States,,Fullerton,,,USD,1195.0,per_month,8,https://www.universityliving.com/united-states/city/fullerton,UL_PBSA_OK
+2026-12-24T11:21:07.989756+00:00,city-pbsa,United States,,Glassboro,,,USD,893.38,per_month,12,https://www.universityliving.com/united-states/city/glassboro,UL_PBSA_OK
+2026-12-24T11:21:18.953965+00:00,city-pbsa,United States,,Hoboken,,,USD,1090.0,per_month,12,https://www.universityliving.com/united-states/city/hoboken,UL_PBSA_OK
+2026-12-24T11:21:24.410310+00:00,city-pbsa,United States,,Irvine,,,USD,1195.0,per_month,8,https://www.universityliving.com/united-states/city/irvine,UL_PBSA_OK
+2026-12-24T11:22:02.882770+00:00,city-pbsa,United States,,Montclair,,,USD,1090.0,per_month,12,https://www.universityliving.com/united-states/city/montclair,UL_PBSA_OK
+2026-12-24T11:22:51.127318+00:00,city-pbsa,United States,,Rochester,,,USD,837.0,per_month,8,https://www.universityliving.com/united-states/city/rochester,UL_PBSA_OK
+2026-12-24T11:23:05.851292+00:00,city-pbsa,United States,,San Marcos,,,USD,655.0,per_month,15,https://www.universityliving.com/united-states/city/san-marcos,UL_PBSA_OK
+2026-12-24T11:27:46.481952+00:00,accommodation,United States,University of Idaho,Moscow,,,USD,880.0,per_month,,https://www.uidaho.edu/student-life/housing-dining/cost-of-living,REGEX_OK(n=4)
+2026-12-24T11:29:51.296660+00:00,accommodation,United States,University of Tulsa,Tulsa,,,USD,268.0,per_week,,https://utulsa.edu/student-life/campus-living/housing/rates/,REGEX_OK(n=1)
+2026-12-24T11:37:17.259070+00:00,accommodation,United States,Florida Institute Of Technology,Melbourne,,,USD,445.0,per_week,,https://www.fit.edu/housing/cost-of-housing/,REGEX_OK(n=1)
+2026-12-24T11:47:06.054514+00:00,accommodation,United States,University of Tennessee at Chattanooga,Chattanooga,,,USD,423.0,per_week,,https://www.utc.edu/enrollment-management-and-student-affairs/housing,OLLAMA_OK
+2026-12-24T11:47:51.147568+00:00,accommodation,United States,Troy University,Troy,,,USD,500.0,per_month,,https://www.troy.edu/student-life-resources/housing/index.html,REGEX_OK(n=2)
+2026-12-24T11:50:18.747463+00:00,accommodation,United States,Governors State University,University Park,,,USD,116.5,per_week,,https://www.govst.edu/apply-meal-plan-commuter-students-only,REGEX_OK(n=2)
+2026-12-24T11:51:55.054943+00:00,accommodation,United States,"Southern Utah University, Cedar, Utah",Cedar,,,USD,13800.0,per_year,,https://www.suu.edu/housing/room-rates.html,REGEX_OK(n=3)
+2026-12-24T11:55:55.421612+00:00,accommodation,United States,Saint Leo University,St Leo,,,USD,5540.0,per_semester,,https://www.saintleo.edu/student-experience/on-campus/residence-life/housing,OLLAMA_OK
+2026-12-24T11:57:02.784064+00:00,accommodation,United States,New York Film Academy,New York City,,,USD,1700.0,per_month,,https://www.nyfa.edu/student-finances/nyfa-student-housing/,REGEX_OK(n=3)
+2026-12-24T12:09:46.747246+00:00,uni-tuition,United States,Rochester Institute of Technology,Rochester,University-Level Annual International Tuition,,USD,63508.0,per_year,,https://www.rit.edu/admissions/tuition-and-fees,OLLAMA_OK
+2026-12-24T12:09:53.725198+00:00,uni-tuition,United States,University of Idaho,Moscow,University-Level Annual International Tuition,,USD,12208.0,per_year,,https://www.uidaho.edu/financial-aid/cost-of-attendance,REGEX_OK
+2026-12-24T12:11:09.916400+00:00,uni-tuition,United States,Kent State University,Kent,University-Level Annual International Tuition,,USD,24298.0,per_year,,https://www.kent.edu/tuition,REGEX_OK
+2026-12-24T12:12:12.815043+00:00,uni-tuition,United States,Portland State University,Portland,University-Level Annual International Tuition,,USD,36249.0,per_year,,https://www.pdx.edu/student-finance/tuition/undergraduate,REGEX_OK
+2026-12-24T12:15:02.071313+00:00,uni-tuition,United States,(INTO) University of Alabama at Birmingham,Birmingham,University-Level Annual International Tuition,,USD,42442.0,per_year,,https://www.uab.edu/cost-aid/cost/detailed-tuition-fees,REGEX_OK
+2026-12-24T12:16:57.885047+00:00,uni-tuition,United States,(INTO) Hofstra University,Hempsted,University-Level Annual International Tuition,,USD,30468.0,per_year,,https://www.hofstra.edu/campus-life/student-services-here-to-help/student-financial-services/bursar/tuition-fees/,OLLAMA_OK
+2026-12-24T12:20:11.642660+00:00,uni-tuition,United States,Clark University,Worcester,University-Level Annual International Tuition,,USD,16975.0,per_year,,https://www.clarku.edu/admission/tuition-and-fees/,REGEX_OK
+2026-12-24T12:20:37.959962+00:00,uni-tuition,United States,University of Massachusetts Dartmouth (UMass Dartmouth),Dartmouth,University-Level Annual International Tuition,,USD,35195.0,per_year,,https://www.umassd.edu/undergraduate/tuition/,REGEX_OK
+2026-12-24T12:22:00.171536+00:00,uni-tuition,United States,Marshall University,Huntington,University-Level Annual International Tuition,,USD,10219.0,per_year,,https://www.marshall.edu/tuition/,REGEX_OK
+2026-12-24T12:24:25.105327+00:00,uni-tuition,United States,University of Wisconsin-Eau Claire,Eau Claire,University-Level Annual International Tuition,,USD,20674.0,per_year,,https://www.uwec.edu/tuition-and-fees,REGEX_OK
+2026-12-24T12:25:17.638979+00:00,uni-tuition,United States,State University of New York Oswego (SUNY Oswego),Oswego,University-Level Annual International Tuition,,USD,18692.0,per_year,,https://ww1.oswego.edu/tuition,OLLAMA_OK
+2026-12-24T14:29:25.417510+00:00,uni-tuition,United States,Arcadia University,Glenside,University-Level Annual International Tuition,,USD,27060.0,per_year,,https://www.arcadia.edu/admissions/tuition-financing/graduate/,REGEX_OK
+2026-12-24T15:59:35.960386+00:00,uni-tuition,United States,Western Oregon University,Monmouth,University-Level Annual International Tuition,,USD,30600.0,per_year,,https://wou.edu/finaid/tuition-fees/cost-of-attendance/,REGEX_OK
+2026-12-24T16:01:09.682956+00:00,uni-tuition,United States,Saginaw Valley State University,University Center,University-Level Annual International Tuition,,USD,14280.0,per_year,,https://www.svsu.edu/go/costandaid/tuitionandfees/?utm_source=viewbook&utm_medium=print&utm_campaign=tuition2026,OLLAMA_OK

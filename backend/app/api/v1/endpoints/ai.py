@@ -84,7 +84,7 @@ async def generate_completion(
 @router.post(
     "/assessment/generate-live/{student_id}",
     response_model=CounsellorAssessmentResponse,
-    summary="Generate Live AI Assessment via Active Ollama Model"
+    summary="Generate Authoritative Assessment (Deterministic Engine v2)"
 )
 async def generate_live_assessment(
     student_id: str,
@@ -92,111 +92,20 @@ async def generate_live_assessment(
     current_user: User = Depends(require_roles("COUNSELLOR", "ADMIN", "ADVISOR"))
 ):
     """
-    Performs split 4-pillar AI synthesis of student profile using the configured Ollama model.
+    Generates an authoritative counsellor assessment strictly from verified student profile
+    and deterministic eligibility results so small local LLMs cannot drop SAFE counts,
+    hallucinate stale dates, or contradict factual scores.
     """
-    query = await db.execute(
-        select(Student)
-        .options(
-            selectinload(Student.academics),
-            selectinload(Student.examinations),
-            selectinload(Student.preferences),
-            selectinload(Student.financials),
-            selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university)
-        )
-        .where(Student.id == student_id)
-    )
-    student = query.scalars().first()
-    if not student:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
-
-    recs = student.recommendations or []
-    print(f"[GENERATE_LIVE] Initiating 4-pillar AI assessment for student {student_id} ({student.first_name} {student.last_name})...", flush=True)
+    from app.services.ai_counsellor_service import AICounsellorService
     try:
-        ai_result = await OllamaService.generate_counsellor_assessment(student, recs)
-    except Exception as e:
-        print(f"[GENERATE_LIVE] Exception in OllamaService: {e}", flush=True)
-        ai_result = {"success": False, "error": str(e)}
-
-    print(f"[GENERATE_LIVE] OllamaService result: success={ai_result.get('success')}, model={ai_result.get('model_used')}, latency={ai_result.get('total_duration_ms')}ms, error={ai_result.get('error')}", flush=True)
-
-    if not ai_result.get("success"):
-        # Graceful fallback to verified fiduciary benchmarks so UI never crashes with 502
-        print(f"[GENERATE_LIVE] Falling back to fiduciary benchmark rules due to: {ai_result.get('error')}", flush=True)
-        from app.services.ai_counsellor_service import AICounsellorService
         return await AICounsellorService.generate_counsellor_assessment(student_id, db)
-
-    # Upsert CounsellorAssessment
-    ass_query = await db.execute(
-        select(CounsellorAssessment).where(CounsellorAssessment.student_id == student.id)
-    )
-    assessment = ass_query.scalars().first()
-    overview = ai_result.get("overview") or "Synthesized by Local AI Advisory Engine."
-    strengths = ai_result.get("strengths") or []
-    weaknesses = ai_result.get("weaknesses") or []
-    opportunities = ai_result.get("opportunities") or []
-    risks = ai_result.get("risks") or []
-    next_steps = ai_result.get("next_steps") or []
-
-    if not assessment:
-        assessment = CounsellorAssessment(
-            student_id=student.id,
-            student_overview=overview,
-            strengths_analysis=strengths,
-            weaknesses_analysis=weaknesses,
-            opportunities_analysis=opportunities,
-            risks_analysis=risks,
-            counsellor_next_steps=next_steps,
-            university_matches_analysis=ai_result.get("university_matches_analysis"),
-            financial_analysis=ai_result.get("financial_analysis"),
-            roadmap_analysis=ai_result.get("roadmap_analysis"),
-            ai_model=ai_result.get("model_used") or "qwen2.5:3b",
-            approval_status="PENDING_REVIEW"
-        )
-        db.add(assessment)
-    else:
-        assessment.student_overview = overview
-        assessment.strengths_analysis = strengths
-        assessment.weaknesses_analysis = weaknesses
-        assessment.opportunities_analysis = opportunities
-        assessment.risks_analysis = risks
-        assessment.counsellor_next_steps = next_steps
-        assessment.university_matches_analysis = ai_result.get("university_matches_analysis")
-        assessment.financial_analysis = ai_result.get("financial_analysis")
-        assessment.roadmap_analysis = ai_result.get("roadmap_analysis")
-        assessment.ai_model = ai_result.get("model_used") or "qwen2.5:3b"
-
-    await db.commit()
-    await db.refresh(assessment)
-
-    swot = SWOTAnalysis(
-        strengths=assessment.strengths_analysis or [],
-        weaknesses=assessment.weaknesses_analysis or [],
-        opportunities=assessment.opportunities_analysis or [],
-        risks=assessment.risks_analysis or []
-    )
-
-    return CounsellorAssessmentResponse(
-        id=assessment.id,
-        student_id=assessment.student_id,
-        counsellor_id=assessment.counsellor_id,
-        student_overview=assessment.student_overview,
-        swot=swot,
-        prioritized_next_steps=assessment.counsellor_next_steps or [],
-        university_matches_analysis=assessment.university_matches_analysis,
-        financial_analysis=assessment.financial_analysis,
-        roadmap_analysis=assessment.roadmap_analysis,
-        ai_model=assessment.ai_model or "qwen2.5:3b",
-        latency_ms=ai_result.get("total_duration_ms"),
-        approval_status=assessment.approval_status,
-        counsellor_notes=assessment.counsellor_notes,
-        signed_off_at=assessment.signed_off_at,
-        created_at=assessment.created_at
-    )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @router.post(
     "/analyze-pillar/{student_id}/{pillar}",
-    summary="Analyze One Specific Pillar (matches, swot, finances, roadmap) with Live AI"
+    summary="Analyze One Specific Pillar (matches, swot, finances, roadmap) via Deterministic Engine v2"
 )
 async def analyze_single_pillar_endpoint(
     student_id: str,
@@ -211,166 +120,87 @@ async def analyze_single_pillar_endpoint(
             detail="Pillar must be one of: matches, swot, finances, roadmap."
         )
 
-    query = await db.execute(
-        select(Student)
-        .options(
-            selectinload(Student.academics),
-            selectinload(Student.examinations),
-            selectinload(Student.preferences),
-            selectinload(Student.financials),
-            selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university)
-        )
-        .where(Student.id == student_id)
-    )
-    student = query.scalars().first()
-    if not student:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
-
-    recs = student.recommendations or []
-    result = await OllamaService.analyze_single_pillar(student, recs, pillar_clean)
-    payload = result.get("data") or {}
-    model_used = result.get("ai_model") or "Verified Guidelines"
-
-    # Persist into CounsellorAssessment so all 4 pillars remain saved across reloads
-    ass_query = await db.execute(
-        select(CounsellorAssessment).where(CounsellorAssessment.student_id == student.id)
-    )
-    assessment = ass_query.scalars().first()
-    if not assessment:
-        assessment = CounsellorAssessment(
-            student_id=student.id,
-            student_overview=f"{student.first_name} {student.last_name} evaluation initialized.",
-            strengths_analysis=[],
-            weaknesses_analysis=[],
-            opportunities_analysis=[],
-            risks_analysis=[],
-            counsellor_next_steps=[],
-            ai_model=model_used,
-            approval_status="PENDING_REVIEW"
-        )
-        db.add(assessment)
+    from app.services.ai_counsellor_service import AICounsellorService
+    try:
+        resp = await AICounsellorService.generate_counsellor_assessment(student_id, db)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
     if pillar_clean == "matches":
-        assessment.university_matches_analysis = payload
+        data = resp.university_matches_analysis or {}
     elif pillar_clean == "swot":
-        assessment.student_overview = payload.get("overview") or assessment.student_overview
-        assessment.strengths_analysis = payload.get("strengths") or []
-        assessment.weaknesses_analysis = payload.get("weaknesses") or []
-        assessment.opportunities_analysis = payload.get("opportunities") or []
-        assessment.risks_analysis = payload.get("risks") or []
-        assessment.counsellor_next_steps = payload.get("next_steps") or []
+        data = {
+            "overview": resp.student_overview,
+            "strengths": resp.swot.strengths,
+            "weaknesses": resp.swot.weaknesses,
+            "opportunities": resp.swot.opportunities,
+            "risks": resp.swot.risks,
+            "next_steps": resp.prioritized_next_steps,
+        }
     elif pillar_clean == "finances":
-        assessment.financial_analysis = payload
-    elif pillar_clean == "roadmap":
-        assessment.roadmap_analysis = payload
+        data = resp.financial_analysis or {}
+    else:
+        data = resp.roadmap_analysis or {}
 
-    if result.get("source_mode") == "ai" or not assessment.ai_model:
-        assessment.ai_model = model_used
-
-    await db.commit()
-    return result
+    return {
+        "status": "SUCCESS",
+        "pillar": pillar_clean,
+        "source_mode": "deterministic",
+        "ai_model": "deterministic-engine-v2",
+        "latency_ms": resp.latency_ms or 5,
+        "data": data,
+    }
 
 
 @router.post(
     "/analyze-stream/{student_id}",
-    summary="Synchronized SSE Stream: Analyzes all 4 pillars in 1 Ollama pass and completes ONLY when AI finishes"
+    summary="Synchronized SSE Stream: Runs Authoritative Deterministic Engine v2 Assessment"
 )
 async def analyze_stream_endpoint(
     student_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_roles("COUNSELLOR", "ADMIN", "ADVISOR"))
 ):
-    query = await db.execute(
-        select(Student)
-        .options(
-            selectinload(Student.academics),
-            selectinload(Student.examinations),
-            selectinload(Student.preferences),
-            selectinload(Student.financials),
-            selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university)
-        )
-        .where(Student.id == student_id)
-    )
-    student = query.scalars().first()
-    if not student:
+    from app.services.ai_counsellor_service import AICounsellorService
+    exists_q = await db.execute(select(Student.id).where(Student.id == student_id))
+    if not exists_q.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
 
-    recs = student.recommendations or []
-
     async def event_generator():
-        async for ev in OllamaService.stream_four_pillar_analysis(student, recs):
-            ev_name = ev.get("event")
-            if ev_name in {"ready_to_save", "offline_fallback"}:
-                m_out = ev["matches"]
-                s_out = ev["swot"]
-                f_out = ev["finances"]
-                r_out = ev["roadmap"]
-                model_used = ev["ai_model"]
+        yield f"data: {json.dumps({'event': 'step', 'step': 'ingest', 'state': 'active', 'endpoint': 'deterministic-engine-v2', 'model': 'deterministic-engine-v2'})}\n\n"
+        resp = await AICounsellorService.generate_counsellor_assessment(student_id, db)
+        for done_step, next_step in (("ingest", "matrix"), ("matrix", "neural"), ("neural", "roadmap"), ("roadmap", None)):
+            yield f"data: {json.dumps({'event': 'step', 'step': done_step, 'state': 'done'})}\n\n"
+            if next_step:
+                yield f"data: {json.dumps({'event': 'step', 'step': next_step, 'state': 'active'})}\n\n"
 
-                ass_query = await db.execute(
-                    select(CounsellorAssessment).where(CounsellorAssessment.student_id == student.id)
-                )
-                assessment = ass_query.scalars().first()
-                if not assessment:
-                    assessment = CounsellorAssessment(
-                        student_id=student.id,
-                        student_overview=s_out.get("overview") or f"{student.first_name} {student.last_name} assessment.",
-                        strengths_analysis=s_out.get("strengths") or [],
-                        weaknesses_analysis=s_out.get("weaknesses") or [],
-                        opportunities_analysis=s_out.get("opportunities") or [],
-                        risks_analysis=s_out.get("risks") or [],
-                        counsellor_next_steps=s_out.get("next_steps") or [],
-                        university_matches_analysis=m_out,
-                        financial_analysis=f_out,
-                        roadmap_analysis=r_out,
-                        ai_model=model_used,
-                        approval_status="PENDING_REVIEW"
-                    )
-                    db.add(assessment)
-                else:
-                    assessment.student_overview = s_out.get("overview") or assessment.student_overview
-                    assessment.strengths_analysis = s_out.get("strengths") or []
-                    assessment.weaknesses_analysis = s_out.get("weaknesses") or []
-                    assessment.opportunities_analysis = s_out.get("opportunities") or []
-                    assessment.risks_analysis = s_out.get("risks") or []
-                    assessment.counsellor_next_steps = s_out.get("next_steps") or []
-                    assessment.university_matches_analysis = m_out
-                    assessment.financial_analysis = f_out
-                    assessment.roadmap_analysis = r_out
-                    assessment.ai_model = model_used
-
-                await db.commit()
-                await db.refresh(assessment)
-
-                complete_payload = {
-                    "event": "complete",
-                    "source_mode": ev.get("source_mode", "ai"),
-                    "data": {
-                        "id": assessment.id,
-                        "student_id": assessment.student_id,
-                        "counsellor_id": assessment.counsellor_id,
-                        "student_overview": assessment.student_overview,
-                        "swot": {
-                            "strengths": assessment.strengths_analysis or [],
-                            "weaknesses": assessment.weaknesses_analysis or [],
-                            "opportunities": assessment.opportunities_analysis or [],
-                            "risks": assessment.risks_analysis or []
-                        },
-                        "prioritized_next_steps": assessment.counsellor_next_steps or [],
-                        "university_matches_analysis": assessment.university_matches_analysis,
-                        "financial_analysis": assessment.financial_analysis,
-                        "roadmap_analysis": assessment.roadmap_analysis,
-                        "ai_model": assessment.ai_model,
-                        "latency_ms": ev.get("latency_ms", 0),
-                        "approval_status": assessment.approval_status,
-                        "counsellor_notes": assessment.counsellor_notes,
-                        "signed_off_at": assessment.signed_off_at.isoformat() if assessment.signed_off_at else None,
-                        "created_at": assessment.created_at.isoformat() if assessment.created_at else None
-                    }
-                }
-                yield f"data: {json.dumps(complete_payload)}\n\n"
-            else:
-                yield f"data: {json.dumps(ev)}\n\n"
+        complete_payload = {
+            "event": "complete",
+            "source_mode": "deterministic",
+            "data": {
+                "id": resp.id,
+                "student_id": resp.student_id,
+                "counsellor_id": resp.counsellor_id,
+                "student_overview": resp.student_overview,
+                "swot": {
+                    "strengths": resp.swot.strengths or [],
+                    "weaknesses": resp.swot.weaknesses or [],
+                    "opportunities": resp.swot.opportunities or [],
+                    "risks": resp.swot.risks or []
+                },
+                "prioritized_next_steps": resp.prioritized_next_steps or [],
+                "university_matches_analysis": resp.university_matches_analysis,
+                "financial_analysis": resp.financial_analysis,
+                "roadmap_analysis": resp.roadmap_analysis,
+                "ai_model": "deterministic-engine-v2",
+                "latency_ms": resp.latency_ms or 12,
+                "approval_status": resp.approval_status,
+                "counsellor_notes": resp.counsellor_notes,
+                "signed_off_at": resp.signed_off_at.isoformat() if resp.signed_off_at else None,
+                "created_at": resp.created_at.isoformat() if resp.created_at else None
+            }
+        }
+        yield f"data: {json.dumps(complete_payload)}\n\n"
 
     return StreamingResponse(
         event_generator(),

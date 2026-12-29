@@ -812,6 +812,7 @@ async def trigger_n8n_sync(
                                     source_file="OFFICIAL_SCRAPE",
                                     row_number=0,
                                     program_id=c_obj.program_id or c_obj.id,
+                                    error_code="ERR_FEE_SANITY_CAP",
                                     error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
                                     raw_payload={"url": url, "extracted": parsed},
                                 ))
@@ -872,6 +873,7 @@ async def trigger_n8n_sync(
                                     source_file="OFFICIAL_SCRAPE",
                                     row_number=0,
                                     program_id=c_obj.program_id or c_obj.id,
+                                    error_code="ERR_SEVERE_DROP",
                                     error_reason=f"ERR_SEVERE_DROP: {curr} {staged_fee:,.0f} is >25% below existing {old_fee:,.0f}",
                                     raw_payload={"url": url, "extracted": parsed},
                                 ))
@@ -1394,6 +1396,7 @@ async def trigger_accommodation_sync(
                                     source_file="OFFICIAL_ACC_SCRAPE",
                                     row_number=0,
                                     program_id=u.id,
+                                    error_code="ERR_ACCOMMODATION",
                                     error_reason=f"ERR_ACCOMMODATION: {chk['reason']}",
                                     raw_payload={"url": target_url, "extracted": parsed},
                                 ))
@@ -2367,6 +2370,7 @@ async def ingest_city_living_benchmarks(
                 source_file=f"CITY_INGEST_{source_type}"[:100],
                 row_number=0,
                 program_id=f"{country.lower()}::{base_city.lower()}"[:120],
+                error_code="ERR_CITY_LIVING",
                 error_reason=f"ERR_CITY_LIVING: {chk['reason']}",
                 raw_payload=item.model_dump(),
             ))
@@ -2644,7 +2648,7 @@ async def export_city_living_csv(
             b["total_living_annual_local"],
             b["total_living_annual_inr"],
             b.get("living_source", "City Tier Benchmark"),
-            "",
+            b.get("source_url") or "",
             b.get("visa_housing_requirement", ""),
         ])
 

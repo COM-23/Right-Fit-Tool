@@ -38,7 +38,10 @@ class RecommendationService:
         """Returns the larger of declared academic_gap_years and inferred unaccounted gap since completion_year."""
         if not academics:
             return 0.0
+        from app.services.eligibility_engine import EligibilityEngine
         declared = float(getattr(academics, "academic_gap_years", 0.0) or 0.0)
+        if EligibilityEngine.resolve_academic_status(academics) == "PURSUING":
+            return declared
         comp_year = getattr(academics, "completion_year", None)
         work_exp = float(getattr(academics, "work_experience_months", 0) or 0)
         cur_year = date.today().year
@@ -256,6 +259,9 @@ class RecommendationService:
             postgraduate_percentage=getattr(acad, "postgraduate_percentage", None),
             active_backlogs=getattr(acad, "active_backlogs", 0) or 0,
             total_backlogs_history=getattr(acad, "total_backlogs_history", 0) or 0,
+            core_cs_backlogs=getattr(acad, "core_cs_backlogs", 0) or 0,
+            last_2yr_pct=getattr(acad, "last_2yr_pct", None),
+            academic_status=getattr(acad, "academic_status", None),
             academic_gap_years=getattr(acad, "academic_gap_years", 0.0) or 0.0,
             gap_explanation=getattr(acad, "gap_explanation", None),
             work_experience_months=getattr(acad, "work_experience_months", 0) or 0,
@@ -378,18 +384,16 @@ class RecommendationService:
                     target.score_sub_quant = q_est
                     target.overall_score = max(float(getattr(target, "overall_score", 0) or 0), float(145 + q_est))
                 elif score_val >= 260:
-                    q_est = min(170, max(130, int(round(130 + ((score_val - 260.0) / 80.0) * 40.0))))
+                    q_est = min(170, max(130, int(round(score_val * 0.51))))
                     target.score_sub_quant = q_est
+                    target.score_sub_verbal = max(130, int(round(score_val - q_est)))
+
             if ex_type == "IELTS" and score_val is not None and score_val > 0:
                 min_s = max(5.0, round(score_val - 0.5, 1))
                 target.score_sub_reading = target.score_sub_reading or min_s
                 target.score_sub_writing = target.score_sub_writing or min_s
                 target.score_sub_listening = target.score_sub_listening or score_val
                 target.score_sub_speaking = target.score_sub_speaking or score_val
-            if ex_type == "GRE" and score_val is not None and score_val > 0:
-                target.score_sub_quant = min(170, max(130, int(round(score_val * 0.52))))
-                target.score_sub_verbal = max(130, int(round(score_val - target.score_sub_quant)))
-
         if patch.english_score is not None or patch.english_exam_type is not None:
             _upsert_sim_exam(patch.english_exam_type or "IELTS", patch.english_score, {"IELTS", "TOEFL", "PTE", "DUOLINGO"})
         if patch.aptitude_score is not None:
@@ -400,9 +404,20 @@ class RecommendationService:
     @staticmethod
     async def _compute_ranked_candidates(
         student: Any,
-        db: AsyncSession
+        db: AsyncSession,
+        rejected_audit_log: Optional[List[Dict[str, Any]]] = None,
     ) -> List[Dict[str, Any]]:
         """Shared deterministic matching + country-balanced 4-tier Top-K selection across SQLite catalog."""
+
+        def _log_reject(uni_obj: Any, course_obj: Any, reason: str) -> None:
+            if rejected_audit_log is not None and len(rejected_audit_log) < 500:
+                rejected_audit_log.append({
+                    "university": getattr(uni_obj, "name", "") if uni_obj else "",
+                    "country": getattr(uni_obj, "country", "") if uni_obj else "",
+                    "qs_ranking": getattr(uni_obj, "qs_ranking", None) if uni_obj else None,
+                    "course": getattr(course_obj, "course_name", "") if course_obj else "",
+                    "reason": EligibilityEngine.humanize_gap_message(reason),
+                })
 
         track = EligibilityEngine._detect_student_track(student)
         student_pct, _ = EligibilityEngine._effective_score_for_track(student.academics, track)
@@ -435,6 +450,10 @@ class RecommendationService:
             .join(University)
             .options(selectinload(Course.university))
             .where(Course.confidence_level.in_(verified_tiers))
+            .where(or_(Course.verification_status.is_(None), Course.verification_status != "QUARANTINED"))
+            .where(or_(Course.awarding_body_type.is_(None), Course.awarding_body_type != "PARTNER_FRANCHISE"))
+            .where(or_(Course.visa_eligible.is_(None), Course.visa_eligible == 1))
+            .where(or_(Course.delivery_mode.is_(None), Course.delivery_mode == "ON_CAMPUS"))
             .where(or_(Course.intake_status.is_(None), Course.intake_status != "CLOSED"))
             .where(or_(University.country == "Germany", Course.tuition_tbd == True, Course.annual_tuition_fee_inr >= 300000.0))
         )
@@ -529,6 +548,11 @@ class RecommendationService:
         raw_act_bl = int(getattr(student.academics, "active_backlogs", 0) or 0) if student.academics else 0
         raw_gap_yrs = RecommendationService._effective_gap_years(student.academics)
         is_clean_strong = (raw_act_bl == 0 and raw_gap_yrs < 2.0)
+        best_ielts_equiv = 0.0
+        for ex in (student.examinations or []):
+            et = EligibilityEngine._canonical_exam_type(getattr(ex, "exam_type", None))
+            if et in {"IELTS", "TOEFL", "PTE", "DUOLINGO"} and (getattr(ex, "status", "") or "").upper() == "COMPLETED":
+                best_ielts_equiv = max(best_ielts_equiv, EligibilityEngine._english_to_ielts_equiv(et, getattr(ex, "overall_score", None)))
         pref_low = f"{pref_course} {career_goal}".lower()
         wants_cert_or_dip = any(k in pref_low for k in ("certificate", "pgcert", "diploma", "pgdip"))
         wants_ug_degree = (
@@ -540,6 +564,18 @@ class RecommendationService:
             uni = course.university
             c_name = course.course_name.lower().strip()
             c_spec = (course.specialisation or "").lower().strip()
+
+            # Also exclude certificate-level entries inside PG CS/AI searches unless explicitly requested
+            if not wants_cert_or_dip and track in {"POSTGRADUATE", "MBA"} and re.search(r"(^\s*certificate\s+in\b|\b(post[- ]?baccalaureate|post[- ]?diploma|graduate|pg|post[- ]?graduate)\s+certificate\b)", c_name, re.I):
+                _log_reject(uni, course, "REJECT_CERTIFICATE: Non-degree certificate excluded for Master's target")
+                continue
+
+            # Exclude conversion MSc CS courses early when student has a CS/IT background
+            if getattr(course, "is_conversion", 0) and track in {"POSTGRADUATE", "MBA"}:
+                stu_bg_chk = f"{student_qual} {student_stream}"
+                if any(tok in stu_bg_chk for tok in ("computer science", "cse", "information technology", "software engineering", "computing", "b.tech cs", "b.e. cs", "bca", "bsc cs")):
+                    _log_reject(uni, course, "REJECT_CONVERSION: Conversion MSc excluded for CS/IT graduate")
+                    continue
 
             # Exclude noise, placeholder titles, and non-visa-eligible online/part-time/summer programs
             if DomainTaxonomy.is_noise_course(c_name):
@@ -555,9 +591,10 @@ class RecommendationService:
 
             # Exclude certificates / PG certificates / diplomas when student targets a full Bachelor's or Master's degree
             if not wants_cert_or_dip:
-                if track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and any(
-                    k in c_name for k in ("post-graduate certificate", "postgraduate certificate", "pg certificate", "graduate certificate", "pgcert", "pgdip", "graduate diploma")
+                if track in {"POSTGRADUATE", "MBA"} and any(
+                    k in c_name for k in ("post-graduate certificate", "postgraduate certificate", "pg certificate", "graduate certificate", "pgcert", "pgdip", "pg diploma", "graduate diploma")
                 ):
+                    _log_reject(uni, course, "REJECT_DIPLOMA_FOR_MASTERS: Diploma/PGDip excluded for Master's target")
                     continue
                 if wants_ug_degree and student_pct >= 65.0 and (
                     (course.degree_level or "").upper() == "DIPLOMA"
@@ -565,34 +602,58 @@ class RecommendationService:
                 ):
                     continue
 
-            # Exclude Pre-Masters / Pathway / Foundation / Accelerator / Extension / Offshore-Provider programs for direct-entry eligible students
+            # Exclude Pre-Masters / Pathway / Foundation / Accelerator / Extension / Language-Institute programs for direct-entry eligible students
             is_pathway_entry = (
                 bool(getattr(course, "is_pathway_program", False))
                 or "/foundation/" in s_url_low
                 or any(pw in c_name for pw in (
                     "pre-master", "pre master", "pre-sessional", "pathway",
-                    "international year one", "foundation", "pg diploma",
+                    "international year one", "international year zero", "bridging",
+                    "advantage vt", "foundation", "pg diploma",
                     "with accelerator", "accelerator", "(2 terms)", "(3 terms)",
                     "2 terms)", "3 terms)", "extended master", "international incorporated master",
                 ))
                 or any(pw in u_name_low for pw in (
                     "oxford international education group", "oieg", "international college",
                     "international study centre", "international study center",
+                    "language and culture institute",
                     "kaplan", "into ", "(into)", "navitas", "study group",
                     "shorelight", "oncampus", "extension", "pge", "professional & global education",
                     "unsw college", "uts college", "monash college", "eynesbury college", "uwa college",
                     "(ibc)", "english language centre", "macromedia",
                 ))
             )
-            if (track in {"POSTGRADUATE", "MBA"} and student_pct >= 65.0 and is_pathway_entry) or (
+            wants_pathway = any(k in pref_low for k in ("pathway", "pre-master", "foundation", "bridging"))
+            direct_entry_pg = (student_pct >= 65.0) or (student_pct >= 60.0 and best_ielts_equiv >= 6.5)
+            if (track in {"POSTGRADUATE", "MBA"} and (direct_entry_pg or not wants_pathway) and is_pathway_entry) or (
                 track == "PU_12" and student_pct >= 75.0 and is_pathway_entry
             ):
+                _log_reject(uni, course, "REJECT_PATHWAY: Pathway/language bridge excluded unless opted in")
                 continue
 
-            # Exclude research-only degrees (MPhil / by Research / by Dissertation / MRes) unless student asked for research
-            wants_research = any(k in pref_low for k in ("research", "mphil", "mres", "dissertation", "phd", "doctor"))
+            # Exclude PGCE / teacher-training tracks unless student targets teaching/education
+            wants_teaching = any(k in pref_low for k in ("pgce", "qts", "teacher training", "secondary science", "education", "teaching"))
+            if not wants_teaching and re.search(r"\b(pgce|qts|teacher training|secondary science)\b", c_name, re.I):
+                _log_reject(uni, course, "REJECT_TEACHING: PGCE/teacher-training excluded for non-education target")
+                continue
+
+            # Exclude UG Top-Up / Final-Year Entry degrees for direct 12th-pass students (require HND / 2-year Diploma)
+            if track == "PU_12" and not any(k in student_qual for k in ("diploma", "polytechnic", "hnd", "associate")):
+                if re.search(r"\b(top[- ]?up|final\s+year\s+entry|level\s+6\s+top[- ]?up|direct\s+entry\s+year\s+[23]|year\s+[23]\s+entry)\b", c_name, re.I):
+                    _log_reject(uni, course, "REJECT_TOP_UP: Final-Year Entry / Top-Up requires HND or Diploma")
+                    continue
+
+            # Exclude research-only degrees (MPhil / MScR / MDRes / DClinPsy / MASc / thesis-based / by Research) unless student asked for research
+            wants_research = any(k in pref_low for k in ("research", "mphil", "mres", "mscr", "mdres", "masc", "m.a.sc", "thesis", "dissertation", "phd", "doctor"))
             if track in {"POSTGRADUATE", "MBA"} and not wants_research:
-                if any(k in c_name for k in ("mphil", "mres", "by research", "msc (research)", "by dissertation", "(research)")):
+                is_ca_masc = ("canada" in u_country_low and "master of applied science" in c_name)
+                if (
+                    is_ca_masc
+                    or bool(re.search(r"\bm\.?a\.?sc\b", c_name, re.I))
+                    or any(k in c_name for k in ("mphil", "master of philosophy", "mres", "mscr", "mdres", "dclinpsy", "by research", "msc (research)", "by dissertation", "(research)", "thesis-based", "thesis based"))
+                    or any(p in s_url_low for p in ("/phd", "/research-degrees/", "/pg-research/", "/postgraduate-research/"))
+                ):
+                    _log_reject(uni, course, "REJECT_RESEARCH: Research/thesis-based track excluded for taught target")
                     continue
 
             # MBA work-experience gate & fresher routing:
@@ -609,8 +670,10 @@ class RecommendationService:
             )
             if is_course_mba and not wants_exec_mba and raw_work_exp_m < 24:
                 if any(k in c_name for k in ("executive mba", "emba", "mba (global)", "mba advanced")):
+                    _log_reject(uni, course, "REJECT_WORK_EXP: Traditional/Executive/Global MBA requires 24-36+ mo experience")
                     continue
                 if eff_min_work >= 24:
+                    _log_reject(uni, course, f"REJECT_WORK_EXP: Requires {eff_min_work} mo work experience (student has {raw_work_exp_m} mo)")
                     continue
             if student_domain == "MBA_MANAGEMENT" and wants_mba_title and "master of business" not in pref_low.replace("master of business administration", ""):
                 if raw_work_exp_m >= 24:
@@ -677,6 +740,8 @@ class RecommendationService:
 
             # Strict Fiduciary Integrity: Never recommend INELIGIBLE courses
             if evaluation.get("category") == "INELIGIBLE":
+                miss_list = evaluation.get("missing_requirements") or []
+                _log_reject(uni, course, miss_list[0] if miss_list else "INELIGIBLE")
                 continue
 
             ai_rank = RecommendationService._calculate_semantic_rank(
@@ -734,13 +799,7 @@ class RecommendationService:
                 by_cat.setdefault(it["category"], []).append(it)
 
             def _base_uni_key(u_name: str) -> str:
-                clean = (u_name or "").lower().strip().replace("`", "'").replace("’", "'")
-                if clean.startswith("the "):
-                    clean = clean[4:].strip()
-                for sep in (",", " - ", " – "):
-                    if sep in clean:
-                        clean = clean.split(sep)[0].strip()
-                return " ".join(clean.split())
+                return DomainTaxonomy.canonicalize_university(u_name)
 
             has_specific_pref = bool(pref_course and pref_course.lower().strip() not in {"", "auto", "best fit"})
             def _rel_band(item):
@@ -823,13 +882,13 @@ class RecommendationService:
 
         unique_selected = []
         global_seen_unis = set()
+        global_seen_course_keys = set()
         for it in selected_candidates:
-            clean = (it["university"].name or "").lower().strip()
-            for sep in (",", " - ", " – "):
-                if sep in clean:
-                    clean = clean.split(sep)[0].strip()
-            if clean not in global_seen_unis:
-                global_seen_unis.add(clean)
+            u_key = DomainTaxonomy.canonicalize_university(it["university"].name or "")
+            c_key = DomainTaxonomy.course_dedup_key(it["university"].name or "", it["course"].course_name or "")
+            if u_key not in global_seen_unis and c_key not in global_seen_course_keys:
+                global_seen_unis.add(u_key)
+                global_seen_course_keys.add(c_key)
                 unique_selected.append(it)
         return unique_selected
 
@@ -995,6 +1054,35 @@ class RecommendationService:
             "student_id": student.id,
             "recommendations": sim_results,
             "destinations": destinations,
+        }
+
+    @staticmethod
+    async def get_rejected_audit_log(
+        student_id: str,
+        db: AsyncSession,
+    ) -> Dict[str, Any]:
+        """Returns deterministic shortlisted + rejected course audit log for counselor/manager inspection."""
+        query = await db.execute(
+            select(Student)
+            .options(
+                selectinload(Student.academics),
+                selectinload(Student.examinations),
+                selectinload(Student.preferences),
+                selectinload(Student.financials),
+            )
+            .where(Student.id == student_id)
+        )
+        student = query.scalars().first()
+        if not student:
+            raise ValueError(f"Student with ID {student_id} not found.")
+
+        rejected: List[Dict[str, Any]] = []
+        selected = await RecommendationService._compute_ranked_candidates(student, db, rejected_audit_log=rejected)
+        return {
+            "student_id": student.id,
+            "shortlisted_count": len(selected),
+            "total_rejected_logged": len(rejected),
+            "rejected_audit_log": rejected,
         }
 
     @staticmethod

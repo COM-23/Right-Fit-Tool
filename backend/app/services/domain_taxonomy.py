@@ -20,6 +20,7 @@ _GENERIC_DEGREE_TOKENS: Set[str] = {
     "international", "global", "general", "honours", "hons", "systems", "management",
     "specialising", "specializing", "specialisation", "specialization", "concentration", "track",
     "auto", "best", "fit", "aiming", "phd", "doctor", "philosophy", "doctorate", "dphil",
+    "coursework", "thesis", "based", "full", "time", "part", "dual", "option",
 }
 
 _ENGINEERING_DEGREE_RX = re.compile(
@@ -147,6 +148,112 @@ _LAW_RX = re.compile(r"\b(law|laws|llb|llm|legal|criminology|jurisprudence|arbit
 _AI_RX = re.compile(r"\b(ai|ml|bca|mca)\b", re.I)
 _ECE_ACRONYM_RX = re.compile(r"\b(ece|eee|iot|vlsi)\b", re.I)
 
+# Cross-domain modifier veto: blocks "Digital Chemistry: AI", "Geospatial AI",
+# "Sound & Music Computing", "AI for Design & Creative Practice", "Financial Data Analytics",
+# "Business Analytics & AI", "AI in Business", etc. when the foreign modifier is NOT in target.
+_FOREIGN_DOMAIN_MODIFIERS: Dict[str, re.Pattern] = {
+    "chemistry": re.compile(r"\b(chemistry|chemical|pharma|pharmaceutical)\b", re.I),
+    "geospatial": re.compile(r"\b(geospatial|gis|geography|earth\s+observation|remote\s+sensing)\b", re.I),
+    "music_audio": re.compile(r"\b(music|sound|audio|acoustics)\b", re.I),
+    "design_arts": re.compile(r"\b(creative\s+practice|creative\s+media|fine\s+art|graphic\s+design|fashion|design\s+and\s+creative|hair|make-?up)\b", re.I),
+    "finance": re.compile(r"\b(financial|finance|fintech|accounting|banking|actuarial)\b", re.I),
+    "business": re.compile(r"\b(business\s+analytics|in\s+business|business\s+administration|mba|marketing|human\s+resource|supply\s+chain|management)\b", re.I),
+    "media": re.compile(r"\b(media|journalism|communication)\b", re.I),
+    "healthcare": re.compile(r"\b(health\s?care|clinical|medical|medicine|nursing|psychiatry|biomedical|bioinformatics|neuroscience|biology)\b", re.I),
+    "law": re.compile(r"\b(law|legal|criminology|forensic\s+law)\b", re.I),
+    "education": re.compile(r"\b(pgce|qts|teaching|teacher|education|tesol)\b", re.I),
+    "physics_astro": re.compile(r"\b(physics|astrophysics|relativity|quantum\s+optics)\b", re.I),
+}
+
+# Canonical CS/IT sub-domain rules (specific checks before general AI/CS; AI checked before broad Computer Engineering
+# when a target combines both, e.g. "Computer Engineering - Machine Intelligence and Applications").
+_CS_SUBDOMAIN_RULES: List[Tuple[str, re.Pattern]] = [
+    ("CYBERSECURITY", re.compile(r"\b(cyber\s?security|information\s+security|digital\s+forensics|forensics|ethical\s+hacking|infosec)\b", re.I)),
+    ("NETWORK_CLOUD", re.compile(r"\b(network\s+management|networking|cloud\s+computing|telecommunications|computer\s+networks?)\b", re.I)),
+    ("INFO_SYSTEMS", re.compile(r"\b(information\s+systems|m\.?c\.?i\.?s|informatics|it\s+management|technology\s+management|is\s*&\s*it)\b", re.I)),
+    ("CS_AI", re.compile(r"\b(artificial\s+intelligence|machine\s+intelligence|machine\s+learning|deep\s+learning|computer\s+vision|generative\s+ai|natural\s+language\s+processing|\bnlp\b|\bai\b)\b", re.I)),
+    ("COMPUTER_ENG", re.compile(r"\b(computer\s+engineering|electrical.*computer|embedded\s+systems|vlsi|\bece\b)\b", re.I)),
+    ("DATA_SCIENCE", re.compile(r"\b(data\s+science|data\s+analytics|big\s+data)\b", re.I)),
+    ("CS_CORE", re.compile(r"\b(computer\s+science|software\s+engineering|software\s+development|advanced\s+computing|msc\s+(?:in\s+)?computing|computing\s+science|edge\s+computing)\b", re.I)),
+    ("IT_GENERAL", re.compile(r"\b(information\s+technology|applied\s+information\s+technology)\b", re.I)),
+]
+
+_CS_ALLOWED_SUBDOMAINS: Dict[str, Set[str]] = {
+    "CS_AI": {"CS_AI", "CS_CORE"},
+    "CS_CORE": {"CS_CORE", "CS_AI"},
+    "DATA_SCIENCE": {"DATA_SCIENCE", "CS_AI"},
+    "CYBERSECURITY": {"CYBERSECURITY"},
+    "NETWORK_CLOUD": {"NETWORK_CLOUD"},
+    "COMPUTER_ENG": {"COMPUTER_ENG"},
+    "INFO_SYSTEMS": {"INFO_SYSTEMS", "IT_GENERAL"},
+    "IT_GENERAL": {"IT_GENERAL", "INFO_SYSTEMS"},
+}
+
+_UNI_ALIASES: Dict[str, str] = {
+    "tu dublin": "technological university dublin",
+    "queen mary university of london uk": "queen mary university of london",
+    "queen mary university of london": "queen mary university of london",
+    "queen mary": "queen mary university of london",
+    "university of galway ireland": "university of galway",
+    "heriot watt university dubai": "heriot watt university dubai",
+    "tus midlands midwest limerick": "technological university of the shannon",
+    "technological university of the shannon tus": "technological university of the shannon",
+    "tus midlands midwest athlone": "technological university of the shannon",
+    "trinity college dublin the university of dublin": "trinity college dublin",
+    "university of new south wales sydney": "university of new south wales",
+    "the university of western australia": "university of western australia",
+    "university of western australia": "university of western australia",
+    "university of birmingham uk": "university of birmingham",
+    "media design university of applied sciences": "mediadesign hochschule",
+    "mdh university of applied sciences": "mediadesign hochschule",
+    "mediadesign hochschule university of applied sciences": "mediadesign hochschule",
+    "mediadesign hochschule": "mediadesign hochschule",
+    "srh university": "srh university",
+    "srh hochschule": "srh university",
+    "srh hochschule berlin": "srh university",
+    "srh university berlin": "srh university",
+    "srh university of applied sciences": "srh university",
+    "steinbeis university berlin": "steinbeis university",
+    "steinbeis university": "steinbeis university",
+    "griffith college dublin": "griffith college",
+    "griffith college": "griffith college",
+    "south east technological university setu carlow": "south east technological university",
+    "south east technological university setu waterford": "south east technological university",
+    "south east technological university setu": "south east technological university",
+    "south east technological university": "south east technological university",
+    "atlantic technological university": "atlantic technological university",
+    "atu": "atlantic technological university",
+    "loughborough university london": "loughborough university",
+    "university of huddersfield london": "university of huddersfield",
+    "lakehead university barrie stem hub": "lakehead university",
+    "lakehead university thunder bay campus": "lakehead university",
+    "university of wollongong dubai": "university of wollongong",
+    "curtin university dubai": "curtin university",
+    "university of niagara falls unf": "university of niagara falls",
+    "university of notre dame": "university of notre dame australia",
+}
+
+_SCRAPER_NOISE_PATTERNS: Tuple[re.Pattern, ...] = (
+    re.compile(r"\(\s*ILEP\s*:[^)]*\)", re.I),
+    re.compile(r"\(\s*APS\s+required\s*\)", re.I),
+    re.compile(r"\|\s*\d+\s*ECTS(?:\s*\([^)]*\))?", re.I),
+    re.compile(r"\s*-\s*\d+(?:\.\d+)?\s*Years?\s*$", re.I),
+    re.compile(r"\s*-\s*[A-Za-z ]+\s+Campus\s*$", re.I),
+)
+
+_CAMPUS_SUFFIX_RX = re.compile(
+    r"\s+(?:berlin|dresden|leipzig|heidelberg|hamburg|munich|stuttgart|cologne|"
+    r"galway mayo|galway|letterkenny|sligo|donegal|mayo|london|barrie stem hub|barrie|"
+    r"thunder bay campus|thunder bay|dubai|sydney|perth|melbourne|brisbane|campus)\b.*$",
+    re.I,
+)
+
+_DEDUP_STOPWORDS: Set[str] = {
+    "in", "of", "and", "the", "for", "with", "msc", "ms", "ma", "meng", "beng",
+    "bsc", "master", "masters", "bachelor", "bachelors", "degree", "programme",
+    "program", "honours", "hons", "option", "track",
+}
+
 
 class DomainTaxonomy:
     """Deterministic multi-domain matcher preventing cross-field distortion."""
@@ -180,6 +287,101 @@ class DomainTaxonomy:
             w for w in re.findall(r"[a-z]{3,}", (text or "").lower())
             if w not in _GENERIC_DEGREE_TOKENS
         }
+
+    @staticmethod
+    def clean_program_title(raw_title: str, institution_name: str = "") -> str:
+        """Strips leaked scraper tags (ILEP, ECTS, APS required, trailing campus/duration suffixes)."""
+        title = str(raw_title or "").strip()
+        if institution_name:
+            title = re.sub(rf"\(\s*{re.escape(institution_name)}\s*\)", "", title, flags=re.I)
+        for rx in _SCRAPER_NOISE_PATTERNS:
+            title = rx.sub("", title)
+        title = re.sub(r"(\w)-\s+", r"\1 - ", title)
+        title = re.sub(r"^MASTER OF\b", "Master of", title)
+        title = title.replace("[Professional)", "(Professional)")
+        title = re.sub(r"\s+", " ", title).strip(" -|")
+        return title
+
+    @staticmethod
+    def canonicalize_university(name: str) -> str:
+        """Normalizes aliased and multi-campus university names for deduplication across shortlists and PDF exports."""
+        raw = (name or "").lower().strip()
+        # Check full normalized name FIRST (keeps 'Birmingham - Dubai' distinct unless explicitly aliased)
+        full_clean = re.sub(r"[^a-z0-9\s]", " ", raw)
+        full_clean = re.sub(r"\s+", " ", full_clean).strip()
+        if full_clean.startswith("the "):
+            full_clean = full_clean[4:].strip()
+        if full_clean in _UNI_ALIASES:
+            return _UNI_ALIASES[full_clean]
+        if full_clean.startswith(("srh university", "srh hochschule")):
+            return "srh university"
+        if full_clean.startswith("atlantic technological university"):
+            return "atlantic technological university"
+        if full_clean.startswith(("mediadesign hochschule", "media design university", "mdh university")):
+            return "mediadesign hochschule"
+        if full_clean.startswith("griffith college"):
+            return "griffith college"
+        if full_clean.startswith("south east technological university"):
+            return "south east technological university"
+        stripped_full = _CAMPUS_SUFFIX_RX.sub("", full_clean).strip()
+        if stripped_full in _UNI_ALIASES and "birmingham" not in full_clean and "heriot watt" not in full_clean:
+            return _UNI_ALIASES[stripped_full]
+
+        raw_head = re.split(r"\s*(?:[–—:]|\s-\s|,)\s*", raw, maxsplit=1)[0].strip()
+        head_clean = re.sub(r"[^a-z0-9\s]", " ", raw_head)
+        head_clean = re.sub(r"\s+", " ", head_clean).strip()
+        if head_clean.startswith("the "):
+            head_clean = head_clean[4:].strip()
+        # Preserve explicitly distinct offshore campuses (e.g. Birmingham - Dubai, Heriot-Watt Dubai)
+        if "dubai" in full_clean and full_clean not in _UNI_ALIASES:
+            return full_clean
+        return _UNI_ALIASES.get(head_clean, head_clean or full_clean)
+
+    @classmethod
+    def course_dedup_key(cls, university_name: str, course_name: str) -> Tuple[str, str]:
+        """Deduplicates aliased universities and minor wording variations (e.g. missing 'in'/'&'/'MSc')."""
+        u_key = cls.canonicalize_university(university_name)
+        c_norm = (course_name or "").lower().replace("&", " and ")
+        toks = [t for t in re.findall(r"[a-z0-9]+", c_norm) if t not in _DEDUP_STOPWORDS]
+        return u_key, "".join(toks)
+
+    @staticmethod
+    def classify_cs_subdomain(text: str) -> str:
+        src = (text or "").strip()
+        for subdom, rx in _CS_SUBDOMAIN_RULES:
+            if rx.search(src):
+                return subdom
+        return "OTHER"
+
+    @classmethod
+    def check_cs_subdomain_and_modifiers(
+        cls,
+        target_signal: str,
+        course_name: str,
+        specialisation: str = "",
+    ) -> Tuple[bool, str]:
+        """
+        Cross-domain modifier veto + strict CS/AI sub-domain allowlist.
+        Prevents 'Digital Chemistry: AI', 'Geospatial AI', 'Sound & Music Computing',
+        'Financial Data Analytics', 'AI in Business', 'Cybersecurity', 'Cloud', 'IS',
+        and hardware 'Computer Engineering' from leaking into pure CS/AI targets.
+        """
+        t_low = (target_signal or "").strip()
+        c_full = f"{course_name or ''} {specialisation or ''}".strip()
+
+        # 1. Cross-Domain Modifier Veto
+        for mod_name, rx in _FOREIGN_DOMAIN_MODIFIERS.items():
+            if rx.search(c_full) and not rx.search(t_low):
+                return False, f"Cross-Domain Mismatch: '{course_name}' contains foreign discipline '{mod_name}' not in target."
+
+        # 2. Sub-Domain Lock inside CS/AI/IT umbrella
+        t_sub = cls.classify_cs_subdomain(t_low)
+        c_sub = cls.classify_cs_subdomain(c_full)
+        if t_sub != "OTHER" and c_sub != "OTHER":
+            allowed = _CS_ALLOWED_SUBDOMAINS.get(t_sub, {t_sub})
+            if c_sub not in allowed:
+                return False, f"Sub-Domain Mismatch: Target '{t_sub}' does not accept '{c_sub}' course '{course_name}'."
+        return True, f"MATCH:{c_sub}"
 
     @staticmethod
     def sql_terms_for_domain(domain: str) -> List[str]:
@@ -321,7 +523,9 @@ class DomainTaxonomy:
         c_spec = (specialisation or "").lower().strip()
         c_full = f"{c_name} {c_spec}".strip()
 
-        # Pure Aviation / CS / AI / Clinical / Law / Design / Psych / Sports MUST be recognized before generic "business"/"management"/"science"
+        # Pure Aviation / CS / AI / Clinical / Law / Design / Psych / Sports / Teacher-Training MUST be recognized before generic "business"/"management"/"science"
+        if re.search(r"\b(pgce|qts|teacher training|secondary science|primary education)\b", c_name, re.I):
+            return "EDUCATION_TEACHING"
         if any(k in c_name for k in ["aviation", "airline", "airport", "air transport", "avionics", "aeronautic", "commercial flight", "aircraft maintenance", "air traffic", "professional pilot"]):
             return "AVIATION_AEROSPACE"
         if _LAW_RX.search(c_name):
@@ -353,6 +557,9 @@ class DomainTaxonomy:
         ]) or (
             any(k in c_name for k in ["computer", "computing", "data analytics", "information systems"])
             and not any(k in c_name for k in ["business", "finance", "commerce", "accounting", "mba"])
+        ) or (
+            bool(_AI_RX.search(c_name))
+            and not any(k in c_name for k in ["societies", "society", "policy", "ethics", "humanities", "business", "finance", "mba"])
         )) and not any(ed in c_name for ed in ["bachelor of education", "master of education", "secondary education", "elementary education", "teaching ", "health informatics"]):
             return "CS_AI_DATA"
 
@@ -455,6 +662,15 @@ class DomainTaxonomy:
         if student_domain != "MEDICINE_CLINICAL":
             if any(k in c_low for k in ["healthcare", "health care", "health policy", "health management", "hospital management", "public health", "clinical", "medical", "medicine", "nursing"]) and not any(k in t_low for k in ["health", "hospital", "pharma", "clinical", "medical", "medicine", "nursing", "biomed"]):
                 return False, 20.0, f"Domain Mismatch: '{course_name}' targets Healthcare/Clinical rather than {student_domain}."
+
+        if student_domain == "CS_AI_DATA" and t_low:
+            sub_ok, sub_reason = cls.check_cs_subdomain_and_modifiers(
+                target_signal=target_signal,
+                course_name=course_name,
+                specialisation=specialisation,
+            )
+            if not sub_ok:
+                return False, 20.0, sub_reason
 
         if student_domain == "GENERAL" or c_domain == student_domain:
             # Fine-grained automotive protection so automotive targets don't get pure space/aeronautics

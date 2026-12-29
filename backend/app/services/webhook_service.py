@@ -223,7 +223,8 @@ class WebhookService:
                 academic_gap_years=payload.academics.academic_gap_years,
                 gap_explanation=payload.academics.gap_explanation,
                 work_experience_months=payload.academics.work_experience_months,
-                work_experience_details=payload.academics.work_experience_details
+                work_experience_details=payload.academics.work_experience_details,
+                academic_status=(payload.academics.academic_status or "").strip().upper() or None,
             )
             db.add(academics)
         else:
@@ -243,6 +244,8 @@ class WebhookService:
             academics.gap_explanation = payload.academics.gap_explanation
             academics.work_experience_months = payload.academics.work_experience_months
             academics.work_experience_details = payload.academics.work_experience_details
+            if payload.academics.academic_status:
+                academics.academic_status = payload.academics.academic_status.strip().upper()
 
         # Re-sync Examinations
         existing_exams = await db.execute(select(StudentExamination).where(StudentExamination.student_id == student.id))

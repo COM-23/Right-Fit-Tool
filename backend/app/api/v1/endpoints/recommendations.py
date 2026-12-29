@@ -236,7 +236,9 @@ async def get_student_recommendations(
                 }
                 for imp in (r.improvements or [])
             ],
-            missing_requirements=r.missing_requirements or [],
+            missing_requirements=[
+                EligibilityEngine.humanize_gap_message(m) for m in (r.missing_requirements or [])
+            ],
             application_deadline=course.application_deadline_fall or course.application_deadline_spring or "Rolling Admissions",
             intake="FALL",
             source_url=clean_source_url,
@@ -348,6 +350,21 @@ async def override_recommendation(
             "is_approved": updated.is_counsellor_approved,
             "audit_reason": updated.counsellor_override_reason
         }
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+
+@router.get(
+    "/audit-log/{student_id}",
+    summary="Counsellor/Admin Audit Log of Rejected Courses & Gate Reasons"
+)
+async def get_recommendation_audit_log(
+    student_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_roles("COUNSELLOR", "ADMIN"))
+):
+    try:
+        return await RecommendationService.get_rejected_audit_log(student_id, db)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 

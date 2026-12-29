@@ -646,13 +646,15 @@ class OllamaService:
                 if "Valid" in f.get("passport_str", "")
                 else f"{f['eligible_count']} matched programs identified across {f['dest_countries']} for {f['target_course']}.",
             ]
+            is_mgmt_target = any(k in (f.get("target_course") or "").lower() for k in ("mba", "mim", "mem", "management", "business"))
+            exp_context = "Early-Career MBA / MiM / MEM applications" if is_mgmt_target else f"{f.get('target_course') or 'postgraduate'} applications"
             if eff_ft >= 12:
                 strengths[1] = f"{eff_ft} months of full-time professional work experience strengthens SOP and employability."
             elif eff_ft > 0:
                 intern_note = f" plus {f['internship_months']} months internship" if f.get("internship_months", 0) > 0 else ""
-                strengths[1] = f"{eff_ft} months of full-time work experience{intern_note} adds practical context for Early-Career MBA / MiM / MEM applications."
+                strengths[1] = f"{eff_ft} months of full-time work experience{intern_note} adds practical context for {exp_context}."
             elif is_intern_only:
-                strengths[1] = f"{f['internship_months']} months of internship/research exposure adds practical context for Early-Career MBA / MiM / MEM applications."
+                strengths[1] = f"{f['internship_months']} months of internship/research exposure adds practical context for {exp_context}."
 
             risks = []
             if has_crit_gap:
@@ -820,7 +822,7 @@ class OllamaService:
         if pillar == "matches":
             sys_p = f"Study-abroad admissions advisor. {rule} Keys: verdict (1 plain sentence summary), application_sequence (JSON array of 3 plain sentence strings), remediation_advice (1 plain sentence)."
             usr_p = f"{facts} Top choices: {f['top_unis_str']}."
-            return sys_p, usr_p, 190
+            return sys_p, usr_p, 320
         if pillar == "swot":
             guard_clauses = [
                 "NEVER output placeholder text like 'No specific weaknesses mentioned' or 'none mentioned'.",
@@ -855,7 +857,7 @@ class OllamaService:
             extra_rule = " ".join(guard_clauses)
             sys_p = f"Senior admissions counsellor writing concise profile notes for an education counselor. {rule} {extra_rule} Keys: overview (1 sentence), strengths (array of 3 distinct strings), weaknesses (array of 2 distinct strings), opportunities (array of 2 distinct strings), risks (array of 2 distinct strings), next_steps (array of 3 distinct concrete strings)."
             usr_p = f"{facts}"
-            return sys_p, usr_p, 280
+            return sys_p, usr_p, 640
         if pillar == "finances":
             budget_l = f["budget_inr"] / 100000.0
             coa_l = f["total_coa_inr"] / 100000.0
@@ -869,7 +871,7 @@ class OllamaService:
                 f"currency_risk (1 sentence referencing {f['top_country']} destination currency vs INR)."
             )
             usr_p = f"{facts} Top affordable match {f['top_uni_name']} ({f['top_country']}): Total ₹{coa_l:.1f} Lakhs, Shortfall ₹{short_l:.1f} Lakhs, Collateral: {f['has_collateral']}."
-            return sys_p, usr_p, 180
+            return sys_p, usr_p, 280
         eng_rule = (
             f"English test is ALREADY COMPLETED ({f['ielts_str']}): NEVER advise taking or preparing for {', '.join(completed_list) or 'IELTS'}. "
             if eng_done
@@ -877,7 +879,7 @@ class OllamaService:
         )
         sys_p = f"Study-abroad visa & timeline specialist. {rule} {eng_rule}Keys: critical_path (1 sentence), bottleneck_stage (1 sentence), certification_readiness (1 sentence)."
         usr_p = f"{facts} Top country: {f['top_country']}, Target uni: {f['top_uni_name']}."
-        return sys_p, usr_p, 170
+        return sys_p, usr_p, 260
 
     @staticmethod
     def _has_outdated_hallucination(text_lower: str) -> bool:
@@ -945,7 +947,7 @@ class OllamaService:
         try:
             _, cfg_m = cls.get_config()
             eff_model = cls._cached_model or cfg_m
-            pillar_timeout = 180.0 if cls.is_heavy_model(eff_model) else 35.0
+            pillar_timeout = 180.0 if cls.is_heavy_model(eff_model) else 60.0
             raw = await cls.generate(prompt=usr_p, system=sys_p, temperature=0.15, max_tokens=max_tok, format_json=True, timeout=pillar_timeout)
             parsed = cls._parse_json_safe(raw.get("response", ""))
             model_used = raw.get("model") or cls.get_config()[1]
@@ -1142,17 +1144,18 @@ class OllamaService:
             # Heavy 14B models (e.g. phi4:latest) run sequentially to avoid serial queue timeouts
             pillar_step = {"matches": "ingest", "swot": "matrix", "finances": "neural", "roadmap": "roadmap"}
             next_map = {"matches": "matrix", "swot": "neural", "finances": "roadmap", "roadmap": None}
-            heavy = cls.is_heavy_model(health.get("model"))
+            ep_val = health.get("endpoint") or ""
+            run_sequential = cls.is_heavy_model(health.get("model")) or ("127.0.0.1" in ep_val or "localhost" in ep_val)
             results: Dict[str, Any] = {}
             model_used = health.get("model") or DEFAULT_AI_MODEL
-            used_ai = False
+            ai_ok_cnt = 0
 
-            if heavy:
+            if run_sequential:
                 for p in ("matches", "swot", "finances", "roadmap"):
                     res = await cls.analyze_single_pillar(student, recommendations, p)
                     results[p] = res["data"]
                     if res.get("source_mode") == "ai":
-                        used_ai = True
+                        ai_ok_cnt += 1
                         model_used = res.get("ai_model") or model_used
                     yield {"event": "step", "step": pillar_step[p], "state": "done"}
                     if next_map[p]:
@@ -1167,11 +1170,14 @@ class OllamaService:
                     p, res = await fut
                     results[p] = res["data"]
                     if res.get("source_mode") == "ai":
-                        used_ai = True
+                        ai_ok_cnt += 1
                         model_used = res.get("ai_model") or model_used
                     yield {"event": "step", "step": pillar_step[p], "state": "done"}
                     if next_map[p] and next_map[p] not in [pillar_step[k] for k in results]:
                         yield {"event": "step", "step": next_map[p], "state": "active"}
+            used_ai = ai_ok_cnt > 0
+            if 0 < ai_ok_cnt < 4:
+                model_used = f"{model_used} (partial {ai_ok_cnt}/4)"
         finally:
             cls._interactive_active = max(0, cls._interactive_active - 1)
 
@@ -1199,7 +1205,9 @@ class OllamaService:
         cls._interactive_active += 1
         try:
             health = await cls.check_health()
-            if cls.is_heavy_model(health.get("model")):
+            ep_val = health.get("endpoint") or ""
+            run_sequential = cls.is_heavy_model(health.get("model")) or ("127.0.0.1" in ep_val or "localhost" in ep_val)
+            if run_sequential:
                 m_res = await cls.analyze_single_pillar(student, recommendations, "matches")
                 s_res = await cls.analyze_single_pillar(student, recommendations, "swot")
                 f_res = await cls.analyze_single_pillar(student, recommendations, "finances")
@@ -1214,7 +1222,12 @@ class OllamaService:
         finally:
             cls._interactive_active = max(0, cls._interactive_active - 1)
         swot = s_res["data"]
-        used_ai = any(r.get("source_mode") == "ai" for r in (m_res, s_res, f_res, r_res))
+        ai_ok_cnt = sum(1 for r in (m_res, s_res, f_res, r_res) if r.get("source_mode") == "ai")
+        if ai_ok_cnt == 0:
+            model_out = "Verified Guidelines"
+        else:
+            first_ai = next((r.get("ai_model") for r in (m_res, s_res, f_res, r_res) if r.get("source_mode") == "ai" and r.get("ai_model")), DEFAULT_AI_MODEL)
+            model_out = first_ai if ai_ok_cnt == 4 else f"{first_ai} (partial {ai_ok_cnt}/4)"
         return {
             "success": True,
             "overview": swot.get("overview", ""),
@@ -1226,6 +1239,6 @@ class OllamaService:
             "university_matches_analysis": m_res["data"],
             "financial_analysis": f_res["data"],
             "roadmap_analysis": r_res["data"],
-            "model_used": m_res.get("ai_model") if used_ai else "Verified Guidelines",
+            "model_used": model_out,
             "total_duration_ms": int((time.perf_counter() - t_start) * 1000),
         }
