@@ -530,14 +530,65 @@ function setStandaloneLoanAmount(val) {
 }
 window.setStandaloneLoanAmount = setStandaloneLoanAmount;
 
+function setStandaloneLoanTypePill(loanType) {
+  const lv = String(loanType || 'SECURED').toUpperCase();
+  const sel = document.getElementById('lc_loan_type');
+  if (sel) sel.value = lv;
+  document.querySelectorAll('.lc-type-pill').forEach(btn => {
+    const active = btn.getAttribute('data-loan-type') === lv;
+    btn.className = active
+      ? 'lc-type-pill py-2.5 px-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-stone-900 shadow-sm border border-[#E5DCD4]'
+      : 'lc-type-pill py-2.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer text-stone-600 hover:text-stone-900 border border-transparent';
+    const sub = btn.querySelector('span');
+    if (sub) {
+      sub.className = active
+        ? 'block text-[11px] font-medium text-[#FC7133] tabular-nums'
+        : 'block text-[11px] font-medium text-stone-500 tabular-nums';
+    }
+  });
+  onStandaloneLoanTypeChange(lv);
+}
+window.setStandaloneLoanTypePill = setStandaloneLoanTypePill;
+
+function _syncLoanUiControls(P, loanType) {
+  const slider = document.getElementById('lc_slider');
+  if (slider) {
+    const min = slider.min || '300000';
+    const max = slider.max || '15000000';
+    const clamped = Math.min(Number(max), Math.max(Number(min), P));
+    slider.value = String(clamped);
+    slider.style.setProperty('--attr-min', min);
+    slider.style.setProperty('--attr-max', max);
+    slider.style.setProperty('--control-value', String(clamped));
+    slider.setAttribute('aria-valuetext', formatINR(P));
+  }
+  document.querySelectorAll('.lc-preset').forEach(btn => {
+    const active = Number(btn.getAttribute('data-val')) === Math.round(P);
+    btn.className = active
+      ? 'lc-preset px-3 py-1 rounded-full bg-[#FFF2EB] border border-[#FC7133] text-xs font-bold text-[#FC7133] tabular-nums cursor-pointer transition'
+      : 'lc-preset px-3 py-1 rounded-full bg-[#FAF6F2] hover:bg-[#FFF2EB] border border-[#E5DCD4] hover:border-[#FC7133] text-xs font-semibold text-stone-700 tabular-nums cursor-pointer transition';
+  });
+  document.querySelectorAll('.lc-type-pill').forEach(btn => {
+    const active = btn.getAttribute('data-loan-type') === loanType;
+    btn.className = active
+      ? 'lc-type-pill py-2.5 px-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-stone-900 shadow-sm border border-[#E5DCD4]'
+      : 'lc-type-pill py-2.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer text-stone-600 hover:text-stone-900 border border-transparent';
+    const sub = btn.querySelector('span');
+    if (sub) {
+      sub.className = active
+        ? 'block text-[11px] font-medium text-[#FC7133] tabular-nums'
+        : 'block text-[11px] font-medium text-stone-500 tabular-nums';
+    }
+  });
+}
+
 function recalculateStandaloneLoan() {
   const P = Math.max(0, parseFloat(document.getElementById('lc_amount')?.value || '2500000') || 0);
-  const slider = document.getElementById('lc_slider');
-  if (slider) slider.value = Math.min(15000000, Math.max(300000, P));
   const disp = document.getElementById('lc_amount_display');
   if (disp) disp.innerText = formatINR(P);
 
   const loanType = (document.getElementById('lc_loan_type')?.value || 'SECURED').toUpperCase();
+  _syncLoanUiControls(P, loanType);
   const isFd = loanType === 'FD';
   const isSecured = loanType === 'SECURED' || isFd;
   const minTenure = isSecured ? 15 : 14;
@@ -924,7 +975,7 @@ async function saveLoanToStudent() {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerText = 'Save Loan Details to Student';
+      btn.innerText = 'Save Loan Plan to Student';
     }
   }
 }
