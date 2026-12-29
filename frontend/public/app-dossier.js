@@ -1783,6 +1783,12 @@ async function executeConsultation(data) {
     // 5. Reveal the dossier - Keep all 4 accordion pillars collapsed by default (progressive disclosure)
     goToStage('DOSSIER');
 
+    const usedAi = Boolean(
+      fourPillarResult &&
+      fourPillarResult.ai_model &&
+      !String(fourPillarResult.ai_model).includes('Verified Guidelines') &&
+      !String(fourPillarResult.ai_model).includes('deterministic-engine')
+    );
     showToast(
       'Shortlist & Profile Ready',
       usedAi
@@ -6511,7 +6517,12 @@ async function runLiveAiAssessment(isInitialLaunch = false) {
       await new Promise(r => setTimeout(r, 300));
       synthModal.close();
     }
-    const usedAi = data && data.ai_model && !data.ai_model.includes('Verified Guidelines');
+    const usedAi = Boolean(
+      data &&
+      data.ai_model &&
+      !String(data.ai_model).includes('Verified Guidelines') &&
+      !String(data.ai_model).includes('deterministic-engine')
+    );
     showToast(
       'Profile Review Updated',
       usedAi
