@@ -436,6 +436,42 @@ def test_computer_eng_keeps_core_programs(good_ce_course):
     assert DomainTaxonomy.clean_program_title("(MSc) Computing") == "MSc Computing"
 
 
+def test_commerce_student_flagged_and_blocked_from_non_conversion_computer_eng():
+    mismatch, msg = DomainTaxonomy.check_background_mismatch(
+        "Accounting",
+        "Master of Science (Computer Engineering)",
+        "POSTGRADUATE",
+    )
+    assert mismatch and "computer / electrical engineering" in msg.lower()
+
+    st_bcom = _make_student(
+        qual="Bachelor of Commerce (B.Com)",
+        stream="Accounting",
+        pct=82.0,
+        work_exp_mo=0,
+        target="Master of Science (Computer Engineering)",
+        career="Computer Engineering",
+        status="PURSUING",
+    )
+    for strict_course, uni_name, country in [
+        ("MSc Electronic and Computer Engineering", "University of Birmingham, UK", "United Kingdom"),
+        ("M.E. in Computer Engineering", "Colorado State University", "United States"),
+        ("Cyber Physical Systems MSc", "University of Nottingham", "United Kingdom"),
+        ("Master of Professional Engineering (Accelerated) in Software Engineering", "The University of Sydney", "Australia"),
+    ]:
+        c_strict, _ = _make_course(strict_course, uni_name=uni_name, country=country, is_conversion=0)
+        ok, _, reason, _ = EligibilityEngine._evaluate_domain_compatibility(st_bcom, c_strict, track="POSTGRADUATE", university_name=uni_name)
+        assert not ok and "Prerequisite Mismatch" in reason, f"Expected '{strict_course}' blocked for B.Com, got ok={ok} ({reason})"
+
+
+def test_clean_program_title_strips_redundant_mba_suffix():
+    assert DomainTaxonomy.clean_program_title("MBA (Full-time) - MBA") == "MBA (Full-time)"
+    assert DomainTaxonomy.clean_program_title("MBA - MBA") == "MBA"
+    assert DomainTaxonomy.clean_program_title("Master of Business Administration (MBA)") == "Master of Business Administration (MBA)"
+
+
+
+
 
 
 

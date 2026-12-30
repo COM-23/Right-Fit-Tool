@@ -351,6 +351,7 @@ class DomainTaxonomy:
         title = title.replace("[Professional)", "(Professional)")
         title = re.sub(r"^\(\s*(MSc|MS|MA|MEng|MTech|MBA|BSc|BA|BEng|BTech)\s*\)\s+", r"\1 ", title, flags=re.I)
         title = re.sub(r"^(?:MBA\s+Master\s+of\s+Business\s+Administration|Master\s+of\s+Business\s+Administration\s+MBA|MBA\s+Business\s+Administration)\b", "Master of Business Administration (MBA)", title, flags=re.I)
+        title = re.sub(r"^(MBA(?:\s*\([^)]+\))?)\s*[-–—:]\s*MBA\s*$", r"\1", title, flags=re.I)
         title = re.sub(r"^MIM\s+Master\s+in\s+Management\b", "Master in Management (MiM)", title, flags=re.I)
         title = re.sub(r"\s+", " ", title).strip(" -|")
         return title
@@ -566,6 +567,12 @@ class DomainTaxonomy:
             "MEDICINE_CLINICAL": "clinical / healthcare",
             "ARCHITECTURE": "architecture / design portfolio",
         }
+        if t_dom == "CS_AI_DATA" and cls.classify_cs_subdomain(target_course) == "COMPUTER_ENG":
+            raw_s = (student_stream or s_norm.title()).strip()
+            return (
+                True,
+                f"Background mismatch: {raw_s} qualification does not typically meet computer / electrical engineering prerequisites for {target_course}; confirm relevant STEM transcripts or target a conversion MSc/MiM/Business pathway instead.",
+            )
         if t_dom in stem_strict_domains and "health informatics" not in (target_course or "").lower():
             req_lbl = stem_strict_domains[t_dom]
             raw_s = (student_stream or s_norm.title()).strip()

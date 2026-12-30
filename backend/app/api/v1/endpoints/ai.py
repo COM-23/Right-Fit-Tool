@@ -330,16 +330,31 @@ async def analyze_stream_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Student not found.")
 
     async def event_generator():
-        yield f"data: {json.dumps({'event': 'step', 'step': 'ingest', 'state': 'active', 'endpoint': 'deterministic-engine-v2', 'model': 'deterministic-engine-v2'})}\n\n"
+        t_start = time.perf_counter()
+        health = await OllamaService.check_health()
+        active_model = health.get("model") or "deterministic-engine-v2"
+        active_mode = health.get("mode") or "deterministic"
+        ai_online = health.get("status") == "online"
+
+        yield f"data: {json.dumps({'event': 'step', 'step': 'ingest', 'state': 'active', 'endpoint': health.get('endpoint') or 'local', 'model': active_model, 'mode': active_mode})}\n\n"
         resp = await AICounsellorService.generate_counsellor_assessment(student_id, db)
         yield f"data: {json.dumps({'event': 'step', 'step': 'ingest', 'state': 'done'})}\n\n"
 
-        yield f"data: {json.dumps({'event': 'step', 'step': 'matrix', 'state': 'active'})}\n\n"
+        yield f"data: {json.dumps({'event': 'step', 'step': 'matrix', 'state': 'active', 'model': active_model, 'mode': active_mode})}\n\n"
+        yield f"data: {json.dumps({'event': 'step', 'step': 'matrix', 'state': 'done'})}\n\n"
+
+        yield f"data: {json.dumps({'event': 'step', 'step': 'neural', 'state': 'active', 'model': active_model if ai_online else 'deterministic-engine-v2', 'mode': active_mode})}\n\n"
         resp, mode_used = await _polish_assessment_with_llm(resp, student_id, db)
-        for done_step, next_step in (("matrix", "neural"), ("neural", "roadmap"), ("roadmap", None)):
-            yield f"data: {json.dumps({'event': 'step', 'step': done_step, 'state': 'done'})}\n\n"
-            if next_step:
-                yield f"data: {json.dumps({'event': 'step', 'step': next_step, 'state': 'active'})}\n\n"
+        yield f"data: {json.dumps({'event': 'step', 'step': 'neural', 'state': 'done', 'mode': mode_used, 'ai_model': resp.ai_model, 'latency_ms': resp.latency_ms or 0})}\n\n"
+
+        yield f"data: {json.dumps({'event': 'step', 'step': 'roadmap', 'state': 'active'})}\n\n"
+        from app.services.roadmap_engine import RoadmapEngine
+        try:
+            await RoadmapEngine.generate_student_roadmap(student_id, db, allow_provisional=True)
+        except Exception as rm_err:
+            print(f"[ANALYZE_STREAM] Roadmap sync warning: {rm_err}", flush=True)
+        yield f"data: {json.dumps({'event': 'step', 'step': 'roadmap', 'state': 'done'})}\n\n"
+        total_ms = int((time.perf_counter() - t_start) * 1000)
 
         complete_payload = {
             "event": "complete",
@@ -360,7 +375,7 @@ async def analyze_stream_endpoint(
                 "financial_analysis": resp.financial_analysis,
                 "roadmap_analysis": resp.roadmap_analysis,
                 "ai_model": resp.ai_model,
-                "latency_ms": resp.latency_ms or 12,
+                "latency_ms": resp.latency_ms or total_ms,
                 "approval_status": resp.approval_status,
                 "counsellor_notes": resp.counsellor_notes,
                 "signed_off_at": resp.signed_off_at.isoformat() if resp.signed_off_at else None,

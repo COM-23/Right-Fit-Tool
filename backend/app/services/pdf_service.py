@@ -822,7 +822,8 @@ class PDFService:
                         is_focus = (205 <= sc <= 805 and sc % 10 == 5)
                         if (is_focus and sc >= 605) or (not is_focus and sc >= 650):
                             scale_lbl = "Focus Edition" if is_focus else "Classic"
-                            str_items.append(f"Competitive aptitude score: GMAT {sc} ({scale_lbl}) strengthens MBA/Management applications.")
+                            insert_idx = 2 if len(str_items) >= 2 else len(str_items)
+                            str_items.insert(insert_idx, f"Competitive aptitude score: GMAT {sc} ({scale_lbl}) strengthens MBA/Management applications.")
                             break
             if not opp_items:
                 if has_critical_gap:
@@ -874,7 +875,9 @@ class PDFService:
                 max_dur_yrs = max_dur_months / 12.0
                 dur_lbl = f"{int(round(max_dur_yrs))}" if abs(max_dur_yrs - round(max_dur_yrs)) < 0.15 else f"{max_dur_yrs:.1f}"
                 if min_dur_months <= 13:
-                    risk_items.append(f"Duration mix: 1-year and {dur_lbl}-year programs shortlisted — confirm full {dur_lbl}-year tuition + living funding for multi-year options.")
+                    has_mid_dur = any(14 <= d <= 22 for d in dur_vals)
+                    mix_lbl = f"12-{int(round(max_dur_months))} mo" if has_mid_dur else f"1-year and {dur_lbl}-year"
+                    risk_items.append(f"Duration mix: {mix_lbl} programs shortlisted — confirm full {dur_lbl}-year tuition + living funding for multi-year options.")
                 else:
                     risk_items.append(f"Multi-year commitment: confirm full {dur_lbl}-year tuition + living funding, not just Year 1.")
             if any("united kingdom" in (getattr(r.course.university, "country", "") or "").lower() for r in deduped_recs) and "28" not in risk_joined:
@@ -908,14 +911,29 @@ class PDFService:
                 if amb_cnt > 0:
                     tier_opp_lines.append(f"{amb_cnt} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
                 if cond_cnt > 0:
-                    tier_opp_lines.append(f"{cond_cnt} Profile Boost / Conditional institution(s) unlockable once exam/financing prerequisites are closed.")
+                    cond_blob_pdf = " ".join(
+                        " ".join(str(m) for m in (getattr(r, "missing_requirements", None) or []))
+                        for r in deduped_recs
+                        if (getattr(r, "category", "") or "").upper() in {"POTENTIALLY_ELIGIBLE", "BOOST"}
+                    ).lower()
+                    pdf_gap_reasons = []
+                    if "work experience" in cond_blob_pdf or "months" in cond_blob_pdf:
+                        pdf_gap_reasons.append("work-experience")
+                    if any(k in cond_blob_pdf for k in ("ielts", "toefl", "pte", "duolingo", "english", "gmat", "gre")):
+                        pdf_gap_reasons.append("exam")
+                    if any(k in cond_blob_pdf for k in ("budget", "loan", "fund", "tuition", "collateral")):
+                        pdf_gap_reasons.append("financing")
+                    if any(k in cond_blob_pdf for k in ("gpa", "percentage", "grade", "score", "backlog")):
+                        pdf_gap_reasons.append("academic")
+                    pdf_reason_lbl = " / ".join(pdf_gap_reasons) if pdf_gap_reasons else "listed"
+                    tier_opp_lines.append(f"{cond_cnt} Conditional / Profile Boost institution(s) unlockable once {pdf_reason_lbl} requirement(s) are met.")
                 non_tier_opp = [
                     o for o in opp_items
                     if not any(tok in str(o).lower() for tok in (
                         "safe match course(s)", "target (moderate) match course(s)",
                         "ambitious reach option(s)", "profile boost institution(s)",
-                        "profile boost / conditional", "safe and moderate",
-                        "total eligible", "many matched programs",
+                        "profile boost / conditional", "conditional / profile boost",
+                        "safe and moderate", "total eligible", "many matched programs",
                     ))
                 ]
                 opp_items = tier_opp_lines + non_tier_opp
@@ -940,7 +958,7 @@ class PDFService:
 
             swot_rows = []
             if str_items:
-                bullets = "<br/>".join([f"• {_clean_text(s)}" for s in str_items[:4]])
+                bullets = "<br/>".join([f"• {_clean_text(s)}" for s in str_items[:5]])
                 swot_rows.append([
                     Paragraph("<font color='#246b5c'><b>Strengths</b></font>", body_text),
                     Paragraph(bullets, body_text),
@@ -1038,7 +1056,7 @@ class PDFService:
                     self_budget_inr=budget_inr,
                 )
                 provisional_note = " ref" if fee_cls["fee_flag"].startswith("PROVISIONAL_") else ""
-                yr_tag = f"({_clean_text(f'{fee_yr_raw}{provisional_note}')})" if fee_yr_raw else ""
+                yr_tag = f"({_clean_text(f'{fee_yr_raw}{provisional_note}')})" if fee_yr_raw else "(prior-year ref)"
                 local_note = f"<br/><font color='#78716c'>{_clean_text(format_money(local_curr, float(local_amt)))}/yr{' ' + yr_tag if yr_tag else ''}</font>" if (local_curr and local_amt) else ""
 
                 # Never leave loan/budget label blank; label <INR 1.0L gap as Self-Budget Buffer; always show full-program total for >12m

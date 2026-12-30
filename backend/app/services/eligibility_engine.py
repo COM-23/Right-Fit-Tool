@@ -1030,6 +1030,26 @@ class EligibilityEngine:
                 gap = f"Conversion MSc Restriction: '{course.course_name}' is for non-business/non-finance graduates; route '{(student.academics.stream_specialisation if student.academics else '') or 'Business'}' students to specialist degrees."
                 return False, 12.0, gap, [gap]
 
+            # Block non-STEM (Commerce/Arts) graduates from direct-entry non-conversion Engineering / Computer Engineering PG degrees
+            if (
+                track == "POSTGRADUATE"
+                and not bool(getattr(course, "accepts_any_background", 0))
+                and not is_conversion_cs
+                and DomainTaxonomy.normalize_stream(stu_bg) in {"commerce", "arts"}
+            ):
+                c_dom_chk = DomainTaxonomy.classify_course_domain(c_name, course.specialisation or "")
+                c_sub_chk = DomainTaxonomy.classify_cs_subdomain(c_full)
+                is_strict_eng = (
+                    c_dom_chk in {"ECE_EMBEDDED", "AUTOMOTIVE_MECH", "CIVIL_STRUCTURAL", "CHEMICAL_MATERIALS"}
+                    or (c_dom_chk == "CS_AI_DATA" and c_sub_chk == "COMPUTER_ENG")
+                    or (c_dom_chk == "CS_AI_DATA" and "software engineering" in c_full and "accelerated" in c_full)
+                    or (c_dom_chk == "CS_AI_DATA" and "cyber physical" in c_full)
+                )
+                if is_strict_eng:
+                    raw_bg = (student.academics.stream_specialisation if student.academics else "") or (student.academics.highest_qualification if student.academics else "") or "Commerce/Arts"
+                    gap = f"Prerequisite Mismatch: '{course.course_name}' requires an Engineering/CS/STEM bachelor's degree; '{raw_bg}' graduates should target conversion MSc CS, Data Analytics, MIS, or Business/MBA programs."
+                    return False, 10.0, gap, [gap]
+
             # Subfield tag & technical degree-type gate: AI/ML / CS targets exclude pure devops, edge_computing, policy MA, HPC, HCI, SE, and business MA
             wants_ai_ml = any(k in target for k in ("artificial intelligence", "machine learning", "machine intelligence", "deep learning", "nlp", "data science"))
             wants_devops = any(k in target for k in ("devops", "site reliability", "platform engineering", "cloud"))

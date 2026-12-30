@@ -1853,8 +1853,17 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
   try {
     currentStudentId = studentId;
     const res = await fetch(`/api/v1/students/${studentId}`, { headers: getAuthHeaders() });
-    if (!res.ok) return;
+    if (!res.ok) {
+      try {
+        if (localStorage.getItem('lo_active_student_id') === studentId) {
+          localStorage.removeItem('lo_active_student_id');
+          localStorage.removeItem('lo_active_stage');
+        }
+      } catch (_) { }
+      return false;
+    }
     currentStudent = await res.json();
+    try { localStorage.setItem('lo_active_student_id', studentId); } catch (_) { }
 
     // 1. Update Compact Passport Bar
     const fullName = toTitleCaseName(`${currentStudent.first_name} ${currentStudent.last_name}`);
@@ -6448,9 +6457,21 @@ async function runFourPillarAiPipeline(studentId, useModal = true) {
         }
 
         if (ev.event === 'step' && useModal) {
-          updateSynthStep(ev.step, ev.state);
+          const stepLabels = {
+            ingest: 'Evaluating academics, exams, and budget rules...',
+            matrix: 'Scoring university eligibility and financial fit...',
+            neural: ev.model && ev.model !== 'deterministic-engine-v2'
+              ? `Polishing narrative with ${ev.model}...`
+              : 'Verifying deterministic assessment narrative...',
+            roadmap: 'Building chronological admission and visa roadmap...',
+          };
+          updateSynthStep(ev.step, ev.state, ev.state === 'active' ? stepLabels[ev.step] : undefined);
           if (footerMsg) {
-            footerMsg.innerText = 'Checking university eligibility, costs, and admission timeline...';
+            footerMsg.innerText = ev.state === 'active'
+              ? (stepLabels[ev.step] || 'Checking university eligibility, costs, and admission timeline...')
+              : (ev.step === 'neural' && ev.latency_ms
+                ? `AI narrative verified (${ev.ai_model || ev.model || 'rules'}, ${(ev.latency_ms / 1000).toFixed(1)}s).`
+                : footerMsg.innerText);
           }
         } else if (ev.event === 'heartbeat' && useModal && footerMsg) {
           const elapsedTxt = ev.elapsed_s != null ? ` (${ev.elapsed_s}s)` : '';
@@ -6546,6 +6567,10 @@ window.runPhi4LiveAssessment = runLiveAiAssessment;
 function startNewConsultation() {
   currentStudent = null;
   currentStudentId = null;
+  try {
+    localStorage.removeItem('lo_active_student_id');
+    localStorage.removeItem('lo_active_stage');
+  } catch (_) { }
   switchNavView('consultation');
   goToStage('INTAKE');
   resetConsultationForm();
@@ -6657,4 +6682,28 @@ async function hydrateAuthenticatedWorkspace() {
     const stRes = await fetch('/api/v1/students', { headers: getAuthHeaders() });
     if (stRes.ok) cachedStudents = await stRes.json();
   } catch (e) { console.warn('Initial student lookup:', e); }
+  // Restore last active student across browser reloads if it still exists in the database
+  try {
+    const savedSid = localStorage.getItem('lo_active_student_id');
+    const savedStage = localStorage.getItem('lo_active_stage') || 'DOSSIER';
+    if (savedSid) {
+      const existsInDb = Array.isArray(cachedStudents)
+        ? cachedStudents.some(s => String(s.id) === String(savedSid))
+        : false;
+      if (existsInDb) {
+        switchNavView('consultation');
+        const ok = await loadStudentDetails(savedSid, null, true);
+        if (ok !== false) {
+          await fetchAssessment(savedSid);
+          if (savedStage === 'INTAKE' && currentStudent && typeof populateFormFromStudent === 'function') {
+            populateFormFromStudent(currentStudent);
+          }
+          goToStage(savedStage);
+        }
+      } else {
+        localStorage.removeItem('lo_active_student_id');
+        localStorage.removeItem('lo_active_stage');
+      }
+    }
+  } catch (e) { console.warn('Restore active student warning:', e); }
 }

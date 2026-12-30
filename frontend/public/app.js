@@ -408,6 +408,8 @@ window.handleLoginSubmit = handleLoginSubmit;
 function logoutUser() {
   authToken = null;
   safeStorageRemove('lo_token');
+  safeStorageRemove('lo_active_student_id');
+  safeStorageRemove('lo_active_stage');
   const pwdInp = document.getElementById('login-password');
   if (pwdInp) pwdInp.value = '';
   const errBox = document.getElementById('login-error-box');
@@ -1372,6 +1374,12 @@ async function handleDeleteStudent(studentId, name) {
       headers: getAuthHeaders()
     });
     if (!res.ok) throw new Error('Could not delete candidate record');
+    if (currentStudentId === studentId) {
+      currentStudentId = null;
+      currentStudent = null;
+      safeStorageRemove('lo_active_student_id');
+      safeStorageRemove('lo_active_stage');
+    }
     showToast('Candidate Deleted', name + ' removed from database.');
     await loadStudentsData();
     await loadDashboardStats();
@@ -6412,6 +6420,9 @@ function escapeHtml(str) {
 // ==================== STAGE & WORKSPACE MANAGEMENT ====================
 function goToStage(stage) {
   currentStage = stage;
+  try {
+    if (stage && currentStudentId) localStorage.setItem('lo_active_stage', stage);
+  } catch (_) { }
   if (stage === 'INTAKE') {
     document.getElementById('stage-intake')?.classList.remove('hidden');
     document.getElementById('stage-dossier')?.classList.add('hidden');

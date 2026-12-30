@@ -112,6 +112,20 @@ class AICounsellorService:
         elif ielts and ielts_equiv >= 6.5:
             strengths.append(f"Standard direct entry language proficiency satisfied with {ielts_type} {ielts.overall_score}.")
 
+        # Credit strong GMAT Focus (605+) or Classic (650+) for Business/MBA/Finance targets right after English
+        is_biz_target_swot = any(k in ((prefs.preferred_course if prefs else "") or "").lower() for k in ("mba", "business", "management", "finance", "commerce", "mim"))
+        if is_biz_target_swot:
+            for ex in exams:
+                if (getattr(ex, "status", None) or "").upper() != "COMPLETED" or getattr(ex, "overall_score", None) is None:
+                    continue
+                if "GMAT" in (getattr(ex, "exam_type", None) or "").upper():
+                    sc_g = int(round(float(ex.overall_score or 0.0)))
+                    is_focus_g = (205 <= sc_g <= 805 and sc_g % 10 == 5)
+                    if (is_focus_g and sc_g >= 605) or (not is_focus_g and sc_g >= 650):
+                        sc_lbl = "Focus Edition" if is_focus_g else "Classic"
+                        strengths.append(f"Competitive aptitude score: GMAT {sc_g} ({sc_lbl}) strengthens MBA/Management applications.")
+                        break
+
         work_det_l = (getattr(acad, "work_experience_details", None) or "").lower() if acad else ""
         is_intern_only_cs = bool(acad and (acad.work_experience_months or 0) > 0 and "internship" in work_det_l and "professional" not in work_det_l and "full-time" not in work_det_l)
         if acad and acad.work_experience_months and acad.work_experience_months >= 12 and not is_intern_only_cs:
@@ -202,7 +216,21 @@ class AICounsellorService:
         if ambitious_matches:
             opportunities.append(f"{len(ambitious_matches)} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
         if pot_matches:
-            opportunities.append(f"{len(pot_matches)} Profile Boost institution(s) unlockable once exam/financing prerequisites are closed.")
+            cond_blob = " ".join(
+                " ".join(str(m) for m in (getattr(r, "missing_requirements", None) or []))
+                for r in pot_matches
+            ).lower()
+            gap_reasons = []
+            if "work experience" in cond_blob or "months" in cond_blob:
+                gap_reasons.append("work-experience")
+            if any(k in cond_blob for k in ("ielts", "toefl", "pte", "duolingo", "english", "gmat", "gre")):
+                gap_reasons.append("exam")
+            if any(k in cond_blob for k in ("budget", "loan", "fund", "tuition", "collateral")):
+                gap_reasons.append("financing")
+            if any(k in cond_blob for k in ("gpa", "percentage", "grade", "score", "backlog")):
+                gap_reasons.append("academic")
+            reason_lbl = " / ".join(gap_reasons) if gap_reasons else "listed"
+            opportunities.append(f"{len(pot_matches)} Conditional / Profile Boost institution(s) unlockable once {reason_lbl} requirement(s) are met.")
 
         if prefs and "Germany" in prefs.preferred_countries and acad and (acad.total_backlogs_history or 0) <= 2:
             opportunities.append("Tuition-free public university education in Germany represents high-ROI pathway if German/English criteria are met.")
