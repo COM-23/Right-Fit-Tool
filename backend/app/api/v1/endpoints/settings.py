@@ -43,7 +43,7 @@ DEFAULT_SETTINGS = {
     "ai_engine": {
         "enabled": True,
         "endpoint": "http://127.0.0.1:11434",
-        "model": "qwen2.5:3b",
+        "model": "qwen2.5:7b",
         "temperature": 0.15,
         "max_tokens": 512,
         "status": "ONLINE",
@@ -211,7 +211,7 @@ class AISwitchPayload(BaseModel):
 class AIEnginePayload(BaseModel):
     enabled: bool = True
     endpoint: str = "http://127.0.0.1:11434"
-    model: str = "qwen2.5:3b"
+    model: str = "qwen2.5:7b"
     temperature: float = 0.2
     max_tokens: Optional[int] = 1024
 
@@ -251,8 +251,8 @@ async def switch_ai_engine(
     mode = payload.mode.lower().strip()
     if mode == "mac":
         endpoint = "http://127.0.0.1:11434"
-        model = "qwen2.5:3b"
-        label = "Local Mac (Apple Silicon Fast 3B)"
+        model = "qwen2.5:7b"
+        label = "Local Mac (Apple Silicon Metal GPU)"
     else:
         raw_ep = (payload.endpoint or "").strip()
         is_local_ep = "localhost" in raw_ep or "127.0.0.1" in raw_ep
@@ -260,7 +260,7 @@ async def switch_ai_engine(
             endpoint = raw_ep
         else:
             endpoint = await OllamaService.resolve_linux_endpoint()
-        model = "qwen2.5:3b"
+        model = "qwen2.5:7b"
         label = "Dedicated Linux Server (LAN)"
 
     settings = load_settings()
@@ -284,7 +284,7 @@ async def switch_ai_engine(
     if mode == "linux" and OllamaService.is_heavy_model(effective_model):
         warning = (
             f"Linux server is using heavy model '{effective_model}' (slow ~40s/call). "
-            "Run 'ollama pull qwen2.5:3b' on the Linux server for ~10x faster fee syncs and student analyses."
+            "Run 'ollama pull qwen2.5:7b' on the Linux server for faster fee syncs and student analyses."
         )
     return {
         "status": "success",

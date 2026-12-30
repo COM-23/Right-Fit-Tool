@@ -6,7 +6,7 @@
     "german_max_backlogs": 1,
     "min_ielts_standard": 6.5,
     "min_ielts_subscore": 6.0,
-    "last_updated": "2026-12-28T10:18:09.587878+00:00",
+    "last_updated": "2026-12-30T11:01:17.123762+00:00",
     "updated_by": "Priya Sharma"
   },
   "branch_compliance": {
@@ -28,8 +28,8 @@
     "temperature": 0.15,
     "max_tokens": 512,
     "mode": "mac",
-    "label": "Local MacBook (Apple M4 — Helper AI)",
-    "last_updated": "2026-12-29T05:12:23.753407+00:00",
+    "label": "Local Mac (Apple Silicon Metal GPU)",
+    "last_updated": "2026-12-30T09:49:53.046380+00:00",
     "updated_by": "Priya Sharma"
   },
   "security": {
@@ -93,8 +93,8 @@
     "webhook_url": "",
     "auth_secret": "",
     "batch_limit": 8429,
-    "last_sync_at": "2026-12-29T04:49:42.340592+00:00",
-    "last_sync_summary": "Updated 41 courses from official webpages via n8n",
+    "last_sync_at": "2026-12-30T10:32:15.684663+00:00",
+    "last_sync_summary": "Staged 7 diffs (0 auto-approved, 7 pending review, 0 unchanged, 0 quarantined, 0 not found)",
     "resume_offset": 675,
     "updated_by": "Priya Sharma"
   },

@@ -35,6 +35,7 @@ _UG_TOKEN_RX = re.compile(
 _RESEARCH_TRACK_RX = re.compile(
     r"\b(m\.?\s*sc\.?\s*r|mdres|dclinpsy|m\.?\s*res|m\.?\s*phil|master\s+of\s+philosophy|m\.?\s*a\.?\s*sc|by\s+research|by\s+dissertation|"
     r"thesis[- ]based|msc\s*\(\s*research\s*\)|\(\s*research\s*\))\b|"
+    r"[-–—]\s*research\b|"
     r"/phd|/research-degrees/|/pg-research/|/postgraduate-research/",
     re.I,
 )
@@ -890,10 +891,14 @@ class EligibilityEngine:
             k in c_name for k in ["foundation", "diploma", "pathway", "certificate", "preparatory", "associate"]
         )
         if track == "CLASS_10":
-            if c_level in {"POSTGRADUATE", "DOCTORATE"}:
+            if c_level in {"POSTGRADUATE", "PG", "DOCTORATE", "PHD"} or re.search(
+                r"\b(higher\s+diploma|hdip|h\.?\s*dip|graduate\s+diploma|graduate\s+foundation|pg\s*(?:dip|diploma|cert|certificate)|pgdip|pgcert|post[- ]?graduate|pre[- ]?masters?)\b",
+                c_name,
+                re.I,
+            ):
                 gap = f"Academic Progression Mismatch: Class 10 students require Foundation/Diploma pathway prior to '{course.course_name}'."
                 return False, 15.0, gap, [gap]
-            if is_foundation_or_diploma or c_level in {"FOUNDATION", "UNDERGRADUATE"}:
+            if is_foundation_or_diploma or c_level in {"FOUNDATION", "UNDERGRADUATE", "UG", "DIPLOMA"}:
                 return True, 92.0, "Pathway Fit: International Foundation / Diploma bridge route aligned for 10th-pass progression.", []
             gap = f"Qualification Level Mismatch: '{course.course_name}' requires Class 12 / PU completion."
             return False, 20.0, gap, [gap]
@@ -1701,19 +1706,27 @@ class EligibilityEngine:
                 if best_type == "IELTS":
                     curr_overall = float(best_exam.overall_score)
                     deficit_overall = max(0.0, req_ielts - curr_overall)
-                    gap_text = f"IELTS score {curr_overall} is below required {req_ielts}"
+                    gap_parts = []
+                    if curr_overall < req_ielts:
+                        gap_parts.append(f"IELTS score {curr_overall} is below required {req_ielts}")
                     if best_sub is not None and best_sub < req_sub:
-                        gap_text += f"; sub-score {best_sub} is below required {req_sub}"
+                        gap_parts.append(f"sub-score {best_sub} is below required {req_sub}")
+                    gap_text = "; ".join(gap_parts) if gap_parts else f"IELTS sub-score check below required {req_sub}"
                     gaps.append(gap_text)
+                    rec_action = (
+                        f"Enroll in targeted IELTS prep targeting +{deficit_overall} band overall lift."
+                        if deficit_overall > 0
+                        else f"Retake / One Skill Retake to lift weak IELTS band(s) from {best_sub} to {req_sub}+."
+                    )
                     improvements.append(ProfileImprovementItem(
                         parameter_name="IELTS_SCORE",
                         current_value=f"{curr_overall} (sub: {best_sub})",
                         required_value=f"{req_ielts} (sub: {req_sub})",
                         gap_description=gap_text,
                         is_achievable=True,
-                        recommended_action=f"Enroll in targeted IELTS prep targeting +{deficit_overall if deficit_overall > 0 else 0.5} band lift.",
+                        recommended_action=rec_action,
                         estimated_time_weeks=6,
-                        expected_outcome=f"Achieve IELTS {req_ielts}+ meeting direct admission language thresholds.",
+                        expected_outcome=f"Achieve IELTS {req_ielts}+ (min {req_sub} per band) meeting direct admission language thresholds.",
                     ))
                 elif best_type == "TOEFL":
                     gaps.append(f"TOEFL score {best_exam.overall_score} is below required {req_toefl}")

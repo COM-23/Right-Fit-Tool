@@ -395,7 +395,7 @@ class RoadmapEngine:
             tasks_spec.append({
                 "stage": "14B. Spouse / Dependent Visa Prep",
                 "title": "Marriage Certificate Attestation & Dependent Visa Rules",
-                "desc": "IMPORTANT: UK taught Master\'s and Canadian college graduate certificates do NOT permit spouse/dependent visas (UK permits dependents only for PhD/Research Master\'s; Canada mainly for degree/designated Master\'s & PhD). Verify course eligibility before filing.",
+                "desc": "IMPORTANT: UK taught Master's/MBA programs ban spouse dependants (since Jan 2024; PhD/Research only). Australia restricts most family dependants on Subclass 500 (Oct 2, 2026 rule). Canadian college graduate certificates do NOT permit spouse dependants (mainly degree Master's & PhD). Verify eligibility before paying deposits.",
                 "owner": "SHARED",
                 "priority": "HIGH",
                 "days_from_start": 165,

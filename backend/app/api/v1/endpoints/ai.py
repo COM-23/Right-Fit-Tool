@@ -106,9 +106,10 @@ async def _polish_assessment_with_llm(
             select(Student)
             .options(
                 selectinload(Student.academics),
+                selectinload(Student.examinations),
                 selectinload(Student.preferences),
                 selectinload(Student.financials),
-                selectinload(Student.recommendations),
+                selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university),
             )
             .where(Student.id == student_id)
         )
@@ -133,35 +134,109 @@ async def _polish_assessment_with_llm(
         acad_st = EligibilityEngine.resolve_academic_status(acad) if acad else "COMPLETED"
         ug_pct = float(getattr(acad, "undergraduate_percentage", 0.0) or 0.0) if acad else 0.0
         comp_yr = getattr(acad, "completion_year", None) if acad else None
+        work_mo = int(getattr(acad, "work_experience_months", 0) or 0) if acad else 0
+        act_bl = int(getattr(acad, "active_backlogs", 0) or 0) if acad else 0
+        clr_bl = int(getattr(acad, "total_backlogs_history", 0) or 0) if acad else 0
         budget_inr = float(getattr(fin, "total_family_budget_inr", 0.0) or 0.0) if fin else 0.0
         target_course = getattr(prefs, "preferred_course", "Target Program") if prefs else "Target Program"
         intake_str = f"{getattr(prefs, 'target_intake_season', 'FALL') or 'FALL'} {getattr(prefs, 'target_intake_year', 2027) or 2027}"
+        exams_parts = []
+        ielts_eq_val = 0.0
+        min_eng_sub_val = None
+        for e in (student.examinations or []):
+            if (getattr(e, "status", "") or "").upper() == "COMPLETED" and getattr(e, "overall_score", None) is not None:
+                et = EligibilityEngine._canonical_exam_type(e.exam_type)
+                if et in {"IELTS", "TOEFL", "PTE", "DUOLINGO"}:
+                    ielts_eq_val = max(ielts_eq_val, EligibilityEngine._english_to_ielts_equiv(et, e.overall_score))
+                sub_lbls = []
+                if et == "IELTS":
+                    _sp = [
+                        ("L", getattr(e, "score_sub_listening", None)),
+                        ("R", getattr(e, "score_sub_reading", None)),
+                        ("W", getattr(e, "score_sub_writing", None)),
+                        ("S", getattr(e, "score_sub_speaking", None)),
+                    ]
+                    _vs = [(k, float(v)) for k, v in _sp if v is not None]
+                    if _vs:
+                        min_eng_sub_val = min(v for _, v in _vs)
+                        sub_lbls = [f"{k}:{v:g}" for k, v in _vs]
+                exams_parts.append(f"{e.exam_type} {e.overall_score:g}" + (f" ({' '.join(sub_lbls)})" if sub_lbls else ""))
+        exams_str = ", ".join(exams_parts) if exams_parts else "No completed English/aptitude test"
+        marital_str = (getattr(student, "marital_status", None) or "SINGLE").upper()
+
+        def _rec_label(r_obj) -> str:
+            c = getattr(r_obj, "course", None)
+            u = getattr(c, "university", None) if c else None
+            u_name = (getattr(u, "name", None) or "University").strip()
+            c_name = (getattr(c, "course_name", None) or "Program").strip()
+            ctry = (getattr(u, "country", None) or "").strip()
+            fee_inr = float(getattr(c, "annual_tuition_fee_inr", 0.0) or 0.0) if c else 0.0
+            fee_txt = f"INR {fee_inr/100000.0:.1f}L/yr" if fee_inr > 0 else "Fee TBD"
+            return f"{u_name} ({ctry}) — {c_name} [{fee_txt}]"
+
+        top_safe = [_rec_label(r) for r in recs if r.category == "SAFE"][:3]
+        top_mod = [_rec_label(r) for r in recs if r.category == "MODERATE"][:2]
+        top_amb = [_rec_label(r) for r in recs if r.category == "AMBITIOUS"][:2]
+        cond_notes = []
+        for r in recs:
+            if r.category == "POTENTIALLY_ELIGIBLE":
+                c = getattr(r, "course", None)
+                u = getattr(c, "university", None) if c else None
+                u_name = (getattr(u, "name", None) or "University").strip()
+                miss = (getattr(r, "missing_requirements", None) or [])
+                m_txt = EligibilityEngine.humanize_gap_message(miss[0]) if miss else "Conditional check required"
+                cond_notes.append(f"{u_name}: {m_txt[:110]}")
+                if len(cond_notes) >= 3:
+                    break
+
+        priced_safe = [
+            (float(getattr(r.course, "annual_tuition_fee_inr", 0.0) or 0.0), r.course.university.name)
+            for r in recs
+            if r.category == "SAFE" and getattr(r, "course", None) and getattr(r.course, "university", None) and float(getattr(r.course, "annual_tuition_fee_inr", 0.0) or 0.0) > 0
+        ]
+        priced_safe.sort(key=lambda x: x[0])
+        cheapest_safe = f"{priced_safe[0][1]} (INR {priced_safe[0][0]/100000.0:.1f}L/yr tuition)" if priced_safe else "N/A"
+        priced_all = [
+            (float(getattr(r.course, "annual_tuition_fee_inr", 0.0) or 0.0), r.course.university.name)
+            for r in recs
+            if getattr(r, "course", None) and getattr(r.course, "university", None) and float(getattr(r.course, "annual_tuition_fee_inr", 0.0) or 0.0) > 0
+        ]
+        priced_all.sort(key=lambda x: x[0], reverse=True)
+        highest_cost = f"{priced_all[0][1]} (INR {priced_all[0][0]/100000.0:.1f}L/yr tuition)" if priced_all else "N/A"
 
         # Extract earliest deadline from locked deterministic roadmap string if present
         cp_base = str((resp.roadmap_analysis or {}).get("critical_path") or "")
         m_dl = re.search(r"(202[7-9]-\d{2}-\d{2})", cp_base)
         earliest_dl = m_dl.group(1) if m_dl else None
 
-        facts = (
-            f"Candidate: {student.first_name} {student.last_name} | UG: {ug_pct:.1f}% | "
-            f"Graduation: {comp_yr or 'N/A'} ({acad_st}) | Target: {target_course} ({intake_str}) | "
-            f"Budget: INR {budget_inr:,.0f} | Shortlist total: {tot_c} "
-            f"({safe_c} Safe, {mod_c} Moderate, {amb_c} Ambitious, {cond_c} Conditional) | "
-            f"Earliest deadline: {earliest_dl or 'Rolling'}"
-        )
+        facts_lines = [
+            f"Candidate: {student.first_name} {student.last_name} | Score: {ug_pct:.1f}% | Graduation: {comp_yr or 'N/A'} ({acad_st})",
+            f"Experience: {work_mo} months | Backlogs: {act_bl} active / {clr_bl} cleared | Exams: {exams_str} | Marital Status: {marital_str}",
+            f"Target: {target_course} ({intake_str}) | Self Budget: INR {budget_inr:,.0f}",
+            f"Shortlist Total: {tot_c} ({safe_c} Safe, {mod_c} Moderate, {amb_c} Ambitious, {cond_c} Conditional)",
+            f"Top Safe Picks: {'; '.join(top_safe) if top_safe else 'None'}",
+            f"Top Moderate Picks: {'; '.join(top_mod) if top_mod else 'None'}",
+            f"Top Ambitious Picks: {'; '.join(top_amb) if top_amb else 'None'}",
+            f"Conditional Gaps: {'; '.join(cond_notes) if cond_notes else 'None'}",
+            f"Lowest-Tuition Safe: {cheapest_safe} | Highest-Tuition Match: {highest_cost}",
+            f"Earliest Deadline: {earliest_dl or 'Rolling'}",
+        ]
+        facts = "\n".join(facts_lines)
         sys_prompt = (
-            "You are a senior study-abroad admissions editor. Reply ONLY with valid JSON containing exactly 4 keys: "
-            "overview (1-2 crisp sentences), matches_verdict (1 sentence that explicitly includes total and every non-zero tier count), "
-            "financial_verdict (1 sentence citing the exact INR budget and full-program caution), "
+            "You are a senior study-abroad admissions advisor. Reply ONLY with valid JSON containing exactly 4 keys: "
+            "overview (1-2 crisp sentences citing academic status, score, exams, and experience), "
+            "matches_verdict (1-2 crisp sentences explicitly including total and every non-zero tier count, naming specific shortlisted universities from the locked facts and any real conditional gap), "
+            "financial_verdict (1-2 crisp sentences citing the exact INR budget, lowest-tuition Safe option vs highest-tuition option if listed, and full-program funding caution), "
             "critical_path (1 sentence citing target intake and exact earliest deadline if provided). "
-            "Use ONLY the locked facts. Never invent dates, offers, or banks (only Loan Vidya). Strictly zero emojis."
+            "STRICT RULES: Use ONLY facts, numbers, and university names present in Locked Verified Facts. "
+            "Never invent dates, fees, rankings, offers, or banks (only Loan Vidya). Strictly zero emojis."
         )
         t0 = time.perf_counter()
         raw = await OllamaService.generate(
             prompt=f"Locked Verified Facts:\n{facts}\n\nBase Draft:\n- overview: {resp.student_overview}\n- matches_verdict: {(resp.university_matches_analysis or {}).get('verdict', '')}\n- financial_verdict: {(resp.financial_analysis or {}).get('feasibility_verdict', '')}\n- critical_path: {cp_base}",
             system=sys_prompt,
-            temperature=0.15,
-            max_tokens=360,
+            temperature=0.1,
+            max_tokens=560,
             format_json=True,
             timeout=90.0,
             num_ctx=4096,
@@ -172,24 +247,39 @@ async def _polish_assessment_with_llm(
             return resp, "deterministic"
 
         bad_tokens = (
-            "april 2026", "march 2026", "february 2026", "january 2026",
+            "april 2026", "march 2026", "february 2026", "january 2026", "2025",
             "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06",
             "conditional offer from", "has received an offer",
-            "sbi", "hdfc", "credila", "avanse", "prodigy", "incred", "auxilo",
+            "sbi", "hdfc", "credila", "avanse", "prodigy", "incred", "auxilo", "icici", "axis",
         )
+        allowed_pcts = {f"{ug_pct:.1f}", f"{int(round(ug_pct))}"}
 
         def _clean_ok(val: Any) -> Optional[str]:
             s = str(val or "").strip()
-            if len(s) < 20 or len(s) > 420:
+            if len(s) < 20 or len(s) > 520:
                 return None
             sl = s.lower()
             if any(bt in sl for bt in bad_tokens):
+                return None
+            # Reject any invented percentage not matching the student's actual locked score
+            for pm in re.findall(r"\b(\d{1,3}(?:\.\d+)?)\s*%", s):
+                if pm not in allowed_pcts and pm.rstrip("0").rstrip(".") not in {p.rstrip("0").rstrip(".") for p in allowed_pcts}:
+                    return None
+            if (ug_pct < 70.0 or ielts_eq_val < 6.5 or (min_eng_sub_val is not None and min_eng_sub_val < 6.0)) and any(k in sl for k in ("unrestricted eligibility", "uk tier 1")):
+                return None
+            if 0.0 < ug_pct < 60.0 and "meets direct entry across" in sl:
                 return None
             return s
 
         accepted = 0
         new_overview = _clean_ok(parsed.get("overview"))
-        if new_overview and (acad_st == "COMPLETED" or any(k in new_overview.lower() for k in ("pursu", "still studying", "final year", "conditional"))):
+        if new_overview:
+            ol = new_overview.lower()
+            if acad_st == "PURSUING" and not any(k in ol for k in ("pursu", "still studying", "final year", "conditional", "expected")):
+                new_overview = None
+            elif acad_st == "COMPLETED" and any(k in ol for k in ("still studying", "currently pursuing", "final year student")):
+                new_overview = None
+        if new_overview:
             resp.student_overview = new_overview
             accepted += 1
 

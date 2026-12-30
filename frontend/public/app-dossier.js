@@ -2028,9 +2028,12 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
       } else if (ugScore >= 65.0) {
         ugDetailEl.innerText = '0 active backlogs • Meets direct entry marks';
         ugDetailEl.className = 'text-xs text-stone-600 font-medium mt-0.5 block';
-      } else {
+      } else if (ugScore >= 60.0) {
         ugDetailEl.innerText = 'Pathway & Tier-2 direct eligible';
         ugDetailEl.className = 'text-xs text-stone-600 font-medium mt-0.5 block';
+      } else {
+        ugDetailEl.innerText = 'Below 60% cutoff • Tier-2/3 & pathway eligible';
+        ugDetailEl.className = 'text-xs text-amber-700 font-medium mt-0.5 block';
       }
     }
 
@@ -2040,14 +2043,16 @@ async function loadStudentDetails(studentId, initialData, skipAssessment = false
       const extraTag = otherActive.length > 0
         ? ' • ' + otherActive.map(ex => `${ex.exam_type} ${ex.overall_score}${ex.score_sub_quant ? ' (Q:' + ex.score_sub_quant + ')' : ''}`).join(' • ')
         : '';
-      if (ieltsExam && (ieltsExam.score_sub_reading != null || ieltsExam.score_sub_writing != null)) {
-        const minSub = Math.min(
-          ieltsExam.score_sub_reading ?? rawEngScore,
-          ieltsExam.score_sub_writing ?? rawEngScore,
-          ieltsExam.score_sub_listening ?? rawEngScore,
-          ieltsExam.score_sub_speaking ?? rawEngScore
-        );
-        ieltsDetailEl.innerText = `Sub-Scores ≥ ${minSub} (R: ${ieltsExam.score_sub_reading ?? '-'} W:${ieltsExam.score_sub_writing ?? '-'})${extraTag}`;
+      if (ieltsExam && (ieltsExam.score_sub_listening != null || ieltsExam.score_sub_reading != null || ieltsExam.score_sub_writing != null || ieltsExam.score_sub_speaking != null)) {
+        const subEntries = [
+          ['L', ieltsExam.score_sub_listening],
+          ['R', ieltsExam.score_sub_reading],
+          ['W', ieltsExam.score_sub_writing],
+          ['S', ieltsExam.score_sub_speaking],
+        ].filter(([, v]) => v != null && !isNaN(Number(v)));
+        const minSub = Math.min(...subEntries.map(([, v]) => Number(v)));
+        const subStr = subEntries.map(([k, v]) => `${k}: ${v}`).join(' • ');
+        ieltsDetailEl.innerText = `Min Band ${minSub} (${subStr})${extraTag}`;
       } else if (ieltsExam && rawEngScore > 0) {
         const isIelts = normalizeExamNameClient(examLabel) === 'IELTS';
         ieltsDetailEl.innerText = (isIelts ? `Overall ${rawEngScore} Band` : `${examLabel} ${rawEngScore} (Equiv. ~IELTS ${ieltsScore})`) + extraTag;
@@ -2318,6 +2323,7 @@ function renderAssessment(data) {
     hdrRing.setAttribute('stroke', ringColor);
   }
   if (hdrRingPct) hdrRingPct.innerText = `${swotPct}%`;
+  window._lastReadinessPct = swotPct;
 
   // Prioritized Next Steps (Clean Hairline Checklist)
   if (data.prioritized_next_steps && data.prioritized_next_steps.length > 0) {
@@ -3547,15 +3553,17 @@ function renderCards() {
     return { ...r, calculatedCat: cat, chance };
   });
 
-  // 1. Strict Per-University Deduplication: Strictly 1 distinct best-fit course per institution
+  // 1. Strict Per-University Deduplication: 1 best-fit course per campus (keeps offshore campuses like Dubai distinct)
   const seenUnis = new Set();
   const deduplicated = [];
   const sortedByFit = [...evaluated].sort((a, b) => (b.chance || 0) - (a.chance || 0));
   sortedByFit.forEach(r => {
     const rawUName = (r.university_name || (r.university && r.university.name) || '').toLowerCase().trim();
-    const uName = rawUName.split(',')[0].split(' - ')[0].split(' – ')[0].trim();
-    if (uName && !seenUnis.has(uName)) {
-      seenUnis.add(uName);
+    const rCtry = (r.country || (r.university && r.university.country) || '').toLowerCase().trim();
+    const uBase = rawUName.split(',')[0].split(' - ')[0].split(' – ')[0].trim();
+    const dedupKey = uBase ? `${uBase}||${rCtry}` : '';
+    if (dedupKey && !seenUnis.has(dedupKey)) {
+      seenUnis.add(dedupKey);
       deduplicated.push(r);
     }
   });
@@ -3689,6 +3697,29 @@ function renderCards() {
     && ex.overall_score != null
   );
   if (metricConf) {
+    const hdrEngObj = hdrExams.find(ex =>
+      ['IELTS', 'TOEFL', 'PTE', 'DUOLINGO'].includes(String(ex.exam_type || '').toUpperCase())
+      && String(ex.status || '').toUpperCase() === 'COMPLETED'
+      && ex.overall_score != null
+    );
+    const hdrEngEquiv = hdrEngObj
+      ? (typeof convertEnglishScoreToIeltsClient === 'function'
+        ? Number(convertEnglishScoreToIeltsClient(hdrEngObj.exam_type, hdrEngObj.overall_score) || 0)
+        : Number(hdrEngObj.overall_score || 0))
+      : 0;
+    const hdrSubs = hdrEngObj
+      ? [hdrEngObj.score_sub_listening, hdrEngObj.score_sub_reading, hdrEngObj.score_sub_writing, hdrEngObj.score_sub_speaking]
+          .filter(v => v != null && !isNaN(Number(v)))
+          .map(Number)
+      : [];
+    const hdrMinSub = hdrSubs.length > 0 ? Math.min(...hdrSubs) : hdrEngEquiv;
+    const hdrReadiness = Number(window._lastReadinessPct ?? ((document.getElementById('res-readiness-ring-pct')?.innerText || '').replace('%', '') || 0));
+    const hdrQualLow = String(hdrAcad.highest_qualification || '').toLowerCase();
+    const hdrIsSchool = hdrQualLow.includes('10th') || hdrQualLow.includes('12th') || hdrQualLow.includes('pu') || hdrQualLow.includes('sslc');
+    const hdrScorePct = hdrIsSchool
+      ? Number(hdrAcad.twelfth_percentage || hdrAcad.tenth_percentage || userUG || 0)
+      : Number(hdrAcad.undergraduate_percentage || userUG || 0);
+
     if (hdrCriticalGap) {
       metricConf.innerText = 'High Visa Risk';
       metricConf.classList.remove('text-[#246b5c]', 'text-amber-700');
@@ -3701,8 +3732,16 @@ function renderCards() {
       metricConf.innerText = 'Action Required';
       metricConf.classList.remove('text-[#246b5c]', 'text-red-700');
       metricConf.classList.add('text-amber-700');
+    } else if (dSafe > 0 && hdrScorePct >= 65 && hdrEngEquiv >= 6.5 && hdrMinSub >= 6.0 && (hdrReadiness === 0 || hdrReadiness >= 75)) {
+      metricConf.innerText = 'Strong Matches';
+      metricConf.classList.remove('text-red-700', 'text-amber-700');
+      metricConf.classList.add('text-[#246b5c]');
+    } else if (dSafe > 0 && (hdrScorePct < 60 || hdrEngEquiv < 6.5 || hdrMinSub < 6.0 || (hdrReadiness > 0 && hdrReadiness < 70))) {
+      metricConf.innerText = 'Accessible Matches';
+      metricConf.classList.remove('text-[#246b5c]', 'text-red-700');
+      metricConf.classList.add('text-amber-700');
     } else {
-      metricConf.innerText = dSafe > 0 ? 'Strong Matches' : (dMod > 0 ? 'Good Fit Pool' : 'Stretch Options');
+      metricConf.innerText = (dSafe > 0 || dMod > 0) ? 'Good Fit Pool' : 'Stretch Options';
       metricConf.classList.remove('text-red-700', 'text-amber-700');
       metricConf.classList.add('text-[#246b5c]');
     }
@@ -5488,7 +5527,7 @@ function updateAiHostSwitcherUI(mode) {
   updateHeaderHostPill(mode);
 }
 
-function updateHeaderHostPill(mode, model = 'qwen2.5:3b') {
+function updateHeaderHostPill(mode, model = 'qwen2.5:7b') {
   const isMac = mode === 'mac';
   const label = document.getElementById('header-ai-host-label');
   const btn = document.getElementById('header-ai-switch-btn');
@@ -5580,7 +5619,7 @@ async function checkAiServerStatus(showToastNotice = false) {
     }
 
     if (data.status === 'online') {
-      const rawModel = data.model || 'qwen2.5:3b';
+      const rawModel = data.model || 'qwen2.5:7b';
       window._activeAiModel = rawModel;
       const cleanModel = formatAiModelName(rawModel);
       const modalModelEl = document.getElementById('ai-synthesis-modal-model');
@@ -5672,7 +5711,7 @@ async function testAiEngineConnection(showToastNotice = true) {
     }
     if (showToastNotice) {
       const hostLabel = window._activeAiMode === 'mac' ? 'Local Mac (Metal GPU)' : 'Dedicated Linux Server';
-      const mLabel = formatAiModelName(data.model || window._activeAiModel || 'qwen2.5:3b');
+      const mLabel = formatAiModelName(data.model || window._activeAiModel || 'qwen2.5:7b');
       showToast('Ping Succeeded', `${mLabel} on ${hostLabel} responded in ${data.latency_ms}ms.`);
     }
   } else {
@@ -6272,7 +6311,7 @@ async function loadAiSettings() {
     if (!res.ok) return;
     const cfg = await res.json();
     if (document.getElementById('ai-setting-endpoint')) document.getElementById('ai-setting-endpoint').value = cfg.endpoint || 'http://127.0.0.1:11434';
-    if (document.getElementById('ai-setting-model')) document.getElementById('ai-setting-model').value = cfg.model || 'qwen2.5:3b';
+    if (document.getElementById('ai-setting-model')) document.getElementById('ai-setting-model').value = cfg.model || 'qwen2.5:7b';
     if (cfg.model) window._activeAiModel = cfg.model;
     if (document.getElementById('ai-setting-temperature')) {
       document.getElementById('ai-setting-temperature').value = cfg.temperature !== undefined ? cfg.temperature : 0.2;
@@ -6313,7 +6352,7 @@ async function loadAiSettings() {
     const hint = document.getElementById('ai-last-saved-hint');
     if (hint && cfg.endpoint) {
       const hostLabel = (mode === 'mac' || isLocal) ? 'Local Mac (Fast Demo)' : 'Dedicated Linux Server (LAN)';
-      hint.innerText = 'Active: ' + cfg.endpoint + ' (' + (cfg.model || 'qwen2.5:3b') + ') • ' + hostLabel;
+      hint.innerText = 'Active: ' + cfg.endpoint + ' (' + (cfg.model || 'qwen2.5:7b') + ') • ' + hostLabel;
     }
   } catch (e) {
     console.warn('loadAiSettings:', e);
@@ -6323,7 +6362,7 @@ async function loadAiSettings() {
 async function handleSaveAiSettings(e) {
   e.preventDefault();
   const endpoint = document.getElementById('ai-setting-endpoint')?.value.trim() || 'http://127.0.0.1:11434';
-  const model = document.getElementById('ai-setting-model')?.value.trim() || 'qwen2.5:3b';
+  const model = document.getElementById('ai-setting-model')?.value.trim() || 'qwen2.5:7b';
   const temp = parseFloat(document.getElementById('ai-setting-temperature')?.value) || 0.2;
   const tokens = parseInt(document.getElementById('ai-setting-tokens')?.value) || 2048;
 
@@ -6388,7 +6427,7 @@ async function runAiConsoleTest() {
     }
     const data = await res.json();
     if (textEl) textEl.innerText = data.response || 'No response generated.';
-    if (metaEl) metaEl.innerText = 'Model: ' + (data.model || window._activeAiModel || 'qwen2.5:3b') + ' | Endpoint: ' + (data.endpoint || '127.0.0.1:11434');
+    if (metaEl) metaEl.innerText = 'Model: ' + (data.model || window._activeAiModel || 'qwen2.5:7b') + ' | Endpoint: ' + (data.endpoint || '127.0.0.1:11434');
     if (durEl) durEl.innerText = 'Duration: ' + dur + ' ms';
     showToast('AI Inferred', 'Generated in ' + dur + 'ms.');
   } catch (err) {
@@ -6458,12 +6497,12 @@ async function runFourPillarAiPipeline(studentId, useModal = true) {
 
         if (ev.event === 'step' && useModal) {
           const stepLabels = {
-            ingest: 'Evaluating academics, exams, and budget rules...',
-            matrix: 'Scoring university eligibility and financial fit...',
+            ingest: 'Running profile, exam, and budget rules...',
+            matrix: 'Checking eligibility tiers and fee references...',
             neural: ev.model && ev.model !== 'deterministic-engine-v2'
-              ? `Polishing narrative with ${ev.model}...`
+              ? `Reviewing shortlist & writing notes with ${ev.model}...`
               : 'Verifying deterministic assessment narrative...',
-            roadmap: 'Building chronological admission and visa roadmap...',
+            roadmap: 'Syncing admission deadlines and visa roadmap...',
           };
           updateSynthStep(ev.step, ev.state, ev.state === 'active' ? stepLabels[ev.step] : undefined);
           if (footerMsg) {

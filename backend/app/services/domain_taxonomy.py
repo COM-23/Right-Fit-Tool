@@ -9,6 +9,7 @@ or keyword-substring hijacking (e.g., "Actuarial Science" -> Computer Science).
 """
 
 import re
+import unicodedata
 from typing import Dict, List, Set, Tuple
 
 
@@ -238,10 +239,22 @@ _UNI_ALIASES: Dict[str, str] = {
     "university of huddersfield london": "university of huddersfield",
     "lakehead university barrie stem hub": "lakehead university",
     "lakehead university thunder bay campus": "lakehead university",
-    "university of wollongong dubai": "university of wollongong",
-    "curtin university dubai": "curtin university",
+    "university of wollongong dubai": "university of wollongong dubai",
+    "curtin university dubai": "curtin university dubai",
     "university of niagara falls unf": "university of niagara falls",
     "university of notre dame": "university of notre dame australia",
+    "fom hochschule university of applied sciences for economics and management": "fom university of applied sciences",
+    "fom university of applied sciences": "fom university of applied sciences",
+    "fom hochschule": "fom university of applied sciences",
+    "private university of applied sciences gottingen": "pfh private university of applied sciences",
+    "private university of applied sciences g ttingen": "pfh private university of applied sciences",
+    "private university of applied sciences göttingen": "pfh private university of applied sciences",
+    "pfh private university of applied sciences": "pfh private university of applied sciences",
+    "pfh private university of applied sciences gottingen": "pfh private university of applied sciences",
+    "pfh private university of applied sciences göttingen": "pfh private university of applied sciences",
+    "manipal academy dubai": "manipal academy of higher education dubai",
+    "manipal academy of higher education mahe dubai": "manipal academy of higher education dubai",
+    "manipal academy of higher education dubai": "manipal academy of higher education dubai",
 }
 
 _SCRAPER_NOISE_PATTERNS: Tuple[re.Pattern, ...] = (
@@ -350,16 +363,23 @@ class DomainTaxonomy:
         title = re.sub(r"^MASTER OF\b", "Master of", title)
         title = title.replace("[Professional)", "(Professional)")
         title = re.sub(r"^\(\s*(MSc|MS|MA|MEng|MTech|MBA|BSc|BA|BEng|BTech)\s*\)\s+", r"\1 ", title, flags=re.I)
-        title = re.sub(r"^(?:MBA\s+Master\s+of\s+Business\s+Administration|Master\s+of\s+Business\s+Administration\s+MBA|MBA\s+Business\s+Administration)\b", "Master of Business Administration (MBA)", title, flags=re.I)
+        title = re.sub(r"^(?:MBA\s+(?:Graduate\s+)?Master\s+of\s+Business\s+Administration|Master\s+of\s+Business\s+Administration\s+MBA|MBA\s+Business\s+Administration)\b", "Master of Business Administration (MBA)", title, flags=re.I)
+        title = re.sub(r"\(MBA\)\s*\(\s*(Global|International|Finance|Executive|General)\s*\)", r"(MBA \1)", title, flags=re.I)
+        title = re.sub(r"\)\s*\(", ") (", title)
         title = re.sub(r"^(MBA(?:\s*\([^)]+\))?)\s*[-–—:]\s*MBA\s*$", r"\1", title, flags=re.I)
+        title = re.sub(r"\(\s+", "(", title)
+        title = re.sub(r"\s+\)", ")", title)
         title = re.sub(r"^MIM\s+Master\s+in\s+Management\b", "Master in Management (MiM)", title, flags=re.I)
         title = re.sub(r"\s+", " ", title).strip(" -|")
         return title
 
     @staticmethod
     def canonicalize_university(name: str) -> str:
-        """Normalizes aliased and multi-campus university names for deduplication across shortlists and PDF exports."""
-        raw = (name or "").lower().strip()
+        """Normalizes aliased, accented, and multi-campus university names while preserving distinct university systems."""
+        raw = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode("ascii").lower().strip()
+        # Strip "(Previously known as ...)" and trailing parenthetical acronym noise like "(MTU)", "(GCM)", "(RCL)", "(HTMi)"
+        raw = re.sub(r"\(\s*previously\s+known\s+as\s+[^)]*\)", " ", raw, flags=re.I)
+        raw = re.sub(r"\s*&\s*", " and ", raw)
         # Check full normalized name FIRST (keeps 'Birmingham - Dubai' distinct unless explicitly aliased)
         full_clean = re.sub(r"[^a-z0-9\s]", " ", raw)
         full_clean = re.sub(r"\s+", " ", full_clean).strip()
@@ -377,6 +397,32 @@ class DomainTaxonomy:
             return "griffith college"
         if full_clean.startswith("south east technological university"):
             return "south east technological university"
+        if full_clean.startswith("university of wollongong") and "dubai" in full_clean:
+            return "university of wollongong dubai"
+        if full_clean.startswith("business and hotel management school") and "bhms" in full_clean:
+            return "business and hotel management school bhms"
+        if full_clean.startswith("eu business school") and any(k in full_clean for k in ("spain", "barcelona")):
+            return "eu business school barcelona"
+        if full_clean.startswith("eu business school") and any(k in full_clean for k in ("germany", "munich")):
+            return "eu business school munich"
+        if full_clean.startswith("royal roads university") and "ras al khaimah" in full_clean:
+            return "royal roads university ras al khaimah"
+        if full_clean.startswith("university of the sunshine coast") and "adelaide" not in full_clean:
+            return "university of the sunshine coast"
+        if full_clean.startswith("constructor university"):
+            return "constructor university"
+        if full_clean.startswith("munster technological university"):
+            return "munster technological university"
+        if full_clean.startswith("global college malta"):
+            return "global college malta"
+        if full_clean.startswith("regent college london"):
+            return "regent college london"
+        if full_clean.startswith("hotel and tourism management institute switzerland"):
+            return "hotel and tourism management institute switzerland"
+        if full_clean.startswith("sydney institute of business and technology"):
+            return "sydney institute of business and technology"
+        if full_clean.startswith("university of lancashire") and "online" not in full_clean:
+            return "university of lancashire"
         stripped_full = _CAMPUS_SUFFIX_RX.sub("", full_clean).strip()
         if stripped_full in _UNI_ALIASES and "birmingham" not in full_clean and "heriot watt" not in full_clean:
             return _UNI_ALIASES[stripped_full]
@@ -386,6 +432,27 @@ class DomainTaxonomy:
         head_clean = re.sub(r"\s+", " ", head_clean).strip()
         if head_clean.startswith("the "):
             head_clean = head_clean[4:].strip()
+        # Preserve distinct campuses of major multi-campus university systems (e.g. CSU Fullerton vs CSU Chico)
+        _multi_campus_systems = {
+            "california state university",
+            "university of california",
+            "university of texas",
+            "university of florida",
+            "university of illinois",
+            "university of wisconsin",
+            "university of north carolina",
+            "university of massachusetts",
+            "university of michigan",
+            "state university of new york",
+            "pennsylvania state university",
+            "university of houston",
+            "university of maryland",
+            "university of colorado",
+            "indiana university",
+            "ohio state university",
+        }
+        if head_clean in _multi_campus_systems:
+            return full_clean
         # Preserve explicitly distinct offshore campuses (e.g. Birmingham - Dubai, Heriot-Watt Dubai)
         if "dubai" in full_clean and full_clean not in _UNI_ALIASES:
             return full_clean
@@ -643,7 +710,7 @@ class DomainTaxonomy:
             return "CHEMICAL_MATERIALS"
         if any(k in c_name for k in ["physics", "astrophysics", "quantum", "chemistry", "earth science", "geology", "meteorology", "oceanography", "astronomy"]) and "chemical engineering" not in c_name:
             return "PHYSICAL_SCIENCES"
-        if any(k in c_name for k in ["pharma", "public health", "health policy", "health care", "healthcare", "health management", "hospital management", "health economics", "health service", "mph", "mha", "mbbs", "bds", "dds", "nursing", "midwifery", "medicine", "medical", "veterinary", "dentist", "epidemiolog", "nutrition", "dietetic", "optometry", "biomed", "clinical", "health informatics", "good manufacturing practice"]):
+        if any(k in c_name for k in ["pharma", "public health", "health policy", "health care", "healthcare", "health management", "hospital management", "health economics", "health service", "mph", "mha", "mbbs", "bds", "dds", "nursing", "midwifery", "medicine", "medical", "veterinary", "dentist", "epidemiolog", "nutrition", "dietetic", "optometry", "biomed", "clinical", "health informatics", "good manufacturing practice"]) and not any(eng in c_name for eng in ("mechanical engineering", "electrical engineering", "electronic engineering", "biomedical engineering")):
             return "MEDICINE_CLINICAL"
         if any(k in c_name for k in ["biotech", "bioinfo", "biology", "genetics", "microbiology", "biochem", "life science", "molecular"]):
             return "BIOTECH_HEALTH"
@@ -757,6 +824,14 @@ class DomainTaxonomy:
                     return False, 20.0, f"Sub-Specialty Mismatch: '{course_name}' drifts to a single-discipline track rather than International / Global Business."
                 if not _INTL_BIZ_ALLOW_RX.search(c_title_clean):
                     return False, 20.0, f"Sub-Specialty Mismatch: '{course_name}' is not an International Business / Global Business / General Management / MBA degree."
+
+        if student_domain == "LAW_LEGAL" and c_domain == "LAW_LEGAL" and t_low:
+            # Block Criminology / Criminal Law and UK Bar/SQE vocational tracks when targeting Business/Commercial/Corporate/Management Law LLM
+            wants_biz_law = any(k in t_low for k in ("business", "commercial", "corporate", "management", "finance", "banking", "tax", "ip", "intellectual property", "arbitration", "international trade"))
+            wants_crim_or_bar = any(k in t_low for k in ("criminol", "criminal", "justice", "counter terrorism", "bar training", "bar practice", "solicitor", "sqe"))
+            if wants_biz_law and not wants_crim_or_bar:
+                if re.search(r"\b(criminolog\w*|criminal\s+law|criminal\s+justice|justice\s+and\s+criminolog\w*|counter\s+terrorism|bar\s+training|bar\s+practice|bar\s+vocational|\bbvs\b|\bbtc\b|\blpc\b|solicitors?\s+practice|\bsqe\b)\b", c_low, re.I):
+                    return False, 20.0, f"Sub-Specialty Mismatch: '{course_name}' is a Criminology / Criminal / Vocational Bar-SQE track, not Business / Commercial Law LLM."
 
         if student_domain == "GENERAL" or c_domain == student_domain:
             # Fine-grained automotive protection so automotive targets don't get pure space/aeronautics

@@ -470,6 +470,60 @@ def test_clean_program_title_strips_redundant_mba_suffix():
     assert DomainTaxonomy.clean_program_title("Master of Business Administration (MBA)") == "Master of Business Administration (MBA)"
 
 
+@pytest.mark.parametrize(
+    "bad_law_course",
+    [
+        "Master of Justice and Criminology",
+        "Master of Criminology + Master of Laws",
+        "Criminal Law and Criminal Justice LLM",
+        "(LLM) Bar Training Course",
+        "LLM Bar Vocational Studies (BVS)",
+        "LLM Solicitors Practice Programme",
+    ],
+)
+def test_business_law_llm_blocks_criminology_criminal_and_bar_vocational(bad_law_course):
+    ok, _, reason = DomainTaxonomy.check_domain_compatibility(
+        student_domain="LAW_LEGAL",
+        course_name=bad_law_course,
+        specialisation="",
+        target_signal="Master of Laws LLM Law and Business: Management",
+        student_stream="BBA LLB",
+    )
+    assert not ok, f"Expected '{bad_law_course}' blocked for Business Law LLM, got ok=True ({reason})"
+
+
+def test_research_dash_suffix_blocked_for_taught_pg():
+    st = _make_student(
+        qual="Bachelor of Business Administration (BBA)",
+        stream="BBA LLB",
+        pct=89.0,
+        target="Master of Laws LLM Law and Business: Management",
+        career="Corporate Law",
+        status="PURSUING",
+    )
+    c_res, _ = _make_course("Master of Law - Research", uni_name="Swinburne University of Technology", country="Australia", fee_curr="AUD", fee_amt=40400.0)
+    ok, _, reason, _ = EligibilityEngine._evaluate_domain_compatibility(st, c_res, track="POSTGRADUATE", university_name="Swinburne University of Technology")
+    assert not ok and "Research Track" in reason, f"Expected '- Research' blocked, got ok={ok} ({reason})"
+
+
+def test_class10_blocks_pg_diploma_and_nursing_blocks_mech_biomed():
+    st10 = _make_student(qual="10th Standard", stream="General", pct=72.0, target="International Foundation", career="Business", status="COMPLETED")
+    for bad_10 in [
+        ("Higher Diploma in Nursing", "PG"),
+        ("Graduate Foundation Program", "UG"),
+        ("Foundations of Cybersecurity - PG Certificate", "PG"),
+    ]:
+        c10, _ = _make_course(bad_10[0], uni_name="Test University", country="Ireland")
+        c10.degree_level = bad_10[1]
+        ok, _, _, _ = EligibilityEngine._evaluate_domain_compatibility(st10, c10, track="CLASS_10", university_name="Test University")
+        assert not ok, f"Class 10 should block '{bad_10[0]}'"
+
+    assert DomainTaxonomy.classify_course_domain("Bachelor of Applied Science (BASc) in Biomedical Mechanical Engineering") == "AUTOMOTIVE_MECH"
+    assert DomainTaxonomy.classify_course_domain("Bachelor of Nursing") == "MEDICINE_CLINICAL"
+
+
+
+
 
 
 

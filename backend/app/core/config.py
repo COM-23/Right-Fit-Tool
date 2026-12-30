@@ -39,9 +39,9 @@ class Settings(BaseSettings):
     # AI Engine Settings
     AI_PROVIDER: str = "deterministic_with_llm_fallback"
     LLM_API_KEY: str = "lo_live_qDYoGoQFKz7bM35ijtVa-9BwznoFZhqO"
-    LLM_MODEL: str = "qwen2.5:3b"
+    LLM_MODEL: str = "qwen2.5:7b"
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
-    OLLAMA_MODEL: str = "qwen2.5:3b"
+    OLLAMA_MODEL: str = "qwen2.5:7b"
     OLLAMA_API_KEY: str = ""
     # Cloud OpenAI-compatible LLM Settings (used automatically on Render/cloud when set)
     LLM_API_BASE_URL: str = ""

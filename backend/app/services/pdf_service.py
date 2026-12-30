@@ -378,8 +378,8 @@ class PDFService:
             ]))
 
         elements.append(header_table)
-        elements.append(Spacer(1, 6))
-        elements.append(HRFlowable(width="100%", thickness=1.6, color=colors.HexColor("#FC7133"), spaceAfter=10))
+        elements.append(Spacer(1, 5))
+        elements.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#FC7133"), spaceAfter=7))
 
         # --- Candidate Overview Card ---
         acad = student.academics
@@ -525,7 +525,18 @@ class PDFService:
             ex_sc = getattr(ex, "overall_score", None)
             ex_tp = (getattr(ex, "exam_type", None) or "").upper()
             if ex_st == "COMPLETED" and ex_sc is not None:
-                exam_bits.append(f"{ex_tp} {float(ex_sc):g}")
+                ex_lbl = f"{ex_tp} {float(ex_sc):g}"
+                if ex_tp == "IELTS":
+                    _sp = [
+                        ("L", getattr(ex, "score_sub_listening", None)),
+                        ("R", getattr(ex, "score_sub_reading", None)),
+                        ("W", getattr(ex, "score_sub_writing", None)),
+                        ("S", getattr(ex, "score_sub_speaking", None)),
+                    ]
+                    _vs = [f"{k}:{float(v):g}" for k, v in _sp if v is not None]
+                    if _vs:
+                        ex_lbl += f" ({' '.join(_vs)})"
+                exam_bits.append(ex_lbl)
                 if any(k in ex_tp for k in ("IELTS", "PTE", "TOEFL", "DUOLINGO", "DET")):
                     has_completed_eng = True
             elif ex_st in {"PLANNED", "BOOKED"} and ex_tp:
@@ -544,13 +555,13 @@ class PDFService:
             ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#E5DCD4")),
             ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#ECE2D8")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 7),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 7),
         ]))
         elements.append(student_table)
-        elements.append(Spacer(1, 10))
+        elements.append(Spacer(1, 6))
 
         # --- Critical Profile & Visa Risk Alerts (What-If / Edge-Case Guardrails) ---
         from app.services.domain_taxonomy import DomainTaxonomy
@@ -644,11 +655,16 @@ class PDFService:
         lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
         l_amt = float(lp.get("loan_amount_inr") or (fin.loan_amount_needed_inr if fin else 0) or 0)
         if fin and l_amt <= 0 and loan_req:
+            direct_recs = [
+                r for r in deduped_recs
+                if (getattr(r, "category", "") or "").upper() in {"SAFE", "MODERATE", "AMBITIOUS", "REACH", "COMPETITIVE"}
+            ]
+            bench_pool = direct_recs if direct_recs else deduped_recs
             feasible_max_gap = 0.0
             feasible_max_uni = None
             all_max_gap = 0.0
-            all_max_uni = deduped_recs[0].course.university.name if deduped_recs else "Selected Program"
-            for rec in deduped_recs:
+            all_max_uni = bench_pool[0].course.university.name if bench_pool else "Selected Program"
+            for rec in bench_pool:
                 top_c = rec.course
                 top_u = top_c.university
                 top_tuition = (
@@ -709,7 +725,7 @@ class PDFService:
             tot_str = _format_inr(float(l_total)) if l_total else "Depends on moratorium"
 
             elements.append(Paragraph("Education Loan Plan (Loan Vidya)", section_heading))
-            elements.append(Spacer(1, 4))
+            elements.append(Spacer(1, 2))
             loan_rows = [
                 [
                     Paragraph(f"<font color='#78716c'>Loan Amount</font><br/><b>{_clean_text(_format_inr(l_amt))}</b>", body_text),
@@ -734,13 +750,13 @@ class PDFService:
                 ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#7DC1B1")),
                 ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#D2EAE4")),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-                ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
             ]))
             elements.append(loan_table)
-            elements.append(Spacer(1, 13))
+            elements.append(Spacer(1, 8))
 
         # --- Section 1: Counsellor Intelligence & Profile Evaluation ---
         if assessment:
@@ -755,6 +771,8 @@ class PDFService:
                 if "gmat" in sl and any(k in (course_str or "").lower() for k in ("computer", "ai", "artificial", "data", "software", "computing")):
                     continue
                 if 0.0 < eff_pct < 62.0 and any(k in sl for k in ("solid academic", "strong academic", "high academic", "excellent academic", "impressive academic")):
+                    continue
+                if (eff_pct < 70.0 or not has_completed_eng) and any(k in sl for k in ("unrestricted eligibility", "uk tier 1")):
                     continue
                 m_gmat = re.search(r"gmat[^\d]{0,20}(\d{3})", s_txt, re.I)
                 if m_gmat and int(m_gmat.group(1)) < 600:
@@ -811,8 +829,9 @@ class PDFService:
                     if ("DUOLINGO" in et or "DET" in et) and sc >= 125:
                         str_items.insert(0, f"Strong English proficiency: Duolingo {sc:g} clears direct-entry language cutoffs.")
                         break
-            # Credit strong GMAT Focus (605+ / ~69th pct) or Classic (650+) for Business/MBA/Finance targets
-            is_biz_target_pdf = any(k in (course_str or "").lower() for k in ("mba", "business", "management", "finance", "commerce", "mim"))
+            # Credit strong GMAT Focus (605+ / ~69th pct) or Classic (650+) for Business/MBA/Finance targets (NOT Law LLMs containing 'Management')
+            is_law_target_pdf = bool(re.search(r"\b(llm|law|laws|legal|llb)\b", (course_str or "").lower()))
+            is_biz_target_pdf = (not is_law_target_pdf) and any(k in (course_str or "").lower() for k in ("mba", "business", "management", "finance", "commerce", "mim"))
             if is_biz_target_pdf and not any("gmat" in str(s).lower() for s in str_items):
                 for ex in (getattr(student, "examinations", None) or []):
                     if (getattr(ex, "status", None) or "").upper() != "COMPLETED" or getattr(ex, "overall_score", None) is None:
@@ -923,7 +942,8 @@ class PDFService:
                         pdf_gap_reasons.append("exam")
                     if any(k in cond_blob_pdf for k in ("budget", "loan", "fund", "tuition", "collateral")):
                         pdf_gap_reasons.append("financing")
-                    if any(k in cond_blob_pdf for k in ("gpa", "percentage", "grade", "score", "backlog")):
+                    cond_blob_no_eng = re.sub(r"\b(?:ielts|toefl|pte|duolingo|gmat|gre)\s+(?:sub[- ])?score\b", "", cond_blob_pdf)
+                    if any(k in cond_blob_no_eng for k in ("gpa", "percentage", "grade", "marks", "backlog", "academic")):
                         pdf_gap_reasons.append("academic")
                     pdf_reason_lbl = " / ".join(pdf_gap_reasons) if pdf_gap_reasons else "listed"
                     tier_opp_lines.append(f"{cond_cnt} Conditional / Profile Boost institution(s) unlockable once {pdf_reason_lbl} requirement(s) are met.")
@@ -956,42 +976,63 @@ class PDFService:
             if rec_cats == {"SAFE"}:
                 opp_items = [("Strong direct-entry SAFE matches available" if "safe and moderate" in str(o).lower() else o) for o in opp_items]
 
+            raw_weak_items = [str(w).strip() for w in (assessment.weaknesses_analysis if isinstance(assessment.weaknesses_analysis, list) else []) if str(w).strip()]
+            weak_items = []
+            for w in raw_weak_items:
+                if eff_gap_yrs < 0.5 and re.search(r"study\s+gap\s+of\s+0(?:\.0+)?\s*year", w, re.I):
+                    continue
+                weak_items.append(w)
+
+            swot_body = ParagraphStyle(
+                "SwotBodyCompact",
+                parent=styles["Normal"],
+                fontName=base_font,
+                fontSize=7.8,
+                leading=10.3,
+                textColor=colors.HexColor("#292524"),
+            )
             swot_rows = []
             if str_items:
                 bullets = "<br/>".join([f"• {_clean_text(s)}" for s in str_items[:5]])
                 swot_rows.append([
-                    Paragraph("<font color='#246b5c'><b>Strengths</b></font>", body_text),
-                    Paragraph(bullets, body_text),
+                    Paragraph("<font color='#246b5c'><b>Strengths</b></font>", swot_body),
+                    Paragraph(bullets, swot_body),
+                ])
+            if weak_items:
+                bullets = "<br/>".join([f"• {_clean_text(w)}" for w in weak_items[:4]])
+                swot_rows.append([
+                    Paragraph("<font color='#B45309'><b>Focus Areas</b></font>", swot_body),
+                    Paragraph(bullets, swot_body),
                 ])
             if opp_items:
                 bullets = "<br/>".join([f"• {_clean_text(o)}" for o in opp_items[:5]])
                 swot_rows.append([
-                    Paragraph("<font color='#2563EB'><b>Opportunities</b></font>", body_text),
-                    Paragraph(bullets, body_text),
+                    Paragraph("<font color='#2563EB'><b>Opportunities</b></font>", swot_body),
+                    Paragraph(bullets, swot_body),
                 ])
             if risk_items:
                 bullets = "<br/>".join([f"• {_clean_text(r)}" for r in risk_items[:5]])
                 swot_rows.append([
-                    Paragraph("<font color='#C2410C'><b>Risks &amp; Action</b></font>", body_text),
-                    Paragraph(bullets, body_text),
+                    Paragraph("<font color='#C2410C'><b>Risks &amp; Action</b></font>", swot_body),
+                    Paragraph(bullets, swot_body),
                 ])
 
             if swot_rows:
-                swot_table = Table(swot_rows, colWidths=[102, 438])
+                swot_table = Table(swot_rows, colWidths=[96, 444])
                 swot_style = [
                     ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFFFFF")),
                     ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#FAF6F2")),
                     ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#E5DCD4")),
                     ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#EFE7DF")),
                     ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 7),
                 ]
                 swot_table.setStyle(TableStyle(swot_style))
                 elements.append(swot_table)
-                elements.append(Spacer(1, 13))
+                elements.append(Spacer(1, 6))
 
         # --- Section 2: University & Program Shortlist ---
         shortlist_title = (
@@ -1042,7 +1083,7 @@ class PDFService:
                 dur_years = max(1.0, dur_months / 12.0)
                 full_coa_inr = yr1_coa_inr * dur_years
 
-                inr_str = _format_inr(live_inr)
+                inr_str = "Fee TBD" if (live_inr <= 0 and (uni.country or "").strip().lower() != "germany") else _format_inr(live_inr)
                 local_curr = (getattr(course, "tuition_fee_currency", None) or "").strip()
                 local_amt = getattr(course, "annual_tuition_fee", None)
                 fee_yr_raw = str(getattr(course, "fee_academic_year", "") or "").strip()
@@ -1070,7 +1111,11 @@ class PDFService:
                     elif lbl_key == "WITHIN_SELF_BUDGET":
                         budget_flag = "<br/><font color='#0f766e'>Within Self-Budget</font>"
                     elif lbl_key == "SELF_BUDGET_BUFFER_YR1":
-                        budget_flag = f"<br/><font color='#0f766e'>Self-Budget Buffer Yr-1 (~INR {yr1_gap/100000.0:.1f}L)</font>"
+                        budget_flag = (
+                            "<br/><font color='#0f766e'>Within Yr-1 Self-Budget</font>"
+                            if yr1_gap < 5000.0
+                            else f"<br/><font color='#0f766e'>Self-Budget Buffer Yr-1 (~INR {yr1_gap/100000.0:.1f}L)</font>"
+                        )
                     elif lbl_key == "SELF_BUDGET_BUFFER":
                         budget_flag = f"<br/><font color='#0f766e'>Self-Budget Buffer (~INR {full_gap/100000.0:.1f}L)</font>"
                     elif lbl_key == "WITHIN_YR1_SELF_BUDGET":
@@ -1090,6 +1135,13 @@ class PDFService:
                     str(course.course_name or "").strip(),
                     uni.name or "",
                 )
+                if "germany" in (uni.country or "").lower() and re.search(r"\(\s*aps\s+waiver\s*\)", display_course_name, re.I):
+                    display_course_name = re.sub(
+                        r"\(\s*aps\s+waiver\s*\)",
+                        "(verify APS — mandatory for Indian degrees)",
+                        display_course_name,
+                        flags=re.I,
+                    )
                 extra_notes = []
                 if getattr(course, "priority_deadline", None):
                     extra_notes.append(f"Priority: {course.priority_deadline}")
@@ -1106,11 +1158,20 @@ class PDFService:
                 if tier_raw in {"POTENTIALLY_ELIGIBLE", "BOOST"}:
                     raw_miss = getattr(rec, "missing_requirements", None) or []
                     first_reason = EligibilityEngine.humanize_gap_message(raw_miss[0]) if raw_miss else ""
+                    # Avoid redundant "Conditional: Conditional Review:" prefix
+                    first_reason = re.sub(r"^Conditional(?:\s+Review)?:\s*", "", first_reason, flags=re.I).strip()
+                    # Fix stale cached "IELTS score 6.0 is below required 6.0; sub-score 5.5..." wording
+                    first_reason = re.sub(
+                        r"IELTS\s+score\s+(\d+(?:\.\d+)?)\s+is\s+below\s+required\s+\1\s*;\s*",
+                        "",
+                        first_reason,
+                        flags=re.I,
+                    ).strip()
                     adv_low = str(getattr(course, "gre_advisory_note", "") or "").strip().lower()
                     # Always show WHY a row is Conditional, skipping only exact duplicates of gre_advisory_note
                     if first_reason and (not adv_low or first_reason.lower()[:32] not in adv_low):
-                        if len(first_reason) > 110:
-                            first_reason = first_reason[:107].rsplit(" ", 1)[0] + "..."
+                        if len(first_reason) > 175:
+                            first_reason = first_reason[:172].rsplit(" ", 1)[0] + "..."
                         cond_note_html = f"<br/><font color='#b45309' size='7.0'><i>Conditional: {_clean_text(first_reason)}</i></font>"
 
                 uni_rows.append([

@@ -72,6 +72,7 @@ class ApplicationFeeService:
         "university of melbourne": {"fee": 100.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "the university of sydney": {"fee": 150.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "unsw sydney": {"fee": 125.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
+        "university of new south wales": {"fee": 125.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "monash university": {"fee": 100.0, "currency": "AUD", "waiver": "Waived via Authorized Educational Agent"},
         "the university of queensland": {"fee": 100.0, "currency": "AUD", "waiver": "Check official portal for agent waiver eligibility"},
         "adelaide university": {"fee": 150.0, "currency": "AUD", "waiver": "Standard A$150 international application fee (unless partner-waived)"},
@@ -80,15 +81,114 @@ class ApplicationFeeService:
         "rmit university": {"fee": 0.0, "currency": "AUD", "waiver": "Free Online International Application Portal"}
     }
 
-    # Live Forex conversion rates to INR
-    RATES_TO_INR = {
-        "GBP": 121.30,
-        "EUR": 101.57,
-        "USD": 93.00,
-        "CAD": 64.76,
-        "AUD": 61.63,
-        "INR": 1.00
+    _COUNTRY_DEFAULT_CURRENCY = {
+        "united kingdom": "GBP",
+        "uk": "GBP",
+        "ireland": "EUR",
+        "germany": "EUR",
+        "france": "EUR",
+        "italy": "EUR",
+        "spain": "EUR",
+        "netherlands": "EUR",
+        "finland": "EUR",
+        "malta": "EUR",
+        "austria": "EUR",
+        "lithuania": "EUR",
+        "denmark": "EUR",
+        "europe": "EUR",
+        "canada": "CAD",
+        "united states": "USD",
+        "usa": "USD",
+        "australia": "AUD",
+        "new zealand": "NZD",
+        "singapore": "SGD",
+        "malaysia": "MYR",
+        "united arab emirates": "AED",
+        "uae": "AED",
+        "switzerland": "CHF",
+        "india": "INR",
     }
+
+    _CURRENCY_TO_COUNTRY_HINT = {
+        "GBP": "united kingdom",
+        "EUR": "europe",
+        "CAD": "canada",
+        "USD": "united states",
+        "AUD": "australia",
+        "AED": "united arab emirates",
+        "NZD": "new zealand",
+        "SGD": "singapore",
+        "MYR": "malaysia",
+        "CHF": "switzerland",
+        "INR": "india",
+    }
+
+    _EURO_COUNTRIES = {
+        "ireland", "germany", "france", "italy", "spain",
+        "netherlands", "finland", "malta", "austria", "lithuania", "denmark",
+    }
+
+    @classmethod
+    def _infer_currency_for_country(cls, country: str) -> str:
+        c_low = (country or "").lower().strip()
+        for key, code in cls._COUNTRY_DEFAULT_CURRENCY.items():
+            if key in c_low:
+                return code
+        return "USD"
+
+    @classmethod
+    def _country_matches_entry(cls, country: str, entry_currency: str, entry_key: str) -> bool:
+        c_low = (country or "").lower().strip()
+        if not c_low:
+            return True
+        if "dubai" in entry_key:
+            return "united arab emirates" in c_low or "uae" in c_low or "dubai" in c_low
+        if "united arab emirates" in c_low or "uae" in c_low:
+            return False
+        if entry_currency == "EUR":
+            return any(ec in c_low for ec in cls._EURO_COUNTRIES) or "europe" in c_low
+        if entry_currency == "GBP":
+            return "united kingdom" in c_low or c_low == "uk" or "england" in c_low or "scotland" in c_low or "wales" in c_low
+        if entry_currency == "USD":
+            return "united states" in c_low or c_low == "usa"
+        if entry_currency == "CAD":
+            return "canada" in c_low
+        if entry_currency == "AUD":
+            return "australia" in c_low
+        return True
+
+    @classmethod
+    def _match_verified_key(cls, university_name: str, country: str) -> Optional[str]:
+        from app.services.domain_taxonomy import DomainTaxonomy
+        u_clean = (university_name or "").lower().strip()
+        if not u_clean:
+            return None
+        u_no_the = u_clean[4:].strip() if u_clean.startswith("the ") else u_clean
+        u_canon = DomainTaxonomy.canonicalize_university(university_name)
+
+        # 1. Prefer exact canonical / stripped-article match within matching country
+        for key, data in cls.VERIFIED_FEES.items():
+            if not cls._country_matches_entry(country, data["currency"], key):
+                continue
+            k_no_the = key[4:].strip() if key.startswith("the ") else key
+            k_canon = DomainTaxonomy.canonicalize_university(key)
+            if u_canon and k_canon and u_canon == k_canon:
+                return key
+            if u_no_the == k_no_the:
+                return key
+
+        # 2. Fallback: substring match within matching country (longest key wins)
+        candidates = []
+        for key, data in cls.VERIFIED_FEES.items():
+            if not cls._country_matches_entry(country, data["currency"], key):
+                continue
+            k_no_the = key[4:].strip() if key.startswith("the ") else key
+            if k_no_the and (k_no_the in u_no_the or u_no_the in k_no_the):
+                candidates.append((len(k_no_the), key))
+        if candidates:
+            candidates.sort(reverse=True)
+            return candidates[0][1]
+        return None
 
     @classmethod
     def get_fee_for_university(
@@ -102,64 +202,64 @@ class ApplicationFeeService:
     ) -> Dict[str, Any]:
         """
         Determines the official application fee, converted INR value, waiver terms,
-        and Google verification deep-link. Prioritizes ingested CSV course fee when > 0.
+        and Google verification deep-link. Prioritizes verified course/institution fees
+        over blind waiver flags so real >0 fees are never silently masked as free.
         """
-        u_clean = (university_name or "").lower().strip()
         c_clean = (country or "").lower().strip()
-
-        matched_key = None
-        for key in cls.VERIFIED_FEES:
-            if key in u_clean or u_clean in key:
-                matched_key = key
-                break
+        inferred_curr = cls._infer_currency_for_country(country)
+        matched_key = cls._match_verified_key(university_name, country)
+        matched_data = cls.VERIFIED_FEES[matched_key] if matched_key else None
 
         fee_local: Optional[float] = None
-        curr = (db_currency or "USD").strip().upper() if db_currency else "USD"
+        curr = (db_currency or "").strip().upper() or inferred_curr
         waiver = ""
         fee_source = ""
         is_verified_zero = False
 
         if db_fee is not None and float(db_fee) > 0:
             fee_local = float(db_fee)
-            curr = (db_currency or "USD").strip().upper()
+            curr = (db_currency or "").strip().upper() or inferred_curr
             waiver = "Fee Waiver Available via Partner Portal" if db_waiver else "Official Course Application Fee"
             fee_source = "Official Course Record"
+        elif matched_data and float(matched_data["fee"]) > 0:
+            fee_local = float(matched_data["fee"])
+            curr = matched_data["currency"]
+            base_waiver = matched_data["waiver"]
+            if db_waiver and "waiv" not in base_waiver.lower():
+                waiver = f"{base_waiver} (partner waiver may apply — confirm on portal)"
+            else:
+                waiver = base_waiver
+            fee_source = "Verified Institution Application Fee Policy"
         elif db_waiver:
             fee_local = 0.0
             is_verified_zero = True
             waiver = "Waived via Authorized Partner Portal"
             fee_source = "Official Partner Waiver"
-        elif matched_key:
-            data = cls.VERIFIED_FEES[matched_key]
-            fee_local = float(data["fee"])
-            curr = data["currency"]
-            waiver = data["waiver"]
+        elif matched_data:
+            fee_local = float(matched_data["fee"])
+            curr = matched_data["currency"]
+            waiver = matched_data["waiver"]
             fee_source = "Verified Institution Application Fee Policy"
             is_verified_zero = (fee_local == 0.0)
         else:
             fee_source = "Unverified — Check University Portal"
+            curr = inferred_curr
             if "germany" in c_clean:
                 fee_local = 0.0
                 curr = "EUR"
                 waiver = "Free Direct Portal (€75 Uni-Assist VPD if credential requires)"
                 is_verified_zero = True
             elif "ireland" in c_clean:
-                curr = "EUR"
                 waiver = "Typical Irish portal fee €50 (Verify on University Site)"
             elif "canada" in c_clean:
-                curr = "CAD"
                 waiver = "Check official university graduate portal for application fee"
             elif "united states" in c_clean or "usa" in c_clean:
-                curr = "USD"
                 waiver = "Check official university graduate portal for application fee"
             elif "australia" in c_clean:
-                curr = "AUD"
                 waiver = "Check official university portal for fee or agent waiver"
             elif "united kingdom" in c_clean or "uk" in c_clean:
-                curr = "GBP"
                 waiver = "Check official university portal (varies by department/partner)"
             else:
-                curr = "EUR" if "europe" in c_clean else "USD"
                 waiver = "Check official university portal for application fee"
 
         from app.services.currency_service import CurrencyService

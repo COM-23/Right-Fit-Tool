@@ -12,7 +12,7 @@ from app.services.eligibility_engine import EligibilityEngine
 from app.services.domain_taxonomy import DomainTaxonomy
 
 
-DEFAULT_AI_MODEL = "qwen2.5:3b"
+DEFAULT_AI_MODEL = "qwen2.5:7b"
 DEFAULT_MAC_ENDPOINT = "http://127.0.0.1:11434"
 
 

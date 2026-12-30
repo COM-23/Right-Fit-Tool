@@ -4571,13 +4571,22 @@ function openCourseDropdown(browseAllForCareer = false) {
   const degVal = document.getElementById('inp_target_degree')?.value || '';
   const { catalogKeyword } = resolveCareerCatalogQuery(careerVal || degVal, targetLevel);
 
-  if (browseAllForCareer || !rawVal) {
-    const list = (window._careerCatalogCourses && window._careerCatalogCourses.length > 0)
-      ? window._careerCatalogCourses
-      : window.allCatalogCourses;
-    if (list && list.length > 0) {
+  const courseInp = document.getElementById('inp_course');
+  const isAutoFilled = Boolean(courseInp && courseInp.dataset && courseInp.dataset.autoFilled === '1');
+  const fullList = (window._careerCatalogCourses && window._careerCatalogCourses.length > 0)
+    ? window._careerCatalogCourses
+    : window.allCatalogCourses;
+  const rawLow = rawVal.toLowerCase();
+  const isExactExistingCourse = Boolean(
+    rawLow && Array.isArray(fullList) && fullList.some(c => String(c.course_name || '').trim().toLowerCase() === rawLow)
+  );
+
+  // When opening the dropdown on an empty, auto-filled, or already-selected course,
+  // show ALL courses for the selected domain/career instead of filtering down to 7 matches.
+  if (browseAllForCareer || !rawVal || isAutoFilled || isExactExistingCourse) {
+    if (fullList && fullList.length > 0) {
       window._courseCatalogFetching = false;
-      renderCourseDropdownItems(list, '', true);
+      renderCourseDropdownItems(fullList, '', true);
     } else {
       renderCourseDropdownItems([], '', true);
       loadCoursesCatalog(catalogKeyword || careerVal || degVal, false);
@@ -5104,8 +5113,12 @@ function onCourseTextInput(val, autoOpen = true) {
 window.onCourseTextInput = onCourseTextInput;
 
 function formatAiModelName(rawModel) {
-  const m = (rawModel || 'qwen2.5:3b').toLowerCase();
-  if (m.includes('qwen2.5:3b') || m.includes('qwen2.5')) return 'Qwen 2.5 (3B)';
+  const m = (rawModel || 'qwen2.5:7b').toLowerCase();
+  if (m.includes('qwen2.5:14b')) return 'Qwen 2.5 (14B)';
+  if (m.includes('qwen2.5:7b')) return 'Qwen 2.5 (7B)';
+  if (m.includes('qwen2.5:3b')) return 'Qwen 2.5 (3B)';
+  if (m.includes('qwen2.5')) return 'Qwen 2.5';
+  if (m.includes('phi4')) return 'Phi-4 (14B)';
   if (m.includes('llama3.2')) return 'Llama 3.2';
   if (m.includes('llama3.1')) return 'Llama 3.1';
   if (m.includes('llama3')) return 'Llama 3';

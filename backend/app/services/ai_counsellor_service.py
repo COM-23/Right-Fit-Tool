@@ -1,3 +1,4 @@
+import re
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,6 +57,19 @@ class AICounsellorService:
         eng_exams.sort(key=lambda item: EligibilityEngine._english_to_ielts_equiv(item[0], item[1].overall_score), reverse=True)
         ielts_type, ielts = eng_exams[0] if eng_exams else (None, None)
         ielts_equiv = EligibilityEngine._english_to_ielts_equiv(ielts_type, ielts.overall_score) if ielts else 0.0
+        weak_eng_subs = []
+        min_eng_sub = None
+        if ielts and ielts_type == "IELTS":
+            _sub_pairs = [
+                ("Listening", getattr(ielts, "score_sub_listening", None)),
+                ("Reading", getattr(ielts, "score_sub_reading", None)),
+                ("Writing", getattr(ielts, "score_sub_writing", None)),
+                ("Speaking", getattr(ielts, "score_sub_speaking", None)),
+            ]
+            _valid_subs = [(lbl, float(v)) for lbl, v in _sub_pairs if v is not None]
+            if _valid_subs:
+                min_eng_sub = min(v for _, v in _valid_subs)
+                weak_eng_subs = [f"{lbl} {v:g}" for lbl, v in _valid_subs if v < 6.0]
         ielts_str = ", ".join(f"{e.exam_type} {e.overall_score}" for e in active_exams) if active_exams else "English test pending"
         dest_str = ", ".join(prefs.preferred_countries) if prefs and prefs.preferred_countries else "Open"
         
@@ -112,8 +126,10 @@ class AICounsellorService:
         elif ielts and ielts_equiv >= 6.5:
             strengths.append(f"Standard direct entry language proficiency satisfied with {ielts_type} {ielts.overall_score}.")
 
-        # Credit strong GMAT Focus (605+) or Classic (650+) for Business/MBA/Finance targets right after English
-        is_biz_target_swot = any(k in ((prefs.preferred_course if prefs else "") or "").lower() for k in ("mba", "business", "management", "finance", "commerce", "mim"))
+        # Credit strong GMAT Focus (605+) or Classic (650+) for Business/MBA/Finance targets (NOT Law LLMs containing 'Management')
+        pref_low_g = ((prefs.preferred_course if prefs else "") or "").lower()
+        is_law_target_swot = bool(re.search(r"\b(llm|law|laws|legal|llb)\b", pref_low_g))
+        is_biz_target_swot = (not is_law_target_swot) and any(k in pref_low_g for k in ("mba", "business", "management", "finance", "commerce", "mim"))
         if is_biz_target_swot:
             for ex in exams:
                 if (getattr(ex, "status", None) or "").upper() != "COMPLETED" or getattr(ex, "overall_score", None) is None:
@@ -148,7 +164,15 @@ class AICounsellorService:
         comp_yr_val = getattr(acad, "completion_year", None) if acad else None
 
         if acad and (acad.active_backlogs == 0 or acad.active_backlogs is None) and (acad.total_backlogs_history == 0 or acad.total_backlogs_history is None):
-            strengths.append("Clean academic record with zero backlogs, providing unrestricted eligibility across strict markets like Germany and UK Tier 1.")
+            if (
+                not is_school_level
+                and eff_score_pct is not None and eff_score_pct >= 70.0
+                and ielts_equiv >= 6.5
+                and (min_eng_sub is None or min_eng_sub >= 6.0)
+            ):
+                strengths.append("Clean academic record with zero backlogs, supporting eligibility across strict markets like Germany and UK Tier 1.")
+            else:
+                strengths.append("Clean academic record with zero active or historical backlogs.")
         if not is_pursuing_stu:
             strengths.append("Passed out with completed qualification — eligible for Unconditional Offer (no final-semester degree condition).")
 
@@ -182,20 +206,41 @@ class AICounsellorService:
             weaknesses.append("Missing verified English proficiency score; immediate test booking required to avoid missing round-1 intake deadlines.")
         elif ielts_equiv < 6.5:
             weaknesses.append(f"Current {ielts_type} score of {ielts.overall_score} restricts direct entry at competitive universities requiring IELTS 6.5 equivalent.")
+        if weak_eng_subs:
+            weaknesses.append(
+                f"English sub-score constraint: IELTS {', '.join(weak_eng_subs)} falls below the 6.0-each-band threshold required by many competitive universities."
+            )
+        if not is_school_level and eff_score_pct is not None and 0.0 < eff_score_pct < 60.0:
+            weaknesses.append(
+                f"Academic score ({eff_score_pct:.1f}%) sits below typical 60-65% direct-entry cutoffs at top-ranked universities; target accessible Tier-2/3 or pathway options."
+            )
 
         if fin and fin.loan_required and fin.loan_eligibility_status not in ["PRE_APPROVED", "ELIGIBLE"] and not fin.has_property_collateral:
             weaknesses.append("Education loan path unconfirmed without property collateral; co-applicant income stability must be evaluated via Loan Vidya.")
 
+        # Always surface MBA experience gap and STEM/Commerce background mismatch (never hide behind other weaknesses)
+        pref_l_chk = ((prefs.preferred_course if prefs else "") or "").lower()
+        if "mba" in pref_l_chk and acad and ((acad.work_experience_months or 0) < 24 or is_intern_only_cs):
+            weaknesses.append("Most Tier-1 global MBA programs prefer 24+ months full-time experience (internships alone do not qualify); pair MBA applications with MiM / Early-Career MBA / Engineering Management options.")
+
+        from app.services.domain_taxonomy import DomainTaxonomy
+        bg_stream_raw = f"{(acad.highest_qualification if acad else '') or ''} {(acad.stream_specialisation if acad else '') or ''}".strip()
+        bg_track_chk = "MBA" if "mba" in pref_l_chk else ("UNDERGRADUATE" if is_school_level else "POSTGRADUATE")
+        bg_mm, bg_mm_msg = DomainTaxonomy.check_background_mismatch(
+            bg_stream_raw,
+            (prefs.preferred_course if prefs else "") or "",
+            bg_track_chk,
+        )
+        if bg_mm and bg_mm_msg:
+            weaknesses.append(bg_mm_msg)
+
         # Grounded academic transition points for clean/high-performing applicants (no fabricated deficits)
         if not weaknesses:
             qual_l = (acad.highest_qualification or "").lower() if acad else ""
-            pref_l = (prefs.preferred_course or "").lower() if prefs else ""
             if any(k in qual_l for k in ["10th", "sslc", "class 10"]):
                 weaknesses.append("10th-pass applicants must complete an International Foundation / Year-0 Diploma pathway before entering full honours Bachelor's study.")
             elif any(k in qual_l for k in ["12th", "pu", "puc", "hsc", "higher secondary"]):
                 weaknesses.append("Competitive global Bachelor's programs require an academic Statement of Purpose, teacher reference, and strong 12th/PU final board marks.")
-            elif "mba" in pref_l and ((acad.work_experience_months or 0) < 24 or is_intern_only_cs):
-                weaknesses.append("Most Tier-1 global MBA programs prefer 24+ months full-time experience (internships alone do not qualify); pair MBA applications with MiM / Early-Career MBA / Engineering Management options.")
             else:
                 weaknesses.append(f"Selective cohorts for {prefs.preferred_course if prefs else 'target programs'} evaluate practical projects, internships, and SOP alignment alongside GPA.")
 
@@ -227,7 +272,8 @@ class AICounsellorService:
                 gap_reasons.append("exam")
             if any(k in cond_blob for k in ("budget", "loan", "fund", "tuition", "collateral")):
                 gap_reasons.append("financing")
-            if any(k in cond_blob for k in ("gpa", "percentage", "grade", "score", "backlog")):
+            cond_blob_no_eng = re.sub(r"\b(?:ielts|toefl|pte|duolingo|gmat|gre)\s+(?:sub[- ])?score\b", "", cond_blob)
+            if any(k in cond_blob_no_eng for k in ("gpa", "percentage", "grade", "marks", "backlog", "academic")):
                 gap_reasons.append("academic")
             reason_lbl = " / ".join(gap_reasons) if gap_reasons else "listed"
             opportunities.append(f"{len(pot_matches)} Conditional / Profile Boost institution(s) unlockable once {reason_lbl} requirement(s) are met.")
@@ -277,8 +323,30 @@ class AICounsellorService:
             risks.append("Passport Visa Risk: Passport expired or under 6 months remaining violates USA/Schengen/Ireland visa rules. Renew via PSK/Tatkaal before visa filing.")
         elif p_val == "VALID_6_12M":
             risks.append("Passport Rule Alert: 6–12 months validity falls below Ireland's mandatory 12-month post-arrival rule and truncates multi-year Canada/Australia study permits.")
+        elif p_val == "VALID_1_2Y":
+            multi_yr_ctrs = {
+                (getattr(getattr(getattr(r, "course", None), "university", None), "country", None) or "").strip().lower()
+                for r in (recs or [])
+            }
+            if multi_yr_ctrs & {"united states", "canada", "australia", "germany", "ireland"}:
+                risks.append("Passport Validity Note: 1–2 years remaining covers 1-year programs but may truncate multi-year visas (US/Canada/Australia/Ireland/Germany) — plan early renewal.")
         elif p_val == "MINOR_5Y_OR_18":
             risks.append("Minor Passport Note: 5-year / until-18 minor passport should be upgraded to full 10-year adult validity before multi-year Bachelor's travel if aged 15+.")
+
+        if (getattr(student, "marital_status", None) or "").upper() == "MARRIED":
+            married_ctrs = {
+                (getattr(getattr(getattr(r, "course", None), "university", None), "country", None) or "").strip().lower()
+                for r in (recs or [])
+            }
+            if not married_ctrs and prefs and prefs.preferred_countries:
+                married_ctrs = {str(c).strip().lower() for c in prefs.preferred_countries if c and str(c).upper() != "AUTO"}
+            dep_notes = []
+            if "united kingdom" in married_ctrs:
+                dep_notes.append("UK taught Master's/MBA programs ban spouse dependants (since Jan 2024)")
+            if "australia" in married_ctrs:
+                dep_notes.append("Australia enforces strict dependent-visa rules for coursework Master's")
+            dep_tail = "; ".join(dep_notes) if dep_notes else "verify spouse/dependent visa eligibility by destination before paying deposits"
+            risks.append(f"Married / Dependent Visa Alert: {dep_tail} — confirm single-applicant vs eligible research/destination pathway before applying.")
 
         # 6. Prioritized Counsellor Next Steps
         next_steps = []
@@ -367,6 +435,8 @@ class AICounsellorService:
                 continue
             if eff_ug_pct > 0 and eff_ug_pct < 62.0 and any(k in sl for k in ("solid academic", "strong academic", "high academic", "excellent academic", "impressive academic")):
                 continue
+            if (eff_ug_pct < 70.0 or ielts_equiv < 6.5 or (min_eng_sub is not None and min_eng_sub < 6.0)) and any(k in sl for k in ("unrestricted eligibility", "uk tier 1")):
+                continue
             if "gmat" in sl and any(k in (getattr(getattr(student, "preferences", None), "preferred_course", "") or "").lower() for k in ("computer", "ai", "artificial", "data", "software", "computing")):
                 continue
             clean_strengths.append(s_txt)
@@ -411,12 +481,17 @@ class AICounsellorService:
         matches_verdict = (
             f"Candidate profile currently records {active_backlogs} active backlog(s). Direct admissions are conditional; 100% backlog clearance in supplementary exams is mandatory before unconditional admissions and visa CAS issuance."
             if active_backlogs > 0
-            else f"Candidate academic standing ({ug_score:.1f}%) meets direct entry across target programs. Shortlist balances {len(safe_matches)} Safe, {len(mod_matches)} Moderate, {len(ambitious_matches)} Ambitious, and {len(pot_matches)} Needs 1 Step option(s)."
+            else (
+                f"Candidate academic standing ({ug_score:.1f}%) qualifies for accessible direct-entry options; top-ranked tiers remain gated by cutoffs. Shortlist balances {len(safe_matches)} Safe, {len(mod_matches)} Moderate, {len(ambitious_matches)} Ambitious, and {len(pot_matches)} Needs 1 Step option(s)."
+                if 0.0 < ug_score < 60.0
+                else f"Candidate academic standing ({ug_score:.1f}%) meets direct entry across target programs. Shortlist balances {len(safe_matches)} Safe, {len(mod_matches)} Moderate, {len(ambitious_matches)} Ambitious, and {len(pot_matches)} Needs 1 Step option(s)."
+            )
         )
+        _sub_tail = f" ({', '.join(weak_eng_subs)} below 6.0)" if weak_eng_subs else ""
         remediation_advice = (
             f"Mandatory: Clear {active_backlogs} active backlog(s) in upcoming semester supplementary exams. Direct unconditional offer letters require a cleared academic transcript."
             if active_backlogs > 0
-            else f"{ielts_score_str} provides qualification context for core universities; verify program-specific GRE/prerequisite rules before filing."
+            else f"{ielts_score_str}{_sub_tail} provides qualification context for accessible universities; lifting weak bands and checking program-specific GRE/prerequisite rules unlocks higher-ranked options."
         )
         uni_matches_payload = {
             "verdict": matches_verdict,

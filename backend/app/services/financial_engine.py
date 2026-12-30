@@ -11,6 +11,7 @@ from app.schemas.financial import (
 )
 from app.services.currency_service import CurrencyService
 from app.services.accommodation_service import AccommodationService
+from app.services.application_fee_service import ApplicationFeeService
 
 
 class FinancialEngine:
@@ -151,7 +152,15 @@ class FinancialEngine:
         total_course_tuition_inr = round(annual_tuition_inr * duration_years, 2)
         deposit_local = course.initial_deposit_required if course.initial_deposit_required is not None else round(course.annual_tuition_fee * 0.10, 2)
         initial_deposit_inr = round(CurrencyService.convert(deposit_local, curr, "INR"), 2)
-        app_fees_inr = 15000.0
+        app_fee_info = ApplicationFeeService.get_fee_for_university(
+            university_name=university.name,
+            country=country,
+            course_name=course.course_name or "",
+            db_fee=getattr(course, "application_fee_amount", None),
+            db_currency=getattr(course, "application_fee_currency", None),
+            db_waiver=bool(getattr(course, "app_fee_waiver_available", False)),
+        )
+        app_fees_inr = float(app_fee_info["amount_inr"] or 0.0)
         exam_fees_inr = 25000.0
         cert_fees_inr = 10000.0
         subtotal_edu_inr = annual_tuition_inr + initial_deposit_inr + app_fees_inr + exam_fees_inr + cert_fees_inr

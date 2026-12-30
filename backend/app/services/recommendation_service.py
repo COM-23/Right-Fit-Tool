@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from datetime import date, datetime, timezone
 from typing import List, Dict, Any, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func, or_, and_
 from sqlalchemy.orm import selectinload
 
 from app.models.student import Student
@@ -455,15 +455,25 @@ class RecommendationService:
             .where(or_(Course.visa_eligible.is_(None), Course.visa_eligible == 1))
             .where(or_(Course.delivery_mode.is_(None), Course.delivery_mode == "ON_CAMPUS"))
             .where(or_(Course.intake_status.is_(None), Course.intake_status != "CLOSED"))
-            .where(or_(University.country == "Germany", Course.tuition_tbd == True, Course.annual_tuition_fee_inr >= 300000.0))
+            .where(or_(University.country == "Germany", and_(Course.tuition_tbd == False, Course.annual_tuition_fee_inr >= 300000.0)))
         )
         if track == "CLASS_10":
-            stmt = stmt.where(
-                or_(
-                    Course.course_name.ilike("%foundation%"),
-                    Course.course_name.ilike("%diploma%"),
-                    Course.course_name.ilike("%pathway%"),
-                    Course.degree_level.in_(["UNDERGRADUATE", "UG", "DIPLOMA"]),
+            stmt = (
+                stmt.where(Course.degree_level.in_(["UNDERGRADUATE", "UG", "DIPLOMA", "FOUNDATION"]))
+                .where(~Course.course_name.ilike("%higher diploma%"))
+                .where(~Course.course_name.ilike("%graduate diploma%"))
+                .where(~Course.course_name.ilike("%graduate foundation%"))
+                .where(~Course.course_name.ilike("%pg diploma%"))
+                .where(~Course.course_name.ilike("%pg cert%"))
+                .where(~Course.course_name.ilike("%postgraduate%"))
+                .where(~Course.course_name.ilike("%pre-master%"))
+                .where(
+                    or_(
+                        Course.course_name.ilike("%foundation%"),
+                        Course.course_name.ilike("%diploma%"),
+                        Course.course_name.ilike("%pathway%"),
+                        Course.degree_level.in_(["UNDERGRADUATE", "UG", "DIPLOMA", "FOUNDATION"]),
+                    )
                 )
             )
         elif track == "PU_12":
@@ -514,7 +524,7 @@ class RecommendationService:
                 .options(selectinload(Course.university))
                 .where(Course.confidence_level.in_(verified_tiers))
                 .where(or_(Course.intake_status.is_(None), Course.intake_status != "CLOSED"))
-                .where(or_(University.country == "Germany", Course.tuition_tbd == True, Course.annual_tuition_fee_inr >= 300000.0))
+                .where(or_(University.country == "Germany", and_(Course.tuition_tbd == False, Course.annual_tuition_fee_inr >= 300000.0)))
             )
             if track in {"CLASS_10", "PU_12"}:
                 fb_stmt = fb_stmt.where(Course.degree_level.in_(["UNDERGRADUATE", "UG", "DIPLOMA"]))
