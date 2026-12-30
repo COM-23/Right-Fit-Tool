@@ -41,13 +41,14 @@ async def get_ai_status():
     Pings the dynamically configured Ollama host and reports status, latency, and active model.
     """
     health = await OllamaService.check_health()
-    try:
-        from app.api.v1.endpoints.settings import load_settings
-        settings = load_settings()
-        mode = settings.get("ai_engine", {}).get("mode", "mac")
-        health["mode"] = mode
-    except Exception:
-        health["mode"] = "mac" if ("127.0.0.1" in health.get("endpoint", "") or "localhost" in health.get("endpoint", "")) else "linux"
+    if health.get("mode") not in ("cloud", "remote_ollama") and not health.get("env_override"):
+        try:
+            from app.api.v1.endpoints.settings import load_settings
+            settings = load_settings()
+            mode = settings.get("ai_engine", {}).get("mode", "mac")
+            health["mode"] = mode
+        except Exception:
+            health["mode"] = "mac" if ("127.0.0.1" in health.get("endpoint", "") or "localhost" in health.get("endpoint", "")) else "linux"
     try:
         import subprocess
         _git_sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], stderr=subprocess.DEVNULL).decode().strip()
@@ -81,10 +82,169 @@ async def generate_completion(
         )
 
 
+import re
+import time
+
+
+async def _polish_assessment_with_llm(
+    resp: CounsellorAssessmentResponse,
+    student_id: str,
+    db: AsyncSession,
+) -> tuple[CounsellorAssessmentResponse, str]:
+    """
+    Hybrid Mode: Python (deterministic-engine-v2) owns ALL facts, counts, tiers, fees,
+    deadlines, SWOT bullets, and next steps. Local Ollama (e.g. qwen2.5:7b) only polishes
+    4 narrative sentences from those locked facts, verified strictly before persistence.
+    """
+    try:
+        health = await OllamaService.check_health()
+        if health.get("status") != "online":
+            return resp, "deterministic"
+        model_name = health.get("model") or "qwen2.5:7b"
+
+        q = await db.execute(
+            select(Student)
+            .options(
+                selectinload(Student.academics),
+                selectinload(Student.preferences),
+                selectinload(Student.financials),
+                selectinload(Student.recommendations),
+            )
+            .where(Student.id == student_id)
+        )
+        student = q.scalars().first()
+        if not student:
+            return resp, "deterministic"
+
+        recs = student.recommendations or []
+        by_cat: Dict[str, int] = {}
+        for r in recs:
+            by_cat[r.category] = by_cat.get(r.category, 0) + 1
+        safe_c = by_cat.get("SAFE", 0)
+        mod_c = by_cat.get("MODERATE", 0)
+        amb_c = by_cat.get("AMBITIOUS", 0)
+        cond_c = by_cat.get("POTENTIALLY_ELIGIBLE", 0)
+        tot_c = len(recs)
+
+        acad = student.academics
+        prefs = student.preferences
+        fin = student.financials
+        from app.services.eligibility_engine import EligibilityEngine
+        acad_st = EligibilityEngine.resolve_academic_status(acad) if acad else "COMPLETED"
+        ug_pct = float(getattr(acad, "undergraduate_percentage", 0.0) or 0.0) if acad else 0.0
+        comp_yr = getattr(acad, "completion_year", None) if acad else None
+        budget_inr = float(getattr(fin, "total_family_budget_inr", 0.0) or 0.0) if fin else 0.0
+        target_course = getattr(prefs, "preferred_course", "Target Program") if prefs else "Target Program"
+        intake_str = f"{getattr(prefs, 'target_intake_season', 'FALL') or 'FALL'} {getattr(prefs, 'target_intake_year', 2027) or 2027}"
+
+        # Extract earliest deadline from locked deterministic roadmap string if present
+        cp_base = str((resp.roadmap_analysis or {}).get("critical_path") or "")
+        m_dl = re.search(r"(202[7-9]-\d{2}-\d{2})", cp_base)
+        earliest_dl = m_dl.group(1) if m_dl else None
+
+        facts = (
+            f"Candidate: {student.first_name} {student.last_name} | UG: {ug_pct:.1f}% | "
+            f"Graduation: {comp_yr or 'N/A'} ({acad_st}) | Target: {target_course} ({intake_str}) | "
+            f"Budget: INR {budget_inr:,.0f} | Shortlist total: {tot_c} "
+            f"({safe_c} Safe, {mod_c} Moderate, {amb_c} Ambitious, {cond_c} Conditional) | "
+            f"Earliest deadline: {earliest_dl or 'Rolling'}"
+        )
+        sys_prompt = (
+            "You are a senior study-abroad admissions editor. Reply ONLY with valid JSON containing exactly 4 keys: "
+            "overview (1-2 crisp sentences), matches_verdict (1 sentence that explicitly includes total and every non-zero tier count), "
+            "financial_verdict (1 sentence citing the exact INR budget and full-program caution), "
+            "critical_path (1 sentence citing target intake and exact earliest deadline if provided). "
+            "Use ONLY the locked facts. Never invent dates, offers, or banks (only Loan Vidya). Strictly zero emojis."
+        )
+        t0 = time.perf_counter()
+        raw = await OllamaService.generate(
+            prompt=f"Locked Verified Facts:\n{facts}\n\nBase Draft:\n- overview: {resp.student_overview}\n- matches_verdict: {(resp.university_matches_analysis or {}).get('verdict', '')}\n- financial_verdict: {(resp.financial_analysis or {}).get('feasibility_verdict', '')}\n- critical_path: {cp_base}",
+            system=sys_prompt,
+            temperature=0.15,
+            max_tokens=360,
+            format_json=True,
+            timeout=90.0,
+            num_ctx=4096,
+        )
+        dt_ms = int((time.perf_counter() - t0) * 1000)
+        parsed = OllamaService._parse_json_safe(raw.get("response", ""))
+        if not parsed:
+            return resp, "deterministic"
+
+        bad_tokens = (
+            "april 2026", "march 2026", "february 2026", "january 2026",
+            "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06",
+            "conditional offer from", "has received an offer",
+            "sbi", "hdfc", "credila", "avanse", "prodigy", "incred", "auxilo",
+        )
+
+        def _clean_ok(val: Any) -> Optional[str]:
+            s = str(val or "").strip()
+            if len(s) < 20 or len(s) > 420:
+                return None
+            sl = s.lower()
+            if any(bt in sl for bt in bad_tokens):
+                return None
+            return s
+
+        accepted = 0
+        new_overview = _clean_ok(parsed.get("overview"))
+        if new_overview and (acad_st == "COMPLETED" or any(k in new_overview.lower() for k in ("pursu", "still studying", "final year", "conditional"))):
+            resp.student_overview = new_overview
+            accepted += 1
+
+        new_mv = _clean_ok(parsed.get("matches_verdict"))
+        if new_mv:
+            req_nums = [n for n in (tot_c, safe_c, mod_c, amb_c, cond_c) if n > 0]
+            if all(re.search(rf"\b{n}\b", new_mv) for n in req_nums):
+                mv_obj = dict(resp.university_matches_analysis or {})
+                mv_obj["verdict"] = new_mv
+                resp.university_matches_analysis = mv_obj
+                accepted += 1
+
+        new_fv = _clean_ok(parsed.get("financial_verdict"))
+        if new_fv and ("inr" in new_fv.lower() or "lakh" in new_fv.lower() or "₹" in new_fv):
+            fv_obj = dict(resp.financial_analysis or {})
+            fv_obj["feasibility_verdict"] = new_fv
+            resp.financial_analysis = fv_obj
+            accepted += 1
+
+        new_cp = _clean_ok(parsed.get("critical_path"))
+        if new_cp and (not earliest_dl or earliest_dl in new_cp or "2027" in new_cp):
+            cp_obj = dict(resp.roadmap_analysis or {})
+            cp_obj["critical_path"] = new_cp
+            resp.roadmap_analysis = cp_obj
+            accepted += 1
+
+        if accepted == 0:
+            return resp, "deterministic"
+
+        hybrid_model = f"deterministic-engine-v2 + {model_name}"
+        ass = (
+            await db.execute(
+                select(CounsellorAssessment).where(CounsellorAssessment.student_id == student_id)
+            )
+        ).scalars().first()
+        if ass:
+            ass.student_overview = resp.student_overview
+            ass.university_matches_analysis = resp.university_matches_analysis
+            ass.financial_analysis = resp.financial_analysis
+            ass.roadmap_analysis = resp.roadmap_analysis
+            ass.ai_model = hybrid_model
+            await db.commit()
+
+        resp.ai_model = hybrid_model
+        resp.latency_ms = dt_ms
+        return resp, "hybrid"
+    except Exception as exc:
+        print(f"[HYBRID_POLISH] Fallback to deterministic-engine-v2: {exc}", flush=True)
+        return resp, "deterministic"
+
+
 @router.post(
     "/assessment/generate-live/{student_id}",
     response_model=CounsellorAssessmentResponse,
-    summary="Generate Authoritative Assessment (Deterministic Engine v2)"
+    summary="Generate Hybrid Assessment (Deterministic Engine v2 + Verified Local LLM Polish)"
 )
 async def generate_live_assessment(
     student_id: str,
@@ -92,20 +252,22 @@ async def generate_live_assessment(
     current_user: User = Depends(require_roles("COUNSELLOR", "ADMIN", "ADVISOR"))
 ):
     """
-    Generates an authoritative counsellor assessment strictly from verified student profile
-    and deterministic eligibility results so small local LLMs cannot drop SAFE counts,
-    hallucinate stale dates, or contradict factual scores.
+    Runs deterministic-engine-v2 first to lock all facts/counts/tiers/fees/deadlines,
+    then optionally polishes the 4 narrative summaries via local Ollama (e.g. qwen2.5:7b)
+    with strict Python fact verification before saving.
     """
     from app.services.ai_counsellor_service import AICounsellorService
     try:
-        return await AICounsellorService.generate_counsellor_assessment(student_id, db)
+        resp = await AICounsellorService.generate_counsellor_assessment(student_id, db)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    resp, _ = await _polish_assessment_with_llm(resp, student_id, db)
+    return resp
 
 
 @router.post(
     "/analyze-pillar/{student_id}/{pillar}",
-    summary="Analyze One Specific Pillar (matches, swot, finances, roadmap) via Deterministic Engine v2"
+    summary="Analyze One Specific Pillar (matches, swot, finances, roadmap) via Hybrid Engine"
 )
 async def analyze_single_pillar_endpoint(
     student_id: str,
@@ -125,6 +287,7 @@ async def analyze_single_pillar_endpoint(
         resp = await AICounsellorService.generate_counsellor_assessment(student_id, db)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    resp, mode_used = await _polish_assessment_with_llm(resp, student_id, db)
 
     if pillar_clean == "matches":
         data = resp.university_matches_analysis or {}
@@ -145,16 +308,16 @@ async def analyze_single_pillar_endpoint(
     return {
         "status": "SUCCESS",
         "pillar": pillar_clean,
-        "source_mode": "deterministic",
-        "ai_model": "deterministic-engine-v2",
-        "latency_ms": resp.latency_ms or 5,
+        "source_mode": mode_used,
+        "ai_model": resp.ai_model,
+        "latency_ms": resp.latency_ms or 12,
         "data": data,
     }
 
 
 @router.post(
     "/analyze-stream/{student_id}",
-    summary="Synchronized SSE Stream: Runs Authoritative Deterministic Engine v2 Assessment"
+    summary="Synchronized SSE Stream: Runs Deterministic Engine v2 + Verified Local LLM Polish"
 )
 async def analyze_stream_endpoint(
     student_id: str,
@@ -169,14 +332,18 @@ async def analyze_stream_endpoint(
     async def event_generator():
         yield f"data: {json.dumps({'event': 'step', 'step': 'ingest', 'state': 'active', 'endpoint': 'deterministic-engine-v2', 'model': 'deterministic-engine-v2'})}\n\n"
         resp = await AICounsellorService.generate_counsellor_assessment(student_id, db)
-        for done_step, next_step in (("ingest", "matrix"), ("matrix", "neural"), ("neural", "roadmap"), ("roadmap", None)):
+        yield f"data: {json.dumps({'event': 'step', 'step': 'ingest', 'state': 'done'})}\n\n"
+
+        yield f"data: {json.dumps({'event': 'step', 'step': 'matrix', 'state': 'active'})}\n\n"
+        resp, mode_used = await _polish_assessment_with_llm(resp, student_id, db)
+        for done_step, next_step in (("matrix", "neural"), ("neural", "roadmap"), ("roadmap", None)):
             yield f"data: {json.dumps({'event': 'step', 'step': done_step, 'state': 'done'})}\n\n"
             if next_step:
                 yield f"data: {json.dumps({'event': 'step', 'step': next_step, 'state': 'active'})}\n\n"
 
         complete_payload = {
             "event": "complete",
-            "source_mode": "deterministic",
+            "source_mode": mode_used,
             "data": {
                 "id": resp.id,
                 "student_id": resp.student_id,
@@ -192,7 +359,7 @@ async def analyze_stream_endpoint(
                 "university_matches_analysis": resp.university_matches_analysis,
                 "financial_analysis": resp.financial_analysis,
                 "roadmap_analysis": resp.roadmap_analysis,
-                "ai_model": "deterministic-engine-v2",
+                "ai_model": resp.ai_model,
                 "latency_ms": resp.latency_ms or 12,
                 "approval_status": resp.approval_status,
                 "counsellor_notes": resp.counsellor_notes,
@@ -243,23 +410,36 @@ async def ai_copilot_chat(
 
     acad = student.academics
     fin = student.financials
+    prefs = student.preferences
     exams = student.examinations or []
+    recs = student.recommendations or []
     exam_parts = [f"{e.exam_type} {e.overall_score}" for e in exams if e.status != "NOT_ATTEMPTED" and e.overall_score]
     exams_summary = ", ".join(exam_parts) if exam_parts else "None"
+    by_cat = {}
+    for r in recs:
+        by_cat[r.category] = by_cat.get(r.category, 0) + 1
+    from app.services.eligibility_engine import EligibilityEngine
+    acad_st = EligibilityEngine.resolve_academic_status(acad) if acad else "UNKNOWN"
+    tier_summary = (
+        f"Total {len(recs)} ({by_cat.get('SAFE', 0)} Safe, {by_cat.get('MODERATE', 0)} Moderate, "
+        f"{by_cat.get('AMBITIOUS', 0)} Ambitious, {by_cat.get('POTENTIALLY_ELIGIBLE', 0)} Conditional)"
+    )
 
     context = (
         f"Student: {student.first_name} {student.last_name}\n"
-        f"UG: {acad.undergraduate_percentage if acad else 70.0}%\n"
+        f"UG: {acad.undergraduate_percentage if acad else 'N/A'}% | Graduation: {getattr(acad, 'completion_year', 'N/A')} ({acad_st})\n"
+        f"Backlogs: {getattr(acad, 'active_backlogs', 0) or 0} active / {getattr(acad, 'total_backlogs_history', 0) or 0} cleared | Work Exp: {getattr(acad, 'work_experience_months', 0) or 0} months\n"
         f"Exams: {exams_summary}\n"
         f"Passport: {getattr(student, 'passport_status', 'UNKNOWN')} / {getattr(student, 'passport_validity', 'N/A')}\n"
-        f"Budget: ₹{fin.total_family_budget_inr if fin else 0:,.0f}\n"
-        f"Target Course: {student.preferences.preferred_course if student.preferences else 'General'}\n"
+        f"Budget: INR {fin.total_family_budget_inr if fin else 0:,.0f}\n"
+        f"Target Course: {prefs.preferred_course if prefs else 'General'} ({getattr(prefs, 'target_intake_season', 'FALL')} {getattr(prefs, 'target_intake_year', 2027)})\n"
+        f"Shortlist: {tier_summary}\n"
     )
 
     system_prompt = (
         "You are an expert AI Study Abroad Admissions Counselor named Hermes. "
-        "Use the provided student context to answer the counselor's question concisely, "
-        "strategically, and authoritatively. Strictly zero emojis."
+        "Use ONLY the provided verified student context to answer concisely and accurately. "
+        "Never invent dates, fees, or admission offers. Strictly zero emojis."
     )
 
     full_prompt = f"Candidate Profile:\n{context}\n\nCounselor Query: {payload.message}\n\nStrategic Answer:"
@@ -268,16 +448,18 @@ async def ai_copilot_chat(
         raw = await OllamaService.generate(
             prompt=full_prompt,
             system=system_prompt,
-            temperature=0.3,
-            max_tokens=350
+            temperature=0.2,
+            max_tokens=380,
+            timeout=90.0,
+            num_ctx=4096,
         )
         return {
             "reply": raw.get("response", ""),
-            "model": raw.get("model", "qwen2.5:3b"),
+            "model": raw.get("model", "qwen2.5:7b"),
             "total_duration_ms": int(raw.get("total_duration", 0) / 1_000_000)
         }
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Inference error from Linux server: {str(e)}"
+            detail=f"Ollama inference error: {str(e)}"
         )

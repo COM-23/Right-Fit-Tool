@@ -165,8 +165,9 @@ def _task_sort_key(task) -> tuple:
     stage = str(getattr(task, "stage_name", "") or "")
     m = re.match(r"^\s*(\d+)", stage)
     stage_num = int(m.group(1)) if m else 999
+    sub_b = 1 if re.match(r"^\s*\d+[A-Za-z]\b", stage) else 0
     start_dt = getattr(task, "start_date", None)
-    return (start_dt or datetime.max.date(), stage_num, str(getattr(task, "task_title", "")))
+    return (stage_num, sub_b, start_dt or datetime.max.date(), str(getattr(task, "task_title", "")))
 
 
 def _load_logo_flowable(size_pt: float = 34.0):
@@ -564,6 +565,16 @@ class PDFService:
         has_unexp_gap = bool(acad and not gap_note_txt and ((eff_gap_yrs >= 1.5 and work_mo < 12) or eff_gap_yrs >= 2.0))
 
         critical_alerts = []
+        if roadmap and getattr(roadmap, "target_departure_date", None):
+            dep_dt = roadmap.target_departure_date
+            dep_days = (dep_dt - datetime.now().date()).days
+            if dep_days < 90:
+                when_txt = f"{dep_days} days remaining" if dep_days >= 0 else f"{abs(dep_days)} days past target departure"
+                critical_alerts.append(
+                    f"<b>Imminent / Past Intake Alert ({_clean_text(target_intake_str)} — {when_txt}):</b> "
+                    "Less than 90 days remain before departure, which is typically insufficient for document collection, offers, loan sanction, and student visa filing. "
+                    "Defer target intake to Fall 2027 or Spring 2028 unless an offer and visa filing are already underway."
+                )
         if has_critical_gap:
             critical_alerts.append(
                 f"<b>Critical Study Gap ({eff_gap_yrs:.1f} Years Unexplained, 0–11 Mo Exp):</b> "
@@ -633,8 +644,10 @@ class PDFService:
         lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
         l_amt = float(lp.get("loan_amount_inr") or (fin.loan_amount_needed_inr if fin else 0) or 0)
         if fin and l_amt <= 0 and loan_req:
-            max_loan_gap = 0.0
-            max_loan_uni = deduped_recs[0].course.university.name if deduped_recs else "Selected Program"
+            feasible_max_gap = 0.0
+            feasible_max_uni = None
+            all_max_gap = 0.0
+            all_max_uni = deduped_recs[0].course.university.name if deduped_recs else "Selected Program"
             for rec in deduped_recs:
                 top_c = rec.course
                 top_u = top_c.university
@@ -648,13 +661,31 @@ class PDFService:
                     city=getattr(top_u, "city", None) or "Central",
                     university_name=top_u.name or "",
                 )
-                yr1_tot = top_tuition + float(top_acc.get("total_living_annual_inr") or 1200000.0)
+                raw_top_liv = float(top_acc.get("total_living_annual_inr") or 1200000.0)
+                top_floor_loc = get_visa_floor_annual_local(top_u.country or "", getattr(top_u, "city", "") or "")
+                top_floor_inr = (
+                    CurrencyService.convert(top_floor_loc, getattr(top_c, "tuition_fee_currency", None) or "USD", "INR")
+                    if top_floor_loc > 0
+                    else 0.0
+                )
+                yr1_tot = top_tuition + max(raw_top_liv, top_floor_inr)
                 dur_y = max(1.0, float(getattr(top_c, "duration_months", None) or 12) / 12.0)
                 full_tot = yr1_tot * dur_y
                 gap = max(0.0, full_tot - budget_inr)
-                if gap > max_loan_gap:
-                    max_loan_gap = gap
-                    max_loan_uni = top_u.name or max_loan_uni
+                if gap > all_max_gap:
+                    all_max_gap = gap
+                    all_max_uni = top_u.name or all_max_uni
+                # Skip "Over Budget" programs when picking the Loan Vidya benchmark if feasible options exist
+                is_over_cap = (budget_inr > 0 and yr1_tot > effective_cap_inr)
+                if not is_over_cap and gap > feasible_max_gap:
+                    feasible_max_gap = gap
+                    feasible_max_uni = top_u.name or all_max_uni
+            if feasible_max_uni is not None:
+                max_loan_gap = feasible_max_gap
+                max_loan_uni = feasible_max_uni
+            else:
+                max_loan_gap = all_max_gap
+                max_loan_uni = all_max_uni
             l_amt = max_loan_gap if max_loan_gap >= 300000.0 else 0.0
             lp = dict(lp)
             lp.setdefault("university_name", max_loan_uni)
@@ -732,6 +763,15 @@ class PDFService:
                     continue
                 if bg_mismatch and any(k in sl for k in ("relevant coursework", "relevant background", "relevant degree", "strong background in", "passionate about")):
                     continue
+                is_pursuing_pdf = EligibilityEngine.resolve_academic_status(acad) == "PURSUING"
+                comp_yr_pdf = getattr(acad, "completion_year", None) if acad else None
+                if is_pursuing_pdf and "undergraduate graduation performance" in sl:
+                    s_txt = re.sub(
+                        r"undergraduate graduation performance",
+                        f"current undergraduate standing (final year, expected {comp_yr_pdf or 'TBD'})",
+                        s_txt,
+                        flags=re.I,
+                    )
                 str_items.append(s_txt)
             raw_opp_items = list(assessment.opportunities_analysis) if isinstance(assessment.opportunities_analysis, list) else []
             opp_items = []
@@ -740,6 +780,9 @@ class PDFService:
                 if not has_completed_eng and any(k in ol for k in ("english proficiency", "no language barrier", "language barriers", "strong english", "valid ielts")):
                     continue
                 if has_critical_gap and any(k in ol for k in ("only one step", "needing only one step", "one step to be accepted", "strong direct")):
+                    continue
+                # Drop stale hardcoded stay-back bullets; live shortlist-driven PSW bullet is appended below
+                if "stay-back post-study work permits" in ol or "post-study work rights across shortlisted" in ol:
                     continue
                 opp_items.append(str(o))
             if not str_items:
@@ -768,6 +811,19 @@ class PDFService:
                     if ("DUOLINGO" in et or "DET" in et) and sc >= 125:
                         str_items.insert(0, f"Strong English proficiency: Duolingo {sc:g} clears direct-entry language cutoffs.")
                         break
+            # Credit strong GMAT Focus (605+ / ~69th pct) or Classic (650+) for Business/MBA/Finance targets
+            is_biz_target_pdf = any(k in (course_str or "").lower() for k in ("mba", "business", "management", "finance", "commerce", "mim"))
+            if is_biz_target_pdf and not any("gmat" in str(s).lower() for s in str_items):
+                for ex in (getattr(student, "examinations", None) or []):
+                    if (getattr(ex, "status", None) or "").upper() != "COMPLETED" or getattr(ex, "overall_score", None) is None:
+                        continue
+                    if "GMAT" in (getattr(ex, "exam_type", None) or "").upper():
+                        sc = int(round(float(ex.overall_score or 0.0)))
+                        is_focus = (205 <= sc <= 805 and sc % 10 == 5)
+                        if (is_focus and sc >= 605) or (not is_focus and sc >= 650):
+                            scale_lbl = "Focus Edition" if is_focus else "Classic"
+                            str_items.append(f"Competitive aptitude score: GMAT {sc} ({scale_lbl}) strengthens MBA/Management applications.")
+                            break
             if not opp_items:
                 if has_critical_gap:
                     opp_items.append("Conditional pathways remain viable once Admission Head verifies authentic gap documentation and English test scores.")
@@ -775,6 +831,13 @@ class PDFService:
                     opp_items.append("Priority Round-1 applications with tailored SOP improve scholarship and seat confirmation odds.")
             risk_items = []
             seen_risk_topics = set()
+            is_pursuing_pdf = EligibilityEngine.resolve_academic_status(acad) == "PURSUING"
+            comp_yr_pdf = getattr(acad, "completion_year", None) if acad else None
+            if is_pursuing_pdf:
+                risk_items.append(
+                    f"Conditional offer (still studying, expected {comp_yr_pdf or 'TBD'}): submit Bonafide / Expected Graduation Certificate and maintain GPA with 0 active backlogs to convert to Unconditional Offer."
+                )
+                seen_risk_topics.add("pursuing")
             if has_critical_gap:
                 risk_items.append(f"Critical study gap ({eff_gap_yrs:.1f} yrs unexplained, {work_mo} mo exp): high visa refusal risk; Admission Head review mandatory before applying.")
                 seen_risk_topics.add("gap")
@@ -804,48 +867,86 @@ class PDFService:
             risk_joined = " ".join(risk_items).lower()
             if loan_req and l_amt > 0 and "funding" not in risk_joined and "loan" not in risk_joined:
                 risk_items.append(f"Funding plan: benchmark program requires up to INR {l_amt/100000.0:.1f}L via {funding_mode_str}; initiate bank valuation early.")
-            max_dur_months = max((float(getattr(r.course, "duration_months", 12) or 12) for r in deduped_recs), default=12.0)
+            dur_vals = [float(getattr(r.course, "duration_months", 12) or 12) for r in deduped_recs]
+            max_dur_months = max(dur_vals, default=12.0)
+            min_dur_months = min(dur_vals, default=12.0)
             if max_dur_months >= 24 and "multi-year" not in risk_joined:
                 max_dur_yrs = max_dur_months / 12.0
                 dur_lbl = f"{int(round(max_dur_yrs))}" if abs(max_dur_yrs - round(max_dur_yrs)) < 0.15 else f"{max_dur_yrs:.1f}"
-                risk_items.append(f"Multi-year commitment: confirm full {dur_lbl}-year tuition + living funding, not just Year 1.")
+                if min_dur_months <= 13:
+                    risk_items.append(f"Duration mix: 1-year and {dur_lbl}-year programs shortlisted — confirm full {dur_lbl}-year tuition + living funding for multi-year options.")
+                else:
+                    risk_items.append(f"Multi-year commitment: confirm full {dur_lbl}-year tuition + living funding, not just Year 1.")
             if any("united kingdom" in (getattr(r.course.university, "country", "") or "").lower() for r in deduped_recs) and "28" not in risk_joined:
                 risk_items.append("UKVI compliance: self-funded bank balance must season for 28 consecutive days before visa filing.")
             if (getattr(acad, "work_experience_months", 0) or 0) <= 0:
                 str_items = [s for s in str_items if "work experience" not in str(s).lower()]
             rec_cats = {(getattr(r, "category", "") or "").upper() for r in deduped_recs}
             if deduped_recs:
-                safe_mod_cnt = sum(1 for r in deduped_recs if (getattr(r, "category", "") or "").upper() in {"SAFE", "MODERATE"})
-                ordered_countries = []
-                for r in deduped_recs:
-                    ctry = (getattr(r.course.university, "country", "") or "").strip()
-                    if ctry and ctry not in ordered_countries:
-                        ordered_countries.append(ctry)
-                if len(ordered_countries) > 3:
-                    ctry_summary = f"{', '.join(ordered_countries[:3])} & {len(ordered_countries) - 3} more"
-                else:
-                    ctry_summary = ", ".join(ordered_countries)
-                synced_opp = (
-                    f"{safe_mod_cnt} Safe and Moderate direct matches available ({len(deduped_recs)} total shortlisted across {ctry_summary})."
-                    if safe_mod_cnt > 0
-                    else f"{len(deduped_recs)} shortlisted programs available across {ctry_summary}."
-                )
-                opp_items = [
-                    (synced_opp if any(p in str(o).lower() for p in ("safe and moderate", "total eligible", "many matched programs")) else o)
-                    for o in opp_items
+                amb_cnt = sum(1 for r in deduped_recs if (getattr(r, "category", "") or "").upper() in {"AMBITIOUS", "REACH", "COMPETITIVE"})
+                mod_cnt = sum(1 for r in deduped_recs if (getattr(r, "category", "") or "").upper() == "MODERATE")
+                safe_cnt = sum(1 for r in deduped_recs if (getattr(r, "category", "") or "").upper() == "SAFE")
+                cond_cnt = sum(1 for r in deduped_recs if (getattr(r, "category", "") or "").upper() in {"POTENTIALLY_ELIGIBLE", "BOOST"})
+                safe_mod_cnt = safe_cnt + mod_cnt
+                # Keep Fee verification counts strictly synced with deduped_recs (never stale cached assessment counts)
+                ver_27_cnt = sum(1 for r in deduped_recs if str(getattr(r.course, "fee_academic_year", "") or "").strip() == "2027-28")
+                prior_cnt = len(deduped_recs) - ver_27_cnt
+                risk_items = [
+                    (
+                        f"Fee verification: {ver_27_cnt} match(es) carry verified 2027-28 data; {prior_cnt} use prior-year/provisional references — confirm net fees and delivery mode on official offer letters."
+                        if "fee verification:" in str(rx).lower()
+                        else rx
+                    )
+                    for rx in risk_items
                 ]
+                # Replace stale cached tier count bullets with live deduped_recs counts
+                tier_opp_lines = []
+                if safe_cnt > 0:
+                    tier_opp_lines.append(f"{safe_cnt} Safe match course(s) identified with comfortable margin above cutoffs.")
+                if mod_cnt > 0:
+                    tier_opp_lines.append(f"{mod_cnt} Target (Moderate) match course(s) aligned with published requirements.")
+                if amb_cnt > 0:
+                    tier_opp_lines.append(f"{amb_cnt} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
+                if cond_cnt > 0:
+                    tier_opp_lines.append(f"{cond_cnt} Profile Boost / Conditional institution(s) unlockable once exam/financing prerequisites are closed.")
+                non_tier_opp = [
+                    o for o in opp_items
+                    if not any(tok in str(o).lower() for tok in (
+                        "safe match course(s)", "target (moderate) match course(s)",
+                        "ambitious reach option(s)", "profile boost institution(s)",
+                        "profile boost / conditional", "safe and moderate",
+                        "total eligible", "many matched programs",
+                    ))
+                ]
+                opp_items = tier_opp_lines + non_tier_opp
+                active_ctrs_pdf = {
+                    (getattr(getattr(r.course, "university", None), "country", None) or "").strip().lower()
+                    for r in deduped_recs
+                }
+                psw_pdf_map = [
+                    ("united kingdom", "UK Graduate Route (18 mo from Jan 1, 2027)"),
+                    ("ireland", "Ireland Stamp 1G (up to 2 yr)"),
+                    ("australia", "Australia 485 (2-3 yr)"),
+                    ("canada", "Canada PGWP (up to 3 yr)"),
+                    ("united states", "US OPT (1 yr, 3 yr STEM)"),
+                    ("germany", "Germany Job-Seeker (18 mo)"),
+                    ("new zealand", "NZ Post-Study Work (up to 3 yr)"),
+                ]
+                psw_pdf_items = [lbl for key, lbl in psw_pdf_map if key in active_ctrs_pdf]
+                if psw_pdf_items and (getattr(prefs, "post_study_work_priority", "") or "").upper() == "HIGH":
+                    opp_items.append(f"Post-study work rights across shortlisted destinations: {', '.join(psw_pdf_items)}.")
             if rec_cats == {"SAFE"}:
                 opp_items = [("Strong direct-entry SAFE matches available" if "safe and moderate" in str(o).lower() else o) for o in opp_items]
 
             swot_rows = []
             if str_items:
-                bullets = "<br/>".join([f"• {_clean_text(s)}" for s in str_items[:3]])
+                bullets = "<br/>".join([f"• {_clean_text(s)}" for s in str_items[:4]])
                 swot_rows.append([
                     Paragraph("<font color='#246b5c'><b>Strengths</b></font>", body_text),
                     Paragraph(bullets, body_text),
                 ])
             if opp_items:
-                bullets = "<br/>".join([f"• {_clean_text(o)}" for o in opp_items[:2]])
+                bullets = "<br/>".join([f"• {_clean_text(o)}" for o in opp_items[:5]])
                 swot_rows.append([
                     Paragraph("<font color='#2563EB'><b>Opportunities</b></font>", body_text),
                     Paragraph(bullets, body_text),
@@ -937,8 +1038,8 @@ class PDFService:
                     self_budget_inr=budget_inr,
                 )
                 provisional_note = " ref" if fee_cls["fee_flag"].startswith("PROVISIONAL_") else ""
-                yr_tag = f" ({fee_yr_raw}{provisional_note})" if fee_yr_raw else ""
-                local_note = f"<br/><font color='#78716c'>{_clean_text(format_money(local_curr, float(local_amt)))}/yr{_clean_text(yr_tag)}</font>" if (local_curr and local_amt) else ""
+                yr_tag = f"({_clean_text(f'{fee_yr_raw}{provisional_note}')})" if fee_yr_raw else ""
+                local_note = f"<br/><font color='#78716c'>{_clean_text(format_money(local_curr, float(local_amt)))}/yr{' ' + yr_tag if yr_tag else ''}</font>" if (local_curr and local_amt) else ""
 
                 # Never leave loan/budget label blank; label <INR 1.0L gap as Self-Budget Buffer; always show full-program total for >12m
                 if budget_inr > 0:

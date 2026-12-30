@@ -6,6 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.student import Student
 from app.models.recommendation import Recommendation
+from app.models.university import Course
 from app.models.assessment import CounsellorAssessment
 from app.models.audit import AuditLog
 from app.schemas.assessment import SWOTAnalysis, CounsellorAssessmentResponse
@@ -31,7 +32,7 @@ class AICounsellorService:
                 selectinload(Student.examinations),
                 selectinload(Student.preferences),
                 selectinload(Student.financials),
-                selectinload(Student.recommendations).selectinload(Recommendation.course)
+                selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university)
             )
             .where(Student.id == student_id)
         )
@@ -89,9 +90,18 @@ class AICounsellorService:
             else (acad.tenth_percentage if (stu_track == "CLASS_10" and acad and acad.tenth_percentage)
                   else (acad.undergraduate_percentage if acad else None))
         )
+        acad_status_lbl = EligibilityEngine.resolve_academic_status(acad)
+        is_pursuing_stu = (acad_status_lbl == "PURSUING")
+        target_yr_val = getattr(prefs, "target_intake_year", None) if prefs else None
+        target_season_val = (getattr(prefs, "target_intake_season", "FALL") or "FALL").upper() if prefs else "FALL"
+        comp_yr_val = getattr(acad, "completion_year", None) if acad else None
+
         strengths = []
         if eff_score_pct and eff_score_pct >= 75.0:
-            strengths.append(f"Strong academic standing with {eff_score_pct:.1f}% {acad_lbl} performance.")
+            if is_pursuing_stu:
+                strengths.append(f"Strong current academic standing with {eff_score_pct:.1f}% (final year, expected {comp_yr_val or 'TBD'}).")
+            else:
+                strengths.append(f"Strong academic standing with {eff_score_pct:.1f}% {acad_lbl} performance.")
         elif eff_score_pct and eff_score_pct >= 65.0:
             strengths.append(f"Consistent academic profile meeting standard Tier 1/2 admissions cutoffs ({eff_score_pct:.1f}%).")
 
@@ -198,7 +208,24 @@ class AICounsellorService:
             opportunities.append("Tuition-free public university education in Germany represents high-ROI pathway if German/English criteria are met.")
 
         if prefs and prefs.post_study_work_priority == "HIGH":
-            opportunities.append("Targeting countries with 2-3 year stay-back post-study work permits (UK Graduate Route, Ireland Stamp 1G, Germany 18-month permit).")
+            active_ctrs = {
+                (getattr(getattr(getattr(r, "course", None), "university", None), "country", None) or "").strip().lower()
+                for r in (recs or [])
+            }
+            if not active_ctrs:
+                active_ctrs = {str(c).strip().lower() for c in (prefs.preferred_countries or []) if c}
+            psw_map = [
+                ("united kingdom", "UK Graduate Route (18 mo from Jan 1, 2027)"),
+                ("ireland", "Ireland Stamp 1G (up to 2 yr)"),
+                ("australia", "Australia 485 (2-3 yr)"),
+                ("canada", "Canada PGWP (up to 3 yr)"),
+                ("united states", "US OPT (1 yr, 3 yr STEM)"),
+                ("germany", "Germany Job-Seeker (18 mo)"),
+                ("new zealand", "NZ Post-Study Work (up to 3 yr)"),
+            ]
+            psw_items = [lbl for key, lbl in psw_map if key in active_ctrs]
+            if psw_items:
+                opportunities.append(f"Post-study work rights across shortlisted destinations: {', '.join(psw_items)}.")
 
         # 5. Risk Analysis
         risks = []

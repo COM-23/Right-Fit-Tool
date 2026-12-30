@@ -18,6 +18,8 @@ coverage.xml
 *.log
 .pytest_cache/
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
 .DS_Store
 .env

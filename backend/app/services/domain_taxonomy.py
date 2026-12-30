@@ -121,11 +121,11 @@ _DOMAIN_SQL_TERMS: Dict[str, List[str]] = {
     "BUSINESS_ANALYTICS": ["%business analytics%", "%financial analytics%", "%marketing analytics%", "%business intelligence%", "%analytics%"],
     "MBA_MANAGEMENT": ["%mba%", "%management%", "%business%", "%bba%", "%commerce%", "%finance%", "%marketing%", "%supply chain%", "%logistics%", "%entrepreneur%"],
     "CS_AI_DATA": ["%computer%", "%computing%", "%data%", "%artificial intelligence%", "%machine learning%", "%software%", "%cyber%", "%cloud%", "%informatics%", "%information technology%", "%information systems%"],
-    "AUTOMOTIVE_MECH": ["%automot%", "%vehicle%", "%motorsport%", "%powertrain%", "%mechanic%", "%mechatronic%", "%robotics%", "%manufacturing%", "%aerospac%"],
+    "AUTOMOTIVE_MECH": ["%automot%", "%vehicle%", "%motorsport%", "%powertrain%", "%mechanic%", "%mechatronic%", "%robotics%", "%manufacturing%", "%aerospac%", "%aeronaut%", "%marine%", "%naval%", "%ocean eng%"],
     "AVIATION_AEROSPACE": ["%aviation%", "%airline%", "%airport%", "%avionics%", "%aeronautic%", "%air transport%", "%commercial flight%", "%aircraft%", "%pilot%", "%air traffic%"],
-    "ECE_EMBEDDED": ["%electr%", "%embedded%", "%vlsi%", "%telecom%", "%iot%", "%signal%", "%robotics%", "%mechatronic%", "%power%"],
-    "CIVIL_STRUCTURAL": ["%civil%", "%structural%", "%construction%", "%geotech%", "%urban%", "%transport%"],
-    "ENGINEERING_GENERAL": ["%engineering%", "%b.eng%", "%m.eng%", "%b.tech%", "%m.tech%"],
+    "ECE_EMBEDDED": ["%electr%", "%embedded%", "%vlsi%", "%telecom%", "%iot%", "%signal%", "%robotics%", "%mechatronic%", "%power%", "%automation%", "%control system%", "%instrumentation%", "%semiconductor%", "%microelectron%", "%photonic%", "%optics%", "%avionic%"],
+    "CIVIL_STRUCTURAL": ["%civil%", "%structural%", "%construction%", "%geotech%", "%urban%", "%transport%", "%survey%", "%geomatic%"],
+    "ENGINEERING_GENERAL": ["%engineering%", "%b.eng%", "%m.eng%", "%b.tech%", "%m.tech%", "%biomed%", "%bioeng%", "%nuclear%", "%renewable%", "%industrial%", "%nanotech%", "%fire safety%", "%acoustic%", "%energy eng%", "%systems eng%"],
     "ARCHITECTURE": ["%architect%", "%urban design%", "%landscape%"],
     "MEDICINE_CLINICAL": ["%medicine%", "%medical%", "%mbbs%", "%nursing%", "%midwifery%", "%public health%", "%mph%", "%pharma%", "%dentist%", "%veterinary%", "%epidemiolog%", "%nutrition%", "%dietetic%", "%optometry%", "%health informatics%", "%clinical%", "%biomed%"],
     "BIOTECH_HEALTH": ["%biotech%", "%bioinfo%", "%biology%", "%genetics%", "%microbiolog%", "%biochem%", "%life science%", "%molecular%"],
@@ -138,7 +138,16 @@ _DOMAIN_SQL_TERMS: Dict[str, List[str]] = {
     "EDUCATION_TEACHING": ["%education%", "%pedagogy%", "%tesol%", "%tefl%", "%curriculum%", "%teaching%"],
     "LAW_LEGAL": ["%law%", "%legal%", "%llb%", "%llm%", "%criminolog%", "%arbitration%", "%juris%"],
     "PSYCHOLOGY": ["%psycholog%", "%neuroscience%", "%counselling%", "%counseling%", "%cognitive%"],
-    "DESIGN_MEDIA": ["%graphic design%", "%ui/ux%", "%ux design%", "%interior design%", "%industrial design%", "%fashion%", "%media%", "%journal%", "%film%", "%animation%", "%fine art%", "%mass communication%"],
+    "DESIGN_MEDIA": [
+        "%graphic%", "%ui/ux%", "%ux design%", "%user experience%", "%interaction design%",
+        "%product design%", "%industrial design%", "%interior design%", "%spatial design%", "%service design%",
+        "%fashion%", "%textile%", "%apparel%", "%footwear%", "%costume%", "%jewel%", "%ceramic%",
+        "%media%", "%journal%", "%film%", "%cinema%", "%broadcast%", "%television%", "%animation%", "%vfx%", "%visual effects%",
+        "%game%", "%gaming%", "%fine art%", "%visual art%", "%performing art%", "%digital art%", "%studio art%",
+        "%music%", "%audio%", "%sound%", "%theatre%", "%theater%", "%drama%", "%dance%", "%acting%",
+        "%photo%", "%illustrat%", "%creative%", "%advertising%", "%public relations%",
+        "%curat%", "%museum%", "%sculpture%", "%painting%", "%printmaking%", "%typography%", "%mass communication%",
+    ],
     "HOSPITALITY_TOURISM": ["%hospitality%", "%hotel%", "%tourism%", "%culinary%", "%event management%"],
     "SPORTS_SCIENCE": ["%sport%", "%kinesiology%", "%exercise%", "%physiotherap%"],
 }
@@ -147,33 +156,35 @@ _DOMAIN_SQL_TERMS: Dict[str, List[str]] = {
 _LAW_RX = re.compile(r"\b(law|laws|llb|llm|legal|criminology|jurisprudence|arbitration)\b", re.I)
 _AI_RX = re.compile(r"\b(ai|ml|bca|mca)\b", re.I)
 _ECE_ACRONYM_RX = re.compile(r"\b(ece|eee|iot|vlsi)\b", re.I)
+_IOT_RX = re.compile(r"\b(iot|internet\s+of\s+things)\b", re.I)
 
 # Cross-domain modifier veto: blocks "Digital Chemistry: AI", "Geospatial AI",
 # "Sound & Music Computing", "AI for Design & Creative Practice", "Financial Data Analytics",
 # "Business Analytics & AI", "AI in Business", etc. when the foreign modifier is NOT in target.
 _FOREIGN_DOMAIN_MODIFIERS: Dict[str, re.Pattern] = {
     "chemistry": re.compile(r"\b(chemistry|chemical|pharma|pharmaceutical)\b", re.I),
-    "geospatial": re.compile(r"\b(geospatial|gis|geography|earth\s+observation|remote\s+sensing)\b", re.I),
+    "geospatial": re.compile(r"\b(geospatial|geoinformation|geoinformatics|cartography|spatial\s+information|geomatics|gis|geography|earth\s+observation|remote\s+sensing)\b", re.I),
     "music_audio": re.compile(r"\b(music|sound|audio|acoustics)\b", re.I),
-    "design_arts": re.compile(r"\b(creative\s+practice|creative\s+media|fine\s+art|graphic\s+design|fashion|design\s+and\s+creative|hair|make-?up)\b", re.I),
+    "design_arts": re.compile(r"\b(creative\s+practice|creative\s+media|fine\s+art|graphic\s+design|fashion|design\s+and\s+creative|hair|make-?up|computer\s+graphics|animation)\b", re.I),
     "finance": re.compile(r"\b(financial|finance|fintech|accounting|banking|actuarial)\b", re.I),
     "business": re.compile(r"\b(business\s+analytics|in\s+business|business\s+administration|mba|marketing|human\s+resource|supply\s+chain|management)\b", re.I),
     "media": re.compile(r"\b(media|journalism|communication)\b", re.I),
-    "healthcare": re.compile(r"\b(health\s?care|clinical|medical|medicine|nursing|psychiatry|biomedical|bioinformatics|neuroscience|biology)\b", re.I),
+    "healthcare": re.compile(r"\b(health\s?care|clinical|medical|medicine|nursing|psychiatry|biomedical|bioinformatics|biotechnology|neuroscience|biology)\b", re.I),
     "law": re.compile(r"\b(law|legal|criminology|forensic\s+law)\b", re.I),
     "education": re.compile(r"\b(pgce|qts|teaching|teacher|education|tesol)\b", re.I),
     "physics_astro": re.compile(r"\b(physics|astrophysics|relativity|quantum\s+optics)\b", re.I),
+    "games_graphics": re.compile(r"\b(computer\s+games?|games?\s+technology|game\s+engineering|game\s+development|video\s+games?|visual\s+and\s+interactive\s+computing|interactive\s+computing)\b", re.I),
 }
 
 # Canonical CS/IT sub-domain rules (specific checks before general AI/CS; AI checked before broad Computer Engineering
 # when a target combines both, e.g. "Computer Engineering - Machine Intelligence and Applications").
 _CS_SUBDOMAIN_RULES: List[Tuple[str, re.Pattern]] = [
-    ("CYBERSECURITY", re.compile(r"\b(cyber\s?security|information\s+security|digital\s+forensics|forensics|ethical\s+hacking|infosec)\b", re.I)),
+    ("CYBERSECURITY", re.compile(r"\b(cyber\s?security|cyber\s+resilience|information\s+security|digital\s+forensics|forensics|ethical\s+hacking|infosec)\b", re.I)),
     ("NETWORK_CLOUD", re.compile(r"\b(network\s+management|networking|cloud\s+computing|telecommunications|computer\s+networks?)\b", re.I)),
     ("INFO_SYSTEMS", re.compile(r"\b(information\s+systems|m\.?c\.?i\.?s|informatics|it\s+management|technology\s+management|is\s*&\s*it)\b", re.I)),
     ("CS_AI", re.compile(r"\b(artificial\s+intelligence|machine\s+intelligence|machine\s+learning|deep\s+learning|computer\s+vision|generative\s+ai|natural\s+language\s+processing|\bnlp\b|\bai\b)\b", re.I)),
     ("COMPUTER_ENG", re.compile(r"\b(computer\s+engineering|electrical.*computer|embedded\s+systems|vlsi|\bece\b)\b", re.I)),
-    ("DATA_SCIENCE", re.compile(r"\b(data\s+science|data\s+analytics|big\s+data)\b", re.I)),
+    ("DATA_SCIENCE", re.compile(r"\b(data\s+science|data\s+analytics|data\s+and\s+decision\s+analytics|decision\s+analytics|data\s+analysis|computational\s+mathematics|big\s+data)\b", re.I)),
     ("CS_CORE", re.compile(r"\b(computer\s+science|software\s+engineering|software\s+development|advanced\s+computing|msc\s+(?:in\s+)?computing|computing\s+science|edge\s+computing)\b", re.I)),
     ("IT_GENERAL", re.compile(r"\b(information\s+technology|applied\s+information\s+technology)\b", re.I)),
 ]
@@ -254,6 +265,45 @@ _DEDUP_STOPWORDS: Set[str] = {
     "program", "honours", "hons", "option", "track",
 }
 
+# Sector-specific "Management" / "Business" titles that must NOT leak into general MBA / International Business
+# unless the student's target explicitly asks for that sector.
+_UNRELATED_MGMT_SECTOR_RULES: Tuple[Tuple[str, re.Pattern, re.Pattern], ...] = (
+    ("Construction / Built Environment", re.compile(r"\b(construction\s+management|built\s+environment|real\s+estate|property\s+management|quantity\s+surveying)\b", re.I), re.compile(r"\b(construction|built\s+environment|real\s+estate|property|surveying)\b", re.I)),
+    ("Marine / Maritime / Natural Resources", re.compile(r"\b(marine\s+management|ocean\s+management|maritime|fisheries|forestry|wildlife\s+management|natural\s+resource)\b", re.I), re.compile(r"\b(marine|ocean|maritime|fisheries|forestry|wildlife|natural\s+resource)\b", re.I)),
+    ("Sports Management", re.compile(r"\b(sports?\s+management|sport\s+science|kinesiology|athletic\s+administration)\b", re.I), re.compile(r"\b(sport|sports|kinesiology|athletic)\b", re.I)),
+    ("Hospitality / Tourism / Events", re.compile(r"\b(hospitality|tourism|hotel\s+management|events?\s+management|culinary)\b", re.I), re.compile(r"\b(hospitality|tourism|hotel|event|events|culinary)\b", re.I)),
+    ("Arts / Fashion / Luxury / Museum", re.compile(r"\b(arts?\s+management|museum|gallery|heritage\s+management|fashion\s+management|luxury\s+management|luxury\s+brand)\b", re.I), re.compile(r"\b(arts?\s+management|museum|gallery|heritage|fashion|luxury)\b", re.I)),
+    ("Healthcare / Hospital / Clinical", re.compile(r"\b(health\s?care\s+management|health\s+management|hospital\s+management|health\s+policy|health\s+service|public\s+health|nursing|clinical|pharma)\b", re.I), re.compile(r"\b(health|hospital|pharma|clinical|medical|medicine|nursing|biomed)\b", re.I)),
+    ("Education Management", re.compile(r"\b(education\s+management|educational\s+leadership|school\s+leadership|higher\s+education\s+management)\b", re.I), re.compile(r"\b(education|school|teaching|higher\s+ed)\b", re.I)),
+    ("Agribusiness / Agriculture / Equine", re.compile(r"\b(agribusiness|agricultural|agronomy|equine|veterinary)\b", re.I), re.compile(r"\b(agri|agronomy|equine|veterinary|farm)\b", re.I)),
+    ("Aviation / Airline / Airport", re.compile(r"\b(aviation|airline|airport|air\s+transport)\b", re.I), re.compile(r"\b(aviation|airline|airport|air\s+transport|aerospace)\b", re.I)),
+    ("Energy / Mining / Petroleum", re.compile(r"\b(energy\s+management|mining|petroleum|oil\s+and\s+gas|reservoir)\b", re.I), re.compile(r"\b(energy|mining|petroleum|oil|gas|renewable)\b", re.I)),
+    ("Public / Nonprofit Management", re.compile(r"\b(public\s+management|public\s+administration|non-?profit\s+management|ngo\s+management)\b", re.I), re.compile(r"\b(public\s+management|public\s+administration|public\s+policy|non-?profit|ngo|governance)\b", re.I)),
+    ("Animal / Zoo / Conservation / Environmental", re.compile(r"\b(zoo|aquarium|animal\s+shelter|animal\s+management|resource\s+(?:and|&)\s+environmental|environmental\s+management|water\s+management|waste\s+management|conservation\s+management|ecological|ecology|land\s+management|wildlife)\b", re.I), re.compile(r"\b(zoo|aquarium|animal|shelter|environment|environmental|resource|ecolog|conserv|water|waste|wildlife|climate)\b", re.I)),
+    ("Professional Science Master's (PSM)", re.compile(r"\b(professional\s+science\s+master'?s?|\bpsm\b)\b", re.I), re.compile(r"\b(professional\s+science|\bpsm\b)\b", re.I)),
+    ("Technology / Engineering / Industrial Management", re.compile(r"\b(management\s+of\s+technology|technology\s+management|engineering\s+management|industrial\s+management|manufacturing\s+management|quality\s+management)\b", re.I), re.compile(r"\b(technology\s+management|management\s+of\s+technology|engineering\s+management|industrial|manufacturing|quality|\bmem\b)\b", re.I)),
+    ("Intellectual Property / Patent Law", re.compile(r"\b(intellectual\s+property|patent|copyright|trademark|ip\s+management)\b", re.I), re.compile(r"\b(intellectual\s+property|patent|copyright|trademark|\bip\b|\blaw\b|\bllm\b)\b", re.I)),
+    ("Design Innovation / Cross-Cultural Communication / Media", re.compile(r"\b(design\s+innovation|cross[- ]?cultural\s+communication|creative\s+industries|creative\s+management|media\s+management|applied\s+linguistics)\b", re.I), re.compile(r"\b(design\s+innovation|cross[- ]?cultural|creative|media|communication|linguistics)\b", re.I)),
+)
+
+_INTL_BIZ_TARGET_RX = re.compile(r"\b(international\s+business|global\s+business)\b", re.I)
+_INTL_BIZ_ALLOW_RX = re.compile(
+    r"\b(international\s+business|global\s+business|international\s+management|global\s+management|"
+    r"international\s+sustainable\s+business|international\s+trade|global\s+strategy|"
+    r"mba|master\s+of\s+business\s+administration|masters?\s+in\s+business\s+administration)\b|"
+    r"^(?:master\s+(?:of|in)(?:\s+science\s+in)?|m\.?\s*sc\.?(?:\s+in)?|m\.?\s*s\.?(?:\s+in)?|m\.?\s*i\.?\s*m\.?)\s+(?:management|business)(?:\s*\((?:mm|mim|general\s+business|optional\s+co-?op)\))?(?:\s*[-–:]\s*(?:concentration\s+in\s+)?general\s+business.*)?$",
+    re.I,
+)
+_INTL_BIZ_DRIFT_RX = re.compile(
+    r"\b(business\s+analytics|digital\s+marketing|marketing|project\s+management|"
+    r"product\s+management|product\s+innovation|innovation\s+management|"
+    r"entrepreneurship|financial\s+management|applied\s+finance|finance|accounting|accountancy|"
+    r"human\s+resources?|hr\s+management|supply\s+chain|logistics|design\s+innovation|"
+    r"cross[- ]?cultural\s+communication|data\s+science|artificial\s+intelligence|ai\s+for\s+management|"
+    r"management\s+of\s+technology|technology\s+management|information\s+systems)\b",
+    re.I,
+)
+
 
 class DomainTaxonomy:
     """Deterministic multi-domain matcher preventing cross-field distortion."""
@@ -299,6 +349,9 @@ class DomainTaxonomy:
         title = re.sub(r"(\w)-\s+", r"\1 - ", title)
         title = re.sub(r"^MASTER OF\b", "Master of", title)
         title = title.replace("[Professional)", "(Professional)")
+        title = re.sub(r"^\(\s*(MSc|MS|MA|MEng|MTech|MBA|BSc|BA|BEng|BTech)\s*\)\s+", r"\1 ", title, flags=re.I)
+        title = re.sub(r"^(?:MBA\s+Master\s+of\s+Business\s+Administration|Master\s+of\s+Business\s+Administration\s+MBA|MBA\s+Business\s+Administration)\b", "Master of Business Administration (MBA)", title, flags=re.I)
+        title = re.sub(r"^MIM\s+Master\s+in\s+Management\b", "Master in Management (MiM)", title, flags=re.I)
         title = re.sub(r"\s+", " ", title).strip(" -|")
         return title
 
@@ -377,10 +430,16 @@ class DomainTaxonomy:
         # 2. Sub-Domain Lock inside CS/AI/IT umbrella
         t_sub = cls.classify_cs_subdomain(t_low)
         c_sub = cls.classify_cs_subdomain(c_full)
+        if t_sub == "COMPUTER_ENG" and re.search(r"\b(leadership|engineering\s+leadership)\b", c_full, re.I) and not re.search(r"\b(leadership|management)\b", t_low, re.I):
+            return False, f"Sub-Domain Mismatch: Leadership hybrid '{course_name}' does not match technical Computer Engineering target."
         if t_sub != "OTHER" and c_sub != "OTHER":
             allowed = _CS_ALLOWED_SUBDOMAINS.get(t_sub, {t_sub})
             if c_sub not in allowed:
                 return False, f"Sub-Domain Mismatch: Target '{t_sub}' does not accept '{c_sub}' course '{course_name}'."
+        if t_sub == "COMPUTER_ENG" and c_sub == "OTHER":
+            # Prevent generic bare 'Computing' / GIS / visual arts from slipping into Computer Engineering
+            if not re.search(r"\b(hardware|embedded|microelectron|vlsi|fpga|cyber[- ]?physical|robotics|computer\s+control|control\s+eng|digital\s+systems|signal\s+processing|computer\s+architecture)\b", c_full, re.I):
+                return False, f"Sub-Domain Mismatch: '{course_name}' is not a core Computer Engineering / Embedded / Systems degree."
         return True, f"MATCH:{c_sub}"
 
     @staticmethod
@@ -560,7 +619,7 @@ class DomainTaxonomy:
         ) or (
             bool(_AI_RX.search(c_name))
             and not any(k in c_name for k in ["societies", "society", "policy", "ethics", "humanities", "business", "finance", "mba"])
-        )) and not any(ed in c_name for ed in ["bachelor of education", "master of education", "secondary education", "elementary education", "teaching ", "health informatics"]):
+        )) and not any(ed in c_name for ed in ["bachelor of education", "master of education", "secondary education", "elementary education", "teaching ", "health informatics", "medical informatics", "bioinformatics", "chemoinformatics", "biotechnology"]):
             return "CS_AI_DATA"
 
         if any(k in c_name for k in ["agricult", "agronom", "horticult", "forestry", "fisheries", "aquaculture", "food science", "food technology", "environmental science", "sustainability", "wildlife conservation", "crop science", "soil science", "rural development"]):
@@ -672,6 +731,26 @@ class DomainTaxonomy:
             if not sub_ok:
                 return False, 20.0, sub_reason
 
+        # Cross-domain modifier veto also protects ECE / Mechanical / Automotive from Chemistry, Biotech, Graphics, Animation, Finance, Law, etc.
+        if student_domain in {"ECE_EMBEDDED", "AUTOMOTIVE_MECH"} and t_low:
+            c_full_mod = f"{course_name or ''} {specialisation or ''}".strip()
+            for mod_name, rx in _FOREIGN_DOMAIN_MODIFIERS.items():
+                if rx.search(c_full_mod) and not rx.search(t_low):
+                    return False, 20.0, f"Cross-Domain Mismatch: '{course_name}' contains foreign discipline '{mod_name}' not in target."
+
+        # Stage 2 Sector & Sub-Specialty Firewall for Business/Management targets
+        if student_domain == "MBA_MANAGEMENT":
+            for sector_label, course_rx, allow_rx in _UNRELATED_MGMT_SECTOR_RULES:
+                if course_rx.search(c_low) and not allow_rx.search(t_low):
+                    return False, 20.0, f"Sector Mismatch: '{course_name}' targets {sector_label}, not requested in '{target_signal}'."
+            if _INTL_BIZ_TARGET_RX.search(t_low):
+                c_title_clean = re.sub(r"\([^)]*school\s+of\s+business[^)]*\)", "", (course_name or ""), flags=re.I)
+                c_title_clean = re.sub(r"\s*\([^)]*,\s*[^)]*\)\s*$", "", c_title_clean).strip()
+                if _INTL_BIZ_DRIFT_RX.search(c_low) and not _INTL_BIZ_ALLOW_RX.search(c_title_clean):
+                    return False, 20.0, f"Sub-Specialty Mismatch: '{course_name}' drifts to a single-discipline track rather than International / Global Business."
+                if not _INTL_BIZ_ALLOW_RX.search(c_title_clean):
+                    return False, 20.0, f"Sub-Specialty Mismatch: '{course_name}' is not an International Business / Global Business / General Management / MBA degree."
+
         if student_domain == "GENERAL" or c_domain == student_domain:
             # Fine-grained automotive protection so automotive targets don't get pure space/aeronautics
             if student_domain == "AUTOMOTIVE_MECH" and any(k in t_low for k in ["automot", "vehicle", "motorsport", "powertrain"]):
@@ -729,7 +808,7 @@ class DomainTaxonomy:
             return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) does not match MBA / Business Management."
 
         if student_domain == "CS_AI_DATA":
-            if c_domain == "BUSINESS_ANALYTICS" or (c_domain == "ECE_EMBEDDED" and any(k in c_low for k in ["computing", "embedded", "robotics", "iot", "ai"])):
+            if c_domain == "BUSINESS_ANALYTICS" or (c_domain == "ECE_EMBEDDED" and (any(k in c_low for k in ["computing", "embedded", "robotics", "ai"]) or bool(_IOT_RX.search(c_low)))):
                 return True, 86.0, "Adjacent Computing / Analytics specialization."
             if c_domain == "GENERAL" and any(k in c_low for k in ["information systems", "cloud", "computing", "software"]):
                 return True, 85.0, "Aligned Computing pathway."
@@ -743,12 +822,17 @@ class DomainTaxonomy:
         if student_domain == "ECE_EMBEDDED":
             if c_domain == "AUTOMOTIVE_MECH" and any(k in c_low for k in ["robotics", "mechatronic", "autonomous"]):
                 return True, 85.0, "Adjacent Robotics / Mechatronics engineering."
-            if c_domain == "CS_AI_DATA" and any(k in c_low for k in ["embedded", "iot", "robotics", "hardware", "signal"]):
-                return True, 84.0, "Adjacent Computing / Embedded Systems specialization."
+            if c_domain == "CS_AI_DATA":
+                if any(k in c_low for k in ["informatics", "ipab", "computer graphics", "animation"]):
+                    return False, 20.0, f"Domain Mismatch: '{course_name}' is a CS/Informatics track rather than Electrical / Electronics Engineering."
+                if any(k in c_low for k in ["embedded", "robotics", "hardware", "signal"]) or bool(_IOT_RX.search(c_low)):
+                    return True, 84.0, "Adjacent Computing / Embedded Systems specialization."
             return False, 20.0, f"Domain Mismatch: '{course_name}' ({c_domain}) is outside Electrical / Electronics."
 
-        if student_domain == "CIVIL_STRUCTURAL" and c_domain == "ARCHITECTURE" and any(k in c_low for k in ["construction", "urban", "structural"]):
-            return True, 82.0, "Adjacent Urban / Construction Engineering."
+        if student_domain == "CIVIL_STRUCTURAL" and c_domain == "ARCHITECTURE":
+            if any(k in c_low for k in ["construction", "structural"]) or ("urban" in t_low and "urban" in c_low):
+                return True, 82.0, "Adjacent Urban / Construction Engineering."
+            return False, 20.0, f"Domain Mismatch: '{course_name}' is an Architecture/Urban Design degree rather than Civil Engineering."
 
         if student_domain == "ARCHITECTURE" and c_domain == "CIVIL_STRUCTURAL" and any(k in c_low for k in ["urban", "sustainable", "design"]):
             return True, 82.0, "Adjacent Sustainable Urban Design."

@@ -67,8 +67,6 @@ def _best_english_ielts_equiv(examinations: Optional[List[StudentExamination]]) 
 class EligibilityEngine:
     ULTRA_ELITE_UNIS = (
         "massachusetts institute of technology",
-        "mit ",
-        "(mit)",
         "harvard university",
         "stanford university",
         "university of oxford",
@@ -81,6 +79,19 @@ class EligibilityEngine:
         "columbia university",
         "wharton school",
     )
+    _ULTRA_ELITE_MIT_RX = re.compile(r"\bmit\b", re.I)
+
+    @classmethod
+    def is_ultra_elite_university(cls, university_name: str, qs_ranking: Optional[int] = None) -> bool:
+        """Word-boundary check prevents 'mit ' from falsely matching 'RMIT University'."""
+        if qs_ranking is not None and qs_ranking == 1:
+            return True
+        u_low = (university_name or "").lower().strip()
+        if not u_low:
+            return False
+        if cls._ULTRA_ELITE_MIT_RX.search(u_low):
+            return True
+        return any(k in u_low for k in cls.ULTRA_ELITE_UNIS)
 
     BOGUS_TEMPLATE_COURSES = {
         "international foundation programme",
@@ -314,7 +325,7 @@ class EligibilityEngine:
         qs = university.qs_ranking
         u_name = (university.name or "").lower()
 
-        is_ultra_elite = any(k in u_name for k in cls.ULTRA_ELITE_UNIS) or (qs is not None and qs == 1)
+        is_ultra_elite = cls.is_ultra_elite_university(u_name, qs)
         if is_ultra_elite:
             return max(base_pct, 82.0), min(base_backlogs, 1), max(base_ielts, 7.0)
 
@@ -402,7 +413,7 @@ class EligibilityEngine:
                 False, 0.0, "Excluded by catalog integrity gate.", [integrity_err]
             )
         elif (
-            (university.qs_ranking is not None and university.qs_ranking <= 100 or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS))
+            (university.qs_ranking is not None and university.qs_ranking <= 100 or EligibilityEngine.is_ultra_elite_university(university.name or "", university.qs_ranking))
             and float(course.min_ug_percentage or 0.0) <= 55.0
             and c_lower in EligibilityEngine.BOGUS_TEMPLATE_COURSES
         ):
@@ -473,8 +484,8 @@ class EligibilityEngine:
         is_currently_eligible = domain_passed and academic_passed and exam_passed and fin_passed
         qs_val = university.qs_ranking
         u_name_lower = (university.name or "").lower()
-        is_ambitious_institution = (qs_val is not None and qs_val <= 100) or any(
-            k in u_name_lower for k in EligibilityEngine.ULTRA_ELITE_UNIS
+        is_ambitious_institution = (qs_val is not None and qs_val <= 100) or EligibilityEngine.is_ultra_elite_university(
+            u_name_lower, qs_val
         )
         is_mid_tier_ranked = (not is_ambitious_institution) and (qs_val is not None and qs_val <= 450)
 
@@ -595,7 +606,7 @@ class EligibilityEngine:
             elif selectivity_band == "HIGH":
                 is_ultra_50 = (
                     (university.qs_ranking is not None and university.qs_ranking <= 50)
-                    or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS)
+                    or EligibilityEngine.is_ultra_elite_university(university.name or "", qs_val)
                 )
                 act_bl_val = getattr(academics, "active_backlogs", 0) or 0
                 tot_bl_high = int(getattr(academics, "total_backlogs_history", 0) or 0)
@@ -908,20 +919,47 @@ class EligibilityEngine:
                 gap = f"Degree Level Mismatch: Doctoral program '{course.course_name}' requires PhD/Doctorate track."
                 return False, 15.0, gap, [gap]
 
-        # Block non-degree / extension / visiting certificate / PGE / PGCE / research-only / pathway-for-direct-entry tracks
+        # Block non-degree / extension / visiting certificate / HDip / weekend / part-time / executive / PGE / PGCE / research-only / pathway-for-direct-entry tracks
         if track in {"POSTGRADUATE", "MBA", "UNDERGRADUATE"}:
             u_low_ext = (university_name or (getattr(getattr(course, "university", None), "name", "") or "")).lower()
             s_url_ext = (getattr(course, "source_url", "") or "").lower()
             blob_ext = f"{u_low_ext} {c_full} {s_url_ext}"
+            wants_dip_or_cert = any(k in target for k in ("diploma", "hdip", "h.dip", "pgdip", "pgcert", "certificate"))
+            wants_non_ft = any(k in target for k in ("weekend", "evening", "part-time", "part time", "distance", "online", "blended"))
             if (
                 any(tok in c_full for tok in ("visiting certificate", "non-degree", "extension certificate", "non-credit", "pg diploma", "postgraduate diploma", "global access", "graduate track"))
+                or (
+                    track in {"POSTGRADUATE", "MBA"}
+                    and not wants_dip_or_cert
+                    and re.search(r"\b(hdip|h\.?\s*dip|higher\s+diploma|pg\s*dip|pgdip|graduate\s+diploma|pg\s*cert|pgcert|post[- ]?graduate\s+certificate|graduate\s+certificate)\b", c_full, re.I)
+                )
                 or re.search(r"\bextension\b", f"{u_low_ext} {c_full}", re.I)
                 or ("pge" in u_low_ext.split())
                 or ("professional & global education" in u_low_ext)
                 or ("(2 years)" in c_name and float(getattr(course, "annual_tuition_fee", 0) or 0) < 18000 and (getattr(course, "tuition_fee_currency", "") or "").upper() == "GBP")
             ):
-                gap = f"Non-Degree / Online Program: '{course.course_name}' is not eligible for standard degree study-abroad visa routes."
+                gap = f"Non-Degree / Diploma Program: '{course.course_name}' is not eligible for standard degree study-abroad targets."
                 return False, 10.0, gap, [gap]
+            if (
+                not wants_non_ft
+                and re.search(
+                    r"\b(weekend\s+classes|weekend\s+mba|weekend\s+only|evening\s+classes|evening\s+mba|part[- ]?time|distance\s+learning|distance\s+education|online\s+only|100%\s+online|hybrid[- ]special\s+session|special\s+session|blended\s+learning)\b|\(\s*(?:weekend|hybrid|online|blended)[^)]*\)",
+                    c_full,
+                    re.I,
+                )
+            ):
+                gap = f"Non-Full-Time / Visa Risk: '{course.course_name}' is a hybrid/weekend/part-time/distance program not eligible for standard full-time on-campus student visas."
+                return False, 10.0, gap, [gap]
+            if track in {"POSTGRADUATE", "MBA"}:
+                stu_exp_mo_exec = int((getattr(student.academics, "work_experience_months", 0) or 0) if student.academics else 0)
+                wants_exec_prog = any(k in target for k in ("executive", "emba"))
+                if (
+                    not wants_exec_prog
+                    and stu_exp_mo_exec < 36
+                    and re.search(r"\b(executive\s+(?:m\.?\s*s\.?|m\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*eng\.?|mba|masters?)|emba)\b", c_full, re.I)
+                ):
+                    gap = f"Executive Program Restricted: '{course.course_name}' requires senior experience (36+ mo); student has {stu_exp_mo_exec} mo."
+                    return False, 10.0, gap, [gap]
             if _TEACHING_PGCE_RX.search(c_full) and not _TEACHING_PGCE_RX.search(target):
                 gap = f"Teacher Training Excluded: '{course.course_name}' is a PGCE/QTS teacher-training track."
                 return False, 10.0, gap, [gap]
@@ -970,6 +1008,26 @@ class EligibilityEngine:
             )
             if has_cs_it_bg and is_conversion_cs:
                 gap = f"Conversion MSc Restriction: '{course.course_name}' is strictly for non-computing graduates; route CS/IT students to MSc Advanced Computer Science."
+                return False, 12.0, gap, [gap]
+
+            # Generalize conversion-degree blocking to Finance/Business/Commerce/Economics graduates
+            has_biz_fin_bg = any(tok in stu_bg for tok in (
+                "bba", "b.com", "bcom", "bbm", "bms", "finance", "financial",
+                "business", "commerce", "accounting", "accountancy", "economics", "management",
+            ))
+            is_biz_fin_course = any(tok in c_full for tok in (
+                "finance", "financial", "management", "business", "accounting",
+                "accountancy", "commerce", "economics", "mba",
+            ))
+            is_biz_fin_conv = (
+                bool(getattr(course, "is_conversion", 0))
+                or "conversion" in c_full
+                or "non-business" in c_full
+                or "non-finance" in c_full
+                or "non-cognate" in c_full
+            )
+            if has_biz_fin_bg and is_biz_fin_course and is_biz_fin_conv:
+                gap = f"Conversion MSc Restriction: '{course.course_name}' is for non-business/non-finance graduates; route '{(student.academics.stream_specialisation if student.academics else '') or 'Business'}' students to specialist degrees."
                 return False, 12.0, gap, [gap]
 
             # Subfield tag & technical degree-type gate: AI/ML / CS targets exclude pure devops, edge_computing, policy MA, HPC, HCI, SE, and business MA
@@ -1114,7 +1172,7 @@ class EligibilityEngine:
         )
         if student_pct < min_req and not pathway_direct:
             diff = round(min_req - student_pct, 1)
-            is_ultra = bool(university and ((university.qs_ranking is not None and university.qs_ranking <= 25) or any(k in (university.name or "").lower() for k in EligibilityEngine.ULTRA_ELITE_UNIS)))
+            is_ultra = bool(university and ((university.qs_ranking is not None and university.qs_ranking <= 25) or EligibilityEngine.is_ultra_elite_university(university.name or "", university.qs_ranking)))
             # Metric-aware check: never emit a flat "UG % < 70%" when course specifies last-2-year rule and student lacks that sub-metric
             if min_last_2yr is not None and getattr(academics, "last_2yr_pct", None) is None:
                 from app.services.dynamic_rules import eval_academic_metric
@@ -1264,27 +1322,40 @@ class EligibilityEngine:
         "durham university", "university of bath", "cranfield", "university of nottingham",
         "university of warwick", "imperial college", "london business school",
         "university of oxford", "university of cambridge", "trinity college dublin",
-        "university college dublin", "university of sydney", "unsw", "monash university",
+        "university college dublin", "university of sydney", "monash university",
         "australian national university", "western australia", "mcgill", "university of toronto",
         "university of british columbia", "york university", "western university",
+        "university of ottawa", "northeastern university",
     )
+    _POST_EXP_UNSW_RX = re.compile(r"\bunsw\b|\bnew\s+south\s+wales\b", re.I)
+
+    @classmethod
+    def is_post_exp_mba_university(cls, university_name: str) -> bool:
+        """Word-boundary check prevents 'unsw' from falsely matching 'New Brunswick'."""
+        u_low = (university_name or "").lower().replace("’", "'").strip()
+        if not u_low:
+            return False
+        if cls._POST_EXP_UNSW_RX.search(u_low):
+            return True
+        return any(u in u_low for u in cls.POST_EXP_MBA_UNIS)
 
     @staticmethod
     def effective_mba_min_work_months(course_name: str, db_min_work_months: int = 0, university_name: str = "") -> int:
-        """Guard against raw CSV rows defaulting traditional/executive MBAs to 0 months work experience."""
+        """Guard against raw CSV rows defaulting traditional/executive/global/professional MBAs to 0 months work experience."""
         raw_min = int(db_min_work_months or 0)
         if raw_min > 0:
             return raw_min
         cname = (course_name or "").lower().strip()
-        is_mba = bool(re.search(r"\bmba\b", cname)) or "master of business administration" in cname
+        is_mba = bool(re.search(r"\bmba\b", cname)) or "master of business administration" in cname or "masters of business administration" in cname
         if not is_mba:
             return 0
         if any(k in cname for k in ("international mba", "imba", "early career", "early-career", "international master of business administration")):
             return 0
         if any(k in cname for k in ("executive mba", "emba", "mba (global)", "mba advanced", "part-time mba")):
             return 36
-        uname = (university_name or "").lower().replace("’", "'")
-        if any(u in uname for u in EligibilityEngine.POST_EXP_MBA_UNIS):
+        if any(k in cname for k in ("global mba", "global master of business administration", "professional mba", "professional master of business administration", "professional masters of business administration")):
+            return 24
+        if EligibilityEngine.is_post_exp_mba_university(university_name):
             return 36
         return 0
 

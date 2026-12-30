@@ -1783,17 +1783,16 @@ async function executeConsultation(data) {
     // 5. Reveal the dossier - Keep all 4 accordion pillars collapsed by default (progressive disclosure)
     goToStage('DOSSIER');
 
+    const modelStr = String((fourPillarResult && fourPillarResult.ai_model) || '').toLowerCase();
     const usedAi = Boolean(
-      fourPillarResult &&
-      fourPillarResult.ai_model &&
-      !String(fourPillarResult.ai_model).includes('Verified Guidelines') &&
-      !String(fourPillarResult.ai_model).includes('deterministic-engine')
+      modelStr &&
+      (modelStr.includes('qwen') || modelStr.includes('phi') || modelStr.includes('ollama') || modelStr.includes('+'))
     );
     showToast(
       'Shortlist & Profile Ready',
       usedAi
-        ? 'Updated university matches, profile notes, costs, and admission timeline.'
-        : 'Updated matches, costs, and timeline using verified admission rules.'
+        ? `Updated matches, profile notes, costs, and timeline (verified rules + ${fourPillarResult.ai_model.split('+').pop().trim()}).`
+        : 'Updated matches, costs, and timeline using verified admission rules (local AI offline/fallback).'
     );
     playPopperSound();
     try {
@@ -1818,9 +1817,9 @@ async function executeConsultation(data) {
 
 function setAssessmentLoadingState() {
   const overviewEl = document.getElementById('counsellor-overview-text');
-  const mName = typeof formatAiModelName === 'function' ? formatAiModelName(window._activeAiModel || 'qwen2.5:3b') : 'Qwen 2.5 (3B)';
+  const mName = typeof formatAiModelName === 'function' ? formatAiModelName(window._activeAiModel || 'qwen2.5:7b') : 'Qwen 2.5 (7B)';
   if (overviewEl) {
-    overviewEl.innerHTML = `< span class="text-stone-500 italic flex items-center gap-2" > <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>Connected AI model(${escapeHtml(mName)}) is synthesizing candidate profile in real time...</span > `;
+    overviewEl.innerHTML = `<span class="text-stone-500 italic flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>Connected AI model (${escapeHtml(mName)}) is synthesizing candidate profile in real time...</span>`;
   }
   const badge = document.getElementById('swot-ai-badge');
   if (badge) {
@@ -2201,9 +2200,9 @@ function renderAssessment(data) {
     const el = document.getElementById(id);
     if (!el) return;
     el.innerHTML = '';
-    el.className = 'text-[13px] text-stone-700 divide-y divide-stone-100';
+    el.className = 'text-[13.5px] font-medium text-stone-900 divide-y divide-stone-100';
     if (!items || items.length === 0) {
-      el.innerHTML = '<li class="py-2 text-stone-500">Standard baseline profile without critical gaps.</li>';
+      el.innerHTML = '<li class="py-2 text-stone-700 font-medium">Standard baseline profile without critical gaps.</li>';
       return;
     }
     items.forEach(it => {
@@ -2213,7 +2212,7 @@ function renderAssessment(data) {
         : (id.includes('opportunities')
           ? 'bg-stone-500'
           : (id.includes('weaknesses') ? 'bg-[#FC7133]' : 'bg-amber-600'));
-      li.className = 'py-2 flex items-start gap-2.5 leading-relaxed';
+      li.className = 'py-2 flex items-start gap-2.5 leading-relaxed font-medium text-stone-900';
       li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} shrink-0 mt-2"></span><span>${escapeHtml(formatReadableText(it))}</span>`;
       el.appendChild(li);
     });
@@ -2316,7 +2315,7 @@ function renderAssessment(data) {
     const container = document.getElementById('counsellor-next-steps-container');
     if (container) {
       container.innerHTML = '';
-      container.className = 'divide-y divide-stone-100 text-[13px] text-stone-800';
+      container.className = 'divide-y divide-stone-100 text-[13.5px] font-medium text-stone-900';
       data.prioritized_next_steps.forEach((st, idx) => {
         const div = document.createElement('div');
         div.className = "py-2.5 flex items-start gap-3";
@@ -6517,17 +6516,16 @@ async function runLiveAiAssessment(isInitialLaunch = false) {
       await new Promise(r => setTimeout(r, 300));
       synthModal.close();
     }
+    const modelStr = String((data && data.ai_model) || '').toLowerCase();
     const usedAi = Boolean(
-      data &&
-      data.ai_model &&
-      !String(data.ai_model).includes('Verified Guidelines') &&
-      !String(data.ai_model).includes('deterministic-engine')
+      modelStr &&
+      (modelStr.includes('qwen') || modelStr.includes('phi') || modelStr.includes('ollama') || modelStr.includes('+'))
     );
     showToast(
       'Profile Review Updated',
       usedAi
-        ? 'Updated university matches, profile notes, costs, and timeline.'
-        : 'Updated using verified admission rules.'
+        ? `Updated matches, profile notes, costs, and timeline (verified rules + ${data.ai_model.split('+').pop().trim()}).`
+        : 'Updated using verified admission rules (local AI offline/fallback).'
     );
     playPopperSound();
   } catch (err) {

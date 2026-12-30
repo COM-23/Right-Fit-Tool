@@ -163,6 +163,12 @@ class CourseStaging(Base):
     application_fee_currency = Column(String(10), nullable=True)
     app_fee_waiver_available = Column(Boolean, default=False)
     source_url = Column(String(500), nullable=False)
+    fee_academic_year = Column(String(20), nullable=True)
+    fee_basis = Column(String(30), nullable=True)
+    includes_fees = Column(Boolean, nullable=True)
+    quote_snippet = Column(Text, nullable=True)
+    checked_at = Column(DateTime, nullable=True)
+    review_status = Column(String(30), nullable=True)
     row_hash = Column(String(64), nullable=False, index=True)
     created_at = Column(DateTime, default=utc_now)
 

@@ -56,12 +56,13 @@ class RoadmapEngine:
         target_intake_season = prefs.target_intake_season if prefs else "FALL"
         target_year = prefs.target_intake_year if prefs else 2027
 
+        season_up = (target_intake_season or "FALL").upper().strip()
         # Determine departure date based on intake
-        if target_intake_season == "FALL":
+        if season_up == "FALL":
             departure_date = date(target_year, 9, 1)  # September 1
-        elif target_intake_season == "SPRING":
+        elif season_up in {"SPRING", "WINTER", "JAN", "JANUARY", "FEB", "FEBRUARY"}:
             departure_date = date(target_year, 1, 15) # January 15
-        elif target_intake_season == "SUMMER":
+        elif season_up == "SUMMER":
             departure_date = date(target_year, 5, 15) # May 15
         else:
             departure_date = date(target_year, 9, 1)
@@ -346,11 +347,11 @@ class RoadmapEngine:
             {
                 "stage": "17. Accommodation Booking",
                 "title": "Confirm Student Housing Contract",
-                "desc": "Book university hall or verified private student accommodation (PBSA) near campus.",
+                "desc": "Book university hall or verified private student accommodation (PBSA) near campus after official visa approval.",
                 "owner": "STUDENT",
                 "priority": "HIGH",
-                "days_from_start": 185,
-                "duration_days": 14,
+                "days_from_start": 225,
+                "duration_days": 5,
                 "docs": ["Accommodation Tenancy Agreement & Deposit receipt"],
                 "status": "PENDING"
             },
@@ -403,14 +404,14 @@ class RoadmapEngine:
                 "status": "PENDING"
             })
 
-        # Anchor post-application stages backwards from earliest_course_start so Spring/Summer applicants never slip past start
-        if "australia" in shortlisted_countries and target_intake_season == "FALL":
+        # Anchor post-application stages backwards from earliest_course_start so Spring/Winter/Summer applicants never slip past start
+        if "australia" in shortlisted_countries and season_up == "FALL":
             earliest_course_start = date(target_year, 7, 26)
             if departure_date >= earliest_course_start:
                 departure_date = earliest_course_start - timedelta(days=7)
                 roadmap.target_departure_date = departure_date
         else:
-            earliest_course_start = date(target_year, 9, 20) if target_intake_season == "FALL" else departure_date
+            earliest_course_start = date(target_year, 9, 20) if season_up == "FALL" else departure_date
 
         is_collat = bool(getattr(student.financials, "has_property_collateral", False))
         backwards_lead_map = {
@@ -423,17 +424,26 @@ class RoadmapEngine:
             "14B.": 75,
             "15.": 66,
             "16.": 48,
-            "17.": 85,
+            "17.": 40,
             "18.": 35,
             "19.": 20,
             "20.": 14,
         }
         latest_allowed_end = earliest_course_start - timedelta(days=5)
+        days_until_start = (earliest_course_start - today).days
+        is_imminent_intake = days_until_start < 90
 
         task_responses = []
+        seq_cursor = today
         for t in tasks_spec:
             stage_prefix = str(t["stage"]).split(" ", 1)[0]
-            if stage_prefix in backwards_lead_map:
+            if is_imminent_intake:
+                # Keep stages strictly monotonic when intake is <90 days away (never push Docs/SOP/Apps after Departure)
+                task_start = seq_cursor
+                dur_days = max(1, min(int(t["duration_days"] or 7), 10))
+                task_due = task_start + timedelta(days=dur_days)
+                seq_cursor = task_start + timedelta(days=max(2, dur_days // 2))
+            elif stage_prefix in backwards_lead_map:
                 raw_start = earliest_course_start - timedelta(days=backwards_lead_map[stage_prefix])
                 task_start = max(today, raw_start)
                 task_due = min(latest_allowed_end, task_start + timedelta(days=t["duration_days"]))

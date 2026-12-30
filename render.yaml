@@ -4,12 +4,40 @@ services:
     runtime: python
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /api/v1/ai/status
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    disk:
+      name: rightfit-data
+      mountPath: /var/data
+      sizeGB: 5
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
       - key: SECRET_KEY
         generateValue: true
+      - key: DATA_DIR
+        value: "/var/data"
       - key: AI_PROVIDER
         value: "deterministic_with_llm_fallback"
+      # Option A: Remote Ollama over HTTPS tunnel (Cloudflare Tunnel / Tailscale Funnel)
+      - key: OLLAMA_BASE_URL
+        sync: false
+      - key: OLLAMA_MODEL
+        sync: false
+      - key: OLLAMA_API_KEY
+        sync: false
+      # Option B: Cloud OpenAI-compatible LLM (set ONE key in Render Dashboard)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_API_BASE_URL
+        sync: false
+      - key: CLOUD_LLM_API_KEY
+        sync: false
+      - key: CLOUD_LLM_MODEL
+        sync: false

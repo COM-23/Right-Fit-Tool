@@ -26,8 +26,53 @@ class OllamaService:
 
     _cached_endpoint: Optional[str] = None
     _cached_model: Optional[str] = None
+    _cached_mode: Optional[str] = None
+    _cached_provider: Optional[str] = None
     _last_check_time: float = 0.0
     _interactive_active: int = 0
+
+    @staticmethod
+    def is_local_url(url: Optional[str]) -> bool:
+        u = (url or "").strip().lower()
+        return (not u) or ("127.0.0.1" in u) or ("localhost" in u)
+
+    @classmethod
+    def resolve_cloud_llm_config(cls) -> Optional[Dict[str, str]]:
+        """
+        Resolves an OpenAI-compatible cloud LLM provider from environment variables.
+        Zero hardcoded keys; ignores legacy dummy 'lo_live_*' LLM_API_KEY values.
+        """
+        custom_base = (os.environ.get("LLM_API_BASE_URL") or "").strip().rstrip("/")
+        custom_key = (os.environ.get("CLOUD_LLM_API_KEY") or "").strip()
+        legacy_key = (os.environ.get("LLM_API_KEY") or "").strip()
+        custom_model = (os.environ.get("CLOUD_LLM_MODEL") or "").strip()
+
+        if custom_base:
+            key = custom_key or (legacy_key if legacy_key and not legacy_key.startswith("lo_live_") else "")
+            if key:
+                return {
+                    "provider": "openai_compat",
+                    "base_url": custom_base,
+                    "api_key": key,
+                    "model": custom_model or (os.environ.get("LLM_MODEL") or "").strip() or "gpt-4o-mini",
+                }
+
+        providers = [
+            ("groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+            ("gemini", "GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
+            ("openrouter", "OPENROUTER_API_KEY", "https://openrouter.ai/api/v1", "qwen/qwen-2.5-7b-instruct"),
+            ("openai", "OPENAI_API_KEY", "https://api.openai.com/v1", "gpt-4o-mini"),
+        ]
+        for name, env_var, base_url, default_model in providers:
+            api_key = (os.environ.get(env_var) or "").strip()
+            if api_key:
+                return {
+                    "provider": name,
+                    "base_url": base_url,
+                    "api_key": api_key,
+                    "model": custom_model or default_model,
+                }
+        return None
 
     @staticmethod
     def is_heavy_model(model: Optional[str]) -> bool:
@@ -49,7 +94,11 @@ class OllamaService:
 
     @classmethod
     def get_headers(cls, url: str) -> Dict[str, str]:
-        return {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json"}
+        ollama_key = (os.environ.get("OLLAMA_API_KEY") or "").strip()
+        if ollama_key and not cls.is_local_url(url):
+            headers["Authorization"] = f"Bearer {ollama_key}"
+        return headers
 
     @classmethod
     def read_env_config(cls) -> Tuple[Optional[str], Optional[str]]:
@@ -84,12 +133,21 @@ class OllamaService:
     def invalidate_cache(cls) -> None:
         cls._cached_endpoint = None
         cls._cached_model = None
+        cls._cached_mode = None
+        cls._cached_provider = None
         cls._last_check_time = 0.0
 
     @classmethod
     def get_config(cls, force_refresh: bool = False) -> Tuple[str, str]:
         if not force_refresh and cls._cached_endpoint and cls._cached_model and (time.time() - cls._last_check_time < 20):
             return cls._cached_endpoint, cls._cached_model
+
+        # Priority 0: Explicit non-local OLLAMA_BASE_URL env var (e.g. Render / cloud tunnel)
+        # MUST override system_settings.json ("mode": "mac") committed in git.
+        proc_ep = (os.environ.get("OLLAMA_BASE_URL") or "").strip().strip('"\'').rstrip("/")
+        proc_md = (os.environ.get("OLLAMA_MODEL") or "").strip().strip('"\'')
+        if proc_ep and not cls.is_local_url(proc_ep):
+            return proc_ep, proc_md or DEFAULT_AI_MODEL
 
         env_ep, env_model = cls.read_env_config()
         settings_ep = None
@@ -111,7 +169,7 @@ class OllamaService:
         if settings_mode == "mac":
             ep = DEFAULT_MAC_ENDPOINT
             md = settings_model or env_model or DEFAULT_AI_MODEL
-        elif settings_mode == "linux" and settings_ep and not ("127.0.0.1" in settings_ep or "localhost" in settings_ep):
+        elif settings_mode == "linux" and settings_ep and not cls.is_local_url(settings_ep):
             ep = settings_ep.rstrip("/")
             md = settings_model or env_model or DEFAULT_AI_MODEL
         else:
@@ -189,9 +247,64 @@ class OllamaService:
 
     @classmethod
     async def check_health(cls, allow_local_fallback: bool = False) -> Dict[str, Any]:
+        # 1. Explicit non-local OLLAMA_BASE_URL (e.g. Render pointing to Cloudflare/Tailscale tunnel)
+        proc_ep = (os.environ.get("OLLAMA_BASE_URL") or "").strip().strip('"\'').rstrip("/")
+        proc_md = (os.environ.get("OLLAMA_MODEL") or "").strip().strip('"\'')
+        remote_err: Optional[str] = None
+        if proc_ep and not cls.is_local_url(proc_ep):
+            start = time.perf_counter()
+            try:
+                use_env = proc_ep.startswith("https://")
+                async with httpx.AsyncClient(timeout=10.0, trust_env=use_env) as client:
+                    res = await client.get(f"{proc_ep}/api/tags", headers=cls.get_headers(proc_ep))
+                    latency_ms = int((time.perf_counter() - start) * 1000)
+                    if res.status_code == 200:
+                        models = [m.get("name") for m in res.json().get("models", [])]
+                        chosen = proc_md or DEFAULT_AI_MODEL
+                        if chosen not in models and models:
+                            pref = [m for m in models if any(k in m for k in ["qwen2.5:7b", "qwen2.5", "llama3.2", "mistral"])]
+                            chosen = pref[0] if pref else models[0]
+                        cls._cached_endpoint = proc_ep
+                        cls._cached_model = chosen
+                        cls._cached_mode = "remote_ollama"
+                        cls._cached_provider = "ollama"
+                        cls._last_check_time = time.time()
+                        return {
+                            "status": "online",
+                            "endpoint": proc_ep,
+                            "model": chosen,
+                            "available_models": models,
+                            "latency_ms": latency_ms,
+                            "mode": "remote_ollama",
+                            "provider": "ollama",
+                            "env_override": True,
+                        }
+                    remote_err = f"Remote Ollama returned HTTP {res.status_code}"
+            except Exception as exc:
+                remote_err = f"Remote Ollama unreachable: {type(exc).__name__}"
+
+        # 2. Cloud OpenAI-compatible LLM (Gemini / Groq / OpenRouter / OpenAI / custom base URL)
+        # Does NOT call the paid API on health checks to avoid burning tokens or hitting rate limits.
+        cloud_cfg = cls.resolve_cloud_llm_config()
+        if cloud_cfg:
+            cls._cached_endpoint = cloud_cfg["base_url"]
+            cls._cached_model = cloud_cfg["model"]
+            cls._cached_mode = "cloud"
+            cls._cached_provider = cloud_cfg["provider"]
+            cls._last_check_time = time.time()
+            return {
+                "status": "online",
+                "endpoint": cloud_cfg["base_url"],
+                "model": cloud_cfg["model"],
+                "latency_ms": 0,
+                "mode": "cloud",
+                "provider": cloud_cfg["provider"],
+                "env_override": True,
+            }
+
         configured_ep, target_model = cls.get_config(force_refresh=True)
         clean_cfg = configured_ep.rstrip("/")
-        is_local = "127.0.0.1" in clean_cfg or "localhost" in clean_cfg
+        is_local = cls.is_local_url(clean_cfg)
 
         endpoints = (
             [clean_cfg, "http://127.0.0.1:11434", "http://localhost:11434"]
@@ -202,20 +315,22 @@ class OllamaService:
         ordered = [ep.rstrip("/") for ep in endpoints if not (ep.rstrip("/") in seen or seen.add(ep.rstrip("/")))]
 
         for ep in ordered:
-            ep_is_local = "127.0.0.1" in ep or "localhost" in ep
+            ep_is_local = cls.is_local_url(ep)
             start = time.perf_counter()
             try:
-                async with httpx.AsyncClient(timeout=(1.5 if ep_is_local else 4.0), trust_env=False) as client:
-                    res = await client.get(f"{ep}/api/tags")
+                async with httpx.AsyncClient(timeout=(1.5 if ep_is_local else 4.0), trust_env=ep.startswith("https://")) as client:
+                    res = await client.get(f"{ep}/api/tags", headers=cls.get_headers(ep))
                     latency_ms = int((time.perf_counter() - start) * 1000)
                     if res.status_code == 200:
                         models = [m.get("name") for m in res.json().get("models", [])]
                         chosen = target_model
                         if target_model not in models and models:
-                            pref = [m for m in models if any(k in m for k in ["qwen2.5:3b", "qwen2.5", "llama3.2", "mistral"])]
+                            pref = [m for m in models if any(k in m for k in ["qwen2.5:7b", "qwen2.5:3b", "qwen2.5", "llama3.2", "mistral"])]
                             chosen = pref[0] if pref else models[0]
                         cls._cached_endpoint = ep
                         cls._cached_model = chosen
+                        cls._cached_mode = "mac" if ep_is_local else "linux"
+                        cls._cached_provider = "ollama"
                         cls._last_check_time = time.time()
                         return {
                             "status": "online",
@@ -223,17 +338,22 @@ class OllamaService:
                             "model": chosen,
                             "available_models": models,
                             "latency_ms": latency_ms,
-                            "mode": "mac" if ("127.0.0.1" in ep or "localhost" in ep) else "linux",
+                            "mode": cls._cached_mode,
+                            "provider": "ollama",
                         }
             except Exception:
                 continue
 
         return {
             "status": "offline",
-            "endpoint": clean_cfg,
-            "model": target_model,
-            "error": "Local Ollama service not responding on port 11434",
-            "mode": "mac" if is_local else "linux",
+            "endpoint": proc_ep if (proc_ep and not cls.is_local_url(proc_ep)) else clean_cfg,
+            "model": proc_md or target_model,
+            "error": (
+                remote_err or "Remote Ollama endpoint not responding and no cloud LLM API key configured"
+                if (proc_ep and not cls.is_local_url(proc_ep))
+                else "Local Ollama service not responding on port 11434"
+            ),
+            "mode": "remote_ollama" if (proc_ep and not cls.is_local_url(proc_ep)) else ("mac" if is_local else "linux"),
         }
 
     @classmethod
@@ -248,17 +368,62 @@ class OllamaService:
         num_ctx: int = 2048,
     ) -> Dict[str, Any]:
         now = time.time()
-        if cls._cached_endpoint and cls._cached_model and (now - cls._last_check_time) < 30.0:
+        if cls._cached_endpoint and cls._cached_model and cls._cached_mode and (now - cls._last_check_time) < 30.0:
             base_url = cls._cached_endpoint
             model = cls._cached_model
+            active_mode = cls._cached_mode
         else:
             health = await cls.check_health()
             if health.get("status") != "online":
                 raise ConnectionError(health.get("error") or "Ollama offline")
             base_url = health["endpoint"]
             model = health["model"]
+            active_mode = health.get("mode") or "mac"
 
         eff_timeout = cls.adaptive_timeout(model, timeout)
+
+        # OpenAI-compatible Cloud LLM path (Gemini / Groq / OpenRouter / OpenAI / custom base URL)
+        if active_mode == "cloud":
+            cloud_cfg = cls.resolve_cloud_llm_config()
+            if not cloud_cfg:
+                raise ConnectionError("Cloud LLM credentials missing")
+            messages: List[Dict[str, str]] = []
+            if system:
+                messages.append({"role": "system", "content": system})
+            messages.append({"role": "user", "content": prompt})
+            c_payload: Dict[str, Any] = {
+                "model": cloud_cfg["model"],
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
+            if format_json:
+                c_payload["response_format"] = {"type": "json_object"}
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {cloud_cfg['api_key']}",
+            }
+            t0 = time.perf_counter()
+            try:
+                async with httpx.AsyncClient(timeout=max(eff_timeout, 30.0), trust_env=True) as client:
+                    res = await client.post(f"{cloud_cfg['base_url']}/chat/completions", json=c_payload, headers=headers)
+                    if res.status_code == 400 and format_json and "response_format" in c_payload:
+                        c_payload.pop("response_format", None)
+                        res = await client.post(f"{cloud_cfg['base_url']}/chat/completions", json=c_payload, headers=headers)
+                    res.raise_for_status()
+                    data = res.json()
+                    text = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                    elapsed_ns = int((time.perf_counter() - t0) * 1_000_000_000)
+                    return {
+                        "response": text,
+                        "model": data.get("model") or cloud_cfg["model"],
+                        "provider": cloud_cfg["provider"],
+                        "total_duration": elapsed_ns,
+                        "done": True,
+                    }
+            except httpx.TimeoutException:
+                raise TimeoutError(f"Cloud LLM timeout after {eff_timeout:.0f}s on {cloud_cfg['provider']} ({cloud_cfg['model']})")
+
         payload: Dict[str, Any] = {
             "model": model,
             "prompt": prompt,
@@ -276,8 +441,8 @@ class OllamaService:
             payload["format"] = "json"
 
         try:
-            async with httpx.AsyncClient(timeout=eff_timeout, trust_env=False) as client:
-                res = await client.post(f"{base_url}/api/generate", json=payload)
+            async with httpx.AsyncClient(timeout=eff_timeout, trust_env=base_url.startswith("https://")) as client:
+                res = await client.post(f"{base_url}/api/generate", json=payload, headers=cls.get_headers(base_url))
                 res.raise_for_status()
                 return res.json()
         except httpx.TimeoutException:

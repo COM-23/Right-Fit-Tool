@@ -570,14 +570,19 @@ class RecommendationService:
                 _log_reject(uni, course, "REJECT_CERTIFICATE: Non-degree certificate excluded for Master's target")
                 continue
 
-            # Exclude conversion MSc CS courses early when student has a CS/IT background
-            if getattr(course, "is_conversion", 0) and track in {"POSTGRADUATE", "MBA"}:
+            # Exclude conversion MSc courses early when student already holds a cognate background (CS/IT or Business/Finance)
+            if (getattr(course, "is_conversion", 0) or "conversion" in c_name) and track in {"POSTGRADUATE", "MBA"}:
                 stu_bg_chk = f"{student_qual} {student_stream}"
-                if any(tok in stu_bg_chk for tok in ("computer science", "cse", "information technology", "software engineering", "computing", "b.tech cs", "b.e. cs", "bca", "bsc cs")):
+                has_cs_chk = any(tok in stu_bg_chk for tok in ("computer science", "cse", "information technology", "software engineering", "computing", "b.tech cs", "b.e. cs", "bca", "bsc cs"))
+                has_biz_chk = any(tok in stu_bg_chk for tok in ("bba", "b.com", "bcom", "bbm", "bms", "finance", "financial", "business", "commerce", "accounting", "accountancy", "economics", "management"))
+                if has_cs_chk and any(tok in c_name for tok in ("computer", "computing", "data", "ai", "artificial intelligence", "software", "cyber", "conversion")):
                     _log_reject(uni, course, "REJECT_CONVERSION: Conversion MSc excluded for CS/IT graduate")
                     continue
+                if has_biz_chk and any(tok in c_name for tok in ("finance", "financial", "management", "business", "accounting", "accountancy", "commerce", "economics", "mba")):
+                    _log_reject(uni, course, "REJECT_CONVERSION: Conversion MSc excluded for Business/Finance graduate")
+                    continue
 
-            # Exclude noise, placeholder titles, and non-visa-eligible online/part-time/summer programs
+            # Exclude noise, placeholder titles, and non-visa-eligible online/part-time/weekend/summer programs
             if DomainTaxonomy.is_noise_course(c_name):
                 continue
 
@@ -588,13 +593,22 @@ class RecommendationService:
                 continue
             if any(b in c_name for b in ("(online)", "global access", "summer school", "exchange program", "day-1 cpt")):
                 continue
+            wants_non_ft_pref = any(k in pref_low for k in ("weekend", "evening", "part-time", "part time", "distance", "online", "blended", "hybrid"))
+            if not wants_non_ft_pref and re.search(
+                r"\b(weekend\s+classes|weekend\s+mba|weekend\s+only|evening\s+classes|evening\s+mba|part[- ]?time|distance\s+learning|distance\s+education|online\s+only|100%\s+online|hybrid[- ]special\s+session|special\s+session|blended\s+learning)\b|\(\s*(?:weekend|hybrid|online|blended)[^)]*\)",
+                c_name,
+                re.I,
+            ):
+                _log_reject(uni, course, "REJECT_NON_FULL_TIME: Hybrid/weekend/part-time/distance program excluded from full-time visa matches")
+                continue
 
-            # Exclude certificates / PG certificates / diplomas when student targets a full Bachelor's or Master's degree
+            # Exclude certificates / PG certificates / diplomas / HDip when student targets a full Bachelor's or Master's degree
             if not wants_cert_or_dip:
-                if track in {"POSTGRADUATE", "MBA"} and any(
-                    k in c_name for k in ("post-graduate certificate", "postgraduate certificate", "pg certificate", "graduate certificate", "pgcert", "pgdip", "pg diploma", "graduate diploma")
+                if track in {"POSTGRADUATE", "MBA"} and (
+                    any(k in c_name for k in ("post-graduate certificate", "postgraduate certificate", "pg certificate", "graduate certificate", "pgcert", "pgdip", "pg diploma", "graduate diploma", "hdip", "h.dip", "h dip", "higher diploma"))
+                    or bool(re.search(r"\b(hdip|h\.?\s*dip|higher\s+diploma)\b", c_name, re.I))
                 ):
-                    _log_reject(uni, course, "REJECT_DIPLOMA_FOR_MASTERS: Diploma/PGDip excluded for Master's target")
+                    _log_reject(uni, course, "REJECT_DIPLOMA_FOR_MASTERS: Diploma/HDip/PGDip excluded for Master's target")
                     continue
                 if wants_ug_degree and student_pct >= 65.0 and (
                     (course.degree_level or "").upper() == "DIPLOMA"
@@ -656,14 +670,20 @@ class RecommendationService:
                     _log_reject(uni, course, "REJECT_RESEARCH: Research/thesis-based track excluded for taught target")
                     continue
 
+            # Executive program guard (<36 mo exp) across ALL graduate disciplines (not only MBA)
+            raw_work_exp_m = int(getattr(student.academics, "work_experience_months", 0) or 0) if student.academics else 0
+            wants_exec_mba = any(k in pref_low for k in ("executive", "emba"))
+            if track in {"POSTGRADUATE", "MBA"} and not wants_exec_mba and raw_work_exp_m < 36:
+                if re.search(r"\b(executive\s+(?:m\.?\s*s\.?|m\.?\s*a\.?|m\.?\s*sc\.?|m\.?\s*eng\.?|mba|masters?)|emba)\b", c_name, re.I):
+                    _log_reject(uni, course, f"REJECT_EXECUTIVE: Executive program requires 36+ mo experience (student has {raw_work_exp_m} mo)")
+                    continue
+
             # MBA work-experience gate & fresher routing:
             # - Freshers (<24 mo exp) are blocked from part-time/blended MBA (Global) & Executive MBA, and
             #   from post-experience Traditional MBAs (effective_min_work >= 24).
             # - They keep fresher-eligible MBAs (e.g. Flinders MBA Finance, Adelaide IMBA, Abu Dhabi MBA)
             #   AND can receive aligned MSc Finance / MiM / Master in Management programs instead of ineligible MBAs.
-            raw_work_exp_m = int(getattr(student.academics, "work_experience_months", 0) or 0) if student.academics else 0
             wants_mba_title = ("mba" in pref_low) or ("master of business administration" in pref_low)
-            wants_exec_mba = any(k in pref_low for k in ("executive mba", "emba"))
             is_course_mba = ("mba" in c_name) or ("master of business administration" in c_name)
             eff_min_work = EligibilityEngine.effective_mba_min_work_months(
                 course.course_name, course.work_experience_min_months or 0, uni.name or ""

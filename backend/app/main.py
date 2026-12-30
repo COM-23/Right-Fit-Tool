@@ -114,8 +114,17 @@ async def lifespan(app: FastAPI):
                 init_percentile_tables_sync(sync_conn)
                 if "courses_staging" in insp.get_table_names():
                     stg_cols = {c["name"] for c in insp.get_columns("courses_staging")}
-                    if "spring_tuition_fee" not in stg_cols:
-                        sync_conn.execute(text("ALTER TABLE courses_staging ADD COLUMN spring_tuition_fee FLOAT"))
+                    for col_name, col_type in [
+                        ("spring_tuition_fee", "FLOAT"),
+                        ("fee_academic_year", "VARCHAR(20)"),
+                        ("fee_basis", "VARCHAR(30)"),
+                        ("includes_fees", "BOOLEAN"),
+                        ("quote_snippet", "TEXT"),
+                        ("checked_at", "DATETIME"),
+                        ("review_status", "VARCHAR(30)"),
+                    ]:
+                        if col_name not in stg_cols:
+                            sync_conn.execute(text(f"ALTER TABLE courses_staging ADD COLUMN {col_name} {col_type}"))
                 if "universities" in insp.get_table_names():
                     uni_cols = {c["name"] for c in insp.get_columns("universities")}
                     for col_name, col_type in [

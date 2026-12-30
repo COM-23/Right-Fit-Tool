@@ -231,7 +231,7 @@ async def list_courses(
     query = query.order_by(*order_cols)
     if offset:
         query = query.offset(offset)
-    fetch_cap = min(100000, max(limit * (8 if unique_names else 4), 2000 if unique_names else 250)) if limit is not None else None
+    fetch_cap = min(100000, max(limit * (10 if unique_names else 4), 5000 if unique_names else 250)) if limit is not None else None
     if fetch_cap is not None:
         query = query.limit(fetch_cap)
 
@@ -350,6 +350,8 @@ class N8nIngestItem(BaseModel):
     application_deadline_spring: Optional[str] = None
     source_url: Optional[str] = None
     billing_unit: Optional[str] = "per_year"
+    fee_academic_year: Optional[str] = None
+    includes_fees: Optional[bool] = None
     quote_snippet: Optional[str] = None
 
 
@@ -372,7 +374,39 @@ async def ingest_from_n8n(
     if expected_secret and (x_n8n_secret or "").strip() != expected_secret:
         raise HTTPException(status_code=401, detail="Invalid X-N8N-Secret header")
 
+    import re as _re
+    from urllib.parse import urlparse as _urlparse
+
+    def _detect_source_year(explicit_yr: Optional[str], quote_txt: str) -> Optional[str]:
+        if explicit_yr and _re.search(r"202[5-9]\s*[-/]\s*(?:20)?2[6-9]", explicit_yr):
+            m_e = _re.search(r"(202[5-9])\s*[-/]\s*(?:20)?(2[6-9])", explicit_yr)
+            return f"{m_e.group(1)}-{m_e.group(2)}" if m_e else explicit_yr.strip()[:20]
+        m_q = _re.search(r"(202[5-9])\s*[-/]\s*(?:20)?(2[6-9])", quote_txt or "")
+        if m_q:
+            return f"{m_q.group(1)}-{m_q.group(2)}"
+        return None
+
+    def _domain_matches_uni(src_url: str, uni_site: str) -> bool:
+        try:
+            sh = (_urlparse(src_url).hostname or "").lower().removeprefix("www.")
+            uh = (_urlparse(uni_site).hostname or "").lower().removeprefix("www.")
+            if not sh or not uh:
+                return False
+            s_parts = sh.split(".")
+            u_parts = uh.split(".")
+            s_root = ".".join(s_parts[-3:]) if len(s_parts) >= 3 and s_parts[-2] in {"ac", "edu", "gov", "org", "co"} else ".".join(s_parts[-2:])
+            u_root = ".".join(u_parts[-3:]) if len(u_parts) >= 3 and u_parts[-2] in {"ac", "edu", "gov", "org", "co"} else ".".join(u_parts[-2:])
+            return s_root == u_root
+        except Exception:
+            return False
+
     updated = 0
+    staged_cnt = 0
+    auto_approved_cnt = 0
+    unchanged_cnt = 0
+    not_found_cnt = 0
+    locked_partner_cnt = 0
+    quarantined_cnt = 0
     now = datetime.now(timezone.utc)
     for item in payload.items:
         course = None
@@ -387,7 +421,11 @@ async def ingest_from_n8n(
                     .where(func.lower(Course.course_name) == item.course_name.strip().lower())
                 )
             ).scalars().first()
-        if not course or course.confidence_level == "VERIFIED_PARTNER":
+        if not course:
+            not_found_cnt += 1
+            continue
+        if course.confidence_level == "VERIFIED_PARTNER":
+            locked_partner_cnt += 1
             continue
 
         from app.models.university import CourseStaging, QuarantineLog
@@ -404,6 +442,8 @@ async def ingest_from_n8n(
         curr = (item.tuition_fee_currency or course.tuition_fee_currency or default_curr).strip().upper()
         quote_str = (item.quote_snippet or "").strip()
         b_unit = (item.billing_unit or "per_year").strip().lower()
+        src_year = _detect_source_year(item.fee_academic_year, quote_str)
+        prior_year_labelled = False
         staged_fee = float(course.annual_tuition_fee or 0.0)
         if item.annual_tuition_fee is not None and item.annual_tuition_fee > 0:
             chk = normalize_and_validate_fee(
@@ -415,19 +455,27 @@ async def ingest_from_n8n(
                 quote_snippet=quote_str,
             )
             if chk["status"] == "quarantined":
-                db.add(QuarantineLog(
-                    source_file="N8N_INGEST",
-                    row_number=0,
-                    program_id=course.program_id or course.id,
-                    error_code="ERR_FEE_SANITY_CAP",
-                    error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
-                    raw_payload=item.model_dump(),
-                ))
-                continue
-            staged_fee = float(chk["yr1_tuition_native"])
+                # Keep valid explicitly-dated prior-year fees (e.g. 2026-27) labelled accurately instead of discarding
+                if "STALE_YEAR" in str(chk.get("reason", "")) and src_year in {"2025-26", "2026-27"}:
+                    prior_year_labelled = True
+                    staged_fee = float(item.annual_tuition_fee)
+                else:
+                    quarantined_cnt += 1
+                    db.add(QuarantineLog(
+                        source_file="N8N_INGEST",
+                        row_number=0,
+                        program_id=course.program_id or course.id,
+                        error_code="ERR_FEE_SANITY_CAP",
+                        error_reason=f"ERR_FEE_SANITY_CAP: {chk['reason']}",
+                        raw_payload=item.model_dump(),
+                    ))
+                    continue
+            else:
+                staged_fee = float(chk["yr1_tuition_native"])
 
         old_fee = float(course.annual_tuition_fee or 0.0)
         if old_fee > 0 and staged_fee > 0 and staged_fee < old_fee * 0.75:
+            quarantined_cnt += 1
             db.add(QuarantineLog(
                 source_file="N8N_INGEST",
                 row_number=0,
@@ -470,10 +518,27 @@ async def ingest_from_n8n(
         staged_dl_spring = norm_dl_spring[:50] if norm_dl_spring else course.application_deadline_spring
         old_spring = float(getattr(course, "spring_tuition_fee", None) or 0.0)
         if abs(staged_fee - old_fee) < 1.0 and abs(float(staged_spring_fee or 0.0) - old_spring) < 1.0 and abs(staged_af - old_af) < 1.0 and staged_dl == course.application_deadline_fall and staged_dl_spring == course.application_deadline_spring:
+            unchanged_cnt += 1
             continue
 
+        # Evidence-based auto-approval gate: only approve crystal-clear official-domain, quoted, <=20% changes
+        eff_src_url = (item.source_url or course.source_url or "https://official.edu").strip()[:500]
+        uni_site = (uni_row.official_website if uni_row else "") or ""
+        fee_digits = str(int(round(staged_fee)))
+        quote_compact = _re.sub(r"[,\s]", "", quote_str)
+        quote_has_amt = bool(staged_fee > 0 and fee_digits in quote_compact)
+        pct_change = (abs(staged_fee - old_fee) / old_fee) if (old_fee > 0 and staged_fee > 0) else 1.0
+        auto_ok = (
+            not prior_year_labelled
+            and src_year == "2027-28"
+            and _domain_matches_uni(eff_src_url, uni_site)
+            and quote_has_amt
+            and pct_change <= 0.20
+        )
+        row_review_status = "AUTO_APPROVED" if auto_ok else "PENDING_REVIEW"
+
         u_name = uni_row.name if uni_row else (item.university_name or "University")
-        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_spring_fee}:{staged_af}:{quote_str}".encode()).hexdigest()
+        r_hash = hashlib.sha256(f"{course.id}:{staged_fee}:{staged_spring_fee}:{staged_af}:{src_year}:{quote_str}".encode()).hexdigest()
         existing_stg = (
             await db.execute(
                 select(CourseStaging)
@@ -492,7 +557,13 @@ async def ingest_from_n8n(
             existing_stg.application_deadline_fall = staged_dl
             existing_stg.application_deadline_spring = staged_dl_spring
             existing_stg.specialisation = stg_spec
-            existing_stg.source_url = (item.source_url or course.source_url or existing_stg.source_url or "https://official.edu").strip()[:500]
+            existing_stg.source_url = eff_src_url
+            existing_stg.fee_academic_year = src_year
+            existing_stg.fee_basis = b_unit
+            existing_stg.includes_fees = item.includes_fees
+            existing_stg.quote_snippet = quote_str or None
+            existing_stg.checked_at = now
+            existing_stg.review_status = row_review_status
             existing_stg.row_hash = r_hash
         else:
             db.add(CourseStaging(
@@ -502,7 +573,7 @@ async def ingest_from_n8n(
                 country=uni_row.country if uni_row else "Global",
                 city=(uni_row.city if uni_row else None) or "Central",
                 qs_ranking=uni_row.qs_ranking if uni_row else None,
-                official_website=(uni_row.official_website if uni_row else None) or (item.source_url or "https://official.edu"),
+                official_website=uni_site or eff_src_url,
                 course_name=course.course_name,
                 degree_level=course.degree_level or "PG",
                 specialisation=stg_spec,
@@ -517,18 +588,40 @@ async def ingest_from_n8n(
                 application_deadline_fall=staged_dl,
                 application_deadline_spring=staged_dl_spring,
                 intake_status="PENDING_REVIEW",
-                source_url=(item.source_url or course.source_url or "https://official.edu").strip()[:500],
+                source_url=eff_src_url,
+                fee_academic_year=src_year,
+                fee_basis=b_unit,
+                includes_fees=item.includes_fees,
+                quote_snippet=quote_str or None,
+                checked_at=now,
+                review_status=row_review_status,
                 row_hash=r_hash,
             ))
+        if auto_ok:
+            auto_approved_cnt += 1
+        else:
+            staged_cnt += 1
         updated += 1
 
     await db.commit()
     n8n = settings.get("n8n_workflow", {})
     n8n["last_sync_at"] = now.isoformat()
-    n8n["last_sync_summary"] = f"Updated {updated} courses from official webpages via n8n"
+    n8n["last_sync_summary"] = (
+        f"Staged {updated} diffs ({auto_approved_cnt} auto-approved, {staged_cnt} pending review, "
+        f"{unchanged_cnt} unchanged, {quarantined_cnt} quarantined, {not_found_cnt} not found)"
+    )
     settings["n8n_workflow"] = n8n
     save_settings(settings)
-    return {"status": "SUCCESS", "updated": updated}
+    return {
+        "status": "SUCCESS",
+        "updated": updated,
+        "staged_pending_review": staged_cnt,
+        "auto_approved": auto_approved_cnt,
+        "unchanged": unchanged_cnt,
+        "not_found": not_found_cnt,
+        "locked_partner": locked_partner_cnt,
+        "quarantined": quarantined_cnt,
+    }
 
 
 class N8nAccommodationItem(BaseModel):

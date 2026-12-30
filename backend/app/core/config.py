@@ -3,9 +3,14 @@ from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../"))
+_DATA_DIR = (os.environ.get("DATA_DIR") or "").strip()
 _ROOT_DB_PATH = os.path.join(_BASE_DIR, "rightfit.db")
 _BACKEND_DB_PATH = os.path.join(_BASE_DIR, "backend", "rightfit.db")
-_DEFAULT_DB_PATH = _ROOT_DB_PATH if os.path.exists(_ROOT_DB_PATH) else _BACKEND_DB_PATH
+if _DATA_DIR:
+    os.makedirs(_DATA_DIR, exist_ok=True)
+    _DEFAULT_DB_PATH = os.path.join(_DATA_DIR, "rightfit.db")
+else:
+    _DEFAULT_DB_PATH = _ROOT_DB_PATH if os.path.exists(_ROOT_DB_PATH) else _BACKEND_DB_PATH
 
 
 class Settings(BaseSettings):
@@ -37,6 +42,15 @@ class Settings(BaseSettings):
     LLM_MODEL: str = "qwen2.5:3b"
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
     OLLAMA_MODEL: str = "qwen2.5:3b"
+    OLLAMA_API_KEY: str = ""
+    # Cloud OpenAI-compatible LLM Settings (used automatically on Render/cloud when set)
+    LLM_API_BASE_URL: str = ""
+    CLOUD_LLM_API_KEY: str = ""
+    CLOUD_LLM_MODEL: str = ""
+    GROQ_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    OPENROUTER_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
     
     model_config = SettingsConfigDict(case_sensitive=True, env_file=".env")
 

@@ -4379,8 +4379,8 @@ function fetchCatalogSuggestionsForQuery(searchTerm, rawLabel, uiLevel, degVal =
     const domQuery = effDomain ? `&domain=${encodeURIComponent(effDomain)}` : '';
     try {
       const primaryUrl = effDomain
-        ? `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}${domQuery}&unique_names=true&limit=500`
-        : `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(searchTerm)}&unique_names=true&limit=500`;
+        ? `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}${domQuery}&unique_names=true&limit=1500`
+        : `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(searchTerm)}&unique_names=true&limit=1500`;
       let res = await fetch(primaryUrl, { headers: getAuthHeaders() });
       if (reqSeq !== window._courseFetchSeq) return;
       let usedQuery = effDomain ? '' : searchTerm;
@@ -4417,7 +4417,7 @@ function fetchCatalogSuggestionsForQuery(searchTerm, rawLabel, uiLevel, degVal =
         dlParam,
         totalCount: totalCount || rankedMatched.length,
         uniqueCount: uniqueCount || rankedMatched.length,
-        loadedLimit: 500,
+        loadedLimit: 1500,
       };
       window._courseDropdownVisibleCap = 120;
       if (hint) {
@@ -4732,7 +4732,7 @@ async function loadAllMatchingCourses() {
   const meta = window._courseCatalogMeta || {};
   const q = meta.search || '';
   const dom = meta.domain || '';
-  const targetLimit = Math.min(5000, Math.max(1500, Number(meta.uniqueCount || 2000)));
+  const targetLimit = Math.min(15000, Math.max(2500, Number(meta.uniqueCount || 3000)));
   await loadCoursesCatalog(q, false, targetLimit, dom);
 }
 window.loadAllMatchingCourses = loadAllMatchingCourses;
@@ -4901,7 +4901,7 @@ async function loadCoursesCatalog(searchQuery = '', strictFilter = false, reques
   renderCourseDropdownItems([], clean, true);
   try {
     const effectiveSearch = effDomain ? '' : (clean || (targetLevel === 'MBA' ? 'MBA' : ''));
-    const effLimit = requestedLimit > 0 ? Math.min(5000, requestedLimit) : 500;
+    const effLimit = requestedLimit > 0 ? Math.min(15000, requestedLimit) : 1500;
     const domQuery = effDomain ? `&domain=${encodeURIComponent(effDomain)}` : '';
     const url = effectiveSearch
       ? `/api/v1/universities/courses?degree_level=${encodeURIComponent(dlParam)}&search=${encodeURIComponent(effectiveSearch)}${domQuery}&unique_names=true&limit=${effLimit}`
