@@ -142,6 +142,39 @@ def test_placeholder_quote_rejected():
     assert status(fee(20000, "per_year", 1, "GBP", quote_snippet="Verified from official page.")) == "quarantined"
 
 
+def test_glassdoor_salary_quote_quarantined():
+    q = "The estimated salary for an International Business graduate is £41,110 per year (source: Glassdoor 2025)"
+    res = fee(41110, "per_year", 1, "GBP", quote_snippet=q)
+    assert res["status"] == "quarantined"
+    assert "SALARY_MIS_SCRAPE" in res["reason"]
+
+
+def test_under_review_fallback_quote_quarantined():
+    q = "Tuition fee Home: £8,549 International: Fees are currently under review and will be confirmed soon Tuition fee Home: £8,340 International: £15,700"
+    res = fee(15700, "per_year", 1, "GBP", quote_snippet=q)
+    assert res["status"] == "quarantined"
+    assert "UNDER_REVIEW_TBC" in res["reason"]
+
+
+def test_dual_year_table_first_column_quarantined():
+    q = "2026/27 2027/28 Home full-time £11,250 £12,100 International full-time £18,500 £19,300"
+    res_bad = fee(18500, "per_year", 1, "GBP", quote_snippet=q)
+    assert res_bad["status"] == "quarantined"
+    assert "Dual-year" in res_bad["reason"]
+    res_ok = fee(19300, "per_year", 1, "GBP", quote_snippet=q)
+    assert res_ok["status"] == "verified"
+
+
+def test_full_course_fee_under_per_year_quarantined():
+    q = "The MSc Psychology (Conversion) has a total tuition fee of £15,000, based on completion over two years."
+    res_bad = fee(15000, "per_year", 2.0, "GBP", quote_snippet=q)
+    assert res_bad["status"] == "quarantined"
+    assert "FULL_COURSE_AS_ANNUAL" in res_bad["reason"]
+    res_ok = fee(15000, "total_program", 2.0, "GBP", quote_snippet=q, delivery_mode="online")
+    assert res_ok["status"] == "verified"
+    assert res_ok["yr1_tuition_native"] == 7500.0
+
+
 # ---------------- accommodation ----------------
 
 def test_accommodation_weekly_annualised():

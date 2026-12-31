@@ -204,6 +204,20 @@ def normalize_and_validate_fee(
     if q_low and q_low.strip(". ") in PLACEHOLDER_QUOTES:
         return _quarantine("Placeholder Quote_Evidence rejected (missing verbatim fee text)")
 
+    # Reject graduate salary / Glassdoor mis-scrapes (e.g. Stirling IB £41,110)
+    if q_low and re.search(
+        r"\b(?:glassdoor|estimated\s+salary|average\s+salary|graduate\s+salary|starting\s+pay|average\s+pay|\bsalary\b|\bearnings?\b)\b",
+        q_low,
+    ) and not re.search(r"\btuition\s+fee\b", q_low):
+        return _quarantine("SALARY_MIS_SCRAPE: Quote describes graduate salary/Glassdoor data instead of tuition")
+
+    # Reject pages where international fee is explicitly under review / TBC (e.g. Bradford fallback bug)
+    if q_low and re.search(
+        r"(?:international\s*:\s*)?(?:fees?\s+are\s+)?(?:currently\s+under\s+review|under\s+review\s+and\s+will\s+be\s+confirmed|to\s+be\s+confirmed\s+for\s+2027)",
+        q_low,
+    ):
+        return _quarantine("UNDER_REVIEW_TBC: Quote states 2027/28 fee is under review / TBC — do not fall back to prior-year rate")
+
     try:
         raw = float(raw_fee_native) if raw_fee_native is not None else 0.0
     except (TypeError, ValueError):
@@ -242,6 +256,23 @@ def normalize_and_validate_fee(
     if require_year_evidence and not _has_2027_28(q_low):
         return _quarantine("STALE_YEAR: Missing explicit 2027/28 fee evidence")
 
+    # Catch side-by-side dual-year tables where the parser grabbed the 2026/27 column instead of 2027/28 (e.g. Oxford Brookes)
+    if q_low and has_stale_year and _has_2027_28(q_low):
+        m_dual = re.search(
+            r"international\s+full[- ]?time\s*(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*([\d,]+(?:\.\d+)?)\s+(?:£|gbp|\$|usd|€|eur|a\$|aud|c\$|cad)\s*([\d,]+(?:\.\d+)?)",
+            q_low,
+        )
+        if m_dual:
+            try:
+                f_first = float(m_dual.group(1).replace(",", ""))
+                f_second = float(m_dual.group(2).replace(",", ""))
+                if abs(raw - f_first) < 1.0 and f_first < f_second:
+                    return _quarantine(
+                        f"STALE_YEAR: Dual-year table detected — extracted {curr} {f_first:,.0f} (likely 2026/27) instead of {curr} {f_second:,.0f} (2027/28)"
+                    )
+            except ValueError:
+                pass
+
     if raw <= 0:
         return {"status": "tbd", "yr1_tuition_native": 0.0, "total_tuition_native": 0.0}
 
@@ -255,6 +286,11 @@ def normalize_and_validate_fee(
 
     unit = (billing_unit or "per_year").strip().lower().replace(" ", "_")
     if unit in ("per_year", "annual", "yearly", "pa"):
+        if q_low and duration > 1.05 and re.search(
+            r"\b(?:for\s+the\s+full\s+course|full\s+course\s+fee|total\s+tuition\s+fee|total\s+program(?:me)?\s+fee)\b",
+            q_low,
+        ):
+            return _quarantine("FULL_COURSE_AS_ANNUAL: Quote states full/total course fee for a multi-year program under per_year billing_unit")
         annual_fee, total_fee = raw, raw * duration
     elif unit in ("per_semester", "semester"):
         annual_fee = raw * 2.0

@@ -522,6 +522,18 @@ def test_class10_blocks_pg_diploma_and_nursing_blocks_mech_biomed():
     assert DomainTaxonomy.classify_course_domain("Bachelor of Nursing") == "MEDICINE_CLINICAL"
 
 
+def test_cs_blocks_applied_ethics_and_data_privacy():
+    assert DomainTaxonomy.classify_course_domain("MA Applied Ethics and Governance of Data Privacy") == "GENERAL"
+    ok, _, reason = DomainTaxonomy.check_domain_compatibility(
+        student_domain="CS_AI_DATA",
+        course_name="MA Applied Ethics and Governance of Data Privacy",
+        specialisation="",
+        target_signal="MSc Computer Science",
+        student_stream="Computer Science",
+    )
+    assert not ok, f"Expected MA Applied Ethics blocked for MSc CS, got ok=True ({reason})"
+
+
 
 
 

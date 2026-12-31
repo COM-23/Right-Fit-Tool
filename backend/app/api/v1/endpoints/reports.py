@@ -45,6 +45,9 @@ async def get_assessment(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    from app.models.recommendation import Recommendation
+    from app.models.university import Course
+    from app.services.evaluation_snapshot import ENGINE_VERSION, build_evaluation_snapshot
     st_query = await db.execute(
         select(Student)
         .options(
@@ -52,7 +55,8 @@ async def get_assessment(
             selectinload(Student.examinations),
             selectinload(Student.preferences),
             selectinload(Student.financials),
-            selectinload(Student.assessment)
+            selectinload(Student.assessment),
+            selectinload(Student.recommendations).selectinload(Recommendation.course).selectinload(Course.university),
         )
         .where(Student.id == student_id)
     )
@@ -124,6 +128,7 @@ async def get_assessment(
         opportunities=assessment.opportunities_analysis or [],
         risks=assessment.risks_analysis or []
     )
+    _, snap = build_evaluation_snapshot(student, student.recommendations or [], assessment)
     return CounsellorAssessmentResponse(
         id=assessment.id,
         student_id=assessment.student_id,
@@ -135,6 +140,8 @@ async def get_assessment(
         financial_analysis=fin_analysis,
         roadmap_analysis=roadmap_analysis,
         ai_model=assessment.ai_model or "Verified Guidelines",
+        engine_version=(roadmap_analysis.get("engine_version") if isinstance(roadmap_analysis, dict) else None),
+        evaluation_snapshot=snap,
         latency_ms=12,
         approval_status=assessment.approval_status,
         counsellor_notes=assessment.counsellor_notes,

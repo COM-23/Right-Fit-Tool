@@ -350,7 +350,7 @@ function onPassportValidityChange(val) {
   };
   const cfg = map[val] || { txt: 'Select Validity', cls: 'text-stone-400' };
   pill.innerText = cfg.txt;
-  pill.className = `text - [10px] font - semibold ${cfg.cls} whitespace - nowrap shrink - 0`;
+  pill.className = `text-[10px] font-semibold ${cfg.cls} whitespace-nowrap shrink-0`;
 }
 window.onPassportValidityChange = onPassportValidityChange;
 
@@ -2250,12 +2250,18 @@ function renderAssessment(data) {
     bRoadmap.innerText = '20 Steps Planned';
     bRoadmap.className = 'text-xs px-3 py-1 rounded-full font-bold bg-[#eff8f6] text-[#246b5c] border border-[#7DC1B1]/40';
   }
+  window._lastEvaluationSnapshot = (data && data.evaluation_snapshot) ? data.evaluation_snapshot : null;
   ['swot-ai-badge', 'finances-ai-badge', 'roadmap-ai-badge', 'matches-strategy-ai-badge'].forEach(id => {
     const b = document.getElementById(id);
     if (b) {
       const lowerM = (data.ai_model || '').toLowerCase();
-      b.innerText = lowerM.includes('verified guidelines') ? 'Verified Rules' : 'Reviewed';
-      b.className = 'text-xs text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-medium';
+      if (window._lastEvaluationSnapshot && window._lastEvaluationSnapshot.is_assessment_stale) {
+        b.innerText = 'Outdated — Re-analyze';
+        b.className = 'text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-md font-semibold';
+      } else {
+        b.innerText = lowerM.includes('verified guidelines') ? 'Verified Rules' : 'Reviewed';
+        b.className = 'text-xs text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-medium';
+      }
     }
   });
 
@@ -2306,7 +2312,9 @@ function renderAssessment(data) {
   if (pStatusReady === 'NOT_AVAILABLE' || pValReady === 'UNDER_6M') baseReady -= 4;
   if (isMbaTargetReady && (effectiveFtMoReady === 0 || isInternshipOnlyReady)) baseReady -= 4;
   else if (isMbaTargetReady && effectiveFtMoReady < 12) baseReady -= 2;
-  const swotPct = Math.min(96, Math.max(25, baseReady + (Math.min(3, sCount) * 2) - (wCount * 3)));
+  const swotPct = (window._lastEvaluationSnapshot && typeof window._lastEvaluationSnapshot.readiness_pct === 'number')
+    ? window._lastEvaluationSnapshot.readiness_pct
+    : Math.min(96, Math.max(25, baseReady + (Math.min(3, sCount) * 2) - (wCount * 3)));
   const ringColor = swotPct >= 75 ? '#246b5c' : (swotPct >= 50 ? '#FC7133' : '#DC2626');
   const swotRing = document.getElementById('swot-ring-circle');
   const swotRingPct = document.getElementById('swot-ring-pct');
@@ -3697,6 +3705,14 @@ function renderCards() {
     && ex.overall_score != null
   );
   if (metricConf) {
+    const snapBadge = (!isTunerModified && window._lastEvaluationSnapshot && window._lastEvaluationSnapshot.match_badge)
+      ? window._lastEvaluationSnapshot.match_badge
+      : null;
+    if (snapBadge && snapBadge.label) {
+      metricConf.innerText = snapBadge.label;
+      metricConf.classList.remove('text-[#246b5c]', 'text-amber-700', 'text-red-700');
+      metricConf.classList.add(snapBadge.tone === 'danger' ? 'text-red-700' : (snapBadge.tone === 'warning' ? 'text-amber-700' : 'text-[#246b5c]'));
+    } else {
     const hdrEngObj = hdrExams.find(ex =>
       ['IELTS', 'TOEFL', 'PTE', 'DUOLINGO'].includes(String(ex.exam_type || '').toUpperCase())
       && String(ex.status || '').toUpperCase() === 'COMPLETED'
@@ -3744,6 +3760,7 @@ function renderCards() {
       metricConf.innerText = (dSafe > 0 || dMod > 0) ? 'Good Fit Pool' : 'Stretch Options';
       metricConf.classList.remove('text-red-700', 'text-amber-700');
       metricConf.classList.add('text-[#246b5c]');
+    }
     }
   }
   if (metricConfDetail) {

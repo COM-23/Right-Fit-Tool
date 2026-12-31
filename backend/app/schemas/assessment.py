@@ -21,6 +21,8 @@ class CounsellorAssessmentResponse(BaseModel):
     financial_analysis: Optional[Dict[str, Any]] = None
     roadmap_analysis: Optional[Dict[str, Any]] = None
     ai_model: Optional[str] = None
+    engine_version: Optional[str] = None
+    evaluation_snapshot: Optional[Dict[str, Any]] = None
     latency_ms: Optional[int] = None
     approval_status: str  # PENDING_REVIEW, APPROVED, REVISION_REQUESTED
     counsellor_notes: Optional[str] = None

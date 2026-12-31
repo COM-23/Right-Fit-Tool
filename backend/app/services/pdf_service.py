@@ -438,29 +438,14 @@ class PDFService:
 
         from app.services.domain_taxonomy import DomainTaxonomy
         from app.services.eligibility_engine import EligibilityEngine
+        from app.services.evaluation_snapshot import build_evaluation_snapshot
         from app.services.visa_floors import get_visa_floor_annual_local
 
-        deduped_recs = []
-        if approved_recommendations:
-            seen_uni_keys = set()
-            seen_course_keys = set()
-            for rec in approved_recommendations:
-                c_obj = rec.course
-                u_obj = c_obj.university
-                if getattr(c_obj, "visa_eligible", 1) == 0:
-                    continue
-                if str(getattr(c_obj, "delivery_mode", "ON_CAMPUS") or "ON_CAMPUS").upper() not in {"ON_CAMPUS", ""}:
-                    continue
-                u_key = DomainTaxonomy.canonicalize_university(getattr(u_obj, "name", "") or "")
-                c_key = DomainTaxonomy.course_dedup_key(
-                    getattr(u_obj, "name", "") or "",
-                    getattr(c_obj, "course_name", "") or "",
-                )
-                if u_key in seen_uni_keys or c_key in seen_course_keys:
-                    continue
-                seen_uni_keys.add(u_key)
-                seen_course_keys.add(c_key)
-                deduped_recs.append(rec)
+        deduped_recs, eval_snapshot = build_evaluation_snapshot(
+            student,
+            approved_recommendations or [],
+            assessment,
+        )
 
         shortlist_count_lbl = f"{len(deduped_recs)} {'University' if len(deduped_recs) == 1 else 'Universities'}"
         raw_cand_name = f"{student.first_name or ''} {student.last_name or ''}".strip()
@@ -651,61 +636,11 @@ class PDFService:
         from app.services.currency_service import CurrencyService
         from app.services.accommodation_service import AccommodationService
 
-        loan_plan = getattr(fin, "loan_plan_details", None) if fin else None
-        lp = (loan_plan if isinstance(loan_plan, dict) else {}) if fin else {}
-        l_amt = float(lp.get("loan_amount_inr") or (fin.loan_amount_needed_inr if fin else 0) or 0)
-        if fin and l_amt <= 0 and loan_req:
-            direct_recs = [
-                r for r in deduped_recs
-                if (getattr(r, "category", "") or "").upper() in {"SAFE", "MODERATE", "AMBITIOUS", "REACH", "COMPETITIVE"}
-            ]
-            bench_pool = direct_recs if direct_recs else deduped_recs
-            feasible_max_gap = 0.0
-            feasible_max_uni = None
-            all_max_gap = 0.0
-            all_max_uni = bench_pool[0].course.university.name if bench_pool else "Selected Program"
-            for rec in bench_pool:
-                top_c = rec.course
-                top_u = top_c.university
-                top_tuition = (
-                    CurrencyService.convert(float(top_c.annual_tuition_fee), top_c.tuition_fee_currency, "INR")
-                    if (getattr(top_c, "annual_tuition_fee", None) and float(top_c.annual_tuition_fee) > 0 and getattr(top_c, "tuition_fee_currency", None))
-                    else float(top_c.annual_tuition_fee_inr or 0.0)
-                )
-                top_acc = AccommodationService.get_live_accommodation_benchmark(
-                    country=top_u.country or "United Kingdom",
-                    city=getattr(top_u, "city", None) or "Central",
-                    university_name=top_u.name or "",
-                )
-                raw_top_liv = float(top_acc.get("total_living_annual_inr") or 1200000.0)
-                top_floor_loc = get_visa_floor_annual_local(top_u.country or "", getattr(top_u, "city", "") or "")
-                top_floor_inr = (
-                    CurrencyService.convert(top_floor_loc, getattr(top_c, "tuition_fee_currency", None) or "USD", "INR")
-                    if top_floor_loc > 0
-                    else 0.0
-                )
-                yr1_tot = top_tuition + max(raw_top_liv, top_floor_inr)
-                dur_y = max(1.0, float(getattr(top_c, "duration_months", None) or 12) / 12.0)
-                full_tot = yr1_tot * dur_y
-                gap = max(0.0, full_tot - budget_inr)
-                if gap > all_max_gap:
-                    all_max_gap = gap
-                    all_max_uni = top_u.name or all_max_uni
-                # Skip "Over Budget" programs when picking the Loan Vidya benchmark if feasible options exist
-                is_over_cap = (budget_inr > 0 and yr1_tot > effective_cap_inr)
-                if not is_over_cap and gap > feasible_max_gap:
-                    feasible_max_gap = gap
-                    feasible_max_uni = top_u.name or all_max_uni
-            if feasible_max_uni is not None:
-                max_loan_gap = feasible_max_gap
-                max_loan_uni = feasible_max_uni
-            else:
-                max_loan_gap = all_max_gap
-                max_loan_uni = all_max_uni
-            l_amt = max_loan_gap if max_loan_gap >= 300000.0 else 0.0
-            lp = dict(lp)
-            lp.setdefault("university_name", max_loan_uni)
-        if fin and (l_amt >= 300000.0 or (loan_plan and l_amt > 0)):
+        is_phd_pdf = bool(re.search(r"\b(phd|ph\.d\.|doctorate|dphil|doctor of philosophy)\b", (course_str or "").lower()))
+        loan_bench = eval_snapshot.get("loan_benchmark") or {}
+        l_amt = float(loan_bench.get("loan_amount_inr") or 0.0)
+        lp = dict(loan_bench) if loan_bench else {}
+        if fin and l_amt > 0:
             l_type_raw = str(lp.get("loan_type") or ("SECURED" if has_collat else "UNSECURED")).upper()
             l_type_label = (
                 "Property Collateral" if l_type_raw == "SECURED"
@@ -739,9 +674,14 @@ class PDFService:
                 ],
             ]
             if lp.get("university_name") or deduped_recs:
+                mora_txt = "Indicative EMI excludes study-period moratorium interest."
+                if l_amt > 15000000.0:
+                    mora_txt += " Exceeds INR 1.5 Cr secured cap — combine scholarships / funded stipends."
+                elif is_phd_pdf:
+                    mora_txt += " Most PhDs offer funded studentships, GTA/GRA stipends, or fee waivers — confirm funding before taking a full loan."
                 loan_rows.append([
-                    Paragraph(f"<font color='#78716c'>Benchmark University</font><br/><b>{_clean_text(str(l_uni))}</b>", body_text),
-                    Paragraph("<font color='#78716c'>Moratorium Note</font><br/>Indicative EMI excludes study-period moratorium interest.", body_text),
+                    Paragraph(f"<font color='#78716c'>Benchmark University</font><br/><b>{_clean_text(str(l_uni).replace('`', chr(39)))}</b>", body_text),
+                    Paragraph(f"<font color='#78716c'>Moratorium &amp; Funding Note</font><br/>{_clean_text(mora_txt)}", body_text),
                     Paragraph("", body_text),
                 ])
             loan_table = Table(loan_rows, colWidths=[180, 180, 180])
@@ -790,6 +730,8 @@ class PDFService:
                         s_txt,
                         flags=re.I,
                     )
+                elif is_phd_pdf and "undergraduate graduation performance" in sl:
+                    s_txt = re.sub(r"undergraduate graduation performance", "prior degree performance", s_txt, flags=re.I)
                 str_items.append(s_txt)
             raw_opp_items = list(assessment.opportunities_analysis) if isinstance(assessment.opportunities_analysis, list) else []
             opp_items = []
@@ -887,7 +829,10 @@ class PDFService:
             risk_joined = " ".join(risk_items).lower()
             if loan_req and l_amt > 0 and "funding" not in risk_joined and "loan" not in risk_joined:
                 risk_items.append(f"Funding plan: benchmark program requires up to INR {l_amt/100000.0:.1f}L via {funding_mode_str}; initiate bank valuation early.")
-            dur_vals = [float(getattr(r.course, "duration_months", 12) or 12) for r in deduped_recs]
+            dur_vals = [
+                (36.0 if (is_phd_pdf and float(getattr(r.course, "duration_months", 12) or 12) < 24) else float(getattr(r.course, "duration_months", 12) or 12))
+                for r in deduped_recs
+            ]
             max_dur_months = max(dur_vals, default=12.0)
             min_dur_months = min(dur_vals, default=12.0)
             if max_dur_months >= 24 and "multi-year" not in risk_joined:
@@ -928,7 +873,12 @@ class PDFService:
                 if mod_cnt > 0:
                     tier_opp_lines.append(f"{mod_cnt} Target (Moderate) match course(s) aligned with published requirements.")
                 if amb_cnt > 0:
-                    tier_opp_lines.append(f"{amb_cnt} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
+                    if is_phd_pdf:
+                        tier_opp_lines.append(f"{amb_cnt} Ambitious PhD/Doctorate option(s) identified — admission depends on supervisor acceptance, research proposal fit, and lab/scholarship funding.")
+                    elif safe_cnt == 0 and mod_cnt == 0:
+                        tier_opp_lines.append(f"{amb_cnt} Ambitious reach option(s) identified — add Safe/Target backup options before filing.")
+                    else:
+                        tier_opp_lines.append(f"{amb_cnt} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
                 if cond_cnt > 0:
                     cond_blob_pdf = " ".join(
                         " ".join(str(m) for m in (getattr(r, "missing_requirements", None) or []))
@@ -961,8 +911,9 @@ class PDFService:
                     (getattr(getattr(r.course, "university", None), "country", None) or "").strip().lower()
                     for r in deduped_recs
                 }
+                uk_psw_pdf = "UK Graduate Route (3 yr for PhD)" if is_phd_pdf else "UK Graduate Route (18 mo from Jan 1, 2027)"
                 psw_pdf_map = [
-                    ("united kingdom", "UK Graduate Route (18 mo from Jan 1, 2027)"),
+                    ("united kingdom", uk_psw_pdf),
                     ("ireland", "Ireland Stamp 1G (up to 2 yr)"),
                     ("australia", "Australia 485 (2-3 yr)"),
                     ("canada", "Canada PGWP (up to 3 yr)"),
@@ -982,6 +933,38 @@ class PDFService:
                 if eff_gap_yrs < 0.5 and re.search(r"study\s+gap\s+of\s+0(?:\.0+)?\s*year", w, re.I):
                     continue
                 weak_items.append(w)
+
+            # Avoid printing the exact same pursuing/conditional-offer bullet in both Focus Areas and Risks & Action
+            if any("conditional offer" in w.lower() and ("pursuing" in w.lower() or "expected" in w.lower()) for w in weak_items):
+                risk_items = [
+                    rx for rx in risk_items
+                    if not ("conditional offer (still studying" in str(rx).lower())
+                ]
+
+            # Single-source-of-truth guard: inject critical typed alerts even if saved DB assessment row is stale
+            _weak_blob = " ".join(weak_items).lower()
+            _risk_blob = " ".join(risk_items).lower()
+            for _al in (eval_snapshot.get("structured_alerts") or []):
+                _txt = str(_al.get("text") or "").strip()
+                if not _txt:
+                    continue
+                _code = _al.get("code")
+                if _al.get("section") == "weaknesses":
+                    _dup = (
+                        (_code == "IELTS_SUBSCORE_LOW" and "sub-score" in _weak_blob)
+                        or (_code == "UG_BELOW_60" and "below typical 60-65%" in _weak_blob)
+                    )
+                    if not _dup:
+                        weak_items.append(_txt)
+                        _weak_blob += " " + _txt.lower()
+                else:
+                    _dup = (
+                        (_code == "PASSPORT_VALID_1_2Y" and "passport validity note" in _risk_blob)
+                        or (_code == "MARRIED_DEPENDENT_RISK" and "dependent visa alert" in _risk_blob)
+                    )
+                    if not _dup:
+                        risk_items.insert(0, _txt)
+                        _risk_blob += " " + _txt.lower()
 
             swot_body = ParagraphStyle(
                 "SwotBodyCompact",
@@ -1150,7 +1133,10 @@ class PDFService:
                 if getattr(course, "fee_lock_deadline", None):
                     extra_notes.append(f"Lock fee by: {course.fee_lock_deadline}")
                 if getattr(course, "gre_advisory_note", None):
-                    extra_notes.append(str(course.gre_advisory_note)[:90])
+                    gn = str(course.gre_advisory_note).strip()
+                    if len(gn) > 165:
+                        gn = gn[:162].rsplit(" ", 1)[0] + "..."
+                    extra_notes.append(gn)
                 note_html = ""
                 if extra_notes:
                     note_html = f"<br/><font color='#57534e' size='7.0'>{_clean_text(' | '.join(extra_notes))}</font>"
@@ -1176,7 +1162,7 @@ class PDFService:
 
                 uni_rows.append([
                     Paragraph(f"<font color='{tier_fg}'><b>{_clean_text(tier_label)}</b></font>", body_text),
-                    Paragraph(f"<b>{_clean_text(uni.name)}</b><br/><font color='#78716c'>{_clean_text(uni.country)}</font>", body_text),
+                    Paragraph(f"<b>{_clean_text(str(uni.name or '').replace('`', chr(39)))}</b><br/><font color='#78716c'>{_clean_text(uni.country)}</font>", body_text),
                     Paragraph(f"{_clean_text(display_course_name)}{note_html}{cond_note_html}", body_text),
                     Paragraph(f"<b>{_clean_text(inr_str)}</b>{local_note}{budget_flag}", body_text),
                 ])

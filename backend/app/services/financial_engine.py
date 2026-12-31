@@ -25,7 +25,6 @@ class FinancialEngine:
             "utilities_annual_gbp": 900.0,
             "health_insurance_annual_gbp": 776.0,  # NHS Immigration Health Surcharge
             "personal_annual_gbp": 1500.0,
-            "fx_rate_inr": 110.0,
             "currency": "GBP"
         },
         "Germany": {
@@ -35,7 +34,6 @@ class FinancialEngine:
             "utilities_annual_eur": 1200.0,
             "health_insurance_annual_eur": 1500.0,  # TK / AOK public health insurance
             "personal_annual_eur": 1200.0,
-            "fx_rate_inr": 90.0,
             "currency": "EUR"
         },
         "United States": {
@@ -45,7 +43,6 @@ class FinancialEngine:
             "utilities_annual_usd": 1200.0,
             "health_insurance_annual_usd": 2400.0,  # University health plan
             "personal_annual_usd": 1800.0,
-            "fx_rate_inr": 85.0,
             "currency": "USD"
         },
         "Ireland": {
@@ -55,7 +52,6 @@ class FinancialEngine:
             "utilities_annual_eur": 1100.0,
             "health_insurance_annual_eur": 650.0,
             "personal_annual_eur": 1500.0,
-            "fx_rate_inr": 90.0,
             "currency": "EUR"
         },
         "Canada": {
@@ -65,7 +61,6 @@ class FinancialEngine:
             "utilities_annual_cad": 1000.0,
             "health_insurance_annual_cad": 900.0,
             "personal_annual_cad": 1800.0,
-            "fx_rate_inr": 62.0,
             "currency": "CAD"
         },
         "Australia": {
@@ -75,7 +70,6 @@ class FinancialEngine:
             "utilities_annual_aud": 1200.0,
             "health_insurance_annual_aud": 750.0,  # OSHC
             "personal_annual_aud": 2000.0,
-            "fx_rate_inr": 55.0,
             "currency": "AUD"
         }
     }

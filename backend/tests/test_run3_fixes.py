@@ -48,8 +48,9 @@ def test_canonical_dedup_collapses_run3_duplicates():
     assert DomainTaxonomy.canonicalize_university("Loughborough University, London") == DomainTaxonomy.canonicalize_university("Loughborough University")
     assert DomainTaxonomy.canonicalize_university("University of Huddersfield, London") == DomainTaxonomy.canonicalize_university("University of Huddersfield")
     assert DomainTaxonomy.canonicalize_university("Lakehead University - Barrie STEM Hub") == DomainTaxonomy.canonicalize_university("Lakehead University - Thunder Bay Campus")
-    assert DomainTaxonomy.canonicalize_university("University of Wollongong - Dubai") == DomainTaxonomy.canonicalize_university("University of Wollongong")
-    assert DomainTaxonomy.canonicalize_university("Curtin University Dubai") == DomainTaxonomy.canonicalize_university("Curtin University")
+    assert DomainTaxonomy.canonicalize_university("University of Wollongong - Dubai") == DomainTaxonomy.canonicalize_university("University of Wollongong in Dubai")
+    assert DomainTaxonomy.canonicalize_university("University of Wollongong - Dubai") != DomainTaxonomy.canonicalize_university("University of Wollongong")
+    assert DomainTaxonomy.canonicalize_university("Curtin University Dubai") != DomainTaxonomy.canonicalize_university("Curtin University")
 
 
 def test_clean_program_title_strips_scraper_noise():

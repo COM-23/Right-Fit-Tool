@@ -259,8 +259,9 @@ _UNI_ALIASES: Dict[str, str] = {
 
 _SCRAPER_NOISE_PATTERNS: Tuple[re.Pattern, ...] = (
     re.compile(r"\(\s*ILEP\s*:[^)]*\)", re.I),
-    re.compile(r"\(\s*APS\s+required\s*\)", re.I),
-    re.compile(r"\|\s*\d+\s*ECTS(?:\s*\([^)]*\))?", re.I),
+    re.compile(r"\(\s*(?:TestAS\s+waiver\s*,\s*)?APS\s+required\s*\)", re.I),
+    re.compile(r"\(\s*(?:Full|Total)\s+fees?\s*:[^)]*\)", re.I),
+    re.compile(r"\s*(?:\|\s*|\(\s*|[-–—]\s*)\d+\s*ECTS\s*\)?(?:\s*\([^)]*\))?", re.I),
     re.compile(r"\s*-\s*\d+(?:\.\d+)?\s*Years?\s*$", re.I),
     re.compile(r"\s*-\s*[A-Za-z ]+\s+Campus\s*$", re.I),
 )
@@ -730,6 +731,8 @@ class DomainTaxonomy:
         if any(k in c_full for k in ["electr", "embedded", "telecom", "signal", "hardware"]) or _ECE_ACRONYM_RX.search(c_full):
             return "ECE_EMBEDDED"
         if any(k in c_full for k in ["computer", "computing", "software", "data", "network"]):
+            if re.search(r"\b(applied\s+ethics|ethics\s+and\s+governance|data\s+governance|data\s+privacy|digital\s+ethics)\b", c_full, re.I) and not any(k in c_full for k in ["computer science", "computing", "software engineering", "machine learning", "data science", "artificial intelligence"]):
+                return "GENERAL"
             return "CS_AI_DATA"
         return "GENERAL"
 
@@ -797,6 +800,8 @@ class DomainTaxonomy:
                 return False, 20.0, f"Domain Mismatch: '{course_name}' targets Healthcare/Clinical rather than {student_domain}."
 
         if student_domain == "CS_AI_DATA" and t_low:
+            if re.search(r"\b(applied\s+ethics|ethics\s+and\s+governance|data\s+governance|data\s+privacy|digital\s+ethics|tech(?:nology)?\s+policy|ai\s+ethics|ai\s+policy)\b", c_low, re.I) and not re.search(r"\b(ethics|governance|privacy|policy|law|humanities)\b", t_low, re.I):
+                return False, 20.0, f"Sub-Specialty Mismatch: '{course_name}' is an Ethics / Governance / Policy degree rather than technical Computer Science / AI."
             sub_ok, sub_reason = cls.check_cs_subdomain_and_modifiers(
                 target_signal=target_signal,
                 course_name=course_name,

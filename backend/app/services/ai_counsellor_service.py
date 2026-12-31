@@ -97,7 +97,7 @@ class AICounsellorService:
         stu_track = EligibilityEngine._detect_student_track(student)
         acad_lbl = (
             "10th / SSLC" if stu_track == "CLASS_10"
-            else ("12th / PU" if stu_track == "PU_12" else "undergraduate graduation")
+            else ("12th / PU" if stu_track == "PU_12" else ("prior degree" if stu_track == "DOCTORATE" else "undergraduate graduation"))
         )
         eff_score_pct = (
             acad.twelfth_percentage if (stu_track == "PU_12" and acad and acad.twelfth_percentage)
@@ -259,7 +259,13 @@ class AICounsellorService:
         if reach_matches:
             opportunities.append(f"{len(reach_matches)} Reach institution(s) competitive with strong SOP/LORs or minor test lift.")
         if ambitious_matches:
-            opportunities.append(f"{len(ambitious_matches)} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
+            is_phd_opp = (stu_track == "DOCTORATE" or bool(re.search(r"\b(phd|ph\.d\.|doctorate|dphil|doctor of philosophy)\b", ((prefs.preferred_course if prefs else "") or "").lower())))
+            if is_phd_opp:
+                opportunities.append(f"{len(ambitious_matches)} Ambitious PhD/Doctorate option(s) identified — admission depends on supervisor acceptance, research proposal fit, and lab/scholarship funding.")
+            elif not safe_matches and not mod_matches:
+                opportunities.append(f"{len(ambitious_matches)} Ambitious reach option(s) identified — add Safe/Target backup options before filing.")
+            else:
+                opportunities.append(f"{len(ambitious_matches)} Ambitious reach option(s) available as high-upside applications alongside Safe/Target backups.")
         if pot_matches:
             cond_blob = " ".join(
                 " ".join(str(m) for m in (getattr(r, "missing_requirements", None) or []))
@@ -288,8 +294,10 @@ class AICounsellorService:
             }
             if not active_ctrs:
                 active_ctrs = {str(c).strip().lower() for c in (prefs.preferred_countries or []) if c}
+            is_phd_psw = (stu_track == "DOCTORATE" or bool(re.search(r"\b(phd|ph\.d\.|doctorate|dphil|doctor of philosophy)\b", ((prefs.preferred_course if prefs else "") or "").lower())))
+            uk_psw_lbl = "UK Graduate Route (3 yr for PhD)" if is_phd_psw else "UK Graduate Route (18 mo from Jan 1, 2027)"
             psw_map = [
-                ("united kingdom", "UK Graduate Route (18 mo from Jan 1, 2027)"),
+                ("united kingdom", uk_psw_lbl),
                 ("ireland", "Ireland Stamp 1G (up to 2 yr)"),
                 ("australia", "Australia 485 (2-3 yr)"),
                 ("canada", "Canada PGWP (up to 3 yr)"),
@@ -512,10 +520,12 @@ class AICounsellorService:
             if sub_win.get("earliest_deadline")
             else ""
         )
+        from app.services.evaluation_snapshot import ENGINE_VERSION, build_evaluation_snapshot
         roadmap_payload = {
             "critical_path": f"Targeting {prefs.target_intake_season if prefs else 'Fall'} {prefs.target_intake_year if prefs else 2027}: finalize shortlist, transcripts, LORs, and SOP ahead of first cutoff.{earliest_note}",
             "bottleneck_stage": "Offer Letter / CAS / I-20 Issuance and Visa Filing (28-day funds seasoning / proof of funds) are the primary critical path items.",
-            "certification_readiness": "Candidate profile audited deterministically against stored institutional cutoffs. Counsellor sign-off recommended."
+            "certification_readiness": "Candidate profile audited deterministically against stored institutional cutoffs. Counsellor sign-off recommended.",
+            "engine_version": ENGINE_VERSION,
         }
 
         # Upsert Counsellor Assessment record
@@ -554,6 +564,7 @@ class AICounsellorService:
 
         await db.commit()
         await db.refresh(assessment)
+        _, snap = build_evaluation_snapshot(student, recs, assessment)
 
         return CounsellorAssessmentResponse(
             id=assessment.id,
@@ -566,6 +577,8 @@ class AICounsellorService:
             financial_analysis=fin_payload,
             roadmap_analysis=roadmap_payload,
             ai_model="deterministic-engine-v2",
+            engine_version=ENGINE_VERSION,
+            evaluation_snapshot=snap,
             latency_ms=12,
             approval_status=assessment.approval_status,
             counsellor_notes=assessment.counsellor_notes,
