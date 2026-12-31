@@ -403,7 +403,8 @@ class PDFService:
         budget_inr = float(getattr(fin, "total_family_budget_inr", 0.0) or 0.0) if fin else 0.0
         loan_req = bool(getattr(fin, "loan_required", False)) if fin else False
         has_collat = bool(getattr(fin, "has_property_collateral", False)) if fin else False
-        effective_cap_inr = budget_inr + ((4500000.0 if has_collat else 3000000.0) if loan_req else budget_inr * 0.10)
+        from app.services.dynamic_rules import compute_loan_cap_inr, LOAN_CAP_SECURED_MAX_INR
+        effective_cap_inr = budget_inr + (compute_loan_cap_inr(has_collat, True) if loan_req else budget_inr * 0.10)
         funding_mode_str = (
             "Collateral Loan Top-Up" if (loan_req and has_collat)
             else ("Non-Collateral Loan Top-Up" if loan_req else "Self / Family Funded")
@@ -942,6 +943,56 @@ class PDFService:
                 ]
 
             # Single-source-of-truth guard: inject critical typed alerts even if saved DB assessment row is stale
+            _active_ctrs_norm = {
+                (getattr(getattr(r.course, "university", None), "country", None) or "").strip().lower()
+                for r in deduped_recs
+            }
+            from app.services.evaluation_snapshot import _SCHENGEN_COUNTRIES as _PDF_SCHENGEN
+            if not (_active_ctrs_norm & _PDF_SCHENGEN):
+                _reg_lbls = []
+                if "united states" in _active_ctrs_norm:
+                    _reg_lbls.append("USA")
+                if "ireland" in _active_ctrs_norm:
+                    _reg_lbls.append("Ireland")
+                if "australia" in _active_ctrs_norm:
+                    _reg_lbls.append("Australia")
+                if "canada" in _active_ctrs_norm:
+                    _reg_lbls.append("Canada")
+                if "united kingdom" in _active_ctrs_norm:
+                    _reg_lbls.append("UK")
+                _reg_repl = "/".join(_reg_lbls) if _reg_lbls else "international"
+                risk_items = [
+                    re.sub(r"violates\s+USA/Schengen/Ireland\s+visa\s+rules", f"violates {_reg_repl} visa rules", rx, flags=re.I)
+                    for rx in risk_items
+                ]
+
+            from app.services.dynamic_rules import compute_submission_window as _compute_sub_win_pdf
+            _fresh_sub_win = _compute_sub_win_pdf(
+                [
+                    {
+                        "category": getattr(r, "category", None),
+                        "fee_lock_deadline": getattr(r.course, "fee_lock_deadline", None),
+                        "priority_deadline": getattr(r.course, "priority_deadline", None),
+                        "final_deadline": getattr(r.course, "final_deadline", None),
+                    }
+                    for r in (deduped_recs or [])
+                ],
+                as_of=datetime.now().date(),
+            )
+            if _fresh_sub_win.get("earliest_deadline"):
+                _cond_tag_pdf = " (conditional option only)" if _fresh_sub_win.get("is_conditional_only") else ""
+                _dl_line_fresh = f"Earliest matched deadline: {_fresh_sub_win['earliest_deadline']}{_cond_tag_pdf} (target submission by {_fresh_sub_win['end']}, urgency: {_fresh_sub_win['urgency']})."
+                _replaced_dl = False
+                _new_risks_dl = []
+                for _rx in risk_items:
+                    if str(_rx).strip().lower().startswith("earliest matched deadline:"):
+                        if not _replaced_dl:
+                            _new_risks_dl.append(_dl_line_fresh)
+                            _replaced_dl = True
+                    else:
+                        _new_risks_dl.append(_rx)
+                risk_items = _new_risks_dl
+
             _weak_blob = " ".join(weak_items).lower()
             _risk_blob = " ".join(risk_items).lower()
             for _al in (eval_snapshot.get("structured_alerts") or []):
@@ -961,6 +1012,7 @@ class PDFService:
                     _dup = (
                         (_code == "PASSPORT_VALID_1_2Y" and "passport validity note" in _risk_blob)
                         or (_code == "MARRIED_DEPENDENT_RISK" and "dependent visa alert" in _risk_blob)
+                        or (_code == "THREE_YEAR_DEGREE_CHECK" and "3-year degree check" in _risk_blob)
                     )
                     if not _dup:
                         risk_items.insert(0, _txt)
@@ -1048,13 +1100,21 @@ class PDFService:
                     if (getattr(course, "annual_tuition_fee", None) and float(course.annual_tuition_fee) > 0 and getattr(course, "tuition_fee_currency", None))
                     else float(course.annual_tuition_fee_inr or 0.0)
                 )
+                _campus_city = getattr(uni, "city", None) or "Central"
+                _m_branch_city = re.search(
+                    r"\(\s*(Portland,\s*Maine|Portland|Seattle|Arlington|Miami|Oakland|Vancouver|Toronto|Silicon\s*Valley|San\s*Jose|Charlotte|Nahant|Burlington|Sydney|Melbourne|Brisbane|Perth|Adelaide|London|Birmingham|Dubai|Singapore)\s*\)\s*$",
+                    str(course.course_name or ""),
+                    re.I,
+                )
+                if _m_branch_city:
+                    _campus_city = _m_branch_city.group(1).split(",")[0].strip()
                 acc_bench = AccommodationService.get_live_accommodation_benchmark(
                     country=uni.country or "United Kingdom",
-                    city=getattr(uni, "city", None) or "Central",
+                    city=_campus_city,
                     university_name=uni.name or "",
                 )
                 raw_living_inr = float(acc_bench.get("total_living_annual_inr") or 1200000.0)
-                floor_local = get_visa_floor_annual_local(uni.country or "", getattr(uni, "city", "") or "")
+                floor_local = get_visa_floor_annual_local(uni.country or "", _campus_city)
                 floor_inr = (
                     CurrencyService.convert(floor_local, getattr(course, "tuition_fee_currency", None) or "USD", "INR")
                     if floor_local > 0
@@ -1088,7 +1148,13 @@ class PDFService:
                     yr1_gap = max(0.0, yr1_coa_inr - budget_inr)
                     full_gap = max(0.0, full_coa_inr - budget_inr)
                     lbl_key = fee_cls["loan_label"]
-                    if yr1_coa_inr > effective_cap_inr:
+                    if has_collat and loan_req and full_gap > LOAN_CAP_SECURED_MAX_INR:
+                        over_sec_l = (full_gap - LOAN_CAP_SECURED_MAX_INR) / 100000.0
+                        budget_flag = f"<br/><font color='#b45309'><b>Over Secured Cap (+INR {over_sec_l:.1f}L)</b></font>"
+                    elif yr1_coa_inr > effective_cap_inr and has_collat and loan_req:
+                        loan_need_l = yr1_gap / 100000.0
+                        budget_flag = f"<br/><font color='#b45309'>Est. Loan Yr-1: INR {loan_need_l:.1f}L (High Tuition)</font>"
+                    elif yr1_coa_inr > effective_cap_inr:
                         over_l = (yr1_coa_inr - effective_cap_inr) / 100000.0
                         budget_flag = f"<br/><font color='#b45309'><b>Over Budget (+INR {over_l:.1f}L above cap)</b></font>"
                     elif lbl_key == "WITHIN_SELF_BUDGET":
@@ -1118,6 +1184,7 @@ class PDFService:
                     str(course.course_name or "").strip(),
                     uni.name or "",
                 )
+                display_course_name = re.sub(r"\bMeng\b", "MEng", display_course_name)
                 if "germany" in (uni.country or "").lower() and re.search(r"\(\s*aps\s+waiver\s*\)", display_course_name, re.I):
                     display_course_name = re.sub(
                         r"\(\s*aps\s+waiver\s*\)",
@@ -1134,9 +1201,24 @@ class PDFService:
                     extra_notes.append(f"Lock fee by: {course.fee_lock_deadline}")
                 if getattr(course, "gre_advisory_note", None):
                     gn = str(course.gre_advisory_note).strip()
+                    # Strip redundant clauses repeating the tuition figure or exact deadline already displayed
+                    _parts_gn = [p.strip() for p in re.split(r"\s*;\s*", gn) if p.strip()]
+                    _kept_gn = []
+                    _loc_num = f"{int(round(float(local_amt))):,}" if local_amt else ""
+                    _dl_check = str(getattr(course, "final_deadline", None) or getattr(course, "priority_deadline", None) or "")
+                    for _p in _parts_gn:
+                        _pl = _p.lower()
+                        if _loc_num and local_curr and local_curr.lower() in _pl and _loc_num in _p and any(k in _pl for k in ("indicative", "non-eu", "per year", "/yr")):
+                            continue
+                        if _dl_check and ("deadline" in _pl) and re.search(r"202[6-8]", _p) and not any(k in _pl for k in ("gre", "gmat", "ielts", "toefl", "quant", "gpa")):
+                            if _dl_check[:4] in _p and any(m in _pl for m in ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")):
+                                continue
+                        _kept_gn.append(_p)
+                    gn = "; ".join(_kept_gn).strip()
                     if len(gn) > 165:
                         gn = gn[:162].rsplit(" ", 1)[0] + "..."
-                    extra_notes.append(gn)
+                    if gn:
+                        extra_notes.append(gn)
                 note_html = ""
                 if extra_notes:
                     note_html = f"<br/><font color='#57534e' size='7.0'>{_clean_text(' | '.join(extra_notes))}</font>"
@@ -1238,6 +1320,7 @@ class PDFService:
         sub_win = compute_submission_window(
             [
                 {
+                    "category": getattr(r, "category", None),
                     "fee_lock_deadline": getattr(r.course, "fee_lock_deadline", None),
                     "priority_deadline": getattr(r.course, "priority_deadline", None),
                     "final_deadline": getattr(r.course, "final_deadline", None),
@@ -1246,8 +1329,8 @@ class PDFService:
             ],
             as_of=datetime.now().date(),
         )
+        step_num = 1
         if tasks_list:
-            step_num = 1
             for t in tasks_list:
                 raw_stage = str(t.stage_name or "").strip()
                 raw_title = str(t.task_title or "").strip()
@@ -1319,7 +1402,12 @@ class PDFService:
             lock_txt = f" Fee-lock watch: {', '.join(de_locks[:2])}." if de_locks else ""
             country_extra_steps.append(("Germany APS & Blocked Account (Sperrkonto)", f"Start APS certificate immediately (mandatory for Indian degrees);{lock_txt} fund EUR 11,904/yr Sperrkonto post-offer.", "Student"))
         if "australia" in shortlisted_countries:
-            country_extra_steps.append(("Australia Semester 2 (Jul/Aug) & Subclass 500", "Align CoE & Subclass 500 filing ahead of July/Aug S2 intake (AUD 29,710/yr living + AUD 2,000 travel + AUD 2,500 visa fee). Note Oct 2, 2026 rule restricting most family dependants from being added to Subclass 500.", "Shared"))
+            au_dep_note = (
+                " Note Oct 2, 2026 rule restricting most family dependants from being added to Subclass 500."
+                if (getattr(student, "marital_status", None) or "").upper() == "MARRIED"
+                else ""
+            )
+            country_extra_steps.append(("Australia Semester 2 (Jul/Aug) & Subclass 500", f"Align CoE & Subclass 500 filing ahead of July/Aug S2 intake (AUD 29,710/yr living + AUD 2,000 travel + AUD 2,500 visa fee).{au_dep_note}", "Shared"))
         if "ireland" in shortlisted_countries:
             country_extra_steps.append(("Ireland TrustEd / Deposit & AVATS", "Confirm active TrustEd Ireland/ILEP listing, pay >=EUR 6,000 tuition upfront, hold 6-mo bank history, and apply via AVATS (~8 wks).", "Shared"))
         if "canada" in shortlisted_countries:
@@ -1332,9 +1420,11 @@ class PDFService:
                 if "united states" in (getattr(r.course.university, "country", "") or "").lower():
                     dl = getattr(r.course, "priority_deadline", None) or getattr(r.course, "final_deadline", None)
                     if dl:
-                        us_dls.append((str(dl), f"{r.course.university.name} ({dl})"))
-            us_dls.sort(key=lambda x: x[0])
-            dl_txt = f"Earliest matched deadlines: {', '.join(x[1] for x in us_dls[:2])}; " if us_dls else "Track matched university priority deadlines; "
+                        is_c_us = (getattr(r, "category", "") or "").upper() in {"POTENTIALLY_ELIGIBLE", "BOOST"}
+                        lbl_us = f"{r.course.university.name} ({dl}, conditional)" if is_c_us else f"{r.course.university.name} ({dl})"
+                        us_dls.append((1 if is_c_us else 0, str(dl), lbl_us))
+            us_dls.sort(key=lambda x: (x[0], x[1]))
+            dl_txt = f"Earliest matched deadlines: {', '.join(x[2] for x in us_dls[:2])}; " if us_dls else "Track matched university priority deadlines; "
             country_extra_steps.append(("US Priority Deadlines, I-20 & SEVIS", f"{dl_txt}request I-20 post-admit & pay SEVIS before F-1 slot.", "Student"))
         country_extra_steps.append(("Pre-Visa Booking Guardrail", "Book non-refundable flights and binding housing leases STRICTLY after official visa approval.", "Student"))
         for c_stage, c_desc, c_owner in country_extra_steps:

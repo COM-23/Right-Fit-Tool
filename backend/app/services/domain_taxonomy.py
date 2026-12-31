@@ -259,7 +259,7 @@ _UNI_ALIASES: Dict[str, str] = {
 
 _SCRAPER_NOISE_PATTERNS: Tuple[re.Pattern, ...] = (
     re.compile(r"\(\s*ILEP\s*:[^)]*\)", re.I),
-    re.compile(r"\(\s*(?:TestAS\s+waiver\s*,\s*)?APS\s+required\s*\)", re.I),
+    re.compile(r"\(\s*(?:(?:TestAS\s+waiver(?:\s+possible)?|APS(?:\s+required)?)(?:\s*[,&]\s*)?)+\s*\)", re.I),
     re.compile(r"\(\s*(?:Full|Total)\s+fees?\s*:[^)]*\)", re.I),
     re.compile(r"\s*(?:\|\s*|\(\s*|[-–—]\s*)\d+\s*ECTS\s*\)?(?:\s*\([^)]*\))?", re.I),
     re.compile(r"\s*-\s*\d+(?:\.\d+)?\s*Years?\s*$", re.I),

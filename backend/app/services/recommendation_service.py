@@ -187,7 +187,8 @@ class RecommendationService:
         budget = float(fin.total_family_budget_inr or 2500000.0) if fin else 2500000.0
         has_loan = bool(fin.loan_required) if fin else False
         has_collat = bool(fin.has_property_collateral) if fin else False
-        effective_budget = budget + ((4500000.0 if has_collat else 3000000.0) if has_loan else 0.0)
+        from app.services.dynamic_rules import compute_loan_cap_inr
+        effective_budget = budget + compute_loan_cap_inr(has_collat, has_loan)
         est_total_cost = float(course.annual_tuition_fee_inr or 0.0) + float(evaluation.get("estimated_living_cost_inr") or 1200000.0)
         dur_years = max(1.0, float(getattr(course, "duration_months", None) or 12) / 12.0)
         full_program_cost = est_total_cost * dur_years

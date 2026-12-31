@@ -544,8 +544,8 @@ class OllamaService:
         budget_inr = float(fin.total_family_budget_inr if fin and fin.total_family_budget_inr else 2500000.0)
         has_collateral = bool(fin and fin.has_property_collateral)
         loan_needed = bool(fin and fin.loan_required)
-        loan_cap = 4500000.0 if has_collateral else 3000000.0
-        max_capacity = budget_inr + (loan_cap if loan_needed else 0.0)
+        from app.services.dynamic_rules import compute_loan_cap_inr
+        max_capacity = budget_inr + compute_loan_cap_inr(has_collateral, loan_needed)
 
         target_course = prefs.preferred_course if prefs else "Degree Program"
         bg_mismatch, bg_mismatch_msg = DomainTaxonomy.check_background_mismatch(qual_stream, target_course, track)

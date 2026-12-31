@@ -1,3 +1,4 @@
+import os
 from typing import Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -47,7 +48,15 @@ async def get_current_user(
                 detail="Invalid or expired token.",
             )
 
-    # For web dashboard / interactive session without header, fallback to default active counsellor
+    # Production hard-stop: when ENFORCE_AUTH=1/true, never fall back to a default counsellor
+    if (os.environ.get("ENFORCE_AUTH") or "").strip().lower() in {"1", "true", "yes", "on"}:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication token required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # For local dev / interactive test sessions without ENFORCE_AUTH, fallback to default active counsellor
     counsellor_query = await db.execute(select(User).where(User.email == "counsellor@learnoverseas.com"))
     default_user = counsellor_query.scalars().first()
     if default_user and default_user.is_active:

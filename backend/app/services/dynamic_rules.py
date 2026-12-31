@@ -62,6 +62,18 @@ SHARED_DOMAIN_BLOCKLIST = frozenset({
 _YEAR_START_RX = re.compile(r"\b(20\d{2})\b")
 _ISO_DATE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+# Single Source of Truth for Loan Vidya lending limits (INR)
+LOAN_CAP_SECURED_YR1_INR = 4500000.0
+LOAN_CAP_UNSECURED_YR1_INR = 3000000.0
+LOAN_CAP_SECURED_MAX_INR = 15000000.0
+
+
+def compute_loan_cap_inr(has_collateral: bool, loan_required: bool = True) -> float:
+    """Returns Year-1 comfort loan capacity in INR from one shared policy source."""
+    if not loan_required:
+        return 0.0
+    return LOAN_CAP_SECURED_YR1_INR if has_collateral else LOAN_CAP_UNSECURED_YR1_INR
+
 
 def normalize_toefl(
     toefl_120: Optional[int],
@@ -227,21 +239,34 @@ def parse_safe_date(raw: Any) -> Optional[date]:
 def compute_submission_window(
     matched_rows: List[Dict[str, Any]],
     as_of: Optional[date] = None,
-) -> Dict[str, str]:
-    """Computes dynamic application window from the student's actual earliest upcoming deadline."""
+) -> Dict[str, Any]:
+    """Computes dynamic application window from the student's earliest directly eligible upcoming deadline.
+
+    Falls back to Conditional / Potentially Eligible rows only when no directly eligible deadlines exist,
+    so an unattempted-GRE conditional school cannot mark the entire roadmap URGENT.
+    """
     today = as_of or date.today()
-    upcoming: List[date] = []
+    direct_upcoming: List[date] = []
+    cond_upcoming: List[date] = []
     for r in (matched_rows or []):
+        cat = str(r.get("category") or "").strip().upper()
+        is_cond = cat in {"POTENTIALLY_ELIGIBLE", "BOOST"}
         for key in ("fee_lock_deadline", "priority_deadline", "final_deadline"):
             d = parse_safe_date(r.get(key))
             if d and d >= today:
-                upcoming.append(d)
+                if is_cond:
+                    cond_upcoming.append(d)
+                else:
+                    direct_upcoming.append(d)
+    upcoming = direct_upcoming if direct_upcoming else cond_upcoming
+    is_cond_only = bool(not direct_upcoming and cond_upcoming)
     if not upcoming:
         return {
             "start": today.isoformat(),
             "end": (today + timedelta(days=30)).isoformat(),
             "earliest_deadline": "",
             "urgency": "ROLLING",
+            "is_conditional_only": False,
         }
     earliest = min(upcoming)
     days_left = (earliest - today).days
@@ -251,6 +276,7 @@ def compute_submission_window(
         "end": target_end.isoformat(),
         "earliest_deadline": earliest.isoformat(),
         "urgency": "URGENT" if days_left <= 21 else "NORMAL",
+        "is_conditional_only": is_cond_only,
     }
 
 

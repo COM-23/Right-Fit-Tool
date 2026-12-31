@@ -2151,8 +2151,8 @@ class EligibilityEngine:
         loan_eligible = fin.loan_required if fin else True
         has_collateral = fin.has_property_collateral if fin else False
 
-        max_loan_capacity = 4500000.0 if has_collateral else 3000000.0
-        effective_capacity = budget + (max_loan_capacity if loan_eligible else 0.0)
+        from app.services.dynamic_rules import compute_loan_cap_inr
+        effective_capacity = budget + compute_loan_cap_inr(has_collateral, loan_eligible)
 
         is_ug_or_school = track in {"CLASS_10", "PU_12"}
         destinations = [

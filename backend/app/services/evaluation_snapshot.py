@@ -22,7 +22,37 @@ from app.services.domain_taxonomy import DomainTaxonomy
 from app.services.eligibility_engine import EligibilityEngine
 from app.services.visa_floors import get_visa_floor_annual_local
 
-ENGINE_VERSION = "2026.12.30.1"
+ENGINE_VERSION = "2026.12.31.1"
+
+_SCHENGEN_COUNTRIES = frozenset({
+    "germany", "france", "italy", "spain", "netherlands", "sweden", "finland",
+    "denmark", "norway", "austria", "belgium", "poland", "hungary", "czechia",
+    "czech republic", "portugal", "greece", "switzerland", "luxembourg", "malta",
+    "estonia", "latvia", "lithuania", "slovakia", "slovenia", "croatia", "iceland",
+})
+
+
+def detect_three_year_degree(qual_raw: str) -> Optional[str]:
+    """Detects common Indian 3-year bachelor's degrees that need 4-year equivalency checks abroad."""
+    q = (qual_raw or "").strip()
+    if not q:
+        return None
+    ql = q.lower()
+    if re.search(r"\b(b\.?\s*tech|btech|b\.?\s*e\.?|b\.?\s*arch|b\.?\s*pharm|mbbs|bds|b\.?\s*des|m\.?\s*sc|m\.?\s*tech|mba|m\.?\s*com|m\.?\s*a\.?|mca|phd|doctorate|honours|hons|4[\s-]*year)\b", ql):
+        return None
+    patterns = [
+        (r"\bbca\b|bachelor of computer applications", "BCA"),
+        (r"\bb\.?\s*sc\b|bachelor of science", "B.Sc"),
+        (r"\bb\.?\s*com\b|bachelor of commerce", "B.Com"),
+        (r"\bbba\b|bachelor of business administration", "BBA"),
+        (r"\bbbm\b|bachelor of business management", "BBM"),
+        (r"\bbms\b|bachelor of management studies", "BMS"),
+        (r"\bb\.?\s*a\.?\b|bachelor of arts", "B.A."),
+    ]
+    for rx, label in patterns:
+        if re.search(rx, ql):
+            return label
+    return None
 
 
 def canonical_dedup_recs(recommendations: List[Any]) -> List[Any]:
@@ -59,7 +89,7 @@ def _extract_profile_flags(student: Any, deduped_recs: List[Any]) -> Dict[str, A
     exams = getattr(student, "examinations", None) or []
 
     qual_raw = (getattr(acad, "highest_qualification", None) or "").lower() if acad else ""
-    is_school_level = any(k in qual_raw for k in ("10th", "12th", "pu", "puc", "sslc", "ib diploma", "a-level"))
+    is_school_level = bool(re.search(r"\b(?:10th|12th|pu|puc|sslc|ib\s+diploma|a-level)\b", qual_raw))
     ug_pct = (
         float(acad.twelfth_percentage)
         if (acad and is_school_level and getattr(acad, "twelfth_percentage", None) is not None)
@@ -114,6 +144,7 @@ def _extract_profile_flags(student: Any, deduped_recs: List[Any]) -> Dict[str, A
             weak_ielts_subs = [f"{lbl} {v:g}" for lbl, v in valid if v < 6.0]
 
     pref_course = (getattr(prefs, "preferred_course", None) or "") if prefs else ""
+    three_yr_label = None if is_school_level else detect_three_year_degree(qual_raw)
     countries = {
         (getattr(getattr(getattr(r, "course", None), "university", None), "country", None) or "").strip().lower()
         for r in deduped_recs
@@ -124,6 +155,8 @@ def _extract_profile_flags(student: Any, deduped_recs: List[Any]) -> Dict[str, A
     return {
         "ug_pct": round(ug_pct, 2),
         "is_school_level": is_school_level,
+        "is_three_year_degree": bool(three_yr_label),
+        "three_year_degree_label": three_yr_label,
         "acad_status": acad_status,
         "is_pursuing": is_pursuing,
         "completion_year": int(comp_yr) if comp_yr else None,
@@ -199,7 +232,8 @@ def compute_loan_benchmark(student: Any, deduped_recs: List[Any]) -> Optional[Di
     loan_req = bool(getattr(fin, "loan_required", False))
     has_collat = bool(getattr(fin, "has_property_collateral", False))
     budget_inr = float(getattr(fin, "total_family_budget_inr", 0.0) or 0.0)
-    effective_cap_inr = budget_inr + ((4500000.0 if has_collat else 3000000.0) if loan_req else budget_inr * 0.10)
+    from app.services.dynamic_rules import compute_loan_cap_inr
+    effective_cap_inr = budget_inr + (compute_loan_cap_inr(has_collat, True) if loan_req else budget_inr * 0.10)
 
     loan_plan = getattr(fin, "loan_plan_details", None)
     lp = loan_plan if isinstance(loan_plan, dict) else {}
@@ -301,6 +335,25 @@ def build_structured_alerts(flags: Dict[str, Any]) -> List[Dict[str, str]]:
                 "section": "risks",
                 "severity": "MEDIUM",
                 "text": "Passport Validity Note: 1–2 years remaining covers 1-year programs but may truncate multi-year visas (US/Canada/Australia/Ireland/Germany) — plan early renewal.",
+            })
+    if flags.get("is_three_year_degree") and flags.get("three_year_degree_label"):
+        ctrs = set(flags["active_countries"])
+        target_labels = []
+        if "canada" in ctrs:
+            target_labels.append("Canada")
+        if "united states" in ctrs:
+            target_labels.append("USA")
+        if "australia" in ctrs:
+            target_labels.append("Australia")
+        if "germany" in ctrs:
+            target_labels.append("Germany")
+        if target_labels:
+            deg_lbl = flags["three_year_degree_label"]
+            alerts.append({
+                "code": "THREE_YEAR_DEGREE_CHECK",
+                "section": "risks",
+                "severity": "MEDIUM",
+                "text": f"3-Year Degree Check ({deg_lbl}): Verify 4-year bachelor's equivalency acceptance (e.g., NAAC A+/WES evaluation or PGD bridge) for shortlisted {'/'.join(target_labels)} Master's programs before applying.",
             })
     if flags["is_married"]:
         ctrs = set(flags["active_countries"])

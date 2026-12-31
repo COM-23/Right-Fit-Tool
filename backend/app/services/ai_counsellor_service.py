@@ -74,7 +74,7 @@ class AICounsellorService:
         dest_str = ", ".join(prefs.preferred_countries) if prefs and prefs.preferred_countries else "Open"
         
         qual_low = (acad.highest_qualification or "").lower() if acad else ""
-        is_school_level = any(k in qual_low for k in ["10th", "12th", "pu", "puc", "ib diploma", "a-level", "sslc"])
+        is_school_level = bool(re.search(r"\b(?:10th|12th|pu|puc|ib\s+diploma|a-level|sslc)\b", qual_low))
         score_val = (
             acad.tenth_percentage if (acad and "10th" in qual_low and acad.tenth_percentage)
             else (acad.twelfth_percentage if (acad and is_school_level and acad.twelfth_percentage)
@@ -239,7 +239,7 @@ class AICounsellorService:
             qual_l = (acad.highest_qualification or "").lower() if acad else ""
             if any(k in qual_l for k in ["10th", "sslc", "class 10"]):
                 weaknesses.append("10th-pass applicants must complete an International Foundation / Year-0 Diploma pathway before entering full honours Bachelor's study.")
-            elif any(k in qual_l for k in ["12th", "pu", "puc", "hsc", "higher secondary"]):
+            elif re.search(r"\b(?:12th|pu|puc|hsc|higher\s+secondary)\b", qual_l):
                 weaknesses.append("Competitive global Bachelor's programs require an academic Statement of Purpose, teacher reference, and strong 12th/PU final board marks.")
             else:
                 weaknesses.append(f"Selective cohorts for {prefs.preferred_course if prefs else 'target programs'} evaluate practical projects, internships, and SOP alignment alongside GPA.")
@@ -328,7 +328,26 @@ class AICounsellorService:
         if p_status == "NOT_AVAILABLE":
             risks.append("Passport Risk: Student does not currently hold a passport. Apply immediately (3–6 weeks PSK processing) to avoid offer/visa delays.")
         elif p_status == "EXPIRED_RENEWING" or p_val == "UNDER_6M":
-            risks.append("Passport Visa Risk: Passport expired or under 6 months remaining violates USA/Schengen/Ireland visa rules. Renew via PSK/Tatkaal before visa filing.")
+            ctrs_p = {
+                (getattr(getattr(getattr(r, "course", None), "university", None), "country", None) or "").strip().lower()
+                for r in (recs or [])
+            }
+            from app.services.evaluation_snapshot import _SCHENGEN_COUNTRIES
+            regimes = []
+            if "united states" in ctrs_p:
+                regimes.append("USA")
+            if ctrs_p & _SCHENGEN_COUNTRIES:
+                regimes.append("Schengen")
+            if "ireland" in ctrs_p:
+                regimes.append("Ireland")
+            if "australia" in ctrs_p:
+                regimes.append("Australia")
+            if "canada" in ctrs_p:
+                regimes.append("Canada")
+            if "united kingdom" in ctrs_p:
+                regimes.append("UK")
+            regime_str = "/".join(regimes) if regimes else "international"
+            risks.append(f"Passport Visa Risk: Passport expired or under 6 months remaining violates {regime_str} visa rules. Renew via PSK/Tatkaal before visa filing.")
         elif p_val == "VALID_6_12M":
             risks.append("Passport Rule Alert: 6–12 months validity falls below Ireland's mandatory 12-month post-arrival rule and truncates multi-year Canada/Australia study permits.")
         elif p_val == "VALID_1_2Y":
@@ -418,6 +437,7 @@ class AICounsellorService:
         sub_win = compute_submission_window(
             [
                 {
+                    "category": getattr(r, "category", None),
                     "fee_lock_deadline": getattr(getattr(r, "course", None), "fee_lock_deadline", None),
                     "priority_deadline": getattr(getattr(r, "course", None), "priority_deadline", None),
                     "final_deadline": getattr(getattr(r, "course", None), "final_deadline", None),
@@ -426,7 +446,8 @@ class AICounsellorService:
             ]
         )
         if sub_win.get("earliest_deadline"):
-            risks.append(f"Earliest matched deadline: {sub_win['earliest_deadline']} (target submission by {sub_win['end']}, urgency: {sub_win['urgency']}).")
+            cond_tag = " (conditional option only)" if sub_win.get("is_conditional_only") else ""
+            risks.append(f"Earliest matched deadline: {sub_win['earliest_deadline']}{cond_tag} (target submission by {sub_win['end']}, urgency: {sub_win['urgency']}).")
         swot = SWOTAnalysis(strengths=strengths, weaknesses=weaknesses, opportunities=opportunities, risks=risks)
 
         # Sanitize LLM grammar, low GMAT praise, contradictory academic/gap lines, and generic filler before DB persistence
